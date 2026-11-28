@@ -79,7 +79,7 @@ export default function PerspectiveStudio({privateReady=false}:{privateReady?:bo
     "LIMITS",
     "This local worksheet organizes only your input. It does not translate language, simulate the other person's beliefs, research sources, or prove a causal explanation. Verify every factual claim before sharing."
    ];
-   setDraft({output:sections.join("\\n"),acceptedSettings:{...settings},sourceText:submittedSource,sourceSha256,generatedAt:new Date().toISOString(),model:"LOCAL_WORKSHEET_NO_AI"});
+   setDraft({output:sections.join("\n"),acceptedSettings:{...settings},sourceText:submittedSource,sourceSha256,generatedAt:new Date().toISOString(),model:"LOCAL_WORKSHEET_NO_AI"});
    setStatus("Local review prepared without AI or external transfer. Review, edit and verify it before sharing.");
   }catch{
    setStatus("Local review could not be prepared; your text is still in this form.");
