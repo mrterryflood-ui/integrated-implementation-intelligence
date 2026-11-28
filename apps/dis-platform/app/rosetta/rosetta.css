@@ -76,3 +76,7 @@
 @media(max-width:1060px){.rosetta-columns{grid-template-columns:1fr}.rosetta-right{position:static;max-height:none}.rosetta-gates{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.rosetta-hero{padding:36px 18px 25px}.rosetta-columns{padding:0 14px 48px}.rosetta-panel,.rosetta-right{padding:17px}.rosetta-form{grid-template-columns:1fr}.rosetta-form label.wide{grid-column:auto}.rosetta-gates{grid-template-columns:repeat(2,minmax(0,1fr))}.rosetta-top{padding:12px 17px}.rosetta-top nav{gap:8px 12px}.rosetta-panelhead{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.rosetta-root *{scroll-behavior:auto!important;transition:none!important}}
+
+.rosetta-reveal{padding:18px 22px;border:1px solid #42637e;border-radius:15px;background:#17304a}
+.rosetta-reveal button{padding:13px 20px;background:#5be2f2;border:0;border-radius:10px;color:#071423;font-weight:800;font-size:14px}
+.rosetta-reveal p{color:#bed3e6;font-size:13px;margin:8px 0 0}
