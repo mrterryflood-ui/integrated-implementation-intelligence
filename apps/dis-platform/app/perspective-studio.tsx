@@ -1,11 +1,13 @@
 "use client";
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {DEPTHS,DIRECTIONS,samePerspectiveSettings,type PerspectiveRequest} from "../lib/perspective-translation";
 import PerspectiveDocuments from "./perspective-documents";
 import PerspectiveCollaboration from "./perspective-collaboration";
 type Draft={output:string;acceptedSettings:Pick<PerspectiveRequest,"from"|"to"|"objective"|"language"|"depth"|"direction"|"experience"|"priorities"|"audienceStatements"|"unknowns">;sourceText:string;sourceSha256:string;generatedAt:string;model:string|null};
 const examples=[["Parent or caregiver","Teacher"],["Community member","Public official"],["Researcher","General audience"],["Employee","Manager"]];
 export default function PerspectiveStudio({privateReady=false}:{privateReady?:boolean}){
+ const [hydrated,setHydrated]=useState(false);
+ useEffect(()=>setHydrated(true),[]);
  const [from,setFrom]=useState(""),[to,setTo]=useState(""),[source,setSource]=useState(""),[objective,setObjective]=useState("");
  const [experience,setExperience]=useState(""),[priorities,setPriorities]=useState(""),[audienceStatements,setAudienceStatements]=useState(""),[unknowns,setUnknowns]=useState("");
  const [language,setLanguage]=useState("English"),[depth,setDepth]=useState<PerspectiveRequest["depth"]>("Simple"),[direction,setDirection]=useState<PerspectiveRequest["direction"]>("One-way");
@@ -33,13 +35,65 @@ export default function PerspectiveStudio({privateReady=false}:{privateReady?:bo
   }catch{setStatus("Connection unavailable; your text remains in this browser form.")}
   finally{setBusy(false)}
  }
+ async function outlineLocally(){
+  setStatus("");
+  if(!from.trim()||!to.trim()||source.trim().length<15){
+   setStatus("Enter both perspectives and at least 15 characters of source text.");return;
+  }
+  setBusy(true);
+  const submission=++serial.current,submittedSource=source;
+  try{
+   const normalized=new TextEncoder().encode(submittedSource);
+   const hash=await crypto.subtle.digest("SHA-256",normalized);
+   const sourceSha256=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+   if(submission!==serial.current)return;
+   const sections=[
+    "LOCAL PERSPECTIVE REVIEW — no AI, network transfer, or claim of stakeholder testimony",
+    "Source perspective: "+from.trim(),
+    "Receiving audience: "+to.trim(),
+    "Purpose: "+(objective.trim()||"Understand the issue across perspectives"),
+    "Explanation depth requested: "+depth,
+    "Communication direction: "+direction,
+    "Language preference: "+language,
+    "",
+    "WHAT IS KNOWN FROM THE INFORMATION YOU ENTERED",
+    submittedSource.trim(),
+    "",
+    "REPORTED EXPERIENCE (not independently verified)",
+    experience.trim()||"No firsthand account entered.",
+    "",
+    "SOURCE PERSPECTIVE PRIORITIES AND CONSTRAINTS",
+    priorities.trim()||"Not provided; ask the source stakeholder.",
+    "",
+    "WHAT THE RECIPIENT ACTUALLY SAID (only if supplied)",
+    audienceStatements.trim()||"No recipient testimony supplied. Do not infer their opinion from their role.",
+    "",
+    "UNKNOWNS, DISAGREEMENTS, AND SHADOWS TO INVESTIGATE",
+    unknowns.trim()||"What has not been measured? Who is not represented? What would change this interpretation?",
+    "",
+    "QUESTIONS FOR A TWO-WAY EXCHANGE",
+    "1. Which statements are direct observations, records, or interpretations?",
+    "2. What does each affected person consider important and why?",
+    "3. Which barriers, facilitators and environmental conditions interact?",
+    "4. What evidence would reveal a misunderstanding or hidden consequence?",
+    "5. What decision, owner, safeguard, and follow-up measure would make progress observable?",
+    "",
+    "LIMITS",
+    "This local worksheet organizes only your input. It does not translate language, simulate the other person's beliefs, research sources, or prove a causal explanation. Verify every factual claim before sharing."
+   ];
+   setDraft({output:sections.join("\n"),acceptedSettings:{...settings},sourceText:submittedSource,sourceSha256,generatedAt:new Date().toISOString(),model:"LOCAL_WORKSHEET_NO_AI"});
+   setStatus("Local review prepared without AI or external transfer. Review, edit and verify it before sharing.");
+  }catch{
+   setStatus("Local review could not be prepared; your text is still in this form.");
+  }finally{setBusy(false)}
+ }
  const download=()=>{
   if(!draft||!draftMatches){setStatus("Settings or source changed. Regenerate the draft before exporting.");return}
   const d=draft.acceptedSettings;
-  const lines=["DIS PERSPECTIVE DRAFT","Generation date: "+draft.generatedAt,"Source perspective: "+d.from,"Audience: "+d.to,"Purpose: "+d.objective,"Reported firsthand experience: "+d.experience,"Reported priorities: "+d.priorities,"Attributed recipient statements: "+d.audienceStatements,"Unresolved questions: "+d.unknowns,"Depth: "+d.depth,"Direction: "+d.direction,"Language: "+d.language,"Source SHA-256: "+draft.sourceSha256,"Model: "+(draft.model||"Not reported"),"Review status: AI DRAFT — not independently verified","",draft.output];
+  const lines=["DIS PERSPECTIVE DRAFT","Generation date: "+draft.generatedAt,"Source perspective: "+d.from,"Audience: "+d.to,"Purpose: "+d.objective,"Reported firsthand experience: "+d.experience,"Reported priorities: "+d.priorities,"Attributed recipient statements: "+d.audienceStatements,"Unresolved questions: "+d.unknowns,"Depth: "+d.depth,"Direction: "+d.direction,"Language: "+d.language,"Source SHA-256: "+draft.sourceSha256,"Model: "+(draft.model||"Not reported"),(draft.model==="LOCAL_WORKSHEET_NO_AI"?"Review status: LOCAL WORKSHEET — derived solely from user input; unverified":"Review status: AI DRAFT — not independently verified"),"",draft.output];
   const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="dis-perspective-draft.txt";a.click();URL.revokeObjectURL(url);
  };
- return <section className="perspective-section" id="perspectives" aria-labelledby="perspective-title">
+ return <section className="perspective-section" id="perspectives" aria-labelledby="perspective-title" data-hydrated={hydrated?"true":"false"} aria-busy={!hydrated}>
   <div className="section-heading"><span className="eyebrow">PERSPECTIVE INTELLIGENCE</span><h2 id="perspective-title">One issue. Many experiences. Shared understanding.</h2><p>Describe any roles in your own words. Select how deeply DIS should explain the issue, and translate between perspectives without pretending differences are disagreements.</p></div>
   <div className="perspective-panel">
    <div className="perspective-examples" aria-label="Optional perspective examples">{examples.map(([a,b])=><button key={a} type="button" onClick={()=>{setFrom(a);setTo(b);setConsent(false)}}>{a} → {b}</button>)}</div>
@@ -56,9 +110,9 @@ export default function PerspectiveStudio({privateReady=false}:{privateReady?:bo
    </details>
    <label className="perspective-block">Your source text or report excerpt<textarea value={source} onChange={e=>{setSource(e.target.value);setConsent(false)}} maxLength={9000} rows={7} placeholder="Use publicly shareable or fictional text only. Do not enter personal, student, patient or confidential records."/></label>
    <PerspectiveDocuments privateReady={privateReady} onUseText={text=>{setSource(text);setConsent(false)}}/>
-   <p className="perspective-truth">The four modes control explanation depth, not factual certainty. AI output is a draft; source statistics, citations and conclusions require review. This public pilot does not accept confidential document uploads.</p>
+   <p className="perspective-truth">The four modes control explanation depth, not factual certainty. The local worksheet works without AI or account access, using only text entered here; it records but does not apply your chosen explanation depth or output language. It is not a model translation or evidence of another person’s views. The AI pathway requires consent and an available provider. Source statistics, citations, and conclusions require review. This public pilot does not accept confidential document uploads.</p>
    <label className="perspective-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I confirm this text is permitted for external AI processing and approve sending it to the configured AI service for this request.</label>
-   <div className="perspective-actions"><button type="button" disabled={busy} onClick={transform}>{busy?"Preparing draft…":"Translate perspectives"}</button><button type="button" onClick={()=>{setFrom(to);setTo(from);setConsent(false);setStatus("Direction reversed. Regenerate before exporting a draft for the new perspective.")}}>Swap perspectives ↔</button></div>
+   <div className="perspective-actions"><button type="button" disabled={busy||!from.trim()||!to.trim()||source.trim().length<15} onClick={outlineLocally}>Review perspectives locally (no AI)</button><button type="button" disabled={busy} onClick={transform}>{busy?"Preparing draft…":"Translate perspectives"}</button><button type="button" onClick={()=>{setFrom(to);setTo(from);setConsent(false);setStatus("Direction reversed. Regenerate before exporting a draft for the new perspective.")}}>Swap perspectives ↔</button></div>
    {status&&<p role="status" className="perspective-status">{status}</p>}
    {output&&<div className="perspective-output"><div><h3>Reviewable communication draft</h3><button type="button" disabled={!draftMatches||busy} onClick={download}>Export text</button></div>
    {!draftMatches&&<p role="alert">The source or communication settings changed after this draft was generated. This is the earlier draft. Regenerate to unlock export.</p>}

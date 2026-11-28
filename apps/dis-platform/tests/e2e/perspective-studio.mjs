@@ -28,6 +28,9 @@ for(const [browserType,label] of [[chromium,"chromium-desktop"],[webkit,"webkit-
   });
   const landing=await page.goto(base+"/#perspectives",{waitUntil:"domcontentloaded",timeout:40000});assert.equal(landing?.status(),200);
   const studio=page.locator("#perspectives");
+  // iPhone WebKit can accept native typing before React hydrates; wait until
+  // event handlers and controlled state are bound before entering source text.
+  await page.waitForFunction(()=>document.querySelector("#perspectives")?.getAttribute("data-hydrated")==="true",undefined,{timeout:30000});
   await studio.getByRole("textbox",{name:"Your role or perspective"}).fill("Custom neighborhood volunteer");
   await studio.getByRole("textbox",{name:"Receiving audience or perspective"}).fill("Custom municipal analyst");
   await studio.getByRole("button",{name:"Research",exact:true}).click();
@@ -41,11 +44,27 @@ for(const [browserType,label] of [[chromium,"chromium-desktop"],[webkit,"webkit-
   await studio.getByRole("textbox",{name:"Unanswered questions or disagreements"}).fill("Unknown who approved the change.");
   const box=studio.getByRole("textbox",{name:"Your source text or report excerpt"});
   await box.fill("Fictional transit delay occurred on 19 November 2026.");
+  // Even when the AI pathway is unavailable, the original perspective experience
+  // must provide a real, source-faithful, zero-network local output.
+  await studio.getByRole("button",{name:"Review perspectives locally (no AI)"}).click();
+  await studio.getByText("Local review prepared without AI or external transfer.",{exact:false}).waitFor();
+  const localOutput=await studio.locator(".perspective-output pre").innerText();
+  assert.match(localOutput,/LOCAL PERSPECTIVE REVIEW/);
+  assert.match(localOutput,/Fictional transit delay occurred on 19 November 2026/);
+  assert.match(localOutput,/No recipient testimony supplied|The transport manager wrote/);
+  assert.equal(requests.length,0,"local worksheet must never call an AI provider");
+  const localDownload=page.waitForEvent("download");
+  await studio.getByRole("button",{name:"Export text"}).click();
+  const localSaved=readFileSync(await (await localDownload).path(),"utf8");
+  assert.match(localSaved,/Model: LOCAL_WORKSHEET_NO_AI/);
+  assert.match(localSaved,/QUESTIONS FOR A TWO-WAY EXCHANGE/);
   await studio.getByRole("button",{name:"Translate perspectives"}).click();
   assert.equal(requests.length,0,"no model traffic without explicit consent");
   await studio.getByRole("checkbox",{name:/approve sending it to the configured AI service/}).check();
   await studio.getByRole("button",{name:"Translate perspectives"}).click();
-  await studio.getByRole("heading",{name:"Reviewable communication draft"}).waitFor();
+  // The existing local worksheet uses the same review panel; the heading alone
+  // is not proof that the newer async AI response has replaced it.
+  await studio.locator(".perspective-output pre").getByText(/SYNTHETIC FIXTURE OUTPUT/).waitFor();
   const exportButton=studio.getByRole("button",{name:"Export text"});
   assert.equal(await exportButton.isEnabled(),true);
   const got=page.waitForEvent("download");await exportButton.click();
