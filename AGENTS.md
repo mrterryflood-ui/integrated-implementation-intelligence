@@ -1,5 +1,10 @@
 # Enterprise agent operating contract
 
+## 28 November 2026 — Owner execution continuity (overrides diagnosis-only status)
+
+**Execute the complete defect-to-production cycle** in [ISS Closed-Loop Execution](docs/engineering/ISS-CLOSED-LOOP-EXECUTION-2026-11-28.md) with IRON-ENG-001 and ISS-EBEAS. Do not stop after finding a failure, invent additional scaffolds, create redundant release gates, or claim "done" because CI or a public page loaded. Reproduce, repair existing GitHub source, regression-test, independently review, merge when authorized, deploy exact reviewed SHA and witness the actual user/AI/scientific task. Record remaining blockers precisely; protect EC2 BetterScience Lab, the Hazard Aware outbound-alert hold, existing users/data/secrets and controlled spend. The *front end stays simple* while domain-appropriate tools and references remain complete. This text records the owner instruction; actual cross-repo adoption and independent acceptance must still be verified.
+
+
 ## Source-of-truth correction — GrantPath Pro / Grants2 retirement (November 18, 2026)
 
 The owner expressly designated **`mrterryflood-ui/GrantPath-Pro-PWA-Transfer` as sole authoritative source** for GrantPath Pro / Funding Path Pro and **retired `ISS-LLC22/Grants2`**. This newer directive supersedes every older contradictory Grants2 claim, repository README, AGENTS instruction, hosting narrative or migration proposal. No current application build, feature, funding/capture action, deployment, credential, tenant/account sync or publication should be routed through Grants2. Retain its source as historical evidence only; inventory and disable legacy automatic publishers separately with their own evidence before claiming runtime retirement. Never infer safe data deletion or live cutover from a policy document. Reference the [portfolio register](docs/engineering/ISS-EBEAS-PORTFOLIO-REGISTER-2026-11-18.md) and the PWA repository's actual reviewed `main`. This correction is an additive fact/authority update; all DIS, IRON and EBEAS controls remain in force.
