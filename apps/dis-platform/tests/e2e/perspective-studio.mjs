@@ -28,6 +28,11 @@ for(const [browserType,label] of [[chromium,"chromium-desktop"],[webkit,"webkit-
   });
   const landing=await page.goto(base+"/#perspectives",{waitUntil:"domcontentloaded",timeout:40000});assert.equal(landing?.status(),200);
   const studio=page.locator("#perspectives");
+  // iPhone WebKit can accept native typing before React hydrates; wait until
+  // event handlers and controlled state are bound before entering source text.
+  await studio.locator('[data-hydrated="true"]').waitFor({timeout:30000}).catch(async()=>{
+    await page.waitForFunction(()=>document.querySelector("#perspectives")?.getAttribute("data-hydrated")==="true",{timeout:30000});
+  });
   await studio.getByRole("textbox",{name:"Your role or perspective"}).fill("Custom neighborhood volunteer");
   await studio.getByRole("textbox",{name:"Receiving audience or perspective"}).fill("Custom municipal analyst");
   await studio.getByRole("button",{name:"Research",exact:true}).click();
