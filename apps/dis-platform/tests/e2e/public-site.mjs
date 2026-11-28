@@ -83,7 +83,7 @@ async function journey(browserType,label){
     // Private DIS integrations must remain fail-closed while the public-only
     // release is serving test identity. Exercise HTTP, not an inert button.
     if(publicOnly){
-     const denied=await page.request.post(base+"/api/capability-fabric",{data:{problem:"Evaluate the science of implementation",mode:"invoke",externalConsent:true}});
+     const denied=await page.request.post(new URL("/api/capability-fabric",page.url()).toString(),{data:{problem:"Evaluate the science of implementation",mode:"invoke",externalConsent:true}});
      assert.equal(denied.status(),503,"production must deny private specialist calls before Clerk live identity exists");
     }
     await page.screenshot({path:join(out,label+"-software-preview.png"),fullPage:false});
@@ -124,18 +124,22 @@ async function journey(browserType,label){
    }
    console.log("PASS "+label+" "+id+": tap -> real draft -> visible output");
   }
+  // The public homepage can redirect apex -> www. A real visitor's actions
+  // originate from the final browser origin, which the strict host gate accepts.
+  // This test must not bypass that security check by relaxing the server.
+  const activeOrigin=new URL(page.url()).origin;
   if(publicOnly){
    // Bypassing Clerk's public handshake must NEVER unblock private endpoints.
    for(const route of ["/api/workspaces","/api/capability-fabric","/api/consultation/parallax"]){
-    const response=await page.request.get(base+route);
+    const response=await page.request.get(activeOrigin+route);
     assert.equal(response.status(),503,route+" must remain fail-closed without production identity");
    }
-   const council=await page.request.post(base+"/api/council",{data:{prompt:"Public-only gate test"}});
+   const council=await page.request.post(activeOrigin+"/api/council",{data:{prompt:"Public-only gate test"}});
    assert.equal(council.status(),503,"council execution must remain fail-closed");
   }else{
    // Use actual anonymous HTTP boundaries, with external consent deliberately
    // false. No credentials, private records or external inference are requested.
-   const workspace=await page.request.get(base+"/api/workspaces");
+   const workspace=await page.request.get(activeOrigin+"/api/workspaces");
    assert.equal(workspace.status(),401,"live workspaces require authentication");
    assert.deepEqual(await workspace.json(),{error:"Unauthorized"},"anonymous response must not contain workspace records");
    const probes=[
@@ -144,12 +148,12 @@ async function journey(browserType,label){
     ["/api/consultation/parallax",{scenario:"Synthetic public release assurance",stakeholders:[],externalConsent:false},"Sign in required"]
    ];
    for(const [route,data,error] of probes){
-    const denied=await page.request.post(base+route,{data});
+    const denied=await page.request.post(activeOrigin+route,{data});
     assert.equal(denied.status(),401,route+" requires authentication before research or exchange");
     const response=await denied.json();
     assert.deepEqual(response,{error},route+" must explain denial without private or research results");
    }
-   const council=await page.request.post(base+"/api/council",{data:{prompt:"Synthetic public release assurance",allowExternalResearch:false}});
+   const council=await page.request.post(activeOrigin+"/api/council",{data:{prompt:"Synthetic public release assurance",allowExternalResearch:false}});
    assert.equal(council.status(),200,"anonymous council returns its documented public preview");
    const preview=await council.json();
    assert.equal(preview.state,"SIGN_IN_REQUIRED","public council preview is not an executed deliberation");
