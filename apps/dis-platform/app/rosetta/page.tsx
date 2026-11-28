@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {auditInquiry,createBrief,FRASI,validRate,type Inquiry,type Observation,type Stratum,type GateState,type Depth} from "../../lib/rosetta-public-inquiry";
 import "./rosetta.css";
 
@@ -14,6 +14,8 @@ const shorten=(value:string,max=75)=>value.length>max?value.slice(0,max-1)+"…"
 
 export default function RosettaPage(){
  const [q,setQ]=useState<Inquiry>(baseline);
+ const [hydrated,setHydrated]=useState(false);
+ useEffect(()=>{setHydrated(true)},[]);
  const [withCondition,setWithCondition]=useState(true);
  const [sequence,setSequence]=useState(2);
  const [notice,setNotice]=useState("");
@@ -34,7 +36,7 @@ export default function RosettaPage(){
   ?"These readings may describe different parts of the situation. Ask what each measures, who might be absent, and which changing conditions could alter the interpretation."
   :"Different sources can tell different parts of the story. Find out what each tells us and what is missing before deciding what to do.";
  const noGate=audit.gateConcerns.length>0||audit.gateUnassessed.length>0;
- return <main className="rosetta-root">
+ return <main className="rosetta-root" data-rosetta-hydrated={hydrated?"true":"false"}>
   <header className="rosetta-top"><Link className="rosetta-logo" href="/">DYNAMIC INTELLIGENCE <span> / PANORAMA</span></Link><nav aria-label="Rosetta navigation"><a href="#ask">Ask</a><a href="#instruments">Investigate</a><a href="#picture">Picture + Script</a><a href="#navigation">Navigate</a><Link href="/decision-lab">Decision lab</Link></nav></header>
   <section className="rosetta-hero" id="ask"><p className="rosetta-eyebrow">PUBLIC INQUIRY WORKBENCH · ANY ROLE · ANY DISCIPLINE</p><h1>Start with your question. <em>See the bigger picture.</em></h1><p>Describe who you are, who you want to reach, and what you need to understand. The underlying evidence stays the same when the audience or explanation depth changes.</p>
    <p className="rosetta-warning" role="note">Public, browser-only inquiry: no login, saved workspace, AI calls, verified citations, or diagnosis. Do not enter confidential, patient, employee or student information. User-entered observations and source names have not been independently verified.</p>
