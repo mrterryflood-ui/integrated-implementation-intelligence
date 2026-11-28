@@ -34,6 +34,7 @@ async function journey(browserType,name){
   await page.getByText("The observations below were entered by the operator.",{exact:false}).waitFor();
   assert.equal(await page.getByText("A neighbor, a technical council, and a first-time visitor",{exact:false}).count()>0,true);
   assert.ok((await page.locator(".rosetta-visual").innerText()).includes("Operations ledger"));
+  await page.getByRole("button",{name:"Explore deeper methods and decisions"}).click();
   await page.getByRole("textbox",{name:"Condition present"}).fill("Resource collision during the deadline");
   await page.getByRole("textbox",{name:"Condition absent"}).fill("Resources are deliberately separated");
   await page.getByRole("button",{name:"Without / altered factor"}).click();
