@@ -1,11 +1,13 @@
 "use client";
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {DEPTHS,DIRECTIONS,samePerspectiveSettings,type PerspectiveRequest} from "../lib/perspective-translation";
 import PerspectiveDocuments from "./perspective-documents";
 import PerspectiveCollaboration from "./perspective-collaboration";
 type Draft={output:string;acceptedSettings:Pick<PerspectiveRequest,"from"|"to"|"objective"|"language"|"depth"|"direction"|"experience"|"priorities"|"audienceStatements"|"unknowns">;sourceText:string;sourceSha256:string;generatedAt:string;model:string|null};
 const examples=[["Parent or caregiver","Teacher"],["Community member","Public official"],["Researcher","General audience"],["Employee","Manager"]];
 export default function PerspectiveStudio({privateReady=false}:{privateReady?:boolean}){
+ const [hydrated,setHydrated]=useState(false);
+ useEffect(()=>setHydrated(true),[]);
  const [from,setFrom]=useState(""),[to,setTo]=useState(""),[source,setSource]=useState(""),[objective,setObjective]=useState("");
  const [experience,setExperience]=useState(""),[priorities,setPriorities]=useState(""),[audienceStatements,setAudienceStatements]=useState(""),[unknowns,setUnknowns]=useState("");
  const [language,setLanguage]=useState("English"),[depth,setDepth]=useState<PerspectiveRequest["depth"]>("Simple"),[direction,setDirection]=useState<PerspectiveRequest["direction"]>("One-way");
@@ -91,7 +93,7 @@ export default function PerspectiveStudio({privateReady=false}:{privateReady?:bo
   const lines=["DIS PERSPECTIVE DRAFT","Generation date: "+draft.generatedAt,"Source perspective: "+d.from,"Audience: "+d.to,"Purpose: "+d.objective,"Reported firsthand experience: "+d.experience,"Reported priorities: "+d.priorities,"Attributed recipient statements: "+d.audienceStatements,"Unresolved questions: "+d.unknowns,"Depth: "+d.depth,"Direction: "+d.direction,"Language: "+d.language,"Source SHA-256: "+draft.sourceSha256,"Model: "+(draft.model||"Not reported"),(draft.model==="LOCAL_WORKSHEET_NO_AI"?"Review status: LOCAL WORKSHEET — derived solely from user input; unverified":"Review status: AI DRAFT — not independently verified"),"",draft.output];
   const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="dis-perspective-draft.txt";a.click();URL.revokeObjectURL(url);
  };
- return <section className="perspective-section" id="perspectives" aria-labelledby="perspective-title">
+ return <section className="perspective-section" id="perspectives" aria-labelledby="perspective-title" data-hydrated={hydrated?"true":"false"} aria-busy={!hydrated}>
   <div className="section-heading"><span className="eyebrow">PERSPECTIVE INTELLIGENCE</span><h2 id="perspective-title">One issue. Many experiences. Shared understanding.</h2><p>Describe any roles in your own words. Select how deeply DIS should explain the issue, and translate between perspectives without pretending differences are disagreements.</p></div>
   <div className="perspective-panel">
    <div className="perspective-examples" aria-label="Optional perspective examples">{examples.map(([a,b])=><button key={a} type="button" onClick={()=>{setFrom(a);setTo(b);setConsent(false)}}>{a} → {b}</button>)}</div>
