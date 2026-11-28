@@ -59,7 +59,9 @@ for(const [browserType,label] of [[chromium,"chromium-desktop"],[webkit,"webkit-
   assert.equal(requests.length,0,"no model traffic without explicit consent");
   await studio.getByRole("checkbox",{name:/approve sending it to the configured AI service/}).check();
   await studio.getByRole("button",{name:"Translate perspectives"}).click();
-  await studio.getByRole("heading",{name:"Reviewable communication draft"}).waitFor();
+  // The existing local worksheet uses the same review panel; the heading alone
+  // is not proof that the newer async AI response has replaced it.
+  await studio.locator(".perspective-output pre").getByText(/SYNTHETIC FIXTURE OUTPUT/).waitFor();
   const exportButton=studio.getByRole("button",{name:"Export text"});
   assert.equal(await exportButton.isEnabled(),true);
   const got=page.waitForEvent("download");await exportButton.click();
