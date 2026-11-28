@@ -14,7 +14,9 @@ permissions:
   contents: read
 jobs:
   public-mobile-e2e:
-    runs-on: ubuntu-latest
+    # Ubuntu 26.04 breaks pinned Playwright 1.56.1 before any browser is launched.
+    # Noble 24.04 supports the existing real Chromium and mobile WebKit suite.
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     defaults:
       run:
