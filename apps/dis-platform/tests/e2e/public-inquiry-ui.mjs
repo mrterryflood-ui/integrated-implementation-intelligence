@@ -31,11 +31,17 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
     assurance:"Fixture only; no model execution."
    })});
   });
-  const res=await page.goto(base+"/#council",{waitUntil:"domcontentloaded",timeout:40000});
+  const sharedQuestion="Which community programs improve access during heat waves?";
+  const res=await page.goto(base+"/#community-research="+encodeURIComponent(sharedQuestion),{waitUntil:"domcontentloaded",timeout:40000});
   assert.equal(res?.status(),200);
   assert.equal(await page.locator("body").getAttribute("data-dis-identity"),"public-only");
   const section=page.locator("#council"),button=section.getByRole("button",{name:/Convene the council/});
   await button.waitFor({state:"visible"});
+  const questionInput=section.getByRole("textbox",{name:/What are you trying to understand/});
+  await page.waitForURL("**/#council");
+  assert.equal(await questionInput.inputValue(),sharedQuestion,"the editable question crosses the civilian handoff");
+  assert.equal(captured.length,0,"importing a question must not start research or inference");
+  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
   assert.equal(await button.isDisabled(),false,"a guest must be able to start the inquiry");
   await section.getByRole("textbox",{name:/What are you trying to understand/}).fill("How can a fictional community improve program adoption?");
   await button.click();
@@ -51,3 +57,4 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   console.log("PASS "+label+": guest Council, explicit consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
  }finally{await context.close();await browser.close();}
 }
+

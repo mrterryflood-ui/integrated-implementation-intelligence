@@ -1,4 +1,5 @@
 "use client";
+import {publicQuestion} from "../lib/public-inquiry";
 import CouncilReadiness from './council-readiness';
 import type {CouncilEngagementAssurance} from '../lib/council-engagement-assurance';
 import CouncilFollowup,{ReadableAnswer} from './council-followup';
@@ -22,6 +23,18 @@ export default function CouncilLab({privateReady=false,authenticated=false,peerR
  const [saving,setSaving]=useState(false);
  const [submittedQuestion,setSubmittedQuestion]=useState("");
  const [members,setMembers]=useState<Member[]>([]),[prompt,setPrompt]=useState("How could a small organization find, win, and sustainably deliver more competitive grant opportunities?"),[count,setCount]=useState(6),[redCount,setRedCount]=useState(4),[chosen,setChosen]=useState<string[]>([]),[redChosen,setRedChosen]=useState<string[]>([]),[result,setResult]=useState<Result|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(""),[manual,setManual]=useState(false);
+ useEffect(()=>{
+  const prefix="#community-research=";
+  if(!window.location.hash.startsWith(prefix))return;
+  const encoded=window.location.hash.slice(prefix.length);
+  window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search+"#council");
+  try{
+   const imported=publicQuestion(decodeURIComponent(encoded));
+   if(imported.ok)setPrompt(imported.question);
+   else setError(imported.message);
+  }catch{setError("The shared question could not be read. Enter your public research question below.");}
+  document.getElementById("mission")?.focus();
+ },[]);
  useEffect(()=>{fetch("/api/council").then(r=>r.json()).then(d=>setMembers(d.members||[])).catch(()=>setError("Council registry unavailable"))},[]);
  async function loadWorkspaces(){try{const r=await fetch("/api/workspaces");if(!r.ok)return;const j=await r.json();setWorkspaces(j.workspaces||[]);if(j.workspaces?.length)setWorkspaceId((old:string)=>old||j.workspaces[0].id)}catch{}}
  useEffect(()=>{void loadWorkspaces()},[]);
