@@ -40,8 +40,8 @@ async function reserveSingleDailyCall(){
 }
 /**
  * Anonymous public inference is a deliberately small, user-visible pilot:
- * no private data, no Clerk account, one inference at most across both services. A consented RPLICE review is
- * possible only if the Neon catalog reports a credit block before inference.
+ * no private data, no Clerk account, one daily reservation and one completed answer at most.
+ * The peer can use a named alternate when its caller, operator and the user permit recovery.
  * All other authenticated research and persistence boundaries are untouched.
  */
 export async function POST(req:Request){
@@ -69,6 +69,9 @@ export async function POST(req:Request){
  const backup=routes.find(provider=>provider===data.backupProvider);
  if(data.backupProvider!==undefined && (!backup || data.allowRpliceReview!==true || selected))
   return reply({state:"PROVIDER_NOT_AUTHORIZED",error:"A backup requires an enabled provider, the Neon primary, and consent."},403);
+ const fallback=routes.find(provider=>provider===data.fallbackProvider);
+ if(data.fallbackProvider!==undefined && (!selected || !fallback || fallback===selected || data.allowRpliceReview!==true))
+  return reply({state:"PROVIDER_NOT_AUTHORIZED",error:"Select two distinct enabled providers and consent to the backup."},403);
  const namedBiomedicalWork=singleResearchDoi(question) && publicBiomedicalTopic(question);
  const queries=namedBiomedicalWork ? [] : publicResearchQueries(question);
  let sources:ReturnType<typeof publicSourceLeads>=[];
@@ -121,7 +124,7 @@ export async function POST(req:Request){
  try{reserved=await reserveSingleDailyCall()}catch{return reply({...shared,state:"QUOTA_UNAVAILABLE",notice:"Public inference cannot start because the shared cost-control ledger is unavailable. No model call occurred."},503)}
  if(!reserved)return reply({...shared,state:"PUBLIC_DAILY_LIMIT",notice:"The initial public AI allowance is exhausted. You can still inspect the retrieved references; private investigations remain protected."},429);
  if(usePeer && peerToken){
-  const peer=await publicRpliceReview(question,sources,peerToken,fetch,framing,selected || backup);
+  const peer=await publicRpliceReview(question,sources,peerToken,fetch,framing,selected || backup,fallback);
   const routing=primaryBlock ? {primary:"Neon",primaryModel:model,primaryStage:"catalog",primaryReason:primaryBlock,
    primaryInferenceSent:false,backup:backup || "Anthropic",backupAnswered:peer.state==="PUBLIC_AI_DRAFT_REVIEW_REQUIRED"} : undefined;
   return reply({...shared,...peer,routing});
@@ -152,4 +155,3 @@ export async function POST(req:Request){
  modelProvenance:{models:[result.modelIdentity],verifiedProviderCount:1,independentSystemsVerified:false},
  assurance:"One authenticated-by-server Neon model inference, no user sign-in or persistence. Relevant abstracts and links are discovery leads, not validated claim-level evidence."});
 }
-
