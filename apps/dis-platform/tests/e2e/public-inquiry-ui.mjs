@@ -44,6 +44,11 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   assert.equal(captured.length,0,"importing a question must not start research or inference");
   assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
   assert.equal(await button.isDisabled(),false,"a guest must be able to start the inquiry");
+  const reviewTip=section.getByText(/Consider a second provider/);
+  assert.equal(await reviewTip.count(),0);
+  await section.getByLabel("Answer depth").selectOption("Research");
+  await reviewTip.waitFor({state:"visible"});
+  assert.equal(captured.length,0,"a review suggestion must not start a provider call");
   await section.getByRole("textbox",{name:/What are you trying to understand/}).fill("How can a fictional community improve program adoption?");
   await button.click();
   await section.getByRole("alert").filter({hasText:/Explicit consent/}).waitFor({state:"visible"});
