@@ -24,7 +24,7 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
     red:[{id:"socrates",name:"Socrates",challenge:"Which assumptions could fail?"}],
     stages:["Establish mission","Review evidence","Test hypotheses"],
     state:"PUBLIC_AI_DRAFT_REVIEW_REQUIRED",
-    sources:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",year:2025,abstract:"Synthetic only; no retrieval occurred."}],
+    sources:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",year:2025,abstract:"Synthetic only; no retrieval occurred."},{id:"S2",title:"Uncited fixture",url:"https://example.org/uncited",year:2025,abstract:"Unused test record."}],
     citations:{citedIds:["S1"],unknownIds:[],checked:"IDENTIFIER_EXISTENCE_ONLY",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
     modelProvenance:{models:["synthetic-fixture"],verifiedProviderCount:1,independentSystemsVerified:false},
     deliberation:{primaryA:"SYNTHETIC UI ONLY [S1]",primaryB:"Not executed",challenge:"Not independent",synthesis:"SYNTHETIC UI ONLY [S1]"},
@@ -39,6 +39,7 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   await button.waitFor({state:"visible"});
   const questionInput=section.getByRole("textbox",{name:/What are you trying to understand/});
   await page.waitForURL("**/#council");
+  await page.waitForFunction((expected)=>document.getElementById("mission")?.value===expected,sharedQuestion,{timeout:10000});
   assert.equal(await questionInput.inputValue(),sharedQuestion,"the editable question crosses the civilian handoff");
   assert.equal(captured.length,0,"importing a question must not start research or inference");
   assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
@@ -52,6 +53,9 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   await section.getByText("SYNTHETIC UI ONLY [S1]").first().waitFor({state:"visible"});
   assert.equal(captured.length,2);assert.equal(captured[1].allowExternalResearch,true);
   assert.equal(await section.getByRole("button",{name:"Save plan and checkpoints"}).count(),0,"private persistence must stay gated");
+  const citations=section.getByRole("region",{name:"End citations"});
+  assert.equal(await citations.getByRole("link").count(),1);
+  assert.equal(await citations.getByRole("link").getAttribute("href"),"https://example.org/dummy-source");
   assert.deepEqual(errors,[],"real browser must have no page JavaScript errors");
   await section.screenshot({path:join(out,"public-ai-"+label+".png")});
   console.log("PASS "+label+": guest Council, explicit consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
