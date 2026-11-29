@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {publicQuestion,publicAiModel,publicSourceLeads,PUBLIC_AI_DAILY_LIMIT} from "../lib/public-inquiry";
+import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,PUBLIC_AI_DAILY_LIMIT} from "../lib/public-inquiry";
 
 test("anonymous public question accepts valid nonsensitive text without requiring an account",()=>{
  const q=publicQuestion("How does evidence change an implementation decision?");
@@ -54,4 +54,31 @@ test("existing public Council UI uses new public endpoint and protects deeper sa
  assert.match(src,/\{usePrivate&&<div className="case-save"/);
  assert.match(page,/authenticated=\{Boolean\(userId\)\}/);
  assert.doesNotMatch(src,/loading\|\|!privateReady\|\|prompt/);
+});
+
+test("full natural-language scientific request searches real topic terms, not instructions",()=>{
+ const question="According to recent peer-reviewed research, which implementation strategies improve follow-up colonoscopy completion after a positive fecal immunochemical test (FIT)? Distinguish the evidence from uncertainty and cite supporting source links.";
+ const q=publicResearchQueries(question);
+ assert.deepEqual(q,["colonoscopy completion positive fecal immunochemical test fit","follow-up colonoscopy fit"]);
+ assert.equal(q.length,2);
+ for(const phrase of q){
+  assert.ok(!phrase.includes("distinguish"),"instructions must not contaminate the search");
+  assert.ok(!phrase.includes("peer-reviewed"),"scientific boilerplate must not constrain term search");
+ }
+});
+test("unknown domains use the user's terms, never fabricated synonyms or paid search",()=>{
+ const q=publicResearchQueries("How can a small nonprofit improve workforce retention and scheduling?");
+ assert.ok(q[0]?.includes("workforce"));
+ assert.ok(q[0]?.includes("retention"));
+ assert.ok(q.length<=2);
+ assert.deepEqual(publicResearchQueries("What is it?"),[]);
+});
+test("public API performs no more than two scientific searches before model availability",()=>{
+ const source=readFileSync("app/api/public-inquiry/route.ts","utf8");
+ assert.match(source,/publicResearchQueries\(question\)/);
+ assert.match(source,/for\(const query of queries\)/);
+ assert.match(source,/sources=publicSourceLeads\(findings\.sources\)/);
+ assert.match(source,/if\(sources\.length\)break/);
+ assert.match(source,/scholarlyQueries:attempted/);
+ assert.doesNotMatch(source,/research\(question\)/);
 });
