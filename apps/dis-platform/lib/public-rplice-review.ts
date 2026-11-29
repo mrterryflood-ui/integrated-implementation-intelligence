@@ -4,7 +4,7 @@ import { readBoundedJsonRequest } from "./bounded-json-request";
 const endpoint = "https://www.bettersciencelab.com/api/v1/connect/public-literature-review";
 const version = "dis-public-literature/v1";
 type Source = { id: string; title: string; url: string; abstract: string };
-type PeerReply = { version?: string; requestId?: string; state?: string; provider?: string; model?: string; responseId?: string; answer?: string };
+type PeerReply = { framingReceived?: boolean; version?: string; requestId?: string; state?: string; provider?: string; model?: string; responseId?: string; answer?: string };
 
 export function peerReviewPermitted(consent: unknown, reason: string | null, token?: string) {
   return consent === true && ["credits_required", "paid_plan_required", "insufficient_credits"].includes(reason || "") &&
@@ -13,7 +13,7 @@ export function peerReviewPermitted(consent: unknown, reason: string | null, tok
 
 // Called only after the normal DIS daily reservation. A network error may have
 // occurred after billing, so the caller never retries or invokes a second model.
-export async function publicRpliceReview(question: string, records: Source[], token: string, fetcher: typeof fetch = fetch) {
+export async function publicRpliceReview(question: string, records: Source[], token: string, fetcher: typeof fetch = fetch, framing?: {depth:string;perspectives:string[];challengePerspectives:string[]}) {
   const requestId = randomUUID();
   const sources = records.map(({ id, title, url, abstract }) => ({ id, title: title.slice(0,512), url, abstract }));
   const failed = (reason: string) => ({ state: "PEER_REVIEW_UNAVAILABLE", notice:
@@ -23,7 +23,7 @@ export async function publicRpliceReview(question: string, records: Source[], to
     const response = await fetcher(endpoint, { method: "POST", cache: "no-store", redirect: "error",
       credentials: "omit", signal: AbortSignal.timeout(35000),
       headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ version, consent: true, requestId, question, sources }) });
+      body: JSON.stringify({ version, consent: true, requestId, question, sources, framing }) });
     if (!response.ok) {
       await response.body?.cancel();
       return failed("HTTP_" + response.status);
@@ -33,7 +33,7 @@ export async function publicRpliceReview(question: string, records: Source[], to
       return failed("INVALID_CONTENT_TYPE");
     }
     const draft = await readBoundedJsonRequest(response, 32768) as PeerReply | null;
-    if (draft?.version !== version || draft.requestId !== requestId || draft.state !== "REVIEW_DRAFT" ||
+    if (draft?.version !== version || draft.requestId !== requestId || (framing && draft.framingReceived !== true) || draft.state !== "REVIEW_DRAFT" ||
         draft.provider !== "Anthropic" || typeof draft.model !== "string" || !/^claude-[a-z0-9.-]{1,80}$/.test(draft.model) ||
         typeof draft.responseId !== "string" || !/^[a-zA-Z0-9_-]{4,150}$/.test(draft.responseId) ||
         typeof draft.answer !== "string" || draft.answer.trim().length < 20 || draft.answer.length > 12000) return failed("INVALID_RECEIPT");
