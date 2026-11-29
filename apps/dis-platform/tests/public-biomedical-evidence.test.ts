@@ -53,3 +53,15 @@ test("real DIS route distinguishes provider unavailability and sources before an
  assert.ok(code.indexOf("publicBiomedicalEvidence(question)")<code.indexOf("const model=publicAiModel"));
  assert.ok(code.indexOf("publicBiomedicalEvidence(question)")<code.lastIndexOf("await reserveSingleDailyCall()"));
 });
+
+
+test("a named trial must match its DOI even when the index also returns a readable unrelated paper",async()=>{
+ const asked="What were the patient outcomes (DOI 10.1234/FICTIONAL)? End with a citation.";
+ const lookup=async(input:RequestInfo|URL)=>{
+  assert.match(new URL(String(input)).searchParams.get("query")||"",/DOI:"10\.1234\/fictional"/);
+  const rows=syntheticRecords.resultList.result;
+  return Response.json({resultList:{result:[{...rows[0],id:"38123458",doi:"10.5555/unrelated"},rows[0]]}});
+ };
+ const result=await publicBiomedicalEvidence(asked,lookup as typeof fetch,new Date("2026-11-28"));
+ assert.deepEqual(result.sources.map(record=>record.doi),["10.1234/fictional"]);
+});

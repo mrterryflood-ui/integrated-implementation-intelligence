@@ -5,7 +5,8 @@ import {research} from "../../../lib/council-runtime";
 import {publicCouncilSelection} from "../../../lib/public-council-selection";
 import {readNeonModelCatalog,neonModelAvailability,requestNeonInference,NeonGatewayError} from "../../../lib/ai-gateway-neon";
 import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,PUBLIC_AI_DAILY_LIMIT} from "../../../lib/public-inquiry";
-import {publicBiomedicalEvidence} from "../../../lib/public-biomedical-evidence";
+import {singleResearchDoi} from "../../../lib/research-doi";
+import {publicBiomedicalEvidence,publicBiomedicalTopic} from "../../../lib/public-biomedical-evidence";
 import {allowedPublicReviews} from "../../../lib/public-review-providers";
 import {peerReviewPermitted,publicRpliceReview} from "../../../lib/public-rplice-review";
 import {NetworkBudget} from "../../../lib/ecosystem/transport";
@@ -65,7 +66,8 @@ export async function POST(req:Request){
  const selected=routes.find(provider=>provider===data.reviewProvider);
  if(data.reviewProvider!==undefined && (!selected || data.allowRpliceReview!==true))
   return reply({state:"PROVIDER_NOT_AUTHORIZED",error:"This provider selection requires an enabled research route and explicit consent."},403);
- const queries=publicResearchQueries(question);
+ const namedBiomedicalWork=singleResearchDoi(question) && publicBiomedicalTopic(question);
+ const queries=namedBiomedicalWork ? [] : publicResearchQueries(question);
  let sources:ReturnType<typeof publicSourceLeads>=[];
  let retrieval="NO_RESULTS",sourceProvider="OpenAlex";
  const attempted:string[]=[],providerErrors:string[]=[];
