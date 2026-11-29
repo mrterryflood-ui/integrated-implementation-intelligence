@@ -23,7 +23,7 @@ test('public standard points to canonical GitHub sources and validates exact UTF
     assert.equal(doc.contentType,'text/markdown');
   }
   assert.equal(m.documents[0].version,'2026-11-05.1');
-  assert.equal(m.documents[1].version,'1.0');
+  assert.equal(m.documents[1].version,'1.1');
   assert.equal(m.documents[2].version,'0.1.0');
 });
 test('manifest makes no claim of global ChatGPT memory/system edit or automatic adoption',()=>{
@@ -74,3 +74,4 @@ test('existing Council standard and public shared manifest agree without redefin
   assert.match(engineering.content,/IRON-ENG-001/);
   assert.match(engineering.content,/independent and adversarial/i);
 });
+

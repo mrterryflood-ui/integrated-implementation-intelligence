@@ -1,5 +1,5 @@
 # DIS Federated Evidence and Decision-Assurance Standard
-Version 1.0 | 2026-11-05 | Status: source-metadata preflight implemented; cross-provider live operational validation incomplete.
+Version 1.1 | 2026-11-28 | Status: source-metadata preflight implemented; cross-provider live operational validation incomplete.
 
 ## Mission
 DIS is the integration, coordination and decision-assurance *method* across independently owned data and operational systems. It complements original local, county, state, territorial, tribal, federal, academic and industry systems. It does not displace the owner of any measurement, unilaterally make an official warning, obtain agency access without permission or turn a source report into human operational authorization. This standard governs material cross-disciplinary evidence decisions when the owning application loads it; it is not a claim of global GPT model retraining.
@@ -37,3 +37,21 @@ Partial network responses, unknown calibration, misaligned geographic scopes, un
 
 ## Current scope limitation
 This codifies a **cross-disciplinary Council source mesh and decision standard**, not a built-out national weather, 911, WebEOC or any agency transport mesh. HazardAware product integration and operational release are a separate owner-led stream. A repo rule does not automatically change every separate ChatGPT conversation or external agent; adoption requires loading and testing the applicable contract in each context.
+
+
+## Provider choice and reasoning across public-benefit platforms
+
+Begin with the decision the person faces, who experiences the consequences, and what would count as a useful answer. Match language and depth to the audience. Separate the conditions already in place from pressures that change over time. Ask which interaction could reverse the apparent conclusion, whose experience is missing, and which observation would distinguish the plausible explanations.
+
+Use the selected, available provider for ordinary questions. Offer a second interpretation when different explanations would change the action, evidence conflicts, disciplines intersect materially, or an affected group is missing from the evidence. Explain the specific question, what would be shared and any cost. The user chooses whether to proceed. Record which provider and downstream model actually answered. A second reading of the same paper adds an interpretation and counts as one underlying study.
+
+| PACE step | Trigger and user-visible response |
+| --- | --- |
+| Primary | Use the chosen provider and authorized sources. Connect each material empirical claim to a numbered end citation. |
+| Alternate | If that provider fails, offer a verified available substitute. Identify what it would receive and seek consent. If the first answer succeeds but an assumption matters, offer an optional second reading focused on that assumption. |
+| Contingency | If inference is unavailable, return the relevant retrieved passages and their limits. If the research misses the question, refine the search and identify what remains unknown. |
+| Emergency | When the evidence cannot support a consequential decision, withhold the recommendation. State which observation, qualified reviewer or decision owner can resolve the gap. |
+
+DIS should return competing explanations and a way to test them. Panorama should show which interactions change the result across stakeholders, organizations or time and whose account is missing. RPLICE should return a reproducible literature search, screening rationale, study design, setting, outcomes, limitations and implementation implications. Identify repeated reports from one study and distinguish measured effects from local hypotheses. Civilian ATLAS should keep its authorized local workflow and return any requested research with its source, scope and outstanding decision.
+
+Exercise a routine question, two plausible mechanisms pointing to different actions, multiple reports from the same study, irrelevant literature, one unavailable model and a failed peer return. Verify the calling and receiving apps agree on the question, authorization, actual respondent and citations. For each case record whether the user's decision improved, which gap remains and what production evidence exists. Each platform owner retains responsibility for its end-to-end result.

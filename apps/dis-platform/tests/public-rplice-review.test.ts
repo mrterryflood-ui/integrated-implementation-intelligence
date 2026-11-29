@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { publicRpliceReview, peerReviewPermitted } from "../lib/public-rplice-review";
+
+const token = "x".repeat(48);
+const sources = [{id:"S1", title:"Program adoption", abstract:"Illustrative program adoption research.", url:"https://doi.org/10.1000/test"}];
+test("only explicit public consent and a known pre-inference billing block permit this handoff", () => {
+  assert.equal(peerReviewPermitted(true,"credits_required",token),true);
+  for (const reason of ["gateway_unavailable","rate_limited","authentication_required",null]) assert.equal(peerReviewPermitted(true,reason,token),false);
+  assert.equal(peerReviewPermitted(false,"credits_required",token),false);
+  assert.equal(peerReviewPermitted(true,"credits_required",undefined),false);
+});
+for (const mode of ["valid","wrong-id","bad-citation","denied","malformed"] as const) {
+  test("RPLICE receipt and citation handling: "+mode, async () => {
+    let calls=0;
+    const result=await publicRpliceReview("Which factors affected adoption?",sources,token,async(url,init)=>{
+      calls++;
+      assert.equal(String(url),"https://www.bettersciencelab.com/api/v1/connect/public-literature-review");
+      assert.equal(init?.redirect,"error");
+      const body=JSON.parse(String(init?.body));
+      assert.deepEqual(body.sources,sources);
+      if(mode==="denied")return Response.json({error:"Denied"},{status:403});
+      if(mode==="malformed")return new Response("<html>login</html>");
+      return Response.json({version:body.version,state:"REVIEW_DRAFT",requestId:mode==="wrong-id"?"different":body.requestId,
+        model:"claude-sonnet-4-6",provider:"Anthropic",responseId:"msg_fixture",
+        answer:"Further review of this example is necessary "+(mode==="bad-citation"?"[S9]":"[S1]")});
+    });
+    assert.equal(calls,1);
+    assert.equal(result.state,mode==="valid"?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
+  });
+}
+
+for (const provider of ["OpenAI","Gemini","OpenRouter","LINER"] as const) {
+  test("preserves an explicit "+provider+" choice across an independently deployed peer",async()=>{
+    for(const mismatch of [false,true]){
+      const result=await publicRpliceReview("What influences program adoption?",sources,token,async(_url,init)=>{
+        const packet=JSON.parse(String(init?.body));
+        assert.equal(packet.provider,provider);
+        assert.equal(packet.version,"public-literature/provider-choice/v2");
+        return Response.json({version:packet.version,requestId:packet.requestId,state:"REVIEW_DRAFT",
+          provider:mismatch?"Anthropic":provider,model:"returned-model",responseId:"provider-response",
+          answer:"Implementation context may influence adoption [S1]."});
+      },undefined,provider);
+      assert.equal(result.state,mismatch?"PEER_REVIEW_UNAVAILABLE":"PUBLIC_AI_DRAFT_REVIEW_REQUIRED");
+    }
+  });
+}
