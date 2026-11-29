@@ -1,0 +1,53 @@
+/** Actual candidate browser UI / mocked provider boundary.
+ * NO real model, credentials, credits or external requests are used.
+ * The production HTTP boundary is witnessed separately after deployment.
+ */
+import assert from "node:assert/strict";
+import {chromium,webkit,devices} from "playwright";
+import {mkdirSync} from "node:fs";
+import {join} from "node:path";
+const base=(process.env.DIS_E2E_BASE_URL||"http://127.0.0.1:3000").replace(/\/$/,"");
+const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-candidate-browser";
+mkdirSync(out,{recursive:true});
+for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
+ const browser=await engine.launch({headless:true});
+ const context=await browser.newContext(label==="iphone"?devices["iPhone 13"]:{viewport:{width:1280,height:800}});
+ const page=await context.newPage(),captured=[],errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ try{
+  await page.route("**/api/public-inquiry",async route=>{
+   const data=JSON.parse(route.request().postData()||"{}");captured.push(data);
+   if(!data.allowExternalResearch){return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({error:"Explicit consent for external scholarly research and AI is required"})});}
+   return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
+    question:data.prompt,
+    primary:[{id:"deming",name:"W. Edwards Deming",perspective:"Quality systems",question:"What would measurement show?"}],
+    red:[{id:"socrates",name:"Socrates",challenge:"Which assumptions could fail?"}],
+    stages:["Establish mission","Review evidence","Test hypotheses"],
+    state:"PUBLIC_AI_DRAFT_REVIEW_REQUIRED",
+    sources:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",year:2025,abstract:"Synthetic only; no retrieval occurred."}],
+    citations:{citedIds:["S1"],unknownIds:[],checked:"IDENTIFIER_EXISTENCE_ONLY",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
+    modelProvenance:{models:["synthetic-fixture"],verifiedProviderCount:1,independentSystemsVerified:false},
+    deliberation:{primaryA:"SYNTHETIC UI ONLY [S1]",primaryB:"Not executed",challenge:"Not independent",synthesis:"SYNTHETIC UI ONLY [S1]"},
+    assurance:"Fixture only; no model execution."
+   })});
+  });
+  const res=await page.goto(base+"/#council",{waitUntil:"domcontentloaded",timeout:40000});
+  assert.equal(res?.status(),200);
+  assert.equal(await page.locator("body").getAttribute("data-dis-identity"),"public-only");
+  const section=page.locator("#council"),button=section.getByRole("button",{name:/Convene the council/});
+  await button.waitFor({state:"visible"});
+  assert.equal(await button.isDisabled(),false,"a guest must be able to start the inquiry");
+  await section.getByRole("textbox",{name:/What are you trying to understand/}).fill("How can a fictional community improve program adoption?");
+  await button.click();
+  await section.getByRole("alert").filter({hasText:/Explicit consent/}).waitFor({state:"visible"});
+  assert.equal(captured.length,1);assert.equal(captured[0].allowExternalResearch,false);
+  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await button.click();
+  await section.getByText("SYNTHETIC UI ONLY [S1]").first().waitFor({state:"visible"});
+  assert.equal(captured.length,2);assert.equal(captured[1].allowExternalResearch,true);
+  assert.equal(await section.getByRole("button",{name:"Save plan and checkpoints"}).count(),0,"private persistence must stay gated");
+  assert.deepEqual(errors,[],"real browser must have no page JavaScript errors");
+  await section.screenshot({path:join(out,"public-ai-"+label+".png")});
+  console.log("PASS "+label+": guest Council, explicit consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
+ }finally{await context.close();await browser.close();}
+}

@@ -95,6 +95,7 @@ jobs:
             sleep 1
           done
           node tests/e2e/public-site.mjs
+          node tests/e2e/public-inquiry-ui.mjs
           node tests/e2e/audience-home.mjs
           node tests/e2e/perspective-studio.mjs
           node tests/e2e/rosetta-public.mjs
