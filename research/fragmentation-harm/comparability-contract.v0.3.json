@@ -67,6 +67,51 @@
         }
       },
       "contrast_pp": 0.272313429032,
+      "illustrative_derivations": [
+        {
+          "field": "contrast_pp",
+          "illustrative": true,
+          "label": "ILLUSTRATIVE RECONSTRUCTION - not a published cell pair and not a point estimate. The value is recomputed from the integer cells named in cell_pair; the publisher prints one-decimal percentages, so the comparison is identified only as an interval, declared in identified_interval_pp. Quote the interval with the cell pair, never the point alone.",
+          "formula": "share_difference_pp",
+          "cell_pair": {
+            "hinds": {
+              "late": 375,
+              "denominator": 589,
+              "percent_late_printed": 63.7
+            },
+            "harris": {
+              "late": 5490,
+              "denominator": 8660,
+              "percent_late_printed": 63.4
+            }
+          },
+          "inputs": {
+            "a": "cell_pair.hinds.late",
+            "b": "cell_pair.hinds.denominator",
+            "c": "cell_pair.harris.late",
+            "d": "cell_pair.harris.denominator"
+          },
+          "tolerance_pp": 1e-9,
+          "identified_interval_pp": [
+            0.202565,
+            0.377787
+          ],
+          "interval_provenance": "carried from sprint S961 display-consistent integer-cell identification over 5 admissible Hinds cells and 68 admissible Harris cells. This is a rounding-identification interval, not a confidence interval: it describes what the one-decimal published displays admit, and it says nothing about sampling error or either county true share.",
+          "display_consistency": [
+            {
+              "path": "records[0].cells.hinds.percent_late",
+              "source": "cell_pair.hinds",
+              "decimals": 1
+            },
+            {
+              "path": "records[0].cells.harris.percent_late",
+              "source": "cell_pair.harris",
+              "decimals": 1
+            }
+          ],
+          "declared_by": "AI review, sprint S971, ledger item M02. Not qualified human scientific acceptance, not clinical acceptance, no patient benefit claimed or measured."
+        }
+      ],
       "stage_variable_state": "DOCUMENTED_DEFAULT_WITH_PUBLISHER_RESERVATION",
       "stage_variable": {
         "hinds": {
