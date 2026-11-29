@@ -4,7 +4,7 @@ import {sameOriginRequestFailure} from "../../../lib/request-origin";
 import {research} from "../../../lib/council-runtime";
 import {councilBrief,selectCouncil} from "../../../lib/council";
 import {readNeonModelCatalog,neonModelAvailability,requestNeonInference,NeonGatewayError} from "../../../lib/ai-gateway-neon";
-import {publicQuestion,publicAiModel,publicSourceLeads,PUBLIC_AI_DAILY_LIMIT} from "../../../lib/public-inquiry";
+import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,PUBLIC_AI_DAILY_LIMIT} from "../../../lib/public-inquiry";
 import {NetworkBudget} from "../../../lib/ecosystem/transport";
 export const runtime="nodejs";
 export const maxDuration=40;
@@ -55,9 +55,21 @@ export async function POST(req:Request){
  if(data?.allowExternalResearch!==true)return reply({error:"Explicit consent for external scholarly research and AI is required"},403);
  if(!localReadThrottle())return reply({error:"Public inquiry is busy. Please return later.",state:"RATE_LIMITED"},429);
  const question=checked.question,base=publicReport(question);
- const findings=await research(question);
- const sources=publicSourceLeads(findings.sources);
- const shared={...base,sources,retrieval:findings.status,
+ // OpenAlex term search cannot reliably process long conversational directions.
+ // Try the original user's bounded subject terms, then one broader subject
+ // phrase if the first returned no readable abstract. No model is called here.
+ const queries=publicResearchQueries(question);
+ let sources:ReturnType<typeof publicSourceLeads>=[];
+ let retrieval="NO_RESULTS";
+ const attempted:string[]=[];
+ for(const query of queries){
+  const findings=await research(query);
+  attempted.push(query);
+  retrieval=findings.status;
+  sources=publicSourceLeads(findings.sources);
+  if(sources.length)break;
+ }
+ const shared={...base,sources,retrieval,scholarlyQueries:attempted,
   citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
   modelProvenance:{models:[],verifiedProviderCount:0,independentSystemsVerified:false}};
  if(!sources.length)return reply({...shared,state:"EVIDENCE_INSUFFICIENT",notice:"Scholarly sources with readable abstracts were not available. No model call or unsupported answer was generated."});
