@@ -128,6 +128,15 @@ async function journey(browserType,label){
   // originate from the final browser origin, which the strict host gate accepts.
   // This test must not bypass that security check by relaxing the server.
   const activeOrigin=new URL(page.url()).origin;
+  // This production-boundary test does not use a model or scholarly provider.
+  // It verifies the guest can locate the AI action, while consent remains required.
+  await page.goto(activeOrigin+"/#council",{waitUntil:"domcontentloaded"});
+  const publicCouncil=page.getByRole("button",{name:/Convene the council/});
+  await publicCouncil.waitFor({state:"visible"});
+  assert.equal(await publicCouncil.isDisabled(),false,"anonymous Council inquiry must be actionable");
+  const withheld=await page.request.post(activeOrigin+"/api/public-inquiry",{headers:{origin:activeOrigin},data:{prompt:"Synthetic public research question for consent denial",allowExternalResearch:false}});
+  assert.equal(withheld.status(),403,"guest public AI must require explicit source/model consent");
+  assert.match((await withheld.json()).error,/Explicit consent/);
   if(publicOnly){
    // Bypassing Clerk's public handshake must NEVER unblock private endpoints.
    for(const route of ["/api/workspaces","/api/capability-fabric","/api/consultation/parallax"]){
