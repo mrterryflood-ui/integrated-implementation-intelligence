@@ -47,8 +47,16 @@ export async function publicRpliceReview(question: string, records: Source[], to
       primary?.provider === provider && (primary.outcome === "not_configured" ||
         (primary.outcome === "rejected" && [401,404,429].includes(primary.status ?? 0))) &&
       attempts[1]?.provider === fallback && attempts[1]?.outcome === "answered");
+    // V2 identifies the selected provider and records every attempt, even when
+    // the primary answers. A provider label alone is not a routing receipt.
+    // V1 remains compatible with the original Anthropic-only response.
+    const primaryReceiptValid = version === "dis-public-literature/v1" ||
+      (draft?.requestedProvider === provider && draft.failoverUsed === false &&
+       Array.isArray(attempts) && attempts.length === 1 &&
+       primary?.provider === provider && primary.outcome === "answered" &&
+       primary.status === undefined);
     if (draft?.version !== version || draft.requestId !== requestId || (framing && draft.framingReceived !== true) || draft.state !== "REVIEW_DRAFT" ||
-        (!usedBackup && (draft.provider !== provider || draft.failoverUsed === true)) || typeof draft.model !== "string" || !/^[A-Za-z0-9_./:-]{1,150}$/.test(draft.model) || (draft.provider === "Anthropic" && !draft.model.startsWith("claude-")) ||
+        (!usedBackup && (draft.provider !== provider || draft.failoverUsed === true || !primaryReceiptValid)) || typeof draft.model !== "string" || !/^[A-Za-z0-9_./:-]{1,150}$/.test(draft.model) || (draft.provider === "Anthropic" && !draft.model.startsWith("claude-")) ||
         typeof draft.responseId !== "string" || !/^[a-zA-Z0-9_./:-]{1,200}$/.test(draft.responseId) ||
         typeof draft.answer !== "string" || draft.answer.trim().length < 20 || draft.answer.length > 12000) return failed("INVALID_RECEIPT");
     const citedIds = [...new Set([...draft.answer.matchAll(/\[(S\d+)\]/g)].map(match => match[1]))];
