@@ -24,3 +24,25 @@ export function publicAiModel(env:Record<string,string|undefined>){
 export function publicSourceLeads(sources:Array<{id:string;title:string;url:string;abstract:string|null;year:number|null;doi?:string|null}>){
  return sources.filter(s=>/^S\d+$/.test(s.id)&&/^https:\/\//.test(s.url)&&Boolean(s.abstract?.trim())).slice(0,6).map(s=>({...s,abstract:(s.abstract||'').slice(0,1400)}));
 }
+
+/**
+ * OpenAlex is a term search, not a conversational model. Sending a long
+ * instruction such as "according to recent research ... distinguish ... cite"
+ * as the search string can return zero papers even when the scientific topic
+ * is well indexed. Extract explicit *user terms* only: never infer synonyms,
+ * fabricate research leads, or send confidential records.
+ * Two bounded and inspectable search attempts at most; no AI request here.
+ */
+const PUBLIC_SEARCH_NOISE=new Set(`a an and are as at according after all also about by can could cite citations conclusion conclusions describe distinguish does do explain evidence for from give has have how in include indicate interventions implementation improve improving into is it its latest links literature methods most of on or our peer positive? provide recent references research reviewed say scientific science should sources source study studies supporting summarize tell the their this through to uncertainty uncertainties using was were what when where which who why will with would you your strategies outcomes results`.replace("positive? ","").split(" "));
+export function publicResearchQueries(question:string):string[]{
+ const body=question.split(/\\b(?:distinguish|cite|include doi|provide source|provide references|give doi)\\b/i,1)[0];
+ const words=(body.match(/[A-Za-z][A-Za-z0-9-]*/g)||[])
+  .map(w=>w.toLowerCase()).filter(w=>!PUBLIC_SEARCH_NOISE.has(w)&&w.length>=2);
+ const terms=[...new Set(words)];
+ if(!terms.length)return [];
+ const focused=terms.slice(-7).join(" ");
+ // If an exact topic description is too restrictive, keep the first concrete
+ // concepts and the final abbreviation/topic term, never add new concepts.
+ const broader=terms.length>4?[terms[0],terms[1],terms[terms.length-1]].join(" "):"";
+ return [...new Set([focused,broader].filter(q=>q&&q.length>=3))].slice(0,2);
+}
