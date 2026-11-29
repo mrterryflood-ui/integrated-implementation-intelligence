@@ -1,0 +1,270 @@
+{
+  "schema_version": "0.1",
+  "artifact": "measure_record",
+  "status": "proposal_stage_not_ratified",
+  "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S982, ledger item M02). Not qualified human scientific acceptance, not clinical acceptance, and no patient benefit is claimed or implied.",
+  "supersedes": "nothing. comparability-contract.v0.2.json and comparability-contract.v0.3.json are NOT modified or deleted by this file. v0.3 remains a proposal until an accountable owner adopts or rejects it.",
+  "purpose": "Carry a measure as a typed record that resolves construct, population, numerator, denominator, unit, clock, adjustment and missingness, so that a measure taken from one source can be compared with the same measure taken from another source or shown to be non-comparable. The comparability contract v0.3 could compare one printed cell pair; it carried no measure schema and held the campaign primary outcome only as a one-sentence UNKNOWN placeholder in records[0].follow_up_completion_after_abnormal_test. This file supplies the schema and its first instance.",
+  "required_fields": [
+    "construct",
+    "population",
+    "numerator",
+    "denominator",
+    "unit",
+    "clock",
+    "adjustment",
+    "missingness",
+    "convention",
+    "source_capability"
+  ],
+  "field_contract": {
+    "construct": {
+      "type": "object",
+      "required_keys": [
+        "statement",
+        "action_state",
+        "ordered_is_not_completed"
+      ],
+      "rule": "action_state must be the string completed. A test ordered is not a completed action and may not populate a numerator."
+    },
+    "population": {
+      "type": "object",
+      "required_keys": [
+        "age_min",
+        "age_max",
+        "age_boundary",
+        "index_test",
+        "index_select"
+      ],
+      "rule": "age_min and age_max are integers with age_min below age_max; age_boundary must be inclusive; index_test names the qualifying test; index_select states which qualifying test is the index."
+    },
+    "numerator": {
+      "type": "object",
+      "required_keys": [
+        "definition",
+        "criteria",
+        "window_days"
+      ],
+      "rule": "every element of criteria carries a non-empty provenance string naming where that criterion comes from. A criterion with no provenance is refused, because an unsourced criterion silently changes the count."
+    },
+    "denominator": {
+      "type": "object",
+      "required_keys": [
+        "definition",
+        "exclusion_precedence",
+        "exclusions"
+      ],
+      "rule": "exclusion_precedence must be AFTER_NUMERATOR. Exclusions apply only to people not already in the numerator; applying them first deletes completers from both the numerator and the denominator."
+    },
+    "unit": {
+      "type": "string",
+      "rule": "the counted thing, for example person."
+    },
+    "clock": {
+      "type": "object",
+      "required_keys": [
+        "anchor",
+        "window_days",
+        "day_at_window_counted"
+      ],
+      "rule": "window_days is a positive integer and equals numerator.window_days; anchor names the event the window starts from; day_at_window_counted states whether a completion exactly on the last day counts."
+    },
+    "adjustment": {
+      "type": "object",
+      "required_keys": [
+        "declared",
+        "state"
+      ],
+      "rule": "a printed comparison must declare its standardisation or print that none is declared. An undeclared adjustment is a state, not a zero."
+    },
+    "missingness": {
+      "type": "object",
+      "required_keys": [
+        "rule",
+        "state"
+      ],
+      "rule": "the rule must state that an unobservable index test is counted and reported separately and that a completion is never imputed."
+    },
+    "convention": {
+      "type": "object",
+      "required_keys": [
+        "required",
+        "enum",
+        "declared",
+        "mixing",
+        "divergences"
+      ],
+      "rule": "required is true; enum lists the admissible published conventions; declared is null or exactly one member of enum; mixing must be PROHIBITED; every divergence declares both conventions by name."
+    },
+    "source_capability": {
+      "type": "object",
+      "required_keys": [
+        "sources"
+      ],
+      "rule": "each source declares its capability for the index test and for the completion as one of yes, conditional or no. A source declaring no for the index test may not be named as an ascertainment source for this measure."
+    }
+  },
+  "conventions": {
+    "enum": [
+      "HEDIS_FINAL",
+      "ECQM"
+    ],
+    "rule": "One convention is declared for a whole measurement and may not be mixed across fields, sources or years. Two published conventions classify the same record differently with no change to the record.",
+    "divergence_source": "recorded at sprint S981, ledger item BB05, from the NCQA HEDIS MY 2027 post-comment summary and an eCQM rendering of the same measure. Excerpt level; not page-verified by this sprint."
+  },
+  "records": [
+    {
+      "measure_id": "cof-e-follow-up-after-abnormal-stool-test",
+      "measure_alias": "Follow-up after a positive colorectal cancer screening stool test, back-cast specification v1",
+      "state": "TYPED_SPECIFICATION_NO_DATA",
+      "construct": {
+        "statement": "Of the people with a first positive screening-indication stool test, the share who had a completed diagnostic colonoscopy within 180 days of that result.",
+        "action_state": "completed",
+        "ordered_is_not_completed": true,
+        "scope_note": "The measure is a completion measure. It is not a screening rate, not an ordering rate and not a referral rate."
+      },
+      "population": {
+        "age_min": 45,
+        "age_max": 75,
+        "age_boundary": "inclusive",
+        "index_test": "first positive stool-based colorectal screening test",
+        "index_select": "earliest",
+        "prior_positive_lookback_days": 365,
+        "qualifying_test_note": "a positive result on a stool-based screening test. A test ordered without a result is not an index test."
+      },
+      "numerator": {
+        "definition": "people in the denominator with a completed diagnostic colonoscopy on or before day 180 after the index positive result",
+        "window_days": 180,
+        "criteria": [
+          {
+            "text": "completed diagnostic colonoscopy",
+            "provenance": "S981 recorded specification, gate SPEC key numeratorBoundaryInclusive and fixture F01"
+          },
+          {
+            "text": "on or before day 180 after the index positive result",
+            "provenance": "S981 recorded specification, gate SPEC key windowDays=180 and fixtures F02 (day 180 counted) and F03 (day 181 not counted)"
+          },
+          {
+            "text": "the index test is the earliest positive stool test in the lookback",
+            "provenance": "S981 recorded specification, gate SPEC key indexSelect=earliest"
+          }
+        ]
+      },
+      "denominator": {
+        "definition": "people aged 45 to 75 inclusive with a first positive screening-indication stool test in the measurement window who are not excluded",
+        "exclusion_precedence": "AFTER_NUMERATOR",
+        "exclusions": [
+          {
+            "text": "a prior positive stool test inside the 365-day lookback",
+            "provenance": "S981 recorded specification, gate SPEC key priorPositiveLookbackDays=365"
+          },
+          {
+            "text": "a prior colonoscopy inside the convention lookback, 365 days under HEDIS_FINAL and 1095 days under ECQM",
+            "provenance": "S981 recorded specification, gate SPEC keys priorColonoscopyLookbackDaysHEDIS=365 and priorColonoscopyLookbackDaysECQM=1095"
+          },
+          {
+            "text": "the index test was taken in an excluded setting, inpatient, emergency department and observation under HEDIS_FINAL, inpatient and emergency department under ECQM",
+            "provenance": "S981 recorded specification, gate SPEC keys settingExclusionsHEDIS and settingExclusionsECQM"
+          },
+          {
+            "text": "colorectal cancer history, total colectomy, or hospice or palliative care",
+            "provenance": "S981 recorded specification, gate fixture fields crcHistory, totalColectomy, hospiceOrPalliative"
+          },
+          {
+            "text": "death inside the 180-day window, applied only to a person not already in the numerator",
+            "provenance": "S981 recorded specification, gate fixture field diedWithin180 and the S981 precedence correction C-S981-3"
+          }
+        ]
+      },
+      "unit": "person",
+      "clock": {
+        "anchor": "the result date of the first positive screening-indication stool test",
+        "window_days": 180,
+        "day_at_window_counted": true
+      },
+      "adjustment": {
+        "declared": [],
+        "state": "UNDECLARED_IN_SOURCE_READ",
+        "note": "The S981 record carries no standardisation or stratification rule for this measure. A county rate must declare its age and sex standardisation before it is printed, and a subgroup contrast must name the stratifier."
+      },
+      "missingness": {
+        "rule": "report the numerator, the denominator and the count of people whose index test or completion is unobservable as three separate numbers. Never impute a completion and never drop an unobservable record silently.",
+        "state": "DECLARED",
+        "known_unobservable_volume": "not quantified in any record; a source that cannot observe the index test cannot supply this number either"
+      },
+      "convention": {
+        "required": true,
+        "enum": [
+          "HEDIS_FINAL",
+          "ECQM"
+        ],
+        "declared": null,
+        "mixing": "PROHIBITED",
+        "declaration_note": "declared is null because no source has been secured for either county. A back-cast must set it before a single person is counted.",
+        "divergences": [
+          {
+            "field": "setting_exclusions",
+            "HEDIS_FINAL": {
+              "value": [
+                "inpatient",
+                "ed",
+                "observation"
+              ]
+            },
+            "ECQM": {
+              "value": [
+                "inpatient",
+                "ed"
+              ]
+            },
+            "consequence": "an observation-setting index test leaves the denominator under HEDIS_FINAL and is counted, and can reach the numerator, under ECQM. Fixture F10."
+          },
+          {
+            "field": "prior_colonoscopy_lookback_days",
+            "HEDIS_FINAL": {
+              "value": 365
+            },
+            "ECQM": {
+              "value": 1095
+            },
+            "consequence": "a prior colonoscopy 500 days before the index leaves the person in the denominator as a non-completion under HEDIS_FINAL and removes them from the denominator under ECQM. Fixture F16."
+          }
+        ]
+      },
+      "source_capability": {
+        "sources": {
+          "ehr": {
+            "index_test": "conditional",
+            "completion": "conditional",
+            "note": "lab feed and procedure inside one delivery system; both sides conditional on the person staying inside it"
+          },
+          "claims": {
+            "index_test": "conditional",
+            "completion": "conditional",
+            "note": "index test only when the result posts as a coded discrete field; completion is a procedure claim subject to enrolment at the time"
+          },
+          "registry": {
+            "index_test": "no",
+            "completion": "no",
+            "note": "a cancer registry records cancers, not screening test results, and a colonoscopy in a person without a reportable cancer is not a registry record. Neither side of this measure is observable from a registry."
+          }
+        },
+        "ascertainment_sources_named": [],
+        "note": "no source is named as an ascertainment source for either county. The Harris route is the Texas All-Payor Claims Database Research Accessible Dataset, restricted to qualified research entities, and this loop may not apply. Hinds has no route in the record."
+      },
+      "known_holes": [
+        "ERISA self-funded plans report to a payer claims database voluntarily, so a claims-only Harris rate omits an unknown share of the privately insured",
+        "Medicare fee-for-service presence in the Texas all-payor dataset is contradicted between two publisher documents and is unresolved",
+        "cash-pay and uninsured encounters are absent by construction, which removes the group with the highest expected non-completion and biases any stratified comparison toward the intervention",
+        "NCQA publishes no national performance result for this measure, so no benchmark exists to power against or to compare a county rate to"
+      ],
+      "provenance": "specification recorded at sprint S981 (ledger item BB05) from excerpt-level retrievals of the NCQA HEDIS MY 2027 post-comment summary and an eCQM rendering. No data value appears in this record; it is a specification with no numerator, no denominator and no rate."
+    }
+  ],
+  "record_defects": [
+    "D-S982-1 comparability-contract.v0.3.json records[0].follow_up_completion_after_abnormal_test.definition adds the words with pathology documented to the numerator. The S981 recorded specification carries no pathology criterion, and no source read in this campaign attests one. An unsourced criterion inside the numerator would under-count completions wherever pathology is not documented, so the placeholder's numerator criterion is not adopted here and must be corrected before the placeholder is used.",
+    "D-S982-2 the v0.3 placeholder holds state UNKNOWN with a prose definition and no typed field, so no machine could check it, refuse it or compare it with a second source. This file replaces the placeholder for schema purposes without editing v0.3.",
+    "D-S982-3 the S981 gate and this record share the same convention vocabulary but this record adds a required provenance string per numerator criterion, which the gate did not carry."
+  ],
+  "validation": "checked by research/fragmentation-harm/validate_measure_record_v01.mjs in CI. This file is a proposal and no qualified human has reviewed it."
+}
