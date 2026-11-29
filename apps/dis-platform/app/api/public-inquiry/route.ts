@@ -5,6 +5,7 @@ import {research} from "../../../lib/council-runtime";
 import {councilBrief,selectCouncil} from "../../../lib/council";
 import {readNeonModelCatalog,neonModelAvailability,requestNeonInference,NeonGatewayError} from "../../../lib/ai-gateway-neon";
 import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,PUBLIC_AI_DAILY_LIMIT} from "../../../lib/public-inquiry";
+import {publicBiomedicalEvidence} from "../../../lib/public-biomedical-evidence";
 import {NetworkBudget} from "../../../lib/ecosystem/transport";
 export const runtime="nodejs";
 export const maxDuration=40;
@@ -60,19 +61,39 @@ export async function POST(req:Request){
  // phrase if the first returned no readable abstract. No model is called here.
  const queries=publicResearchQueries(question);
  let sources:ReturnType<typeof publicSourceLeads>=[];
- let retrieval="NO_RESULTS";
- const attempted:string[]=[];
+ let retrieval="NO_RESULTS",sourceProvider="OpenAlex";
+ const attempted:string[]=[],providerErrors:string[]=[];
  for(const query of queries){
   const findings=await research(query);
   attempted.push(query);
   retrieval=findings.status;
+  if(findings.error)providerErrors.push(findings.error.slice(0,90));
   sources=publicSourceLeads(findings.sources);
   if(sources.length)break;
  }
- const shared={...base,sources,retrieval,scholarlyQueries:attempted,
+ // Distinct, keyless public research index for biomedical subjects. This is a
+ // third bounded source GET, never a model call or a substitute for peer review.
+ // Keep the original question, provenance and unresolved provider failures.
+ if(!sources.length){
+  const other=await publicBiomedicalEvidence(question);
+  if(other.query)attempted.push("EuropePMC: "+other.query);
+  if(other.error)providerErrors.push(other.error);
+  if(other.sources.length){
+   sources=publicSourceLeads(other.sources);
+   retrieval=other.status;
+   sourceProvider="Europe PMC / PubMed";
+  }else if(retrieval!=="UNAVAILABLE")retrieval=other.status==="UNAVAILABLE"?"UNAVAILABLE":retrieval;
+ }
+ const shared={...base,sources,retrieval,sourceProvider,scholarlyQueries:attempted,providerErrors,
   citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
   modelProvenance:{models:[],verifiedProviderCount:0,independentSystemsVerified:false}};
- if(!sources.length)return reply({...shared,state:"EVIDENCE_INSUFFICIENT",notice:"Scholarly sources with readable abstracts were not available. No model call or unsupported answer was generated."});
+ if(!sources.length){
+  // A failed external provider does not establish that scientific evidence is
+  // absent. Show the actual failure class rather than claiming none exists.
+  const down=retrieval==="UNAVAILABLE"||providerErrors.length>0;
+  return reply({...shared,state:down?"RESEARCH_PROVIDER_UNAVAILABLE":"EVIDENCE_INSUFFICIENT",
+   notice:down?"Scholarly retrieval did not complete. The external provider returned an unavailable or limited response; this does not mean the research does not exist. No AI call was made.":"No eligible scholarly abstracts were retrieved for the focused public question. No model call or unsupported answer was generated."});
+ }
  const model=publicAiModel(process.env);
  if(!model)return reply({...shared,state:"MODEL_NOT_CONFIGURED",notice:"The existing reviewed Neon model is not configured for public inference. Research leads are available; AI did not run."});
  const catalog=await readNeonModelCatalog(process.env,new NetworkBudget(1,7000,131072));
