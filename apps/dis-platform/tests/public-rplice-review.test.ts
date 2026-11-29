@@ -38,7 +38,8 @@ for (const provider of ["OpenAI","Gemini","OpenRouter","LINER"] as const) {
         assert.equal(packet.provider,provider);
         assert.equal(packet.version,"public-literature/provider-choice/v2");
         return Response.json({version:packet.version,requestId:packet.requestId,state:"REVIEW_DRAFT",
-          provider:mismatch?"Anthropic":provider,model:"returned-model",responseId:"provider-response",
+          provider:mismatch?"Anthropic":provider,requestedProvider:provider,failoverUsed:false,
+          attempts:[{provider,outcome:"answered"}],model:"returned-model",responseId:"provider-response",
           answer:"Implementation context may influence adoption [S1]."});
       },undefined,provider);
       assert.equal(result.state,mismatch?"PEER_REVIEW_UNAVAILABLE":"PUBLIC_AI_DRAFT_REVIEW_REQUIRED");
@@ -77,4 +78,21 @@ for (const mode of ["valid","unapproved","incorrect-primary","bad-attempts","unk
     assert.deepEqual(result.citations?.citedIds,["S1"]);
   }
  });
+}
+
+for (const mode of ["valid","missing-attempts","wrong-requested-provider","wrong-attempt-provider","duplicate-attempt","not-answered","missing-failover-flag","unexplained-status"] as const) {
+  test("v2 primary routing receipt must account for the selected provider: "+mode,async()=>{
+    const result=await publicRpliceReview("What influences program adoption?",sources,token,async(_url,init)=>{
+      const packet=JSON.parse(String(init?.body));
+      const attempts=[{provider:mode==="wrong-attempt-provider"?"Gemini":"OpenAI",outcome:mode==="not-answered"?"rejected":"answered",
+        ...(mode==="unexplained-status"?{status:429}:{})}];
+      if(mode==="duplicate-attempt") attempts.push({provider:"Gemini",outcome:"answered"});
+      return Response.json({version:packet.version,requestId:packet.requestId,state:"REVIEW_DRAFT",
+        provider:"OpenAI",requestedProvider:mode==="wrong-requested-provider"?"Gemini":"OpenAI",
+        failoverUsed:mode==="missing-failover-flag"?undefined:false,
+        attempts:mode==="missing-attempts"?undefined:attempts,model:"gpt-fixture",responseId:"receipt",
+        answer:"Implementation context may influence adoption [S1]."});
+    },undefined,"OpenAI");
+    assert.equal(result.state,mode==="valid"?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
+  });
 }
