@@ -66,6 +66,9 @@ export async function POST(req:Request){
  const selected=routes.find(provider=>provider===data.reviewProvider);
  if(data.reviewProvider!==undefined && (!selected || data.allowRpliceReview!==true))
   return reply({state:"PROVIDER_NOT_AUTHORIZED",error:"This provider selection requires an enabled research route and explicit consent."},403);
+ const backup=routes.find(provider=>provider===data.backupProvider);
+ if(data.backupProvider!==undefined && (!backup || data.allowRpliceReview!==true || selected))
+  return reply({state:"PROVIDER_NOT_AUTHORIZED",error:"A backup requires an enabled provider, the Neon primary, and consent."},403);
  const namedBiomedicalWork=singleResearchDoi(question) && publicBiomedicalTopic(question);
  const queries=namedBiomedicalWork ? [] : publicResearchQueries(question);
  let sources:ReturnType<typeof publicSourceLeads>=[];
@@ -105,19 +108,23 @@ export async function POST(req:Request){
  const model=publicAiModel(process.env);
  const peerToken=process.env.DIS_PUBLIC_RESEARCH_TOKEN;
  let usePeer=Boolean(selected);
+ let primaryBlock:string|null=null;
  if(!usePeer){
   if(!model)return reply({...shared,state:"MODEL_NOT_CONFIGURED",notice:"Public inference is not configured. The retrieved references remain available."});
   const catalog=await readNeonModelCatalog(process.env,new NetworkBudget(1,7000,131072));
   const availability=neonModelAvailability(model,catalog);
-  usePeer=!availability.available && peerReviewPermitted(data.allowRpliceReview,availability.reason,peerToken);
+  usePeer=!availability.available && peerReviewPermitted(data.allowRpliceReview,availability.reason,peerToken,backup);
+  if(usePeer)primaryBlock=availability.reason;
   if(!availability.available && !usePeer)return reply({...shared,state:"MODEL_UNAVAILABLE",notice:"The selected model is unavailable ("+(availability.reason||"not_checked")+"). Scholarly discovery succeeded, but AI did not run. No substitute model was used."});
  }
  let reserved=false;
  try{reserved=await reserveSingleDailyCall()}catch{return reply({...shared,state:"QUOTA_UNAVAILABLE",notice:"Public inference cannot start because the shared cost-control ledger is unavailable. No model call occurred."},503)}
  if(!reserved)return reply({...shared,state:"PUBLIC_DAILY_LIMIT",notice:"The initial public AI allowance is exhausted. You can still inspect the retrieved references; private investigations remain protected."},429);
  if(usePeer && peerToken){
-  const peer=await publicRpliceReview(question,sources,peerToken,fetch,framing,selected);
-  return reply({...shared,...peer});
+  const peer=await publicRpliceReview(question,sources,peerToken,fetch,framing,selected || backup);
+  const routing=primaryBlock ? {primary:"Neon",primaryModel:model,primaryStage:"catalog",primaryReason:primaryBlock,
+   primaryInferenceSent:false,backup:backup || "Anthropic",backupAnswered:peer.state==="PUBLIC_AI_DRAFT_REVIEW_REQUIRED"} : undefined;
+  return reply({...shared,...peer,routing});
  }
  if(!model)return reply({...shared,state:"MODEL_NOT_CONFIGURED",notice:"No model was available."});
  const excerpts=sources.map(s=>`[${s.id}] ${s.title} (${s.year||"year unknown"}) ${s.url}\n${s.abstract.slice(0,1000)}`).join("\n\n");

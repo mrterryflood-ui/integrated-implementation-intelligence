@@ -45,3 +45,14 @@ for (const provider of ["OpenAI","Gemini","OpenRouter","LINER"] as const) {
     }
   });
 }
+
+test("a named backup can handle a catalog outage or rate limit with explicit consent",()=>{
+ for(const reason of ["rate_limited","catalog_unavailable","gateway_unavailable"]){
+  assert.equal(peerReviewPermitted(true,reason,token,"Gemini"),true);
+  assert.equal(peerReviewPermitted(false,reason,token,"Gemini"),false);
+  assert.equal(peerReviewPermitted(true,reason,undefined,"Gemini"),false);
+  assert.equal(peerReviewPermitted(true,reason,token),false);
+ }
+ assert.equal(peerReviewPermitted(true,"authentication_required",token,"Gemini"),false);
+ assert.equal(peerReviewPermitted(true,"response_model_unverified",token,"Gemini"),false);
+});
