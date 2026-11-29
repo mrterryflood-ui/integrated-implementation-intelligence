@@ -29,3 +29,19 @@ for (const mode of ["valid","wrong-id","bad-citation","denied","malformed"] as c
     assert.equal(result.state,mode==="valid"?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
   });
 }
+
+for (const provider of ["OpenAI","Gemini","OpenRouter","LINER"] as const) {
+  test("preserves an explicit "+provider+" choice across an independently deployed peer",async()=>{
+    for(const mismatch of [false,true]){
+      const result=await publicRpliceReview("What influences program adoption?",sources,token,async(_url,init)=>{
+        const packet=JSON.parse(String(init?.body));
+        assert.equal(packet.provider,provider);
+        assert.equal(packet.version,"public-literature/provider-choice/v2");
+        return Response.json({version:packet.version,requestId:packet.requestId,state:"REVIEW_DRAFT",
+          provider:mismatch?"Anthropic":provider,model:"returned-model",responseId:"provider-response",
+          answer:"Implementation context may influence adoption [S1]."});
+      },undefined,provider);
+      assert.equal(result.state,mismatch?"PEER_REVIEW_UNAVAILABLE":"PUBLIC_AI_DRAFT_REVIEW_REQUIRED");
+    }
+  });
+}
