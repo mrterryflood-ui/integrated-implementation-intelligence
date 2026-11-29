@@ -3,7 +3,7 @@ export class BoundedJsonRequestError extends Error{
  constructor(message:string,readonly status:400|413){super(message);this.name="BoundedJsonRequestError";}
 }
 export const jsonRequestStatus=(error:unknown):400|413=>error instanceof BoundedJsonRequestError?error.status:400;
-export async function readBoundedJsonRequest(request:Request,maxBytes:number):Promise<unknown>{
+export async function readBoundedJsonRequest(request:Pick<Request,"body"|"headers">,maxBytes:number):Promise<unknown>{
  if(!Number.isSafeInteger(maxBytes)||maxBytes<1)throw new BoundedJsonRequestError("Invalid request capacity",400);
  const declared=Number(request.headers.get("content-length")||0);
  if(Number.isFinite(declared)&&declared>maxBytes)throw new BoundedJsonRequestError("Request too large",413);
@@ -20,3 +20,4 @@ export async function readBoundedJsonRequest(request:Request,maxBytes:number):Pr
  try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}
  catch{throw new BoundedJsonRequestError("Invalid JSON",400);}
 }
+

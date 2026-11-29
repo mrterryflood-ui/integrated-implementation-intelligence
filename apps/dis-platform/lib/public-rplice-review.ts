@@ -1,0 +1,49 @@
+import { randomUUID } from "node:crypto";
+import { readBoundedJsonRequest } from "./bounded-json-request";
+
+const endpoint = "https://www.bettersciencelab.com/api/v1/connect/public-literature-review";
+const version = "dis-public-literature/v1";
+type Source = { id: string; title: string; url: string; abstract: string };
+type PeerReply = { version?: string; requestId?: string; state?: string; provider?: string; model?: string; responseId?: string; answer?: string };
+
+export function peerReviewPermitted(consent: unknown, reason: string | null, token?: string) {
+  return consent === true && ["credits_required", "paid_plan_required", "insufficient_credits"].includes(reason || "") &&
+    typeof token === "string" && /^[A-Za-z0-9_-]{43,128}$/.test(token);
+}
+
+// Called only after the normal DIS daily reservation. A network error may have
+// occurred after billing, so the caller never retries or invokes a second model.
+export async function publicRpliceReview(question: string, records: Source[], token: string, fetcher: typeof fetch = fetch) {
+  const requestId = randomUUID();
+  const sources = records.map(({ id, title, url, abstract }) => ({ id, title: title.slice(0,512), url, abstract }));
+  const failed = (reason: string) => ({ state: "PEER_REVIEW_UNAVAILABLE", notice:
+    "RPLICE did not return a validated draft (" + reason + "). Your DIS research records remain available.",
+    handoff: { from: "DIS", to: "RPLICE", requestId, state: reason } });
+  try {
+    const response = await fetcher(endpoint, { method: "POST", cache: "no-store", redirect: "error",
+      credentials: "omit", signal: AbortSignal.timeout(35000),
+      headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ version, consent: true, requestId, question, sources }) });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return failed("HTTP_" + response.status);
+    }
+    if (!response.headers.get("content-type")?.includes("application/json")) {
+      await response.body?.cancel();
+      return failed("INVALID_CONTENT_TYPE");
+    }
+    const draft = await readBoundedJsonRequest(response, 32768) as PeerReply | null;
+    if (draft?.version !== version || draft.requestId !== requestId || draft.state !== "REVIEW_DRAFT" ||
+        draft.provider !== "Anthropic" || typeof draft.model !== "string" || !/^claude-[a-z0-9.-]{1,80}$/.test(draft.model) ||
+        typeof draft.responseId !== "string" || !/^[a-zA-Z0-9_-]{4,150}$/.test(draft.responseId) ||
+        typeof draft.answer !== "string" || draft.answer.trim().length < 20 || draft.answer.length > 12000) return failed("INVALID_RECEIPT");
+    const citedIds = [...new Set([...draft.answer.matchAll(/\[(S\d+)\]/g)].map(match => match[1]))];
+    if (!citedIds.length || citedIds.some(id => !sources.some(source => source.id === id))) return failed("UNMATCHED_CITATIONS");
+    return { state: "PUBLIC_AI_DRAFT_REVIEW_REQUIRED", notice: "DIS retrieved the sources. RPLICE returned a preliminary review through Anthropic.",
+      handoff: { from: "DIS", to: "RPLICE", requestId, state: "RETURNED", responseId: draft.responseId },
+      modelProvenance: { models: [draft.model], verifiedProviderCount: 1, independentSystemsVerified: false },
+      deliberation: { primaryA: draft.answer, primaryB: "No second model ran.", challenge: "Independent review is pending.", synthesis: draft.answer },
+      citations: { citedIds, unknownIds: [], checked: "IDENTIFIER_EXISTENCE_ONLY", claimSupport: "NOT_INDEPENDENTLY_VERIFIED" },
+      assurance: "The recipient reported one completed model response. Scientific and claim-level review remain pending." };
+  } catch { return failed("RESPONSE_UNCONFIRMED"); }
+}
