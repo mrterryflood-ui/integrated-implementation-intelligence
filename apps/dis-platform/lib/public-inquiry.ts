@@ -21,8 +21,12 @@ export function publicAiModel(env:Record<string,string|undefined>){
  const model=(env.AI_GATEWAY_MODEL||'').trim();
  return /^((?:openai|google|anthropic)\/)?[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(model)?model:null;
 }
+function publicAbstractExcerpt(abstract:string):string {
+ if(abstract.length<=1400)return abstract;
+ return abstract.slice(0,320)+" […] "+abstract.slice(-1075);
+}
 export function publicSourceLeads(sources:Array<{id:string;title:string;url:string;abstract:string|null;year:number|null;doi?:string|null}>){
- return sources.filter(s=>/^S\d+$/.test(s.id)&&/^https:\/\//.test(s.url)&&Boolean(s.abstract?.trim())).slice(0,6).map(s=>({...s,abstract:(s.abstract||'').slice(0,1400)}));
+ return sources.filter(s=>/^S\d+$/.test(s.id)&&/^https:\/\//.test(s.url)&&Boolean(s.abstract?.trim())).slice(0,6).map(s=>({...s,abstract:publicAbstractExcerpt(s.abstract || '')}));
 }
 
 /**
@@ -46,3 +50,4 @@ export function publicResearchQueries(question:string):string[]{
  const broader=terms.length>4?[terms[0],terms[1],terms[terms.length-1]].join(" "):"";
  return [...new Set([focused,broader].filter(q=>q&&q.length>=3))].slice(0,2);
 }
+
