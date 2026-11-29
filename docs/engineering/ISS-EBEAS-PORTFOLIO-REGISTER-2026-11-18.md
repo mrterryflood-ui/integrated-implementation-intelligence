@@ -119,3 +119,34 @@ This register is coverage, diagnosis and work ownership. It must not be relabele
 ## Actual integration receipts — November 18 follow-on
 
 The initial root-source inventory is preserved above. Subsequent exact-GitHub readbacks and write/merge receipts are maintained in [ISS-EBEAS portfolio integration receipts, November 18](ISS-EBEAS-PORTFOLIO-INTEGRATION-RECEIPTS-2026-11-18.md). That register identifies **8 merged source/agent-governance PRs**, **36 still-open application/engine/agent adoption PRs**, and **43 distinct nonempty, non-preservation repositories** with relevant PR work; the ten preserved snapshots and four empty repositories were deliberately not rewritten. The initial table's "NOT_VERIFIED" status referred to its original observation, not to the subsequent separate PR changes. Unmerged source branches and ordinary AGENTS text are not protected release enforcement, store acceptance or verified user outcomes.
+
+
+## 2026-11-29 installation and provider evidence checkpoint
+
+The two connected GitHub installations returned 54 personal-owner and 6 ISS-LLC22 repositories (60 total, no removals from the 57-name baseline). The three additions below extend, rather than replace, the historical table. Repository owner is the GitHub namespace; individual engineering/release/sustainment ownership remains to be confirmed where not documented.
+
+| Added repository | Application/source entry | Category / runtime |
+| --- | --- | --- |
+| mrterryflood-ui/LearnMore | Learning PWA; server/index.ts → dist/index.cjs | SOURCE_PRESENT; production and provider evidence not inspected |
+| mrterryflood-ui/Wholemind | WholeMind; server/index.ts → dist/index.cjs; Node 24 | SOURCE_PRESENT; existing release/privacy holds preserved; SDK dependencies do not prove provider operation |
+| mrterryflood-ui/Lifepals | Expo client/index.js; server/index.ts → server_dist/index.js | SOURCE_PRESENT; live entry and provider evidence not inspected |
+
+### Public-benefit provider evidence ledger
+
+States: **S** source-level selector/route observed; **F** fixture passed; **C** configuration observed without a live answer; **U** not verified; **A** actual live answer with model receipt; **E** answer independently checked against relevant source passage. S/F/C do not imply A/E. A previous reported attempt or answer without a retained receipt remains historical, not A/E. Separate native and inter-platform journeys; no private tenant data used.
+
+| Application / route | Claude | OpenAI | Gemini | OpenRouter | LINER | Release / owner action |
+| --- | --- | --- | --- | --- | --- | --- |
+| DIS/Panorama native Council, dynamicintel.io | U | U | U | U | U | Neon gateway configuration names observed, actual provider/model and source validation unverified. Release operator: witness native selected-model route and authenticated saved work. |
+| DIS → RPLICE public literature v2 | S/F | S/F | S/F | S/F | S/F | PR #152 candidate receipt correction; independent review pending. Railway service readback did not show DIS_PUBLIC_RESEARCH_TOKEN or DIS_PUBLIC_RESEARCH_PROVIDERS. Enrolled caller and permitted provider choices must be verified through existing authority before live use. |
+| RPLICE native research, www.bettersciencelab.com | U | U | U | U | U | Historical user-controlled OpenAI-to-Claude recovery is not automatic failover or independently verified scientific acceptance. EC2 release operator: prove exact current live revision and native cited answers. |
+| RPLICE public literature receiver | S/F | S/F | S/F | S/F | S/F | #254 and later main changes; EC2 issuer-matched configuration/enrollment and live receipt unverified. OpenRouter downstream and LINER search versus authored answer unverified. |
+| ATLAS civilian guest/authorized research | U | U | U | U | U | #445 merged; current Railway main revision 98843d795fd5d1c43a744a0c61153f054b351839 successful deployment c86595b8-2db7-439c-b51b-476449235ddc; no civilian model or live authorization receipt inspected. Security holds remain. |
+| Each other source-bearing repository in the baseline table and three additions | U | U | U | U | U | Individual repository integrator identifies normal entry point and existing permissioned sources, then verifies provider availability and return; U is not unsupported. |
+| Preserved, retired, empty, data-only and documentation-only repositories | U | U | U | U | U | Preserve baseline category and owner. No independent inference runtime assumed; trace supporting consumers or reactivation before testing. |
+
+DIS Railway deployment 2478d48f-6f2f-4673-abda-10b94f5d5f91 reports SLEEPING at ba03ecb162faba8c8f77ea9bdaf9dcc406f7d79e; current main 27f64b8a7c753a2e740829bdcbf95c76706da59d differed only in research files/workflows. PR #152 head e78c773e082a5a0c53f5d36cbccdb3a2880fb132, CI merge-tree d9f341d8f052f0e8e0a78175cf834d386b10dec9, four workflows green, 977 main tests passed; no actual model in browser fixtures. [PR](https://github.com/mrterryflood-ui/integrated-implementation-intelligence/pull/152) / [CI](https://github.com/mrterryflood-ui/integrated-implementation-intelligence/actions/runs/46277906974).
+
+RPLICE current main observed 3409b7d6674ff58db3e5ed3855cd6a66595f8ec5; #254 prior head artifact is not current main. Original EC2 promotion remains blocked by isolated promotion adapter requirement. Railway review revision d88872e09d4237feba2c4150eb5e7c436f4a169c is not production substitution. Preserve 62 staged changes untouched.
+
+Scientific acceptance remains open for PMID 40163863 / DOI 10.7326/ANNALS-24-01885: actual matching abstract, 12-month 55.1% vs 42.1%, 13.0 percentage-point difference, end source identifiers, requesting app trace, explicit provider/model, appropriate uncertainty. Static notes and fixtures are not that receipt. Independently verify a permitted alternate with primary unavailable, including shared dependencies, only when cost/authorization allows. No vendor calls, credential changes, production mutations or wider sharing were made for this checkpoint.
