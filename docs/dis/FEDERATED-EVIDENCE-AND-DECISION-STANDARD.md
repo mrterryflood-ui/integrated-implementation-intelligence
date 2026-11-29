@@ -1,5 +1,5 @@
 # DIS Federated Evidence and Decision-Assurance Standard
-Version 1.0 | 2026-11-05 | Status: source-metadata preflight implemented; cross-provider live operational validation incomplete.
+Version 1.1 | 2026-11-28 | Status: source-metadata preflight implemented; cross-provider live operational validation incomplete.
 
 ## Mission
 DIS is the integration, coordination and decision-assurance *method* across independently owned data and operational systems. It complements original local, county, state, territorial, tribal, federal, academic and industry systems. It does not displace the owner of any measurement, unilaterally make an official warning, obtain agency access without permission or turn a source report into human operational authorization. This standard governs material cross-disciplinary evidence decisions when the owning application loads it; it is not a claim of global GPT model retraining.
