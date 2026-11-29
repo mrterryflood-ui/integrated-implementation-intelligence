@@ -33,7 +33,7 @@ export function publicSourceLeads(sources:Array<{id:string;title:string;url:stri
  * fabricate research leads, or send confidential records.
  * Two bounded and inspectable search attempts at most; no AI request here.
  */
-const PUBLIC_SEARCH_NOISE=new Set(`a an and are as at according after all also about by can could cite citations conclusion conclusions describe distinguish does do explain evidence for from give has have how in include indicate interventions implementation improve improving into is it its latest links literature methods most of on or our peer provide recent references research reviewed say scientific science should sources source study studies supporting summarize tell the their this through to uncertainty uncertainties using was were what when where which who why will with would you your strategies outcomes results`.split(" "));
+const PUBLIC_SEARCH_NOISE=new Set(`a an and are as at according after all also about by can could cite citations conclusion conclusions describe distinguish does do explain evidence for from give has have how in include indicate interventions implementation improve improving into is it its latest links literature methods most of on or our peer peer-reviewed provide recent references research reviewed say scientific science should sources source study studies supporting summarize tell the their this through to uncertainty uncertainties using was were what when where which who why will with would you your strategies outcomes results`.split(" "));
 export function publicResearchQueries(question:string):string[]{
  const body=question.split(/\b(?:distinguish|cite|include doi|provide source|provide references|give doi)\b/i,1)[0];
  const words=(body.match(/[A-Za-z][A-Za-z0-9-]*/g)||[])
