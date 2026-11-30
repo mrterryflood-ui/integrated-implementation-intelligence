@@ -37,3 +37,35 @@ export function assessMechanism(m:MechanismRecord){
  const complete=[m.id,m.observationId,m.proposedMechanism,m.rivalMechanism,m.discriminatingEvidence,m.wouldDisconfirm].every(v=>typeof v==="string"&&v.trim().length>0)&&Array.isArray(m.possibleConfounders);
  return {status:!complete?"INVALID":m.reviewStatus==="NOT_TESTED"?"UNTESTED":"REVIEW_REQUIRED",causalMechanismEstablished:false,independentVerificationRecorded:complete&&m.independentReviewerVerified,needs:["Actual discriminating observation","Confounder assessment","Independent review of original source and methods","Causal design where an effect is claimed"]};
 }
+
+/** Construct provenance for one published metric. Two values may be subtracted
+ * only when every blocking field below is declared and identical on both sides.
+ * A standardisation, age-grouping or stage-variable difference is a construct
+ * difference, not noise, so no ratio between different constructs is a
+ * construct contrast. */
+export type MetricProvenance={standardId:string;ageGroupCount:number;stageVariable:string;registryProgramme:string;release:string};
+export type MetricComparability={status:"COMPARABLE"|"NOT_COMPARABLE"|"PROVENANCE_INCOMPLETE";blockingDifferences:string[];productionDifferences:string[];warning:string};
+export function metricComparability(a:MetricProvenance,b:MetricProvenance):MetricComparability{
+ const declared=(v:unknown)=>typeof v==="string"&&v.trim().length>0;
+ const complete=[a,b].every(p=>declared(p.standardId)&&declared(p.stageVariable)&&declared(p.registryProgramme)&&declared(p.release)&&Number.isSafeInteger(p.ageGroupCount)&&p.ageGroupCount>0);
+ if(!complete)return {status:"PROVENANCE_INCOMPLETE" as const,blockingDifferences:[],productionDifferences:[],warning:"Every construct field must be declared on both sides before two published metrics can be compared."};
+ const blockingDifferences:string[]=[];
+ if(a.standardId!==b.standardId)blockingDifferences.push("standardId: "+a.standardId+" vs "+b.standardId);
+ if(a.ageGroupCount!==b.ageGroupCount)blockingDifferences.push("ageGroupCount: "+a.ageGroupCount+" vs "+b.ageGroupCount);
+ if(a.stageVariable!==b.stageVariable)blockingDifferences.push("stageVariable: "+a.stageVariable+" vs "+b.stageVariable);
+ if(a.release!==b.release)blockingDifferences.push("release: "+a.release+" vs "+b.release);
+ const productionDifferences:string[]=[];
+ if(a.registryProgramme!==b.registryProgramme)productionDifferences.push("registryProgramme: "+a.registryProgramme+" vs "+b.registryProgramme);
+ if(blockingDifferences.length)return {status:"NOT_COMPARABLE" as const,blockingDifferences,productionDifferences,warning:"Different declared constructs; a ratio between these values is not identified as a construct contrast."};
+ return {status:"COMPARABLE" as const,blockingDifferences,productionDifferences,warning:"Same declared construct on both sides; arithmetic comparability only, with no uncertainty, missingness or case-definition review performed."};
+}
+export type StageShareInput={lateStageDiagnoses:number;stagedDiagnoses:number};
+export type StageShareGapIdentification={status:"NOT_IDENTIFIED"|"INVALID";shareGapPp:number|null;signFlipThresholdPp:number|null;maxAdmissibleDifferentialPp:number|null;warning:string};
+export function stageShareGapIdentification(a:StageShareInput,b:StageShareInput):StageShareGapIdentification{
+ const bounded=(x:StageShareInput)=>Number.isSafeInteger(x.lateStageDiagnoses)&&Number.isSafeInteger(x.stagedDiagnoses)&&x.lateStageDiagnoses>=0&&x.stagedDiagnoses>0&&x.lateStageDiagnoses<=x.stagedDiagnoses;
+ if(!bounded(a)||!bounded(b))return {status:"INVALID" as const,shareGapPp:null,signFlipThresholdPp:null,maxAdmissibleDifferentialPp:null,warning:"Stage counts must be bounded integers with a positive staged denominator."};
+ const sa=a.lateStageDiagnoses/a.stagedDiagnoses,sb=b.lateStageDiagnoses/b.stagedDiagnoses;
+ const high=Math.max(sa,sb),low=Math.min(sa,sb);
+ if(!(high>0))return {status:"INVALID" as const,shareGapPp:null,signFlipThresholdPp:null,maxAdmissibleDifferentialPp:null,warning:"No late-stage cases on either side; the share gap carries no information."};
+ return {status:"NOT_IDENTIFIED" as const,shareGapPp:100*(sa-sb),signFlipThresholdPp:100*(1-low/high),maxAdmissibleDifferentialPp:100*(1-low),warning:"Two marginal stage shares cannot identify the sign of their difference: the unknown-stage differential that reverses it, 1 minus s_low/s_high, is always below the largest admissible differential, 1 minus s_low, so some admissible missingness configuration reverses the sign at every gap. Report the share with its unknown-stage bound, never as an identified contrast."};
+}
