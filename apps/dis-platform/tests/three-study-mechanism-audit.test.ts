@@ -1,5 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {stageFlowAudit,ageStandardizedIncidence,pairedCorrelationAudit,assessMechanism,metricComparability,stageShareGapIdentification} from "../lib/three-study-mechanism-audit";
+import {stageFlowAudit,ageStandardizedIncidence,compareAgeStandardizedIncidence,pairedCorrelationAudit,assessMechanism,metricComparability,stageShareGapIdentification} from "../lib/three-study-mechanism-audit";
+import type {AgeCell,StandardisationDeclaration} from "../lib/three-study-mechanism-audit";
 test("stage shares shift when staging completeness changes, even with identical late-stage count",()=>{
  const a=stageFlowAudit({incidentDiagnoses:100,stagedDiagnoses:100,lateStageDiagnoses:40});
  const b=stageFlowAudit({incidentDiagnoses:100,stagedDiagnoses:80,lateStageDiagnoses:40});
@@ -7,10 +8,12 @@ test("stage shares shift when staging completeness changes, even with identical 
  assert.equal(a.lateAmongAll,b.lateAmongAll);assert.equal(b.stagingCompleteness,.8);
 });
 test("age standardization uses age-specific rates and weights, not a crude stage-share ratio",()=>{
- const a=ageStandardizedIncidence([{ageBand:"young",cases:10,personYears:100000,standardWeight:.8},{ageBand:"older",cases:40,personYears:100000,standardWeight:.2}]);
- const b=ageStandardizedIncidence([{ageBand:"young",cases:10,personYears:100000,standardWeight:.2},{ageBand:"older",cases:40,personYears:100000,standardWeight:.8}]);
+ const d={standardId:"2000-US-19",ageGroupCount:2};
+ const a=ageStandardizedIncidence([{ageBand:"young",cases:10,personYears:100000,standardWeight:.8},{ageBand:"older",cases:40,personYears:100000,standardWeight:.2}],d);
+ const b=ageStandardizedIncidence([{ageBand:"young",cases:10,personYears:100000,standardWeight:.2},{ageBand:"older",cases:40,personYears:100000,standardWeight:.8}],d);
  assert.ok(a.per100k!==null&&b.per100k!==null);assert.equal(a.per100k,16);assert.equal(b.per100k,34);
- assert.equal(ageStandardizedIncidence([{ageBand:"all",cases:1,personYears:10,standardWeight:.5}]).status,"INVALID");
+ assert.equal(a.standardId,"2000-US-19");assert.equal(a.ageGroupCount,2);
+ assert.equal(ageStandardizedIncidence([{ageBand:"all",cases:1,personYears:10,standardWeight:.5}],{standardId:"2000-US-19",ageGroupCount:1}).status,"INVALID");
 });
 test("ecological association requires matched releases and does not certify causal mechanism",()=>{
  const rows=Array.from({length:6},(_,i)=>({unitId:"state-"+i,x:i,y:i*2,period:"2018-2022",sourceVersion:"v1"}));
@@ -27,9 +30,10 @@ test("finite but overflowing correlation cannot become descriptive evidence",()=
  const r=pairedCorrelationAudit(rows);assert.equal(r.status,"MEASUREMENT_BLOCK");assert.equal(r.pearson,null);assert.match(r.issues.join(" "),/overflow/i);
 });
 test("incidence event counts are not constrained by the numerical person-time exposure",()=>{
- const r=ageStandardizedIncidence([{ageBand:"all",cases:2,personYears:.5,standardWeight:1}]);
+ const d={standardId:"2000-US-19",ageGroupCount:1};
+ const r=ageStandardizedIncidence([{ageBand:"all",cases:2,personYears:.5,standardWeight:1}],d);
  assert.equal(r.status,"ARITHMETIC_ONLY");assert.equal(r.per100k,400000);
- const overflow=ageStandardizedIncidence([{ageBand:"all",cases:1e308,personYears:1e-308,standardWeight:1}]);
+ const overflow=ageStandardizedIncidence([{ageBand:"all",cases:1e308,personYears:1e-308,standardWeight:1}],d);
  assert.equal(overflow.status,"INVALID");assert.equal(overflow.per100k,null);
 });
 test("two county metrics on different standardisations and stage variables are not comparable",()=>{
@@ -62,4 +66,32 @@ test("a marginal stage-share gap is never sign-identified by its two marginals a
  assert.equal(stageShareGapIdentification({lateStageDiagnoses:5,stagedDiagnoses:4},{lateStageDiagnoses:1,stagedDiagnoses:10}).status,"INVALID");
  assert.equal(stageShareGapIdentification({lateStageDiagnoses:1,stagedDiagnoses:0},{lateStageDiagnoses:1,stagedDiagnoses:10}).status,"INVALID");
  assert.equal(stageShareGapIdentification({lateStageDiagnoses:0,stagedDiagnoses:100},{lateStageDiagnoses:0,stagedDiagnoses:100}).status,"INVALID");
+});
+
+test("an undeclared or mislabelled standardisation cannot produce a standardised rate",()=>{
+ const cells:readonly AgeCell[]=[{ageBand:"young",cases:10,personYears:100000,standardWeight:.8},{ageBand:"older",cases:40,personYears:100000,standardWeight:.2}];
+ // @ts-expect-error a declaration is required by the signature
+ const undeclared=ageStandardizedIncidence(cells,undefined as unknown as StandardisationDeclaration);
+ assert.equal(undeclared.status,"INVALID");assert.equal(undeclared.per100k,null);assert.match(undeclared.warning,/No standardisation declaration/);
+ assert.equal(ageStandardizedIncidence(cells,{standardId:"   ",ageGroupCount:2}).status,"INVALID");
+ assert.equal(ageStandardizedIncidence(cells,{standardId:"2000-US-19",ageGroupCount:0}).status,"INVALID");
+ const mismatch=ageStandardizedIncidence(cells,{standardId:"2000-US-20",ageGroupCount:20});
+ assert.equal(mismatch.status,"INVALID");assert.match(mismatch.warning,/does not match the 2 supplied age bands/);
+});
+test("two standardisations cannot be subtracted and the guard, not the arithmetic, decides",()=>{
+ const a:readonly AgeCell[]=[{ageBand:"young",cases:10,personYears:100000,standardWeight:.8},{ageBand:"older",cases:40,personYears:100000,standardWeight:.2}];
+ const b:readonly AgeCell[]=[{ageBand:"young",cases:10,personYears:100000,standardWeight:.2},{ageBand:"older",cases:40,personYears:100000,standardWeight:.8}];
+ const d19={standardId:"2000-US-19",ageGroupCount:2};
+ const diff=compareAgeStandardizedIncidence(a,d19,b,{standardId:"2000-US-20",ageGroupCount:2});
+ assert.equal(diff.status,"NOT_COMPARABLE");assert.equal(diff.differencePer100k,null);
+ assert.deepEqual(diff.blockingDifferences,["standardId: 2000-US-19 vs 2000-US-20"]);
+ const same=compareAgeStandardizedIncidence(a,d19,b,d19);
+ assert.equal(same.status,"COMPARABLE");assert.equal(same.differencePer100k,-18);
+ const b3:readonly AgeCell[]=[{ageBand:"young",cases:10,personYears:100000,standardWeight:.2},{ageBand:"mid",cases:25,personYears:100000,standardWeight:.3},{ageBand:"older",cases:40,personYears:100000,standardWeight:.5}];
+ const grouping=compareAgeStandardizedIncidence(a,d19,b3,{standardId:"2000-US-19",ageGroupCount:3});
+ assert.equal(grouping.status,"NOT_COMPARABLE");assert.equal(grouping.differencePer100k,null);
+ assert.deepEqual(grouping.blockingDifferences,["ageGroupCount: 2 vs 3"]);
+ assert.ok(grouping.per100kA!==null&&grouping.per100kB!==null&&Math.abs(grouping.per100kB-29.5)<1e-9);
+ const invalid=compareAgeStandardizedIncidence(a,d19,[{ageBand:"all",cases:1,personYears:10,standardWeight:.5}],{standardId:"2000-US-19",ageGroupCount:1});
+ assert.equal(invalid.status,"INVALID");assert.equal(invalid.differencePer100k,null);
 });
