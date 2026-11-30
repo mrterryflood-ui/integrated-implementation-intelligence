@@ -58,7 +58,7 @@ test("a named backup can handle a catalog outage or rate limit with explicit con
  assert.equal(peerReviewPermitted(true,"response_model_unverified",token,"Gemini"),false);
 });
 
-for (const mode of ["valid","unapproved","incorrect-primary","bad-attempts","unknown-citation","ambiguous"]) {
+for (const mode of ["valid","answered-with-200","contradictory-backup-status","unapproved","incorrect-primary","bad-attempts","unknown-citation","ambiguous"]) {
  test("named peer recovery verifies the actual provider, receipt and citations: "+mode,async()=>{
   const result=await publicRpliceReview("What affects adoption?",sources,token,async(_url,init)=>{
    const packet=JSON.parse(String(init?.body));
@@ -67,11 +67,12 @@ for (const mode of ["valid","unapproved","incorrect-primary","bad-attempts","unk
    return Response.json({version:packet.version,requestId:packet.requestId,state:"REVIEW_DRAFT",
     provider:mode==="unapproved"?"OpenAI":"Gemini",requestedProvider:mode==="incorrect-primary"?"OpenRouter":"Anthropic",
     failoverUsed:true,attempts:[{provider:"Anthropic",outcome:"rejected",status:mode==="ambiguous"?500:429},
-    {provider:"Gemini",outcome:mode==="bad-attempts"?"rejected":"answered"}],
+    {provider:"Gemini",outcome:mode==="bad-attempts"?"rejected":"answered", ...(mode==="answered-with-200"?{status:200}:mode==="contradictory-backup-status"?{status:429}:{})}],
     model:"gemini-fixture",responseId:"receipt",answer:"Implementation context may influence adoption "+(mode==="unknown-citation"?"[S2].":"[S1].")});
   },undefined,"Anthropic","Gemini");
-  assert.equal(result.state,mode==="valid"?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
-  if(mode==="valid"){
+  const accepted=mode==="valid"||mode==="answered-with-200";
+  assert.equal(result.state,accepted?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
+  if(accepted){
     assert.ok("citations" in result);
     assert.equal(result.handoff.actualProvider,"Gemini");
     assert.equal(result.handoff.failoverUsed,true);
@@ -80,12 +81,12 @@ for (const mode of ["valid","unapproved","incorrect-primary","bad-attempts","unk
  });
 }
 
-for (const mode of ["valid","missing-attempts","wrong-requested-provider","wrong-attempt-provider","duplicate-attempt","not-answered","missing-failover-flag","unexplained-status"] as const) {
+for (const mode of ["valid","answered-with-200","answered-with-299","string-status","fractional-status","redirect-status","missing-attempts","wrong-requested-provider","wrong-attempt-provider","duplicate-attempt","not-answered","missing-failover-flag","unexplained-status"] as const) {
   test("v2 primary routing receipt must account for the selected provider: "+mode,async()=>{
     const result=await publicRpliceReview("What influences program adoption?",sources,token,async(_url,init)=>{
       const packet=JSON.parse(String(init?.body));
       const attempts=[{provider:mode==="wrong-attempt-provider"?"Gemini":"OpenAI",outcome:mode==="not-answered"?"rejected":"answered",
-        ...(mode==="unexplained-status"?{status:429}:{})}];
+        ...(mode==="unexplained-status"?{status:429}:mode==="answered-with-200"?{status:200}:mode==="answered-with-299"?{status:299}:mode==="string-status"?{status:"200"}:mode==="fractional-status"?{status:200.5}:mode==="redirect-status"?{status:302}:{})}];
       if(mode==="duplicate-attempt") attempts.push({provider:"Gemini",outcome:"answered"});
       return Response.json({version:packet.version,requestId:packet.requestId,state:"REVIEW_DRAFT",
         provider:"OpenAI",requestedProvider:mode==="wrong-requested-provider"?"Gemini":"OpenAI",
@@ -93,6 +94,6 @@ for (const mode of ["valid","missing-attempts","wrong-requested-provider","wrong
         attempts:mode==="missing-attempts"?undefined:attempts,model:"gpt-fixture",responseId:"receipt",
         answer:"Implementation context may influence adoption [S1]."});
     },undefined,"OpenAI");
-    assert.equal(result.state,mode==="valid"?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
+    assert.equal(result.state,["valid","answered-with-200","answered-with-299"].includes(mode)?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
   });
 }
