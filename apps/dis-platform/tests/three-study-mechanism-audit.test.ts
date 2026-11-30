@@ -124,7 +124,9 @@ test("a named ancestry proxy may target delivery but never carry a treatment rec
 test("inherited biology needs a named biomarker or ancestry-linked variable",()=>{
  const c:StratifiedContrast={subgroupKey:"tumour MMR status",basis:"BIOMARKER",mechanismClass:"INHERITED_BIOLOGY",recommendationType:"TREATMENT"};
  const r=assessStratifiedContrast(c);
- assert.equal(r.status,"REFUSED");assert.match(r.reason!,/must name the biomarker/);
+ assert.equal(r.status,"REFUSED");assert.match(r.reason!,/Inherited biology requires a named ancestry-linked/);
+ const unnamed=assessStratifiedContrast({subgroupKey:"stage",basis:"BIOMARKER",mechanismClass:"MEASUREMENT_ARTEFACT",recommendationType:"DESCRIPTIVE"});
+ assert.equal(unnamed.status,"REFUSED");assert.match(unnamed.reason!,/must name the biomarker/);
  const ok=assessStratifiedContrast({...c,biologicalVariables:["dMMR by immunohistochemistry"]});
  assert.equal(ok.status,"ADMISSIBLE");assert.equal(ok.mechanismClass,"INHERITED_BIOLOGY");
 });
