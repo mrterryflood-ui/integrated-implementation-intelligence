@@ -8,13 +8,36 @@ export function stageFlowAudit(x:StageFlow){
  return {status:"DESCRIPTIVE_ONLY" as const,lateAmongStaged:x.stagedDiagnoses?x.lateStageDiagnoses/x.stagedDiagnoses:null,stagingCompleteness:x.stagedDiagnoses/x.incidentDiagnoses,lateAmongAll:x.lateStageDiagnoses/x.incidentDiagnoses,warning:"Different denominators produce different shares. Unstaged cases may have unknown stage; late among all is not an unbiased true late-stage proportion."};
 }
 export type AgeCell={ageBand:string;cases:number;personYears:number;standardWeight:number};
-export function ageStandardizedIncidence(cells:readonly AgeCell[]){
- if(!cells.length||new Set(cells.map(c=>c.ageBand)).size!==cells.length||cells.some(c=>!Number.isFinite(c.cases)||!Number.isFinite(c.personYears)||!Number.isFinite(c.standardWeight)||c.cases<0||c.personYears<=0||c.standardWeight<0))return {status:"INVALID" as const,per100k:null};
+/** A standardised rate is a function of its declaration as well as its cells.
+ * Without a declaration the arithmetic below is an unlabelled number, and two
+ * unlabelled numbers computed on different age groupings cannot be subtracted:
+ * that difference is a construct difference, not noise. */
+export type StandardisationDeclaration={standardId:string;ageGroupCount:number};
+export type StandardisedIncidence={status:"ARITHMETIC_ONLY"|"INVALID";per100k:number|null;standardId:string|null;ageGroupCount:number|null;warning:string};
+export function ageStandardizedIncidence(cells:readonly AgeCell[],declaration:StandardisationDeclaration):StandardisedIncidence{
+ const refuse=(w:string):StandardisedIncidence=>({status:"INVALID" as const,per100k:null,standardId:null,ageGroupCount:null,warning:w});
+ if(!declaration||typeof declaration!=="object")return refuse("No standardisation declaration: an undeclared standardised rate may not be computed or printed.");
+ if(typeof declaration.standardId!=="string"||declaration.standardId.trim().length===0)return refuse("standardId must name the standard population and its vintage; an unnamed standard cannot be compared with any other.");
+ if(!Number.isSafeInteger(declaration.ageGroupCount)||declaration.ageGroupCount<=0)return refuse("ageGroupCount must be a positive integer carried on the figure itself.");
+ if(declaration.ageGroupCount!==cells.length)return refuse("Declared ageGroupCount "+declaration.ageGroupCount+" does not match the "+cells.length+" supplied age bands; a figure may not carry a grouping other than the one it was computed on.");
+ if(!cells.length||new Set(cells.map(c=>c.ageBand)).size!==cells.length||cells.some(c=>!Number.isFinite(c.cases)||!Number.isFinite(c.personYears)||!Number.isFinite(c.standardWeight)||c.cases<0||c.personYears<=0||c.standardWeight<0))return refuse("Invalid or duplicated age cell.");
  const sum=cells.reduce((a,c)=>a+c.standardWeight,0);
- if(Math.abs(sum-1)>1e-8)return {status:"INVALID" as const,per100k:null};
+ if(Math.abs(sum-1)>1e-8)return refuse("Standard weights must sum to one.");
  const per100k=100000*cells.reduce((a,c)=>a+c.standardWeight*(c.cases/c.personYears),0);
- if(!Number.isFinite(per100k))return {status:"INVALID" as const,per100k:null};
- return {status:"ARITHMETIC_ONLY" as const,per100k};
+ if(!Number.isFinite(per100k))return refuse("Nonfinite standardised incidence.");
+ return {status:"ARITHMETIC_ONLY" as const,per100k,standardId:declaration.standardId.trim(),ageGroupCount:declaration.ageGroupCount,warning:"Declared standardisation carried with the figure. Arithmetic only: no uncertainty, missingness, case-definition or standard-population review performed."};
+}
+export type StandardisedComparison={status:"COMPARABLE"|"NOT_COMPARABLE"|"INVALID";per100kA:number|null;per100kB:number|null;differencePer100k:number|null;blockingDifferences:string[];warning:string};
+export function compareAgeStandardizedIncidence(a:readonly AgeCell[],da:StandardisationDeclaration,b:readonly AgeCell[],db:StandardisationDeclaration):StandardisedComparison{
+ const ra=ageStandardizedIncidence(a,da),rb=ageStandardizedIncidence(b,db);
+ if(ra.status!=="ARITHMETIC_ONLY"||rb.status!=="ARITHMETIC_ONLY")return {status:"INVALID" as const,per100kA:ra.per100k,per100kB:rb.per100k,differencePer100k:null,blockingDifferences:[ra.status!=="ARITHMETIC_ONLY"?"A: "+ra.warning:"B: "+rb.warning],warning:"At least one side is not a computable standardised rate, so no difference is printed."};
+ const blockingDifferences:string[]=[];
+ if(ra.standardId!==rb.standardId)blockingDifferences.push("standardId: "+ra.standardId+" vs "+rb.standardId);
+ if(ra.ageGroupCount!==rb.ageGroupCount)blockingDifferences.push("ageGroupCount: "+ra.ageGroupCount+" vs "+rb.ageGroupCount);
+ if(blockingDifferences.length)return {status:"NOT_COMPARABLE" as const,per100kA:ra.per100k,per100kB:rb.per100k,differencePer100k:null,blockingDifferences,warning:"Two standardised rates on different declarations cannot be subtracted; the difference is a construct difference and is not printed."};
+ const differencePer100k=(ra.per100k as number)-(rb.per100k as number);
+ if(!Number.isFinite(differencePer100k))return {status:"INVALID" as const,per100kA:ra.per100k,per100kB:rb.per100k,differencePer100k:null,blockingDifferences:[],warning:"Nonfinite difference."};
+ return {status:"COMPARABLE" as const,per100kA:ra.per100k,per100kB:rb.per100k,differencePer100k,blockingDifferences:[],warning:"Same declared standardisation on both sides; arithmetic comparability only, with no uncertainty, missingness or case-definition review performed."};
 }
 export type CorrelationCell={unitId:string;x:number;y:number;period:string;sourceVersion:string};
 export function pairedCorrelationAudit(rows:readonly CorrelationCell[]){
