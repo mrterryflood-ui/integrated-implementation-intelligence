@@ -1,0 +1,199 @@
+{
+  "schema_version": "0.4",
+  "status": "proposal_axis_resolution_eight_axes",
+  "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S1009, ledger item M02). Not qualified human scientific acceptance, not clinical acceptance, and no patient benefit is claimed or implied.",
+  "supersedes_proposal_only": "comparability-contract.v0.3.json is NOT modified or deleted by this file. v0.2 remains in force and v0.3 remains an unadopted proposal until an accountable owner adopts or rejects either.",
+  "change_from_0_3": [
+    "a decides_pilot_axes table of eight first-class axes is added, each carrying a mechanism family from the four named families",
+    "every record must resolve all eight axes to a state in {VALUED, PARTIAL, UNKNOWN, ABSENT} with a reviewable reason, and a VALUED state must name its evidence",
+    "a record with any axis not VALUED must be declared RESOLUTION_LIMITED and may not print a contrast beyond two decimals",
+    "subgroup_coding becomes a required record field: an all-races cell must say so, and any race or ethnicity label must declare the structural construct it proxies",
+    "an axis may not be assigned to inherited_biology without a named biomarker variable, which encodes the campaign mechanism rule in the schema",
+    "no causal claim may stand while any decides_pilot axis is unresolved",
+    "the pilot primary outcome is a required field that must be UNMEASURED or carry a value from a named instrument, and may never be satisfied by a test ordered"
+  ],
+  "mechanism_families": [
+    "inherited_biology",
+    "structural_exposure",
+    "access_and_care_delivery",
+    "measurement_artefact"
+  ],
+  "mechanism_rule": "A difference between subgroups is assigned to one named family before any conclusion is drawn. Race is never a biological variable in its own right: a race or ethnicity label must declare the structural construct it proxies, and inherited biology requires a named biomarker variable on the same record.",
+  "axis_state_enum": [
+    "VALUED",
+    "PARTIAL",
+    "UNKNOWN",
+    "ABSENT"
+  ],
+  "decides_pilot_axes": [
+    {
+      "id": "denominator_case_base",
+      "label": "Denominator case base and unstaged handling",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "A late-stage share divides late cases by a case base that may or may not include unstaged cases, so the printed share moves with the base even when the numerator is fixed.",
+      "required_evidence": "The integer case base per county and period, with the unstaged group either included or explicitly excluded."
+    },
+    {
+      "id": "missingness_unknown_stage",
+      "label": "Unknown-stage share and exclusion convention",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "Unknown-stage cases are the largest documented swing in this literature; the same source moves 25.196 pp on the missing-stage convention alone in the reads carried by the record.",
+      "required_evidence": "Count of cases with unknown stage per county and period, and the declared exclusion or imputation convention."
+    },
+    {
+      "id": "stage_variable_executed",
+      "label": "Staging item actually executed by the publisher",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "The publisher reserves substitution, so the executed item is not attestable from the publication; two different items can print two different shares for one county.",
+      "required_evidence": "A registry extract naming the executed item, or a publisher statement that the reservation was not exercised for these cells."
+    },
+    {
+      "id": "stage_classification_vintage",
+      "label": "Stage classification vintage and program-specific system",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "The same product uses Combined Summary Stage with expanded regional codes for SEER-sourced rows and Merged Summary Stage for NPCR-sourced rows, so the two pilot counties are not on one stage system.",
+      "required_evidence": "The stage system and vintage per county, and a mapping table if the two differ."
+    },
+    {
+      "id": "case_definition",
+      "label": "Case definition: behaviour, histology, primacy, age band",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "In-situ inclusion, histology restriction, first-primary versus all-primary, and the age band each change both numerator and denominator.",
+      "required_evidence": "Declared behaviour codes, histology set, primacy rule, and age band per county."
+    },
+    {
+      "id": "age_standardisation",
+      "label": "Age standardisation and standard population",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "The carried record prints a crude all-ages share, and the harmonised 50+ contrast in the same record is roughly seven times the crude contrast, so the standardisation choice decides whether a difference is visible at all.",
+      "required_evidence": "The printed standardisation (crude or age-adjusted), the standard population if adjusted, and the age band."
+    },
+    {
+      "id": "insurance_mix",
+      "label": "Insurance composition of the case base",
+      "mechanism_family": "access_and_care_delivery",
+      "why_it_decides": "Coverage continuity governs whether an abnormal test is followed to a diagnosis, so it acts on stage through the timing of diagnosis rather than through tumour biology.",
+      "required_evidence": "Coverage composition of the county adult population and, where available, of the case base, from a named survey or administrative source."
+    },
+    {
+      "id": "screening_history",
+      "label": "Prior screening uptake and interval since last test",
+      "mechanism_family": "access_and_care_delivery",
+      "why_it_decides": "Screening history sets the route by which a cancer is found, so it acts on stage through detection route rather than through tumour biology.",
+      "required_evidence": "County screening-uptake measure with its survey year and the interval definition, from a named source."
+    }
+  ],
+  "resolution_rule": {
+    "statement": "A comparison whose decides_pilot axes are not all VALUED is RESOLUTION_LIMITED: it prints the count of non-VALUED axes and no point contrast beyond two decimals.",
+    "non_valued_count_required_on_every_assessment": true,
+    "max_contrast_decimals_when_resolution_limited": 2
+  },
+  "pilot_primary_outcome": {
+    "status": "UNMEASURED",
+    "definition": "completed diagnostic follow-up at 180 days after an abnormal screening-indication colorectal test",
+    "counties": [
+      "28049 Hinds County MS",
+      "48201 Harris County TX"
+    ],
+    "note": "Unmeasured at both counties. A test ordered is not a completed action, and no numerator, denominator, rate or interval exists for this field in the record.",
+    "value": null
+  },
+  "records": [
+    {
+      "comparison_id": "hinds-harris-crc-2019-2023",
+      "comparison_status": "RESOLUTION_LIMITED",
+      "claim_level": "descriptive",
+      "causal_harm_established": false,
+      "subgroup_coding": {
+        "value": "all_races",
+        "proxy_of": null,
+        "note": "The printed cells are All Races, Both Sexes, All Ages; an all-races cell is not a subgroup and proxies nothing."
+      },
+      "cells": {
+        "hinds": {
+          "marker": "2",
+          "source": "NPCR 2025 submission",
+          "rate_per_100k": 29.9,
+          "average_annual_late": 75,
+          "percent_late": 63.7
+        },
+        "harris": {
+          "marker": "7",
+          "source": "SEER November 2025 submission",
+          "rate_per_100k": 23.9,
+          "average_annual_late": 1098,
+          "percent_late": 63.4
+        }
+      },
+      "contrast_pp": 0.272313429032,
+      "contrast_display_decimals": 2,
+      "contrast_pp_printed": 0.27,
+      "identified_interval_pp": [
+        0.202565,
+        0.377787
+      ],
+      "interval_provenance": "carried from sprint S961 display-consistent integer-cell identification; a rounding-identification interval, not a confidence interval.",
+      "tolerance_over_contrast": 21.072537701861,
+      "tolerance_basis": "minimum detectable difference 5.738335 pp at the published case counts, carried from sprint S1008, divided by the recorded contrast 0.272313429032 pp",
+      "axis_resolution": [
+        {
+          "axis_id": "denominator_case_base",
+          "state": "PARTIAL",
+          "reason": "Hinds admits exactly one integer case base, 589, over every integer to 20000; Harris is only bracketed 8653 to 8666, so the printed Harris share has no unique integer base.",
+          "evidence_locator": "campaign ledger Q04, sprint S1008 finding F1 (recomputed there, carried here)"
+        },
+        {
+          "axis_id": "missingness_unknown_stage",
+          "state": "UNKNOWN",
+          "reason": "No published unknown-stage count per county is held by the record; the campaign has recorded repeatedly that this cell is not published at county level.",
+          "evidence_locator": null
+        },
+        {
+          "axis_id": "stage_variable_executed",
+          "state": "UNKNOWN",
+          "reason": "The executed field is null by design in v0.3 because the publisher reserves substitution, and no registry extract naming the item is held.",
+          "evidence_locator": null
+        },
+        {
+          "axis_id": "stage_classification_vintage",
+          "state": "PARTIAL",
+          "reason": "Both defaults are declared, NPCR Merged Summary Stage for Hinds and SEER combined summary stage with expanded regional codes for Harris, but they are two systems and no mapping has been applied.",
+          "evidence_locator": "comparability-contract.v0.3.json publisher_authority and records[0].stage_variable"
+        },
+        {
+          "axis_id": "case_definition",
+          "state": "UNKNOWN",
+          "reason": "Behaviour, histology, primacy and age band are not declared in any source read carried by the record.",
+          "evidence_locator": null
+        },
+        {
+          "axis_id": "age_standardisation",
+          "state": "PARTIAL",
+          "reason": "The printed percentage is a crude all-ages share; the record also carries a harmonised 50+ contrast of 1.9498 and 1.967127 pp against the crude 0.272313 pp, so the standardisation is declared but not printed for the pilot pair.",
+          "evidence_locator": "comparability-contract.v0.3.json records[0] and the M02 closure test harmonised contrast"
+        },
+        {
+          "axis_id": "insurance_mix",
+          "state": "ABSENT",
+          "reason": "No coverage composition for either county case base is carried; the claims-route coverage limb closed as inadmissible for a resident-band rate in sprint S1007.",
+          "evidence_locator": null
+        },
+        {
+          "axis_id": "screening_history",
+          "state": "ABSENT",
+          "reason": "No county screening-uptake measure with a survey year and interval definition is carried for either county.",
+          "evidence_locator": null
+        }
+      ],
+      "non_valued_axis_count": 8,
+      "resolution_note": "Zero of eight decides_pilot axes are VALUED on the only populated record the program holds, so this record prints 0.27 pp and never 0.272313429032 pp."
+    }
+  ],
+  "record_defects": [
+    "D-S1009-1 the eight axes are a design choice, not an enumeration derived from a source: they are the five robustness dimensions named in the Q04 claim plus denominator, missingness and stage-variable reservation already carried in v0.3, and a different designer could have drawn the boundary elsewhere",
+    "D-S1009-2 the Harris denominator bracket 8653 to 8666 is carried from sprint S1008 and not re-derived here",
+    "D-S1009-3 the tolerance_over_contrast value depends on the S1008 minimum detectable difference, which assumes the published counts and 80 percent power at the recorded alpha; a different power assumption changes it",
+    "D-S1009-4 no record with any axis VALUED exists, so the rule that a fully resolved record may print a finer contrast is untested against a real populated record"
+  ],
+  "validation": "no validator other than research/fragmentation-harm/validate_contract_v04.mjs was executed; this file is a proposal, and no test, lint, type check or build of either application was run by the authoring sprint"
+}
