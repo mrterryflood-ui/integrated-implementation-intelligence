@@ -70,7 +70,8 @@ test("a marginal stage-share gap is never sign-identified by its two marginals a
 
 test("an undeclared or mislabelled standardisation cannot produce a standardised rate",()=>{
  const cells:readonly AgeCell[]=[{ageBand:"young",cases:10,personYears:100000,standardWeight:.8},{ageBand:"older",cases:40,personYears:100000,standardWeight:.2}];
- // @ts-expect-error a declaration is required by the signature
+ // The signature requires a declaration, so a caller that omits one fails the type check;
+ // this call forces the runtime path with an explicit cast to prove the function refuses it too.
  const undeclared=ageStandardizedIncidence(cells,undefined as unknown as StandardisationDeclaration);
  assert.equal(undeclared.status,"INVALID");assert.equal(undeclared.per100k,null);assert.match(undeclared.warning,/No standardisation declaration/);
  assert.equal(ageStandardizedIncidence(cells,{standardId:"   ",ageGroupCount:2}).status,"INVALID");
