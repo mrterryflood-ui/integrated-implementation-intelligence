@@ -92,3 +92,33 @@ export function stageShareGapIdentification(a:StageShareInput,b:StageShareInput)
  if(!(high>0))return {status:"INVALID" as const,shareGapPp:null,signFlipThresholdPp:null,maxAdmissibleDifferentialPp:null,warning:"No late-stage cases on either side; the share gap carries no information."};
  return {status:"NOT_IDENTIFIED" as const,shareGapPp:100*(sa-sb),signFlipThresholdPp:100*(1-low/high),maxAdmissibleDifferentialPp:100*(1-low),warning:"Two marginal stage shares cannot identify the sign of their difference: the unknown-stage differential that reverses it, 1 minus s_low/s_high, is always below the largest admissible differential, 1 minus s_low, so some admissible missingness configuration reverses the sign at every gap. Report the share with its unknown-stage bound, never as an identified contrast."};
 }
+
+/** A subgroup contrast is a stratification claim before it is a number. The
+ * mechanism rule admits four mechanism classes and no fifth: race is never a
+ * mechanism in its own right, and an ancestry-keyed contrast must name what it
+ * proxies. Guideline stratification is on the biomarker; an ancestry label may
+ * target delivery, never a treatment recommendation. */
+export type MechanismClass="INHERITED_BIOLOGY"|"STRUCTURAL_EXPOSURE"|"ACCESS_AND_CARE_DELIVERY"|"MEASUREMENT_ARTEFACT";
+export type StratificationBasis="BIOMARKER"|"ANCESTRY_PROXY"|"NOT_STRATIFIED";
+export type StratifiedContrast={subgroupKey:string;basis:StratificationBasis;mechanismClass:MechanismClass;recommendationType:"TREATMENT"|"DELIVERY"|"DESCRIPTIVE";biologicalVariables?:readonly string[];structuralVariables?:readonly string[];ancestryProxyNames?:string};
+export type StratificationAssessment={status:"ADMISSIBLE"|"REFUSED";reason:string|null;basis:StratificationBasis|null;mechanismClass:MechanismClass|null;warning:string};
+const MECHANISM_CLASSES:readonly MechanismClass[]=["INHERITED_BIOLOGY","STRUCTURAL_EXPOSURE","ACCESS_AND_CARE_DELIVERY","MEASUREMENT_ARTEFACT"];
+const STRATIFICATION_BASES:readonly StratificationBasis[]=["BIOMARKER","ANCESTRY_PROXY","NOT_STRATIFIED"];
+const RACE_KEYED=/race|ethnic|black|white|african|european|hispanic|ancestr/i;
+const named=(v:unknown)=>Array.isArray(v)&&v.length>0&&v.every(x=>typeof x==="string"&&x.trim().length>0);
+export function assessStratifiedContrast(c:StratifiedContrast):StratificationAssessment{
+ const refuse=(reason:string):StratificationAssessment=>({status:"REFUSED" as const,reason,basis:null,mechanismClass:null,warning:"Refused under the mechanism rule; no number from this contrast may be printed."});
+ if(!c||typeof c!=="object")return refuse("No contrast supplied.");
+ if(typeof c.subgroupKey!=="string"||c.subgroupKey.trim().length===0)return refuse("subgroupKey must name the published grouping variable.");
+ if(!STRATIFICATION_BASES.includes(c.basis))return refuse("basis must declare BIOMARKER, ANCESTRY_PROXY or NOT_STRATIFIED; an undeclared basis lets an ancestry-keyed contrast pass as a biological one.");
+ if(!MECHANISM_CLASSES.includes(c.mechanismClass))return refuse("mechanismClass must be one of INHERITED_BIOLOGY, STRUCTURAL_EXPOSURE, ACCESS_AND_CARE_DELIVERY, MEASUREMENT_ARTEFACT; race is not a mechanism in its own right and cannot be entered as one.");
+ if(c.basis==="ANCESTRY_PROXY"){
+  if(typeof c.ancestryProxyNames!=="string"||c.ancestryProxyNames.trim().length===0)return refuse("An ancestry-keyed contrast must name what the ancestry variable proxies; an unnamed proxy is race treated as a variable in its own right.");
+  if(c.recommendationType==="TREATMENT")return refuse("An ancestry-keyed contrast may not carry a treatment recommendation; guideline stratification is on the biomarker, not on the ancestry label.");
+ } else if(RACE_KEYED.test(c.subgroupKey))return refuse("subgroupKey "+JSON.stringify(c.subgroupKey)+" is keyed on race or ethnicity, so it is an ancestry proxy; declare basis ANCESTRY_PROXY and name what it proxies.");
+ if(c.mechanismClass==="INHERITED_BIOLOGY"&&!named(c.biologicalVariables))return refuse("Inherited biology requires a named ancestry-linked or biomarker variable; a subgroup label is not a biological variable.");
+ if(c.mechanismClass==="STRUCTURAL_EXPOSURE"&&!named(c.structuralVariables))return refuse("Structural exposure requires a named structural variable; the subgroup label is not an exposure.");
+ if(c.basis==="BIOMARKER"&&!named(c.biologicalVariables))return refuse("A biomarker basis must name the biomarker; the grouping label alone is not a biomarker.");
+ if(c.mechanismClass==="MEASUREMENT_ARTEFACT"&&c.recommendationType==="TREATMENT")return refuse("A measurement artefact cannot carry a treatment recommendation; it is a defect to be corrected, not a stratum to be treated.");
+ return {status:"ADMISSIBLE" as const,reason:null,basis:c.basis,mechanismClass:c.mechanismClass,warning:"Admissible as a declared stratification claim only: no effect modification is established by this record, admissibility is not evidence of benefit, and no completed diagnostic follow-up has been observed."};
+}
