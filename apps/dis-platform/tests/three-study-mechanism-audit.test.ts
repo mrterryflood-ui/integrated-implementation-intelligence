@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {stageFlowAudit,ageStandardizedIncidence,compareAgeStandardizedIncidence,pairedCorrelationAudit,assessMechanism,metricComparability,stageShareGapIdentification} from "../lib/three-study-mechanism-audit";
-import type {AgeCell,StandardisationDeclaration} from "../lib/three-study-mechanism-audit";
+import {stageFlowAudit,ageStandardizedIncidence,compareAgeStandardizedIncidence,pairedCorrelationAudit,assessMechanism,metricComparability,stageShareGapIdentification,assessStratifiedContrast} from "../lib/three-study-mechanism-audit";
+import type {AgeCell,StandardisationDeclaration,MechanismClass,StratificationBasis,StratifiedContrast} from "../lib/three-study-mechanism-audit";
 test("stage shares shift when staging completeness changes, even with identical late-stage count",()=>{
  const a=stageFlowAudit({incidentDiagnoses:100,stagedDiagnoses:100,lateStageDiagnoses:40});
  const b=stageFlowAudit({incidentDiagnoses:100,stagedDiagnoses:80,lateStageDiagnoses:40});
@@ -95,4 +95,57 @@ test("two standardisations cannot be subtracted and the guard, not the arithmeti
  assert.ok(grouping.per100kA!==null&&grouping.per100kB!==null&&Math.abs(grouping.per100kB-29.5)<1e-9);
  const invalid=compareAgeStandardizedIncidence(a,d19,[{ageBand:"all",cases:1,personYears:10,standardWeight:.5}],{standardId:"2000-US-19",ageGroupCount:1});
  assert.equal(invalid.status,"INVALID");assert.equal(invalid.differencePer100k,null);
+});
+
+test("a race-keyed contrast declared as a biomarker basis is refused, not priced",()=>{
+ const c:StratifiedContrast={subgroupKey:"Black",basis:"BIOMARKER",mechanismClass:"INHERITED_BIOLOGY",recommendationType:"DESCRIPTIVE",biologicalVariables:["MSI-H"]};
+ const r=assessStratifiedContrast(c);
+ assert.equal(r.status,"REFUSED");assert.equal(r.basis,null);
+ assert.match(r.reason!,/keyed on race or ethnicity/);
+});
+test("race is not admissible as a mechanism class in its own right",()=>{
+ const c={subgroupKey:"ageBand",basis:"NOT_STRATIFIED",mechanismClass:"RACE" as unknown as MechanismClass,recommendationType:"DESCRIPTIVE"} as StratifiedContrast;
+ const r=assessStratifiedContrast(c);
+ assert.equal(r.status,"REFUSED");assert.match(r.reason!,/race is not a mechanism in its own right/);
+});
+test("an ancestry proxy must be named before any number is printed",()=>{
+ const c:StratifiedContrast={subgroupKey:"non-Hispanic Black",basis:"ANCESTRY_PROXY",mechanismClass:"ACCESS_AND_CARE_DELIVERY",recommendationType:"DELIVERY"};
+ const r=assessStratifiedContrast(c);
+ assert.equal(r.status,"REFUSED");assert.match(r.reason!,/must name what the ancestry variable proxies/);
+});
+test("a named ancestry proxy may target delivery but never carry a treatment recommendation",()=>{
+ const base:StratifiedContrast={subgroupKey:"non-Hispanic Black",basis:"ANCESTRY_PROXY",mechanismClass:"ACCESS_AND_CARE_DELIVERY",recommendationType:"DELIVERY",ancestryProxyNames:"screening uptake, usual source of care and navigation receipt"};
+ const ok=assessStratifiedContrast(base);
+ assert.equal(ok.status,"ADMISSIBLE");assert.equal(ok.basis,"ANCESTRY_PROXY");
+ assert.match(ok.warning,/no effect modification is established/);
+ const bad=assessStratifiedContrast({...base,recommendationType:"TREATMENT"});
+ assert.equal(bad.status,"REFUSED");assert.match(bad.reason!,/may not carry a treatment recommendation/);
+});
+test("inherited biology needs a named biomarker or ancestry-linked variable",()=>{
+ const c:StratifiedContrast={subgroupKey:"tumour MMR status",basis:"BIOMARKER",mechanismClass:"INHERITED_BIOLOGY",recommendationType:"TREATMENT"};
+ const r=assessStratifiedContrast(c);
+ assert.equal(r.status,"REFUSED");assert.match(r.reason!,/Inherited biology requires a named ancestry-linked/);
+ const unnamed=assessStratifiedContrast({subgroupKey:"stage",basis:"BIOMARKER",mechanismClass:"MEASUREMENT_ARTEFACT",recommendationType:"DESCRIPTIVE"});
+ assert.equal(unnamed.status,"REFUSED");assert.match(unnamed.reason!,/must name the biomarker/);
+ const ok=assessStratifiedContrast({...c,biologicalVariables:["dMMR by immunohistochemistry"]});
+ assert.equal(ok.status,"ADMISSIBLE");assert.equal(ok.mechanismClass,"INHERITED_BIOLOGY");
+});
+test("structural exposure needs a named structural variable",()=>{
+ const c:StratifiedContrast={subgroupKey:"insurance churn",basis:"NOT_STRATIFIED",mechanismClass:"STRUCTURAL_EXPOSURE",recommendationType:"DELIVERY"};
+ const r=assessStratifiedContrast(c);
+ assert.equal(r.status,"REFUSED");assert.match(r.reason!,/requires a named structural variable/);
+ const ok=assessStratifiedContrast({...c,structuralVariables:["uninsured months in the prior 12"]});
+ assert.equal(ok.status,"ADMISSIBLE");
+});
+test("a measurement artefact is a defect to correct, not a stratum to treat",()=>{
+ const c:StratifiedContrast={subgroupKey:"county",basis:"NOT_STRATIFIED",mechanismClass:"MEASUREMENT_ARTEFACT",recommendationType:"TREATMENT"};
+ const r=assessStratifiedContrast(c);
+ assert.equal(r.status,"REFUSED");assert.match(r.reason!,/defect to be corrected/);
+ const ok=assessStratifiedContrast({...c,recommendationType:"DESCRIPTIVE"});
+ assert.equal(ok.status,"ADMISSIBLE");assert.equal(ok.mechanismClass,"MEASUREMENT_ARTEFACT");
+});
+test("an undeclared basis is refused before any mechanism is read",()=>{
+ const c={subgroupKey:"ageBand",basis:"BIOLOGY" as unknown as StratificationBasis,mechanismClass:"INHERITED_BIOLOGY",recommendationType:"DESCRIPTIVE"} as StratifiedContrast;
+ const r=assessStratifiedContrast(c);
+ assert.equal(r.status,"REFUSED");assert.match(r.reason!,/basis must declare/);
 });
