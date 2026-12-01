@@ -49,7 +49,7 @@ export async function publicRpliceReview(question: string, records: Source[], to
       (attempt.status === undefined || (typeof attempt.status === "number" && Number.isInteger(attempt.status) && attempt.status >= 200 && attempt.status < 300));
     const usedBackup = Boolean(fallback && fallback !== provider && draft?.provider === fallback &&
       draft.requestedProvider === provider && draft.failoverUsed === true && attempts?.length === 2 &&
-      primary?.provider === provider && (primary.outcome === "not_configured" ||
+      primary?.provider === provider && ((primary.outcome === "not_configured" && primary.status === undefined) ||
         (primary.outcome === "rejected" && [401,404,429].includes(primary.status ?? 0))) &&
       answered(attempts[1], fallback));
     // V2 identifies the selected provider and records every attempt, even when
