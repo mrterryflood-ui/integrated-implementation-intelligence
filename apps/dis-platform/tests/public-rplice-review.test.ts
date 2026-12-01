@@ -58,7 +58,7 @@ test("a named backup can handle a catalog outage or rate limit with explicit con
  assert.equal(peerReviewPermitted(true,"response_model_unverified",token,"Gemini"),false);
 });
 
-for (const mode of ["valid","answered-with-200","contradictory-backup-status","unapproved","incorrect-primary","bad-attempts","unknown-citation","ambiguous"]) {
+for (const mode of ["valid","answered-with-200","not-configured","not-configured-with-status","contradictory-backup-status","unapproved","incorrect-primary","bad-attempts","unknown-citation","ambiguous"]) {
  test("named peer recovery verifies the actual provider, receipt and citations: "+mode,async()=>{
   const result=await publicRpliceReview("What affects adoption?",sources,token,async(_url,init)=>{
    const packet=JSON.parse(String(init?.body));
@@ -66,11 +66,11 @@ for (const mode of ["valid","answered-with-200","contradictory-backup-status","u
    assert.equal(packet.fallbackProvider,"Gemini");
    return Response.json({version:packet.version,requestId:packet.requestId,state:"REVIEW_DRAFT",
     provider:mode==="unapproved"?"OpenAI":"Gemini",requestedProvider:mode==="incorrect-primary"?"OpenRouter":"Anthropic",
-    failoverUsed:true,attempts:[{provider:"Anthropic",outcome:"rejected",status:mode==="ambiguous"?500:429},
+    failoverUsed:true,attempts:[{provider:"Anthropic",outcome:mode.startsWith("not-configured")?"not_configured":"rejected", ...(mode==="not-configured"?{}:mode==="not-configured-with-status"?{status:200}:{status:mode==="ambiguous"?500:429})},
     {provider:"Gemini",outcome:mode==="bad-attempts"?"rejected":"answered", ...(mode==="answered-with-200"?{status:200}:mode==="contradictory-backup-status"?{status:429}:{})}],
     model:"gemini-fixture",responseId:"receipt",answer:"Implementation context may influence adoption "+(mode==="unknown-citation"?"[S2].":"[S1].")});
   },undefined,"Anthropic","Gemini");
-  const accepted=mode==="valid"||mode==="answered-with-200";
+  const accepted=mode==="valid"||mode==="answered-with-200"||mode==="not-configured";
   assert.equal(result.state,accepted?"PUBLIC_AI_DRAFT_REVIEW_REQUIRED":"PEER_REVIEW_UNAVAILABLE");
   if(accepted){
     assert.ok("citations" in result);
