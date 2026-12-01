@@ -10,8 +10,10 @@ import {buildResearchProgram} from "../../../lib/research-program";
 import {jacksonCancerCase,unsourcedResearchCase} from "../../../lib/jackson-cancer-case";
 import {buildImplementationJourney} from "../../../lib/implementation-journey";
 import {proposeRpliceHandoff} from "../../../lib/rplice-implementation-handoff";
+import {panoramaPublicMethod} from "../../../lib/panorama-public-method";
 import {RESEARCH_PROTOCOL_REVIEW_INPUT_SCHEMA,reviewResearchProtocol,ResearchProtocolReviewError} from "../../../lib/research-protocol-review";
 const toolList=[
+ {name:"panorama_review_public_inquiry",description:"Apply the actual Panorama public inquiry method to bounded declared public study metadata. Designed/operational/experienced distinctions and FRASI gaps are returned; no clinical or causal conclusion, private access or action authority.",annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},inputSchema:{type:"object",properties:{question:{type:"string",minLength:8,maxLength:500},population:{type:"string",minLength:3,maxLength:300},outcome:{type:"string",minLength:3,maxLength:300},intervention:{type:"string",minLength:3,maxLength:300},comparator:{type:"string",minLength:3,maxLength:300},sourceReferences:{type:"array",items:{type:"string"},maxItems:6}},required:["question","population","outcome","intervention","comparator","sourceReferences"],additionalProperties:false}},
 
  {name:"dis_review_research_protocol",description:"Review bounded public-source research metadata using the existing DIS inquiry method, bound to the caller's retained run, protocol and source-receipt fingerprints. Returns methodological findings and qualifications; does not retrieve source text, save data, establish independent validation or grant action authority.",annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},inputSchema:RESEARCH_PROTOCOL_REVIEW_INPUT_SCHEMA},
 
@@ -62,7 +64,9 @@ export async function dispatch(body:any){
  }
  if(schema.required?.some(key=>!(key in args)))return err(id,-32602,"Required argument missing");
  let answer:unknown;
- if(name==="dis_review_research_protocol"){
+ if(name==="panorama_review_public_inquiry"){
+  try{answer=panoramaPublicMethod(args);}catch(error){return err(id,-32602,error instanceof Error?error.message:"Invalid public inquiry");}
+ }else if(name==="dis_review_research_protocol"){
   try{answer=reviewResearchProtocol(args);}catch(error){
    if(error instanceof ResearchProtocolReviewError)return err(id,-32602,error.message);
    return err(id,-32603,"Research method review unavailable");
