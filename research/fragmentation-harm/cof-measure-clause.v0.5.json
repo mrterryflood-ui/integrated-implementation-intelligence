@@ -133,5 +133,79 @@
     "R22": "instrument or instrument_locator missing"
   },
   "falsification": "This clause is refuted if a county extract can be entered under v0.4 R13 without any of these fields and still be read as a completion rate by a downstream consumer; or if any required field proves unobtainable from every source that could supply the numerator, in which case the field must be dropped rather than faked.",
-  "smallest_test": "One county extract with numerator, denominator, index test, clock anchor, window and source locator, entered under this clause, refused or accepted in one gate run."
+  "smallest_test": "One county extract with numerator, denominator, index test, clock anchor, window and source locator, entered under this clause, refused or accepted in one gate run.",
+  "revision": "0.5.1",
+  "revision_note": "AI review, sprint S1107, ledger item M02. Additive. The original v0.5 text is unchanged; one machine-readable vocabularies block and a revision history are added so the gate can derive every constant from this file instead of restating it. Closing finding C-S1106-2 (the gate never read the clause).",
+  "vocabularies": {
+    "note": "Machine-readable vocabularies. validate_cof_measure_v05.cjs derives every constant it uses from this block and carries no constant of its own; a change here changes gate behaviour in the same run, and a gate that enforces a field this file does not declare, or omits one it does, fails its own self-test.",
+    "measure_id": "cof_180d_after_abnormal_crc_test",
+    "county_fips": [
+      "28049",
+      "48201"
+    ],
+    "index_tests": [
+      "fit",
+      "mt_sdna",
+      "colonoscopy_referral",
+      "ct_colonography",
+      "flexible_sigmoidoscopy"
+    ],
+    "index_event_anchors": [
+      "order_date",
+      "result_date",
+      "specimen_collection_date"
+    ],
+    "follow_up_window_days": 180,
+    "axis_states": [
+      "VALUED",
+      "PARTIAL",
+      "UNKNOWN",
+      "ABSENT"
+    ],
+    "print_modes": [
+      "RESOLVED",
+      "RESOLUTION_LIMITED"
+    ],
+    "print_mode_when_limited": "RESOLUTION_LIMITED",
+    "print_mode_when_resolved": "RESOLVED",
+    "ordered_not_completed_phrase": "not a completed action",
+    "negation_tokens": [
+      "no",
+      "not",
+      "never",
+      "none",
+      "neither",
+      "nor",
+      "cannot",
+      "false",
+      "untrue",
+      "deny",
+      "denies",
+      "denied",
+      "reversed"
+    ],
+    "completion_endpoint_terms": [
+      "colonoscopy",
+      "diagnosis",
+      "biopsy",
+      "pathology",
+      "examination"
+    ],
+    "min_reason_chars": 12,
+    "min_completion_definition_chars": 24,
+    "min_completion_definition_words": 3,
+    "min_ordered_head_words": 3
+  },
+  "revision_history": [
+    {
+      "revision": "0.5",
+      "at": "sprint S1048",
+      "change": "initial additive clause, 16 required fields, six COF axes, refusal codes R16-R22."
+    },
+    {
+      "revision": "0.5.1",
+      "at": "sprint S1107",
+      "change": "additive vocabularies block and revision history; no rule text altered; enables clause-to-gate binding in both directions."
+    }
+  ]
 }
