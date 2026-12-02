@@ -2,8 +2,8 @@
   "clause_id": "v0.6-cof-clause",
   "schema_version": "0.6-clause",
   "status": "proposal_additive_clause",
-  "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S1129, ledger item M02). Not qualified human scientific acceptance, not clinical acceptance, and no patient benefit is claimed or implied.",
-  "supersedes_proposal_only": "cof-measure-clause.v0.5.json (revision 0.5.1) is NOT modified and validate_cof_measure_v05.cjs is NOT modified. This file is additive: it restates the v0.5.1 clause unchanged and adds three guarded vocabularies, four refusal codes and one pair invariant.",
+  "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S1129, ledger item M02; revision 0.6.1 at sprint S1138). Not qualified human scientific acceptance, not clinical acceptance, and no patient benefit is claimed or implied.",
+  "supersedes_proposal_only": "cof-measure-clause.v0.5.json (revision 0.5.1) and validate_cof_measure_v05.cjs are NOT modified. Revision 0.6.0 is superseded by this file, not deleted: its bytes stay in the branch history and in the sprint record. This revision is additive on 0.6.0: seven optional transport fields with checkers, a third entry point checkPartition(), and a refusal of undeclared own properties.",
   "why": "Under v0.4 rule R13 a measured pilot primary outcome needs only a non-empty instrument string and a JSON number. It is the only field in the contract exempt from the eight-axis resolution discipline that every record must satisfy, so the one measure the campaign exists to produce can enter the record as a bare number. Revision 0.6.0 answers the residual recorded at sprint S1116: three of the sixteen required fields were presence-checked only, so a record carrying the period 1900-01-01..1900-12-31, the age band 0-200, or the locator x was admitted, and two records for the same county with different periods were both admissible, which lets the pilot comparison be entered as two non-comparable denominators that the gate passes.",
   "applies_to": {
     "field": "pilot_primary_outcome",
@@ -134,12 +134,15 @@
     "R23": "period is not exactly one of the windows declared in vocabularies.period_admissible",
     "R24": "age_band is not one of the bands declared in vocabularies.age_bands",
     "R25": "instrument_locator is shorter than vocabularies.min_instrument_locator_chars",
-    "R26": "pair invariant violated: the same county twice, or the two county records differ on period, age_band, index_test, index_event_anchor or follow_up_window_days"
+    "R26": "pair invariant violated: the same county twice, or the two county records differ on period, age_band, index_test, index_event_anchor or follow_up_window_days",
+    "R27": "the measure object carries an own property the clause does not declare",
+    "R28": "a declared transport field is present but invalid",
+    "R29": "band partition violated: within one county and one period, two records share an age band or carry overlapping bands"
   },
   "falsification": "This clause is refuted if a county extract can be entered under v0.4 R13 without any of these fields and still be read as a completion rate by a downstream consumer; or if any required field proves unobtainable from every source that could supply the numerator, in which case the field must be dropped rather than faked.",
   "smallest_test": "One county extract with numerator, denominator, index test, clock anchor, window and source locator, entered under this clause, refused or accepted in one gate run.",
-  "revision": "0.6.0",
-  "revision_note": "AI review, sprint S1129, ledger item M02. Additive and versioned: v0.5.1 and its gate are left byte-identical. Three presence-only fields become vocabulary-bound (R23 period, R24 age band, R25 locator), and the pair invariant that a single-record gate cannot express is added as R26 with checkPair().",
+  "revision": "0.6.1",
+  "revision_note": "AI review, sprint S1138, ledger item M02, answering the review comment this loop posted on pull request 160 at 2026-12-02T15:43:42Z (sprint S1130): seven declared fields with checkers, a band-partition third entry point, and a refusal of undeclared own properties. Additive and versioned; v0.5.1 and its gate stay byte-identical.",
   "vocabularies": {
     "note": "Machine-readable vocabularies. validate_cof_measure_v06.cjs derives every constant it uses from this block and carries no constant of its own; a change here changes gate behaviour in the same run, and a gate that enforces a field this file does not declare, or omits one it does, fails its own self-test.",
     "measure_id": "cof_180d_after_abnormal_crc_test",
@@ -237,7 +240,12 @@
     ],
     "age_bands_note": "Every band listed is one the campaign's own closure tests or the anchor already use: five-year bands 35-39 to 75-79, the option bands 35-44 and 40-44, the analytic spans 45-75 (pilot population), 45-74 (anchor population), 50-75 (the anchor's own printed band) and 50-64, 45-74, 65-74, 40-49. The list is deliberately closed: a band the design has not declared is refused until the owner adds it here, because a band admitted by arithmetic alone is how 0-200 entered.",
     "min_instrument_locator_chars": 8,
-    "min_instrument_locator_note": "A floor against placeholders such as x or n/a, not a re-requestability test. 8 characters admits the shortest form used in this campaign (dua-ref:0001, 12 characters) and refuses the one-character placeholder observed at S1116."
+    "min_instrument_locator_note": "A floor against placeholders such as x or n/a, not a re-requestability test. 8 characters admits the shortest form used in this campaign (dua-ref:0001, 12 characters) and refuses the one-character placeholder observed at S1116.",
+    "transport_note": "Constants the transport-field checkers derive from; the gate carries no constant of its own.",
+    "min_system_id_chars": 3,
+    "rate_min_exclusive": 0,
+    "rate_max_inclusive": 1,
+    "payer_mix_sum_tolerance": 1e-9
   },
   "revision_history": [
     {
@@ -254,12 +262,72 @@
       "revision": "0.6.0",
       "at": "sprint S1129",
       "change": "vocabularies.period_admissible, vocabularies.age_bands and vocabularies.min_instrument_locator_chars added; refusal codes R23-R26 added; pair_invariant block added; three field rules sharpened; no axis, numerator, denominator or completion rule altered."
+    },
+    {
+      "revision": "0.6.1",
+      "at": "sprint S1138",
+      "change": "seven transport_fields added with checkers (R28), refusal of undeclared own properties (R27), third entry point checkPartition() with refusal R29 for overlapping or duplicate age bands inside one county-period group; required_fields unchanged at sixteen; no axis, numerator, denominator, completion or pair rule altered."
     }
   ],
   "pair_invariant": {
     "rule": "Two county records may be compared only when they agree on period, age_band, index_test, index_event_anchor and follow_up_window_days, and each carries a different declared county_fips. A single-record check cannot see this; checkPair enforces it.",
     "mechanism_family": "measurement_artefact",
     "why_it_decides": "A late-stage share or a completion rate computed from a 2017-2021 Hinds record and a 2019-2023 Harris record is a period difference reported as a place difference, and no arithmetic on the two numbers can separate the two.",
-    "checked_by": "validate_cof_measure_v06.cjs checkPair(), refusal R26, pair tests P1-P4"
+    "checked_by": "validate_cof_measure_v06.cjs checkPair(), refusal R26, pair tests P1-P5"
+  },
+  "transport_fields": {
+    "note": "Seven optional fields the pilot's transport test needs and the sixteen required fields cannot carry. They are optional because a county extract may not supply them; when present, every one is checked, and a measure object may carry no own property outside required_fields plus this list. Optional does not mean unchecked, and presence is not evidence of a completed action.",
+    "binding": "the field names here must equal the gate's TRANSPORT_CHECKERS keys exactly, in both directions; the gate fails itself otherwise (validate_cof_measure_v06.cjs checkStructuralCompleteness)",
+    "mechanism_family": "measurement_artefact",
+    "fields": [
+      {
+        "name": "system_id",
+        "type": "text",
+        "rule": "non-empty, at least vocabularies.min_system_id_chars characters after trimming; names the delivery system whose records produced the numerator, because a completion share without a system is a share of an unknown denominator population",
+        "why_it_decides": "the two pilot counties sit on different delivery systems and the same county can carry more than one; an unnamed system makes within-system and between-system variation indistinguishable"
+      },
+      {
+        "name": "index_positivity_rate",
+        "type": "number",
+        "rule": "greater than 0 and at most 1; the share of index tests that were abnormal",
+        "why_it_decides": "the eligible denominator is abnormal tests, and positivity is the multiplier that turns tests into that denominator; without it a denominator cannot be audited against the test volume that produced it"
+      },
+      {
+        "name": "total_colonoscopy_count",
+        "type": "integer",
+        "rule": "integer, at least numerator_completed",
+        "why_it_decides": "total colonoscopies include surveillance and diagnostic procedures outside the follow-up window; the difference from the numerator is the surveillance share, and without the total the numerator cannot be bounded"
+      },
+      {
+        "name": "surveillance_share",
+        "type": "number",
+        "rule": "at least 0 and at most 1",
+        "why_it_decides": "surveillance procedures consume the same capacity as diagnostic follow-up; a completion rate that ignores them reports delivery while capacity is spent elsewhere"
+      },
+      {
+        "name": "days_to_followup_median",
+        "type": "integer",
+        "rule": "integer of 0 or more",
+        "why_it_decides": "a 180-day completion share is satisfied by a median of 175 days and by a median of 30 days; the share alone cannot separate a system that completes late from one that completes promptly"
+      },
+      {
+        "name": "days_to_followup_p90",
+        "type": "integer",
+        "rule": "integer of 0 or more and at least days_to_followup_median when both are present",
+        "why_it_decides": "the ninetieth percentile is where the tail that produces late-stage diagnoses sits; a share can be unchanged while the tail lengthens"
+      },
+      {
+        "name": "payer_mix_by_band",
+        "type": "object",
+        "rule": "object keyed by declared age bands; each value a number at least 0 and at most 1; shares sum to 1 within vocabularies.payer_mix_sum_tolerance; the record's own age_band must be one of the keys",
+        "why_it_decides": "insurance mix is the access-and-care-delivery variable most likely to move completion, and it is measured within a band, not for a county as a whole; race is not a variable here and proxies payer and place"
+      }
+    ]
+  },
+  "partition_invariant": {
+    "rule": "Within one county and one period, records must partition the age range: no two records may share a declared band, and no two declared bands may overlap. Overlapping declarations in vocabularies.age_bands (40-44 with 40-49, 35-39 with 35-44 and others) are why this cannot be checked one record at a time.",
+    "mechanism_family": "measurement_artefact",
+    "why_it_decides": "two records for one county on one period, one on 40-44 and one on 40-49, both pass every single-record check and double count the shared ages; the 800-over-2400 example inflates the denominator by 33.33 pct and prints a rate of 0.5150 against a true 0.6667",
+    "checked_by": "validate_cof_measure_v06.cjs checkPartition(), refusal R29, partition tests Q1-Q5"
   }
 }
