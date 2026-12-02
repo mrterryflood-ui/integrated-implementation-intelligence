@@ -146,3 +146,97 @@ test('consistent fabricated metadata still cannot pass actual IRON or signature 
   assert.equal(check(r,'G8-IRON-ACCEPTANCE').status,'FAILED');assert.equal(check(r,'G9-SIGNED-PROVENANCE').status,'FAILED');assert.equal(r.status,'FAIL');
 });
 test('CLI unknown arguments emit receipt and nonzero exit',t=>{const {root}=fixture(t);const r=spawnSync(process.execPath,[path.join(here,'gate.mjs'),'--pretend-pass'],{cwd:root,encoding:'utf8'});assert.equal(r.status,1);assert.equal(read(root,'audit/attestation.json').status,'FAIL');});
+
+
+ // Authenticated-SPA synthetic contract regression. Not product acceptance.
+ const SPA_V4='1.1.0-evidence.4-authenticated-spa', SPA_REQ='REQ-EBEAS-AUTHENTICATED-SPA';
+ function spaFixture(t) {
+   const {root,m}=fixture(t);
+   m.interpretationVersion=SPA_V4;
+   m.platform.runtimeTargets=['WEB_AUTHENTICATED_SPA'];m.platform.plannedRuntimeTargets=[];
+   m.platform.authenticatedSpa={kind:'ONLINE_SERVER_AUTHENTICATED',sessionModel:'SERVER_SIDE_HTTPONLY_COOKIE',privateDataOffline:false,payloadModel:'AUTHORIZED_SERVER_READABLE',entrypoints:['client/src/main.ts','server/auth.ts']};
+   m.platform.sourceRoots.push('server');
+   m.assuranceTrack.dataClassification=['PUBLIC','PII'];
+   m.assuranceTrack.cryptography.authMechanism=['EMAIL_CODE_AND_HTTPONLY_SESSION'];
+   m.assuranceTrack.cryptography.e2ePayloadEncryption=false;
+   m.experienceTrack.performanceBudgets.offlineFirstReady=false;
+   m.experienceTrack.ucdNarrative.emptyStateCopyAudited=false;
+   for(const k of ['springPhysicsEnabled','optimisticUiEnabled','supportsDarkAndLight'])m.experienceTrack.higStandards[k]=false;
+   m.assuranceTrack.auditAndSbom.immutableAuditLog=false;
+   m.assuranceTrack.auditAndSbom.complianceFrameworks=[];
+   m.assuranceTrack.storeCompliance.accountDeletionEndpoint='/api/me';
+   m.assuranceTrack.storeCompliance.pwaManifestPath=null;
+   m.traceability.requirementsMapped=m.traceability.requirementsMapped.filter(id=>id!=='REQ-EBEAS-PWA').concat(SPA_REQ);
+   m.traceability.validationInputs=['tests','.github/workflows'];
+   put(root,'server/auth.ts','// Synthetic auth boundary fixture, not an implementation.\n');
+   put(root,'.github/workflows/iss-ebeas-release.yml','name: Synthetic fixture\non: workflow_dispatch\njobs: {}\n');
+   for(const f of ['gate.mjs','fixture.mjs','package.json','package-lock.json'])put(root,'tools/iss-ebeas/'+f,fs.readFileSync(path.join(here,f),'utf8'));
+   put(root,'iss-manifest.json',m);return {root,m};
+ }
+ test('SPA honest incomplete declaration passes configuration only and cannot pass executed evidence',async t=>{
+   const {root,m}=spaFixture(t);
+   const r=await evaluate({root,stage:'build',env:{}});
+   assert.equal(r.status,'PASS',JSON.stringify(r.checks));assert.equal(r.releaseReadiness,'NOT_EVALUATED');
+   assert.throws(()=>validateEvidence(root,{},m,'a'.repeat(40)),/SPA_IMPLEMENTATION_CONTROLS_UNRESOLVED/);
+   const blocked=await evaluate({root,stage:'release',env:{GITHUB_SHA:'a'.repeat(40)}});
+   assert.equal(blocked.status,'FAIL');assert.equal(blocked.releaseReadiness,'BLOCKED');
+ });
+ for(const [name,mutate] of [
+   ['old interpretation',m=>m.interpretationVersion='1.1.0-evidence.3-validation'],
+   ['mixed PWA runtime',m=>m.platform.runtimeTargets.push('WEB_PWA')],
+   ['anonymous auth',m=>m.assuranceTrack.cryptography.authMechanism=[]],
+   ['wrong auth mechanism',m=>m.assuranceTrack.cryptography.authMechanism=['OIDC_PKCE']],
+   ['offline private cache',m=>m.platform.authenticatedSpa.privateDataOffline=true],
+   ['E2EE mislabel',m=>m.assuranceTrack.cryptography.e2ePayloadEncryption=true],
+   ['no encryption at rest',m=>m.assuranceTrack.cryptography.atRest='NO_APPLICATION_STORAGE'],
+   ['health classification',m=>m.assuranceTrack.dataClassification.push('PHI_HIPAA')],
+   ['no scope declaration',m=>delete m.platform.authenticatedSpa],
+   ['no mandatory scope requirement',m=>m.traceability.requirementsMapped=m.traceability.requirementsMapped.filter(id=>id!==SPA_REQ)],
+   ['no validation inventory',m=>delete m.traceability.validationInputs],
+ ])test('SPA rejects '+name,async t=>{
+   const {root,m}=spaFixture(t);mutate(m);put(root,'iss-manifest.json',m);
+   const r=await evaluate({root,stage:'build',env:{}});assert.equal(check(r,'G1-MANIFEST').status,'FAILED',JSON.stringify(r.checks));
+ });
+ test('legacy profile cannot use SPA incomplete control declarations',async t=>{
+   const {root,m}=fixture(t);m.experienceTrack.higStandards.supportsDarkAndLight=false;put(root,'iss-manifest.json',m);
+   const r=await evaluate({root,stage:'build',env:{}});assert.equal(check(r,'G1-MANIFEST').status,'FAILED');
+ });
+ test('SPA cannot admit a missing authentication entrypoint',async t=>{
+   const {root,m}=spaFixture(t);m.platform.authenticatedSpa.entrypoints[1]='server/not-present.ts';put(root,'iss-manifest.json',m);
+   const r=await evaluate({root,stage:'build',env:{}});assert.equal(r.status,'FAIL');assert.equal(check(r,'G5-RUNTIME-ARTIFACTS').status,'FAILED');
+ });
+ function spaEvidence(t) {
+   const {root,m}=spaFixture(t);const now=new Date(),rev='a'.repeat(40);
+   m.experienceTrack.ucdNarrative.emptyStateCopyAudited=true;
+   for(const k of ['springPhysicsEnabled','optimisticUiEnabled','supportsDarkAndLight'])m.experienceTrack.higStandards[k]=true;
+   m.assuranceTrack.auditAndSbom.immutableAuditLog=true;m.assuranceTrack.auditAndSbom.complianceFrameworks=['NIST_800_53'];
+   const e=evidenceFixture(root,m,rev,now);
+   m.assuranceTrack.applicability.reviewEvidencePath='audit/spa-review.json';
+   put(root,'iss-manifest.json',m);e.sourceDigest=scanRoots(root,m.platform.sourceRoots).sourceDigest;
+   e.validationDigest='b'.repeat(64); // Direct evidence consistency fixture only; evaluate checks real inventory separately.
+   const ref={path:'audit/synthetic-only.txt',sha256:digest(fs.readFileSync(path.join(root,'audit/synthetic-only.txt')))};
+   const review={version:1,kind:'AUTHENTICATED_SPA_APPLICABILITY_REVIEW',disposition:'APPLICABLE_ONLINE_SERVER_AUTHENTICATED',
+     revision:rev,repository:m.platform.repository,sourceDigest:e.sourceDigest,validationDigest:e.validationDigest,
+     boundaryDigest:digest(canonical(m.platform.authenticatedSpa)),reviewedAt:now.toISOString(),reviewedBy:'fixture-independent-reviewer',
+     rationale:'Synthetic scope-review fixture only, no product evidence.',unresolvedScopeFindings:[],
+     sources:m.platform.authenticatedSpa.entrypoints.map(p=>({path:p,sha256:digest(fs.readFileSync(path.join(root,p)))})),
+     cases:['AUTHENTICATION_DENIAL','EMAIL_CODE_EXPIRY_REPLAY_RATE_LIMIT','SESSION_COOKIE_AND_CSRF','CROSS_MEMBER_DENIAL','LOGOUT_AND_REVOCATION','ONLINE_ONLY_OFFLINE_RECOVERY','NO_PRIVATE_CLIENT_CACHE','SERVER_STORAGE_CRYPTO','DELETE_AND_RETENTION'].map(id=>({id,status:'PASSED',mode:'staging',executedCases:1,failedCases:0,skippedCases:0,artifacts:[ref]}))};
+   function save(){
+     put(root,m.assuranceTrack.applicability.reviewEvidencePath,review);
+     const a={path:m.assuranceTrack.applicability.reviewEvidencePath,sha256:digest(fs.readFileSync(path.join(root,m.assuranceTrack.applicability.reviewEvidencePath)))};
+     e.checks['REQ-EBEAS-APPLICABILITY'].artifacts=[a];e.checks[SPA_REQ].artifacts=[a,ref];e.checks[SPA_REQ].mode='staging';
+   }
+   save();return {root,m,e,now,rev,review,save};
+ }
+ test('SPA complete synthetic scope metadata is consistent but is not release proof',t=>{
+   const {root,m,e,now,rev}=spaEvidence(t);assert.ok(validateEvidence(root,e,m,rev,now.getTime()).includes(SPA_REQ));
+ });
+ for(const [name,mutate,error] of [
+   ['self-review',x=>x.review.reviewedBy=x.e.builder,/SPA_INDEPENDENT_REVIEW_REQUIRED/],
+   ['different source',x=>x.review.sourceDigest='c'.repeat(64),/SPA_REVIEW_SOURCE_MISMATCH/],
+   ['different inventory',x=>x.review.validationDigest='c'.repeat(64),/SPA_REVIEW_SOURCE_MISMATCH/],
+   ['missing case',x=>x.review.cases.pop(),/SPA_SCOPE_CASES_REQUIRED/],
+   ['skipped case',x=>x.review.cases[0].skippedCases=1,/SPA_SCOPE_CASE_NOT_PASSED/],
+   ['missing entrypoint review',x=>x.review.sources.pop(),/SPA_ENTRYPOINT_NOT_REVIEWED/],
+   ['open finding',x=>x.review.unresolvedScopeFindings.push('unresolved'),/SPA_SCOPE_REVIEW_INCOMPLETE/]
+ ])test('SPA evidence rejects '+name,t=>{const x=spaEvidence(t);mutate(x);x.save();assert.throws(()=>validateEvidence(x.root,x.e,x.m,x.rev,x.now.getTime()),error);});
