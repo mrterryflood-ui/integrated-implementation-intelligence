@@ -8,7 +8,7 @@ import { safePath, digest, canonical } from './gate.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REQUIRED_TOOL_FILES = ['gate.mjs', 'gate.test.mjs', 'fixture.mjs', 'iron_gate.py',
   'package.json', 'package-lock.json', 'README.md', 'static-delivery.test.mjs',
-  'validation-inputs.test.mjs', 'mirror-integrity.mjs', 'mirror-integrity.test.mjs'];
+  'validation-inputs.test.mjs', 'mirror-integrity.mjs', 'mirror-integrity.test.mjs', 'portable-release.mjs', 'portable-release.test.mjs'];
 const REQUIRED_REPOSITORY_FILES = ['schemas/iss-manifest.schema.json',
   'docs/engineering/ISS-EBEAS-1.1.md', 'docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md',
   'docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md'];
