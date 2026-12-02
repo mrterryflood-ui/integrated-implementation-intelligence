@@ -1,5 +1,12 @@
 #!/usr/bin/env node
-// validate_cof_measure_v06.cjs  --  revision 0.6.0
+// validate_cof_measure_v06.cjs  --  revision 0.6.1
+// Revision 0.6.1 (sprint S1138, ledger item M02) answers the review comment this loop posted on
+// pull request 160 at 2026-12-02T15:43:42Z: seven optional transport fields with checkers (R28),
+// a refusal of undeclared own properties (R27), and a third entry point checkPartition() (R29) for
+// overlapping or duplicate age bands inside one county-period group. The sixteen required fields,
+// the six axes, the pair invariant and every 0.6.0 control are unchanged; 0.6.0 is superseded, not
+// deleted. Optional means unchecked nowhere: a field that is present is checked, and a property the
+// clause does not declare is refused.
 // Dependency-free conformance gate for the v0.5 COF clause (ledger item M02).
 // AI review, authored by the DIS-RPLICE campaign loop. Not scientific acceptance, not clinical
 // acceptance, no patient benefit claimed or measured. No network, no clock, no randomness,
@@ -78,7 +85,8 @@ const VOCAB_KEYS = [
   "axis_states", "print_modes", "print_mode_when_limited", "print_mode_when_resolved",
   "ordered_not_completed_phrase", "negation_tokens", "completion_endpoint_terms",
   "min_reason_chars", "min_completion_definition_chars", "min_completion_definition_words",
-  "min_ordered_head_words", "period_admissible", "age_bands", "min_instrument_locator_chars"
+  "min_ordered_head_words", "period_admissible", "age_bands", "min_instrument_locator_chars",
+  "min_system_id_chars", "rate_min_exclusive", "rate_max_inclusive", "payer_mix_sum_tolerance"
 ];
 
 // The admissible period windows and the age band list are read as structures, not as scalars, so a
@@ -103,6 +111,20 @@ function declaredBands(v) {
   }
   if (typeof v.min_instrument_locator_chars !== "number" || !Number.isInteger(v.min_instrument_locator_chars) || v.min_instrument_locator_chars < 1) throw new Error("CLAUSE_LOCATOR_FLOOR_UNREADABLE");
   return v.age_bands.slice();
+}
+
+// The transport field names are read from the clause, never hardcoded: a gate that enforces a field
+// the clause does not declare, or omits one it does, fails its own structural check.
+function transportFields(clause) {
+  const tf = clause.transport_fields;
+  if (!tf || typeof tf !== "object" || !Array.isArray(tf.fields) || tf.fields.length === 0) throw new Error("CLAUSE_DECLARES_NO_TRANSPORT_FIELDS");
+  const names = tf.fields.map((f) => {
+    if (!f || typeof f !== "object" || !isText(f.name)) throw new Error("CLAUSE_TRANSPORT_FIELD_UNNAMED");
+    return f.name;
+  });
+  const dup = names.filter((n, i) => names.indexOf(n) !== i);
+  if (dup.length) throw new Error("CLAUSE_TRANSPORT_FIELD_DUPLICATED: " + dup.join(","));
+  return names;
 }
 
 function compileClause(clause) {
@@ -135,6 +157,11 @@ function compileClause(clause) {
     minLocator: v.min_instrument_locator_chars,
     axes: clause.cof_axes.map((a) => a.id),
     requiredFields: clause.required_fields.map((f) => f.name),
+    transportFields: transportFields(clause),
+    minSystemId: v.min_system_id_chars,
+    rateMin: v.rate_min_exclusive,
+    rateMax: v.rate_max_inclusive,
+    payerTolerance: v.payer_mix_sum_tolerance,
     refusalCodes: Object.keys(clause.refusal_codes || {})
   };
 }
@@ -265,6 +292,56 @@ const FIELD_CHECKERS = {
   }
 };
 
+// ---------- transport field checkers, one per declared optional field ----------
+// Optional means absent is acceptable; present means checked. Every rule below is a value or a
+// cross-field consistency rule, never a presence check, because a presence check is what let the
+// period 1900-01-01..1900-12-31 and the band 0-200 through revision 0.5.
+const TRANSPORT_CHECKERS = {
+  system_id: (m, ctx, spec) => {
+    if (!isText(m.system_id)) refuse("R28", "system_id is present but empty");
+    if (m.system_id.trim().length < spec.minSystemId) refuse("R28", "system_id is " + m.system_id.trim().length + " characters, below the declared floor of " + spec.minSystemId);
+  },
+  index_positivity_rate: (m, ctx, spec) => {
+    const v = m.index_positivity_rate;
+    if (typeof v !== "number" || !isFinite(v)) refuse("R28", "index_positivity_rate is not a finite number");
+    if (!(v > spec.rateMin)) refuse("R28", "index_positivity_rate " + JSON.stringify(v) + " is not greater than " + spec.rateMin);
+    if (!(v <= spec.rateMax)) refuse("R28", "index_positivity_rate " + JSON.stringify(v) + " exceeds " + spec.rateMax);
+  },
+  total_colonoscopy_count: (m, ctx, spec) => {
+    const v = m.total_colonoscopy_count;
+    if (!isInt(v) || v < 0) refuse("R28", "total_colonoscopy_count must be an integer of 0 or more");
+    if (isInt(m.numerator_completed) && v < m.numerator_completed) refuse("R28", "total_colonoscopy_count " + v + " is below numerator_completed " + m.numerator_completed + "; the total includes the follow-up procedures");
+  },
+  surveillance_share: (m, ctx, spec) => {
+    const v = m.surveillance_share;
+    if (typeof v !== "number" || !isFinite(v)) refuse("R28", "surveillance_share is not a finite number");
+    if (v < spec.rateMin || v > spec.rateMax) refuse("R28", "surveillance_share " + JSON.stringify(v) + " is outside [0,1]");
+  },
+  days_to_followup_median: (m, ctx, spec) => {
+    const v = m.days_to_followup_median;
+    if (!isInt(v) || v < 0) refuse("R28", "days_to_followup_median must be an integer of 0 or more");
+  },
+  days_to_followup_p90: (m, ctx, spec) => {
+    const v = m.days_to_followup_p90;
+    if (!isInt(v) || v < 0) refuse("R28", "days_to_followup_p90 must be an integer of 0 or more");
+    if (isInt(m.days_to_followup_median) && v < m.days_to_followup_median) refuse("R28", "days_to_followup_p90 " + v + " is below days_to_followup_median " + m.days_to_followup_median);
+  },
+  payer_mix_by_band: (m, ctx, spec) => {
+    const mix = m.payer_mix_by_band;
+    if (!mix || typeof mix !== "object" || Array.isArray(mix)) refuse("R28", "payer_mix_by_band is not an object keyed by declared age bands");
+    const keys = Object.keys(mix);
+    if (keys.length === 0) refuse("R28", "payer_mix_by_band is empty");
+    for (const k of keys) {
+      if (spec.ageBands.indexOf(k) < 0) refuse("R28", "payer_mix_by_band is keyed by " + JSON.stringify(k) + ", which is not a declared age band");
+      const v = mix[k];
+      if (typeof v !== "number" || !isFinite(v) || v < spec.rateMin || v > spec.rateMax) refuse("R28", "payer_mix_by_band[" + k + "] is not a share in [0,1]");
+    }
+    if (isText(m.age_band) && keys.indexOf(m.age_band.trim()) < 0) refuse("R28", "payer_mix_by_band does not carry the record's own age_band " + JSON.stringify(m.age_band));
+    const total = keys.reduce((acc, k) => acc + mix[k], 0);
+    if (Math.abs(total - 1) > spec.payerTolerance) refuse("R28", "payer_mix_by_band sums to " + total + ", outside the declared tolerance of " + spec.payerTolerance);
+  }
+};
+
 // The clause and the gate are mutually binding: neither can drift without the other failing.
 function checkStructuralCompleteness(spec) {
   const declared = spec.requiredFields.slice();
@@ -273,18 +350,36 @@ function checkStructuralCompleteness(spec) {
   if (unenforced.length) throw new Error("CLAUSE_DECLARES_FIELD_GATE_CANNOT_ENFORCE: " + unenforced.join(","));
   const undeclared = enforced.filter((n) => declared.indexOf(n) < 0);
   if (undeclared.length) throw new Error("GATE_ENFORCES_FIELD_CLAUSE_DOES_NOT_DECLARE: " + undeclared.join(","));
+  const tDeclared = spec.transportFields.slice();
+  const tEnforced = Object.keys(TRANSPORT_CHECKERS);
+  const tUnenforced = tDeclared.filter((n) => tEnforced.indexOf(n) < 0);
+  if (tUnenforced.length) throw new Error("CLAUSE_DECLARES_TRANSPORT_FIELD_GATE_CANNOT_ENFORCE: " + tUnenforced.join(","));
+  const tUndeclared = tEnforced.filter((n) => tDeclared.indexOf(n) < 0);
+  if (tUndeclared.length) throw new Error("GATE_ENFORCES_TRANSPORT_FIELD_CLAUSE_DOES_NOT_DECLARE: " + tUndeclared.join(","));
   return true;
 }
 
 function checkMeasure(m, spec) {
   if (!m || typeof m !== "object" || Array.isArray(m)) refuse("R16", "the pilot primary outcome is not a measure object");
   const ctx = { nonValued: null };
+  const declaredKeys = spec.requiredFields.concat(spec.transportFields);
+  for (const k of Object.keys(m)) {
+    if (declaredKeys.indexOf(k) < 0) refuse("R27", "the measure object carries an own property the clause does not declare: " + JSON.stringify(k));
+  }
   for (const name of spec.requiredFields) {
     const fn = FIELD_CHECKERS[name];
     if (!fn) throw new Error("NO_CHECKER: " + name);
     fn(m, ctx, spec);
   }
-  return { nonValued: ctx.nonValued, rate: m.numerator_completed / m.denominator_eligible, printMode: m.print_mode };
+  const checkedTransport = [];
+  for (const name of spec.transportFields) {
+    if (!Object.prototype.hasOwnProperty.call(m, name)) continue;
+    const fn = TRANSPORT_CHECKERS[name];
+    if (!fn) throw new Error("NO_TRANSPORT_CHECKER: " + name);
+    fn(m, ctx, spec);
+    checkedTransport.push(name);
+  }
+  return { nonValued: ctx.nonValued, rate: m.numerator_completed / m.denominator_eligible, printMode: m.print_mode, transportChecked: checkedTransport };
 }
 
 // The pair invariant. A completion share for Hinds against Harris is one comparison only when both
@@ -299,6 +394,44 @@ function checkPair(a, b, spec) {
     if (a[k] !== b[k]) refuse("R26", "the two county records differ on " + k + ": " + JSON.stringify(a[k]) + " against " + JSON.stringify(b[k]));
   }
   if (a.period.start !== b.period.start || a.period.end !== b.period.end) refuse("R26", "the two county records differ on period: " + a.period.start + ".." + a.period.end + " against " + b.period.start + ".." + b.period.end);
+  return true;
+}
+
+// The band partition. The clause declares overlapping bands on purpose (40-44 with 40-49, 35-39 with
+// 35-44 and others), so two records for one county on one period can each pass every single-record
+// check and still count the shared ages twice. This entry point sees the set, not the record.
+function bandRange(band) {
+  const m = /^([0-9]{2})-([0-9]{2})$/.exec(String(band));
+  if (!m) return null;
+  return { lo: Number(m[1]), hi: Number(m[2]) };
+}
+
+function checkPartition(records, spec) {
+  if (!Array.isArray(records) || records.length === 0) throw new Error("PARTITION_INPUT_UNREADABLE");
+  for (const r of records) checkMeasure(r, spec);
+  const groups = {};
+  for (const r of records) {
+    const key = r.county_fips + "|" + r.period.start + "|" + r.period.end;
+    (groups[key] = groups[key] || []).push(r);
+  }
+  for (const key of Object.keys(groups)) {
+    const g = groups[key];
+    const seen = {};
+    for (const r of g) {
+      const band = String(r.age_band).trim();
+      if (seen[band]) refuse("R29", "within one county and one period the band " + band + " appears twice");
+      seen[band] = true;
+    }
+    const bands = g.map((r) => ({ band: String(r.age_band).trim(), range: bandRange(String(r.age_band).trim()) }));
+    for (let i = 0; i < bands.length; i += 1) {
+      for (let j = i + 1; j < bands.length; j += 1) {
+        const x = bands[i].range;
+        const y = bands[j].range;
+        if (!x || !y) continue;
+        if (x.lo <= y.hi && y.lo <= x.hi) refuse("R29", "within one county and one period the bands " + bands[i].band + " and " + bands[j].band + " overlap, so the shared ages would be counted twice");
+      }
+    }
+  }
   return true;
 }
 
@@ -334,6 +467,30 @@ function fullMeasure(spec) {
   };
 }
 
+// A fully populated transport block. Shares are exact halves so the sum test is not measuring
+// floating point; the tolerance exists for real extracts, not for fixtures.
+function fullTransport(spec, band) {
+  const b = band || "50-75";
+  const other = spec.ageBands.find((x) => x !== b);
+  const mix = {};
+  mix[b] = 0.5;
+  mix[other] = 0.5;
+  return {
+    system_id: "fixture-system-01",
+    index_positivity_rate: 0.0612,
+    total_colonoscopy_count: 3000,
+    surveillance_share: 0.21,
+    days_to_followup_median: 62,
+    days_to_followup_p90: 171,
+    payer_mix_by_band: mix
+  };
+}
+
+function withTransport(m, spec) {
+  Object.assign(m, fullTransport(spec, m.age_band));
+  return m;
+}
+
 // The exact object v0.4 rule R13 accepts: status, definition, counties, instrument, value, note.
 function v04AcceptedBareOutcome() {
   return {
@@ -352,7 +509,7 @@ function controls(spec) {
     { id: "C02", expect: "ACCEPT", make: () => { const m = fullMeasure(spec); m.county_fips = spec.fips[1]; m.index_test = spec.indexTests[1]; m.index_event_anchor = spec.anchors[0]; m.numerator_completed = 0; return m; } },
     { id: "C03", expect: "ACCEPT", make: () => { const m = fullMeasure(spec); m.axis_resolution = axisSet(spec, { censoring_attrition: { state: "PARTIAL", reason: "deaths identified but disenrollment not yet resolved", evidence_locator: null } }); m.non_valued_axis_count = 1; m.print_mode = spec.modeLimited; return m; } },
     { id: "C04", expect: "ACCEPT", make: () => { const m = fullMeasure(spec); m.numerator_completed = m.denominator_eligible; return m; } },
-    { id: "C05", expect: "REFUSE", code: "R16", make: () => v04AcceptedBareOutcome() },
+    { id: "C05", expect: "REFUSE", code: "R27", note: "0.6.1: the v0.4 R13 bare outcome carries five undeclared own properties, so R27 now fires before R16; the object is still refused, more specifically", make: () => v04AcceptedBareOutcome() },
     { id: "C06", expect: "REFUSE", code: "R17", make: () => { const m = fullMeasure(spec); m.denominator_eligible = 0; return m; } },
     { id: "C07", expect: "REFUSE", code: "R17", make: () => { const m = fullMeasure(spec); m.numerator_completed = m.denominator_eligible + 1; return m; } },
     { id: "C08", expect: "REFUSE", code: "R17", make: () => { const m = fullMeasure(spec); m.numerator_completed = 1489.5; return m; } },
@@ -382,7 +539,17 @@ function controls(spec) {
     { id: "C32", expect: "REFUSE", code: "R24", note: "closes C-S1129-2: an age band that parses as two numbers but is not declared", make: () => { const m = fullMeasure(spec); m.age_band = "0-200"; return m; } },
     { id: "C33", expect: "REFUSE", code: "R25", note: "closes C-S1129-3: a one-character locator", make: () => { const m = fullMeasure(spec); m.instrument_locator = "x"; return m; } },
     { id: "C34", expect: "ACCEPT", note: "the second declared window is admissible on its own", make: () => { const m = fullMeasure(spec); const w = spec.periodWindows[spec.periodWindows.length - 1]; m.period = { start: w.start, end: w.end }; return m; } },
-    { id: "C35", expect: "ACCEPT", note: "a declared five-year band is admissible", make: () => { const m = fullMeasure(spec); m.age_band = spec.ageBands.indexOf("45-49") >= 0 ? "45-49" : spec.ageBands[0]; return m; } }
+    { id: "C35", expect: "ACCEPT", note: "a declared five-year band is admissible", make: () => { const m = fullMeasure(spec); m.age_band = spec.ageBands.indexOf("45-49") >= 0 ? "45-49" : spec.ageBands[0]; return m; } },
+    { id: "C36", expect: "ACCEPT", note: "0.6.1: all seven transport fields present and valid", make: () => withTransport(fullMeasure(spec), spec) },
+    { id: "C37", expect: "REFUSE", code: "R27", note: "0.6.1: an own property the clause does not declare", make: () => { const m = withTransport(fullMeasure(spec), spec); m.system = "added outside the clause"; return m; } },
+    { id: "C38", expect: "REFUSE", code: "R28", note: "0.6.1: index_positivity_rate above 1", make: () => { const m = withTransport(fullMeasure(spec), spec); m.index_positivity_rate = 1.4; return m; } },
+    { id: "C39", expect: "REFUSE", code: "R28", note: "0.6.1: total_colonoscopy_count below numerator_completed", make: () => { const m = withTransport(fullMeasure(spec), spec); m.total_colonoscopy_count = m.numerator_completed - 1; return m; } },
+    { id: "C40", expect: "REFUSE", code: "R28", note: "0.6.1: p90 below the median", make: () => { const m = withTransport(fullMeasure(spec), spec); m.days_to_followup_p90 = m.days_to_followup_median - 1; return m; } },
+    { id: "C41", expect: "REFUSE", code: "R28", note: "0.6.1: payer mix that does not sum to one", make: () => { const m = withTransport(fullMeasure(spec), spec); const k = Object.keys(m.payer_mix_by_band)[0]; m.payer_mix_by_band[k] = 0.4; return m; } },
+    { id: "C42", expect: "REFUSE", code: "R28", note: "0.6.1: payer mix keyed by a band that is not declared", make: () => { const m = withTransport(fullMeasure(spec), spec); m.payer_mix_by_band["0-200"] = 0; return m; } },
+    { id: "C43", expect: "ACCEPT", note: "0.6.1: transport fields absent is admissible, so an extract that cannot supply them is not blocked", make: () => fullMeasure(spec) },
+    { id: "C44", expect: "REFUSE", code: "R28", note: "0.6.1: a system_id of spaces", make: () => { const m = withTransport(fullMeasure(spec), spec); m.system_id = "   "; return m; } },
+    { id: "C45", expect: "REFUSE", code: "R28", note: "0.6.1: surveillance_share below zero", make: () => { const m = withTransport(fullMeasure(spec), spec); m.surveillance_share = -0.1; return m; } }
   ];
 }
 
@@ -435,6 +602,8 @@ function completenessTests(clause) {
   probe("D4", (c) => { delete c.vocabularies.period_admissible; }, "CLAUSE_VOCABULARY_INCOMPLETE");
   probe("D5", (c) => { c.vocabularies.period_admissible.windows = []; }, "CLAUSE_PERIOD_ADMISSIBLE_UNREADABLE");
   probe("D6", (c) => { c.vocabularies.age_bands = ["zero to two hundred"]; }, "CLAUSE_AGE_BAND_NOT_A_BAND");
+  probe("D7", (c) => { c.transport_fields.fields.push({ name: "phantom_transport", type: "text", rule: "injected by the completeness test" }); }, "CLAUSE_DECLARES_TRANSPORT_FIELD_GATE_CANNOT_ENFORCE");
+  probe("D8", (c) => { c.transport_fields.fields = c.transport_fields.fields.filter((f) => f.name !== "system_id"); }, "GATE_ENFORCES_TRANSPORT_FIELD_CLAUSE_DOES_NOT_DECLARE");
   return out;
 }
 
@@ -475,10 +644,36 @@ function pairTests(spec) {
   return out;
 }
 
+// ---------- partition tests: the band set, which no single record can see ----------
+function partitionTests(spec) {
+  const out = [];
+  const alt = spec.periodWindows.find((w) => w.start !== "2019-01-01" || w.end !== "2023-12-31");
+  const build = (band, opts) => {
+    const m = withTransport(fullMeasure(spec), spec);
+    m.age_band = band;
+    Object.assign(m, fullTransport(spec, band));
+    if (opts && opts.period) m.period = { start: opts.period.start, end: opts.period.end };
+    if (opts && opts.county) m.county_fips = opts.county;
+    return m;
+  };
+  const run = (id, records, expectAccept) => {
+    let accepted = true;
+    let code = null;
+    try { checkPartition(records, spec); } catch (e) { if (!(e instanceof Refusal)) throw e; accepted = false; code = e.code; }
+    out.push({ id: id, ok: accepted === expectAccept, detail: (accepted ? "ACCEPTED" : "REFUSED at " + code) + " (expected " + (expectAccept ? "ACCEPT" : "REFUSE") + ")" });
+  };
+  run("Q1", [build("45-49"), build("50-54")], true);
+  run("Q2", [build("45-49"), build("45-49")], false);
+  run("Q3", [build("40-44"), build("40-49")], false);
+  run("Q4", [build("45-49"), build("45-49", { period: alt })], true);
+  run("Q5", [build("35-44"), build("40-44")], false);
+  return out;
+}
+
 // ---------- run ----------
 function run() {
   const lines = [];
-  lines.push("COF measure gate, v0.6 clause revision 0.6.0 (AI review, not scientific or clinical acceptance)");
+  lines.push("COF measure gate, v0.6 clause revision 0.6.1 (AI review, not scientific or clinical acceptance)");
   let clause;
   try {
     clause = JSON.parse(fs.readFileSync(CLAUSE_PATH, "utf8"));
@@ -550,12 +745,21 @@ function run() {
   }
   lines.push("pair tests: " + pPassed + " of " + ps.length + " passed (the two county records must be comparable by construction)");
 
+  const qs = partitionTests(spec);
+  let qPassed = 0;
+  for (const q of qs) {
+    if (q.ok) qPassed += 1;
+    lines.push(q.id + " " + (q.ok ? "ok" : "FAIL") + "  " + q.detail);
+  }
+  lines.push("partition tests: " + qPassed + " of " + qs.length + " passed (overlapping or duplicate bands inside one county-period group are refused)");
+
+  lines.push("residual: the gate reads one optional argument (the clause path) and ignores any further argument; it carries no mutant harness and no unknown-mode refusal, so a stray argument is not evidence of anything");
   const ks = residualTests(spec);
   for (const k of ks) {
     lines.push(k.id + " KNOWN MISS  " + (k.accepted ? "ACCEPTED, not caught" : "REFUSED at " + k.code + ", caught after all") + "  [" + k.note + "]");
   }
 
-  const ok = passed === cs.length && crossCode !== null && bPassed === bs.length && dPassed === ds.length && pPassed === ps.length;
+  const ok = passed === cs.length && crossCode !== null && bPassed === bs.length && dPassed === ds.length && pPassed === ps.length && qPassed === qs.length;
   lines.push("RESULT: " + (ok ? "PASS" : "FAIL"));
   process.stdout.write(lines.join("\n") + "\n");
   process.exitCode = ok ? 0 : 5;
@@ -564,5 +768,5 @@ function run() {
 if (require.main === module) {
   run();
 } else {
-  module.exports = { compileClause: compileClause, checkMeasure: checkMeasure, checkPair: checkPair, checkStructuralCompleteness: checkStructuralCompleteness, FIELD_CHECKERS: FIELD_CHECKERS };
+  module.exports = { compileClause: compileClause, checkMeasure: checkMeasure, checkPair: checkPair, checkPartition: checkPartition, checkStructuralCompleteness: checkStructuralCompleteness, FIELD_CHECKERS: FIELD_CHECKERS, TRANSPORT_CHECKERS: TRANSPORT_CHECKERS };
 }
