@@ -240,3 +240,5 @@ test('CLI unknown arguments emit receipt and nonzero exit',t=>{const {root}=fixt
    ['missing entrypoint review',x=>x.review.sources.pop(),/SPA_ENTRYPOINT_NOT_REVIEWED/],
    ['open finding',x=>x.review.unresolvedScopeFindings.push('unresolved'),/SPA_SCOPE_REVIEW_INCOMPLETE/]
  ])test('SPA evidence rejects '+name,t=>{const x=spaEvidence(t);mutate(x);x.save();assert.throws(()=>validateEvidence(x.root,x.e,x.m,x.rev,x.now.getTime()),error);});
+
+import "./portable-release.test.mjs";
