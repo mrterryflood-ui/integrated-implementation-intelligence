@@ -1,0 +1,265 @@
+{
+  "clause_id": "v0.6-cof-clause",
+  "schema_version": "0.6-clause",
+  "status": "proposal_additive_clause",
+  "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S1129, ledger item M02). Not qualified human scientific acceptance, not clinical acceptance, and no patient benefit is claimed or implied.",
+  "supersedes_proposal_only": "cof-measure-clause.v0.5.json (revision 0.5.1) is NOT modified and validate_cof_measure_v05.cjs is NOT modified. This file is additive: it restates the v0.5.1 clause unchanged and adds three guarded vocabularies, four refusal codes and one pair invariant.",
+  "why": "Under v0.4 rule R13 a measured pilot primary outcome needs only a non-empty instrument string and a JSON number. It is the only field in the contract exempt from the eight-axis resolution discipline that every record must satisfy, so the one measure the campaign exists to produce can enter the record as a bare number. Revision 0.6.0 answers the residual recorded at sprint S1116: three of the sixteen required fields were presence-checked only, so a record carrying the period 1900-01-01..1900-12-31, the age band 0-200, or the locator x was admitted, and two records for the same county with different periods were both admissible, which lets the pilot comparison be entered as two non-comparable denominators that the gate passes.",
+  "applies_to": {
+    "field": "pilot_primary_outcome",
+    "when_status": "MEASURED_BY_NAMED_INSTRUMENT"
+  },
+  "required_fields": [
+    {
+      "name": "measure_id",
+      "type": "text",
+      "rule": "must equal cof_180d_after_abnormal_crc_test"
+    },
+    {
+      "name": "county_fips",
+      "type": "text",
+      "rule": "one of 28049, 48201"
+    },
+    {
+      "name": "period",
+      "type": "object{start,end}",
+      "rule": "ISO dates, both required, and the pair must equal one of the windows declared in vocabularies.period_admissible (refusal R23)"
+    },
+    {
+      "name": "age_band",
+      "type": "text",
+      "rule": "named band drawn from vocabularies.age_bands; any string outside that list is refused (R24), including a band that merely parses as two numbers"
+    },
+    {
+      "name": "index_test",
+      "type": "enum",
+      "rule": "one of fit, mt_sdna, colonoscopy_referral, ct_colonography, flexible_sigmoidoscopy"
+    },
+    {
+      "name": "index_event_anchor",
+      "type": "enum",
+      "rule": "one of order_date, result_date, specimen_collection_date; the clock anchor must be named because a 180-day window measured from an order and from a result are different measures"
+    },
+    {
+      "name": "follow_up_window_days",
+      "type": "integer",
+      "rule": "must equal 180"
+    },
+    {
+      "name": "numerator_completed",
+      "type": "integer",
+      "rule": "0 or more, at most denominator_eligible"
+    },
+    {
+      "name": "denominator_eligible",
+      "type": "integer",
+      "rule": "greater than zero"
+    },
+    {
+      "name": "completion_definition",
+      "type": "text",
+      "rule": "what counts as completed, e.g. colonoscopy completed, or a colorectal diagnosis recorded"
+    },
+    {
+      "name": "instrument",
+      "type": "text",
+      "rule": "named data source"
+    },
+    {
+      "name": "instrument_locator",
+      "type": "text",
+      "rule": "identifier by which the source can be re-requested; at least vocabularies.min_instrument_locator_chars characters (R25). The floor refuses placeholders; it is not evidence that the source is re-requestable."
+    },
+    {
+      "name": "ordered_not_completed_clause",
+      "type": "text",
+      "rule": "must contain the phrase not a completed action"
+    },
+    {
+      "name": "axis_resolution",
+      "type": "array",
+      "rule": "exactly six COF axes, each with state, reason, evidence_locator"
+    },
+    {
+      "name": "non_valued_axis_count",
+      "type": "integer",
+      "rule": "must equal the count of axes not VALUED"
+    },
+    {
+      "name": "print_mode",
+      "type": "enum",
+      "rule": "RESOLUTION_LIMITED when any axis is not VALUED"
+    }
+  ],
+  "cof_axes": [
+    {
+      "id": "eligible_denominator",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "The denominator is persons with an abnormal index test, not persons tested and not persons screened; substituting any of the three moves the rate without moving care."
+    },
+    {
+      "id": "index_test_definition",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "FIT positivity thresholds, mt-sDNA and direct-to-colonoscopy referral yield different abnormal denominators and different baseline risks."
+    },
+    {
+      "id": "clock_anchor",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "A 180-day window from order, from result and from specimen collection are three different windows on the same patient."
+    },
+    {
+      "id": "completion_definition",
+      "mechanism_family": "access_and_care_delivery",
+      "why_it_decides": "A colonoscopy completed and a diagnosis recorded are different endpoints; the gap between them is itself a delivery measure, not noise."
+    },
+    {
+      "id": "censoring_attrition",
+      "mechanism_family": "access_and_care_delivery",
+      "why_it_decides": "Deaths, disenrollment and out-migration before 180 days remove people who were eligible; treating them as non-completers biases the rate down and treating them as completers biases it up."
+    },
+    {
+      "id": "ascertainment_source",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "Claims, EHR and registry linkage ascertain completion with different sensitivity, and the two pilot counties sit on different registry programmes."
+    }
+  ],
+  "refusal_codes": {
+    "R16": "measure object absent or a required identity field missing",
+    "R17": "numerator or denominator not an integer, negative denominator, or numerator above denominator",
+    "R18": "follow_up_window_days is not 180",
+    "R19": "index_test or index_event_anchor not named from the declared vocabulary",
+    "R20": "axis resolution incomplete, thin, or inconsistent with non_valued_axis_count or print_mode",
+    "R21": "the ordered-not-completed clause is absent",
+    "R22": "instrument or instrument_locator missing",
+    "R23": "period is not exactly one of the windows declared in vocabularies.period_admissible",
+    "R24": "age_band is not one of the bands declared in vocabularies.age_bands",
+    "R25": "instrument_locator is shorter than vocabularies.min_instrument_locator_chars",
+    "R26": "pair invariant violated: the same county twice, or the two county records differ on period, age_band, index_test, index_event_anchor or follow_up_window_days"
+  },
+  "falsification": "This clause is refuted if a county extract can be entered under v0.4 R13 without any of these fields and still be read as a completion rate by a downstream consumer; or if any required field proves unobtainable from every source that could supply the numerator, in which case the field must be dropped rather than faked.",
+  "smallest_test": "One county extract with numerator, denominator, index test, clock anchor, window and source locator, entered under this clause, refused or accepted in one gate run.",
+  "revision": "0.6.0",
+  "revision_note": "AI review, sprint S1129, ledger item M02. Additive and versioned: v0.5.1 and its gate are left byte-identical. Three presence-only fields become vocabulary-bound (R23 period, R24 age band, R25 locator), and the pair invariant that a single-record gate cannot express is added as R26 with checkPair().",
+  "vocabularies": {
+    "note": "Machine-readable vocabularies. validate_cof_measure_v06.cjs derives every constant it uses from this block and carries no constant of its own; a change here changes gate behaviour in the same run, and a gate that enforces a field this file does not declare, or omits one it does, fails its own self-test.",
+    "measure_id": "cof_180d_after_abnormal_crc_test",
+    "county_fips": [
+      "28049",
+      "48201"
+    ],
+    "index_tests": [
+      "fit",
+      "mt_sdna",
+      "colonoscopy_referral",
+      "ct_colonography",
+      "flexible_sigmoidoscopy"
+    ],
+    "index_event_anchors": [
+      "order_date",
+      "result_date",
+      "specimen_collection_date"
+    ],
+    "follow_up_window_days": 180,
+    "axis_states": [
+      "VALUED",
+      "PARTIAL",
+      "UNKNOWN",
+      "ABSENT"
+    ],
+    "print_modes": [
+      "RESOLVED",
+      "RESOLUTION_LIMITED"
+    ],
+    "print_mode_when_limited": "RESOLUTION_LIMITED",
+    "print_mode_when_resolved": "RESOLVED",
+    "ordered_not_completed_phrase": "not a completed action",
+    "negation_tokens": [
+      "no",
+      "not",
+      "never",
+      "none",
+      "neither",
+      "nor",
+      "cannot",
+      "false",
+      "untrue",
+      "deny",
+      "denies",
+      "denied",
+      "reversed"
+    ],
+    "completion_endpoint_terms": [
+      "colonoscopy",
+      "diagnosis",
+      "biopsy",
+      "pathology",
+      "examination"
+    ],
+    "min_reason_chars": 12,
+    "min_completion_definition_chars": 24,
+    "min_completion_definition_words": 3,
+    "min_ordered_head_words": 3,
+    "period_admissible": {
+      "note": "A record's period must equal one of these windows exactly. Two windows are declared because the campaign currently carries two and they are not the same window; a single window cannot be asserted without a source that fixes it, so the pair invariant (R26) rather than the list decides whether two records may be compared.",
+      "require_exact_membership": true,
+      "windows": [
+        {
+          "id": "q01_shared_2017_2021",
+          "start": "2017-01-01",
+          "end": "2021-12-31",
+          "why": "the shared window Q01's closure test v20 fixes for the two-county stage comparison, because State Cancer Profiles publishes county stage on this period"
+        },
+        {
+          "id": "s1116_cof_2019_2023",
+          "start": "2019-01-01",
+          "end": "2023-12-31",
+          "why": "the window prescribed at sprint S1116 for the COF follow-up extract; it is NOT the Q01 window, and a record on this window may not be compared with a record on q01_shared_2017_2021"
+        }
+      ]
+    },
+    "age_bands": [
+      "35-39",
+      "35-44",
+      "40-44",
+      "40-49",
+      "45-49",
+      "45-74",
+      "45-75",
+      "50-54",
+      "50-64",
+      "50-75",
+      "55-59",
+      "60-64",
+      "65-69",
+      "65-74",
+      "70-74",
+      "75-79"
+    ],
+    "age_bands_note": "Every band listed is one the campaign's own closure tests or the anchor already use: five-year bands 35-39 to 75-79, the option bands 35-44 and 40-44, the analytic spans 45-75 (pilot population), 45-74 (anchor population), 50-75 (the anchor's own printed band) and 50-64, 45-74, 65-74, 40-49. The list is deliberately closed: a band the design has not declared is refused until the owner adds it here, because a band admitted by arithmetic alone is how 0-200 entered.",
+    "min_instrument_locator_chars": 8,
+    "min_instrument_locator_note": "A floor against placeholders such as x or n/a, not a re-requestability test. 8 characters admits the shortest form used in this campaign (dua-ref:0001, 12 characters) and refuses the one-character placeholder observed at S1116."
+  },
+  "revision_history": [
+    {
+      "revision": "0.5",
+      "at": "sprint S1048",
+      "change": "initial additive clause, 16 required fields, six COF axes, refusal codes R16-R22."
+    },
+    {
+      "revision": "0.5.1",
+      "at": "sprint S1107",
+      "change": "additive vocabularies block and revision history; no rule text altered; enables clause-to-gate binding in both directions."
+    },
+    {
+      "revision": "0.6.0",
+      "at": "sprint S1129",
+      "change": "vocabularies.period_admissible, vocabularies.age_bands and vocabularies.min_instrument_locator_chars added; refusal codes R23-R26 added; pair_invariant block added; three field rules sharpened; no axis, numerator, denominator or completion rule altered."
+    }
+  ],
+  "pair_invariant": {
+    "rule": "Two county records may be compared only when they agree on period, age_band, index_test, index_event_anchor and follow_up_window_days, and each carries a different declared county_fips. A single-record check cannot see this; checkPair enforces it.",
+    "mechanism_family": "measurement_artefact",
+    "why_it_decides": "A late-stage share or a completion rate computed from a 2017-2021 Hinds record and a 2019-2023 Harris record is a period difference reported as a place difference, and no arithmetic on the two numbers can separate the two.",
+    "checked_by": "validate_cof_measure_v06.cjs checkPair(), refusal R26, pair tests P1-P4"
+  }
+}
