@@ -18,7 +18,8 @@
       "enum": [
         "1.1.0-evidence.1",
         "1.1.0-evidence.2-static",
-        "1.1.0-evidence.3-validation"
+        "1.1.0-evidence.3-validation",
+        "1.1.0-evidence.4-authenticated-spa"
       ]
     },
     "declarationKind": {
@@ -68,7 +69,8 @@
               "IOS_APP_STORE",
               "ANDROID_PLAY_STORE",
               "TAURI_DESKTOP",
-              "EDGE_DDIL"
+              "EDGE_DDIL",
+              "WEB_AUTHENTICATED_SPA"
             ]
           },
           "minItems": 1,
@@ -184,6 +186,43 @@
               "uniqueItems": true
             }
           }
+        },
+        "authenticatedSpa": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "sessionModel",
+            "privateDataOffline",
+            "payloadModel",
+            "entrypoints"
+          ],
+          "properties": {
+            "kind": {
+              "const": "ONLINE_SERVER_AUTHENTICATED"
+            },
+            "sessionModel": {
+              "const": "SERVER_SIDE_HTTPONLY_COOKIE"
+            },
+            "privateDataOffline": {
+              "const": false
+            },
+            "payloadModel": {
+              "const": "AUTHORIZED_SERVER_READABLE"
+            },
+            "entrypoints": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9_.@/-]+$"
+              },
+              "minItems": 2,
+              "maxItems": 20,
+              "uniqueItems": true
+            }
+          }
         }
       }
     },
@@ -225,8 +264,7 @@
             },
             "emptyStateCopyAudited": {
               "type": "boolean",
-              "const": true,
-              "description": "Normative ISS requirement; NOT a claim of implemented or measured conformance."
+              "description": "Existing profiles require true. Authenticated-SPA may declare an unresolved implementation control at build only; evidence and release still require closure."
             },
             "fullOutcomeBudgetSeconds": {
               "type": "integer",
@@ -256,21 +294,18 @@
             },
             "springPhysicsEnabled": {
               "type": "boolean",
-              "const": true,
-              "description": "Normative ISS requirement; NOT a claim of implemented or measured conformance."
+              "description": "Existing profiles require true. Authenticated-SPA may declare an unresolved implementation control at build only; evidence and release still require closure."
             },
             "optimisticUiEnabled": {
               "type": "boolean",
-              "const": true,
-              "description": "Normative ISS requirement; NOT a claim of implemented or measured conformance."
+              "description": "Existing profiles require true. Authenticated-SPA may declare an unresolved implementation control at build only; evidence and release still require closure."
             },
             "optimisticUiPolicy": {
               "const": "REVERSIBLE_PENDING_ONLY"
             },
             "supportsDarkAndLight": {
               "type": "boolean",
-              "const": true,
-              "description": "Normative ISS requirement; NOT a claim of implemented or measured conformance."
+              "description": "Existing profiles require true. Authenticated-SPA may declare an unresolved implementation control at build only; evidence and release still require closure."
             },
             "prePermissionPriming": {
               "type": "boolean",
@@ -416,7 +451,8 @@
                   "WEBAUTHN_PASSKEY",
                   "OIDC_PKCE",
                   "HARDWARE_PIV_CAC",
-                  "ED25519_KEYPAIR"
+                  "ED25519_KEYPAIR",
+                  "EMAIL_CODE_AND_HTTPONLY_SESSION"
                 ]
               },
               "minItems": 0,
@@ -569,8 +605,7 @@
             },
             "immutableAuditLog": {
               "type": "boolean",
-              "const": true,
-              "description": "Normative ISS requirement; NOT a claim of implemented or measured conformance."
+              "description": "Existing profiles require true. Authenticated-SPA may declare an unresolved implementation control at build only; evidence and release still require closure."
             },
             "complianceFrameworks": {
               "type": "array",
@@ -700,9 +735,9 @@
     }
   },
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://schemas.integratedservices.io/iss-ebeas-v1.1-evidence.3-validation.json",
-  "title": "ISS-EBEAS v1.1 \u2014 dual-track requirements manifest",
-  "description": "Targets and applicable runtime scope, never self-attested conformance. v1.1 engineering interpretation evidence.1 retains the owner budgets and adds independent release evidence. Planned native targets do not imply store readiness. Schema URL is an identifier, not a published endpoint claim. Additive static-delivery interpretation: only anonymous read-only public delivery may declare no application accounts, persistence or protected payload encryption. This scope never waives transport, privacy, independent applicability, executed evidence or protected release requirements. Additive validation-input interpretation binds all inventoried file bytes independently of language and requires the digest in evidence/release. It does not execute the inventory or waive existing applicability and release checks.",
+  "$id": "https://schemas.integratedservices.io/iss-ebeas-v1.1-evidence.4-authenticated-spa.json",
+  "title": "ISS-EBEAS v1.1 — dual-track requirements manifest",
+  "description": "Targets and applicable runtime scope, never self-attested conformance. v1.1 engineering interpretation evidence.1 retains the owner budgets and adds independent release evidence. Planned native targets do not imply store readiness. Schema URL is an identifier, not a published endpoint claim. Additive static-delivery interpretation: only anonymous read-only public delivery may declare no application accounts, persistence or protected payload encryption. This scope never waives transport, privacy, independent applicability, executed evidence or protected release requirements. Additive validation-input interpretation binds all inventoried file bytes independently of language and requires the digest in evidence/release. It does not execute the inventory or waive existing applicability and release checks. Additive authenticated-browser profile: online-only server-authenticated commercial applications may truthfully declare incomplete implementation controls at build; existing profiles are unchanged. Evidence/release requires closure and independent hash-bound scoped verification.",
   "allOf": [
     {
       "if": {
@@ -824,106 +859,242 @@
         "type": "object"
       },
       "else": {
-        "properties": {
-          "interpretationVersion": {
-            "enum": [
-              "1.1.0-evidence.1",
-              "1.1.0-evidence.3-validation"
-            ]
-          },
-          "platform": {
-            "not": {
-              "required": [
-                "staticDelivery"
-              ],
+        "if": {
+          "type": "object",
+          "properties": {
+            "platform": {
               "type": "object",
               "properties": {
-                "staticDelivery": {}
-              }
+                "runtimeTargets": {
+                  "type": "array",
+                  "contains": {
+                    "const": "WEB_AUTHENTICATED_SPA"
+                  }
+                }
+              },
+              "required": [
+                "runtimeTargets"
+              ]
             }
           },
-          "experienceTrack": {
-            "properties": {
-              "performanceBudgets": {
-                "properties": {
-                  "offlineFirstReady": {
-                    "const": true
-                  }
-                },
-                "type": "object"
-              }
+          "required": [
+            "platform"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "interpretationVersion": {
+              "const": "1.1.0-evidence.4-authenticated-spa"
             },
-            "type": "object"
-          },
-          "assuranceTrack": {
-            "properties": {
-              "cryptography": {
-                "properties": {
-                  "inTransit": {
-                    "type": "string",
-                    "enum": [
-                      "TLS_1_3",
-                      "MTLS_1_3",
-                      "RNS_LXMF_ENCRYPTED"
-                    ]
-                  },
-                  "atRest": {
-                    "type": "string",
-                    "enum": [
-                      "AES_256_GCM",
-                      "XCHACHA20_POLY1305",
-                      "FIPS_140_3_MODULE"
-                    ]
-                  },
-                  "e2ePayloadEncryption": {
-                    "type": "boolean",
-                    "const": true,
-                    "description": "Normative ISS requirement; NOT a claim of implemented or measured conformance."
-                  },
-                  "authMechanism": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "WEBAUTHN_PASSKEY",
-                        "OIDC_PKCE",
-                        "HARDWARE_PIV_CAC",
-                        "ED25519_KEYPAIR"
-                      ]
-                    },
-                    "minItems": 1,
-                    "maxItems": 4,
-                    "uniqueItems": true
-                  }
+            "platform": {
+              "type": "object",
+              "properties": {
+                "tier": {
+                  "const": "TIER_1_COMMERCIAL_CIVIC"
                 },
-                "type": "object"
+                "runtimeTargets": {
+                  "const": [
+                    "WEB_AUTHENTICATED_SPA"
+                  ]
+                },
+                "plannedRuntimeTargets": {
+                  "const": []
+                },
+                "authenticatedSpa": {}
               },
-              "auditAndSbom": {
-                "properties": {
-                  "complianceFrameworks": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "SOC2_TYPE_2",
-                        "HIPAA_HITECH",
-                        "NIST_800_53",
-                        "NIST_800_171_CMMC_L2",
-                        "GDPR_CCPA"
-                      ]
-                    },
-                    "minItems": 1,
-                    "maxItems": 5,
-                    "uniqueItems": true
+              "required": [
+                "authenticatedSpa"
+              ]
+            },
+            "experienceTrack": {
+              "type": "object",
+              "properties": {
+                "performanceBudgets": {
+                  "type": "object",
+                  "properties": {
+                    "offlineFirstReady": {
+                      "const": false
+                    }
                   }
-                },
-                "type": "object"
+                }
               }
             },
-            "type": "object"
+            "assuranceTrack": {
+              "type": "object",
+              "properties": {
+                "dataClassification": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "PUBLIC",
+                      "PII"
+                    ]
+                  },
+                  "contains": {
+                    "const": "PII"
+                  }
+                },
+                "cryptography": {
+                  "type": "object",
+                  "properties": {
+                    "inTransit": {
+                      "const": "TLS_1_3"
+                    },
+                    "atRest": {
+                      "enum": [
+                        "AES_256_GCM",
+                        "XCHACHA20_POLY1305",
+                        "FIPS_140_3_MODULE"
+                      ]
+                    },
+                    "e2ePayloadEncryption": {
+                      "const": false
+                    },
+                    "authMechanism": {
+                      "const": [
+                        "EMAIL_CODE_AND_HTTPONLY_SESSION"
+                      ]
+                    }
+                  }
+                },
+                "storeCompliance": {
+                  "type": "object",
+                  "properties": {
+                    "accountCreation": {
+                      "const": true
+                    },
+                    "accountDeletionEndpoint": {
+                      "type": "string"
+                    },
+                    "privacyManifestPath": {
+                      "const": null
+                    },
+                    "playDataSafetyPath": {
+                      "const": null
+                    },
+                    "pwaManifestPath": {
+                      "const": null
+                    }
+                  }
+                }
+              }
+            },
+            "traceability": {
+              "type": "object",
+              "properties": {
+                "requirementsMapped": {
+                  "type": "array",
+                  "contains": {
+                    "const": "REQ-EBEAS-AUTHENTICATED-SPA"
+                  }
+                }
+              }
+            }
           }
         },
-        "type": "object"
+        "else": {
+          "properties": {
+            "interpretationVersion": {
+              "enum": [
+                "1.1.0-evidence.1",
+                "1.1.0-evidence.3-validation"
+              ]
+            },
+            "platform": {
+              "not": {
+                "required": [
+                  "staticDelivery"
+                ],
+                "type": "object",
+                "properties": {
+                  "staticDelivery": {}
+                }
+              }
+            },
+            "experienceTrack": {
+              "properties": {
+                "performanceBudgets": {
+                  "properties": {
+                    "offlineFirstReady": {
+                      "const": true
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "assuranceTrack": {
+              "properties": {
+                "cryptography": {
+                  "properties": {
+                    "inTransit": {
+                      "type": "string",
+                      "enum": [
+                        "TLS_1_3",
+                        "MTLS_1_3",
+                        "RNS_LXMF_ENCRYPTED"
+                      ]
+                    },
+                    "atRest": {
+                      "type": "string",
+                      "enum": [
+                        "AES_256_GCM",
+                        "XCHACHA20_POLY1305",
+                        "FIPS_140_3_MODULE"
+                      ]
+                    },
+                    "e2ePayloadEncryption": {
+                      "type": "boolean",
+                      "const": true,
+                      "description": "Normative ISS requirement; NOT a claim of implemented or measured conformance."
+                    },
+                    "authMechanism": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "WEBAUTHN_PASSKEY",
+                          "OIDC_PKCE",
+                          "HARDWARE_PIV_CAC",
+                          "ED25519_KEYPAIR"
+                        ]
+                      },
+                      "minItems": 1,
+                      "maxItems": 4,
+                      "uniqueItems": true
+                    }
+                  },
+                  "type": "object"
+                },
+                "auditAndSbom": {
+                  "properties": {
+                    "complianceFrameworks": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "SOC2_TYPE_2",
+                          "HIPAA_HITECH",
+                          "NIST_800_53",
+                          "NIST_800_171_CMMC_L2",
+                          "GDPR_CCPA"
+                        ]
+                      },
+                      "minItems": 1,
+                      "maxItems": 5,
+                      "uniqueItems": true
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        }
       }
     },
     {
@@ -931,7 +1102,10 @@
         "type": "object",
         "properties": {
           "interpretationVersion": {
-            "const": "1.1.0-evidence.3-validation"
+            "enum": [
+              "1.1.0-evidence.3-validation",
+              "1.1.0-evidence.4-authenticated-spa"
+            ]
           }
         },
         "required": [
@@ -954,6 +1128,87 @@
         "required": [
           "traceability"
         ]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "object",
+            "properties": {
+              "runtimeTargets": {
+                "type": "array",
+                "contains": {
+                  "const": "WEB_AUTHENTICATED_SPA"
+                }
+              }
+            },
+            "required": [
+              "runtimeTargets"
+            ]
+          }
+        },
+        "required": [
+          "platform"
+        ]
+      },
+      "then": {},
+      "else": {
+        "type": "object",
+        "properties": {
+          "experienceTrack": {
+            "type": "object",
+            "properties": {
+              "ucdNarrative": {
+                "type": "object",
+                "properties": {
+                  "emptyStateCopyAudited": {
+                    "const": true
+                  }
+                }
+              },
+              "higStandards": {
+                "type": "object",
+                "properties": {
+                  "springPhysicsEnabled": {
+                    "const": true
+                  },
+                  "optimisticUiEnabled": {
+                    "const": true
+                  },
+                  "supportsDarkAndLight": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          },
+          "assuranceTrack": {
+            "type": "object",
+            "properties": {
+              "auditAndSbom": {
+                "type": "object",
+                "properties": {
+                  "immutableAuditLog": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          },
+          "platform": {
+            "not": {
+              "type": "object",
+              "properties": {
+                "authenticatedSpa": {}
+              },
+              "required": [
+                "authenticatedSpa"
+              ]
+            }
+          }
+        }
       }
     }
   ]

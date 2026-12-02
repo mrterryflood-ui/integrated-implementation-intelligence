@@ -116,11 +116,15 @@ export function scanRoots(root,roots,{requireRecognizedSource=true}={}) {
     ...(requireRecognizedSource?{}:{unrecognizedSourceRoots})};
 }
 const VALIDATION_INTERPRETATION='1.1.0-evidence.3-validation';
+const SPA_INTERPRETATION='1.1.0-evidence.4-authenticated-spa';
+const SPA_REQUIREMENT='REQ-EBEAS-AUTHENTICATED-SPA';
+const authenticatedSpa=m=>m?.platform?.runtimeTargets?.includes('WEB_AUTHENTICATED_SPA')===true;
+const SPA_CASES=['AUTHENTICATION_DENIAL','EMAIL_CODE_EXPIRY_REPLAY_RATE_LIMIT','SESSION_COOKIE_AND_CSRF','CROSS_MEMBER_DENIAL','LOGOUT_AND_REVOCATION','ONLINE_ONLY_OFFLINE_RECOVERY','NO_PRIVATE_CLIENT_CACHE','SERVER_STORAGE_CRYPTO','DELETE_AND_RETENTION'];
 const MAX_VALIDATION_FILES=50_000;
 const MAX_VALIDATION_ENTRIES=100_000;
 const MAX_VALIDATION_BYTES=500_000_000;
 function validationInventoryRequired(manifest) {
-  return manifest?.interpretationVersion===VALIDATION_INTERPRETATION ||
+  return [VALIDATION_INTERPRETATION,SPA_INTERPRETATION].includes(manifest?.interpretationVersion) ||
     Object.prototype.hasOwnProperty.call(manifest?.traceability??{},'validationInputs');
 }
 
@@ -139,7 +143,7 @@ export function inventoryValidationInputs(root,manifest) {
   insist(typeof trace.signerWorkflow==='string' && trace.signerWorkflow.startsWith(signerPrefix),'UNTRUSTED_SIGNER_SCOPE');
   const signerLocal=trace.signerWorkflow.slice(manifest.platform.repository.length+1);
   const inputs=[...new Set(['iss-manifest.json','schemas/iss-manifest.schema.json','tools/iss-ebeas',
-    trace.e2eSuitePath,trace.checklistPath,signerLocal,...sourceRoots,...explicit])].sort();
+    trace.e2eSuitePath,trace.checklistPath,signerLocal,...sourceRoots,...(authenticatedSpa(manifest)?manifest.platform.authenticatedSpa.entrypoints:[]),...explicit])].sort();
   // Evidence/receipt outputs cannot be included in the digest that they contain.
   const outputs=[trace.evidencePath,trace.ironReceiptPath,trace.attestationOutputPath,
     'audit/ebeas-evidence.sigstore.jsonl'];
@@ -239,12 +243,57 @@ function validateStaticApplicability(root,evidence,manifest,revision,now) {
   insist(Array.isArray(review.evidenceRequirements) && required.every(id=>review.evidenceRequirements.includes(id)),
     'STATIC_ABSENCE_EVIDENCE_UNMAPPED');
 }
+function validateSpaControls(manifest) {
+  if(!authenticatedSpa(manifest)) return;
+  const x=manifest.experienceTrack, a=manifest.assuranceTrack;
+  insist(x.ucdNarrative.emptyStateCopyAudited===true && x.higStandards.springPhysicsEnabled===true &&
+    x.higStandards.optimisticUiEnabled===true && x.higStandards.supportsDarkAndLight===true &&
+    a.auditAndSbom.immutableAuditLog===true,'SPA_IMPLEMENTATION_CONTROLS_UNRESOLVED');
+  insist(Array.isArray(a.auditAndSbom.complianceFrameworks) && a.auditAndSbom.complianceFrameworks.length>0,
+    'SPA_FRAMEWORK_APPLICABILITY_UNRESOLVED');
+}
+function validateSpaApplicability(root,evidence,manifest,revision,now) {
+  if(!authenticatedSpa(manifest)) return;
+  const reviewPath=manifest.assuranceTrack.applicability.reviewEvidencePath;
+  const review=readJson(root,reviewPath), boundary=manifest.platform.authenticatedSpa;
+  insist(review.version===1 && review.kind==='AUTHENTICATED_SPA_APPLICABILITY_REVIEW' &&
+    review.disposition==='APPLICABLE_ONLINE_SERVER_AUTHENTICATED','SPA_APPLICABILITY_REVIEW_REQUIRED');
+  insist(review.revision===revision && review.repository===manifest.platform.repository &&
+    HASH.test(review.sourceDigest??'') && review.sourceDigest===evidence.sourceDigest &&
+    HASH.test(review.validationDigest??'') && review.validationDigest===evidence.validationDigest,'SPA_REVIEW_SOURCE_MISMATCH');
+  insist(review.boundaryDigest===digest(canonical(boundary)),'SPA_REVIEW_BOUNDARY_MISMATCH');
+  checkTime(review.reviewedAt,now);
+  insist(principal(review.reviewedBy) && principal(review.reviewedBy)!==principal(evidence.builder),
+    'SPA_INDEPENDENT_REVIEW_REQUIRED');
+  insist(text(review.rationale,20) && Array.isArray(review.unresolvedScopeFindings) &&
+    review.unresolvedScopeFindings.length===0,'SPA_SCOPE_REVIEW_INCOMPLETE');
+  insist(Array.isArray(review.sources) && review.sources.length>0 && review.sources.length<=100,'SPA_REVIEW_SOURCES_REQUIRED');
+  for(const source of review.sources) artifact(root,source);
+  insist(boundary.entrypoints.every(entry=>review.sources.some(source=>source.path===entry)),'SPA_ENTRYPOINT_NOT_REVIEWED');
+  const check=evidence.checks[SPA_REQUIREMENT];
+  insist(['staging','live'].includes(check?.mode) && check.artifacts.some(a=>a.path===reviewPath),'SPA_EXECUTED_SCOPE_EVIDENCE_REQUIRED');
+  insist(Array.isArray(review.cases) && review.cases.length===SPA_CASES.length &&
+    new Set(review.cases.map(c=>c.id)).size===SPA_CASES.length &&
+    SPA_CASES.every(id=>review.cases.some(c=>c.id===id)),'SPA_SCOPE_CASES_REQUIRED');
+  for(const c of review.cases) {
+    insist(c.status==='PASSED' && ['staging','live'].includes(c.mode) &&
+      Number.isInteger(c.executedCases) && c.executedCases>0 && c.failedCases===0 && c.skippedCases===0,
+      'SPA_SCOPE_CASE_NOT_PASSED');
+    insist(Array.isArray(c.artifacts) && c.artifacts.length>0 && c.artifacts.length<=100,'SPA_SCOPE_CASE_ARTIFACTS_REQUIRED');
+    for(const a of c.artifacts) {
+      artifact(root,a);
+      insist(check.artifacts.some(b=>b.path===a.path && b.sha256===a.sha256),'SPA_CASE_ARTIFACT_NOT_BOUND');
+    }
+  }
+}
 export function validateEvidence(root,evidence,manifest,revision,now=Date.now()) {
+  validateSpaControls(manifest);
   insist(evidence && evidence.version==='1.1.0' && evidence.revision===revision,'EVIDENCE_REVISION_MISMATCH');
   insist(evidence.repository===manifest.platform.repository,'EVIDENCE_REPOSITORY_MISMATCH');
   checkTime(evidence.createdAt,now);
   insist(principal(evidence.builder) && evidence.checks && typeof evidence.checks==='object','EVIDENCE_IDENTITY_REQUIRED');
   const required=[...REQUIREMENTS];
+  if(authenticatedSpa(manifest)) required.push(SPA_REQUIREMENT);
   const targets=manifest.platform.runtimeTargets;
   for (const [target,id] of Object.entries({WEB_PWA:'REQ-EBEAS-PWA',IOS_APP_STORE:'REQ-EBEAS-IOS-BUILD',ANDROID_PLAY_STORE:'REQ-EBEAS-ANDROID-BUILD',TAURI_DESKTOP:'REQ-EBEAS-DESKTOP-BUILD',EDGE_DDIL:'REQ-EBEAS-OFFLINE-DDIL'}))
     if (targets.includes(target) && !required.includes(id)) required.push(id);
@@ -265,7 +314,7 @@ export function validateEvidence(root,evidence,manifest,revision,now=Date.now())
     for (const a of c.artifacts) artifact(root,a);
     // Browser/lifecycle assertions cannot be discharged by filename/static scans.
     if (['REQ-EBEAS-JOURNEY','REQ-EBEAS-A11Y','REQ-EBEAS-PERFORMANCE','REQ-EBEAS-PERMISSIONS','REQ-EBEAS-OFFLINE-DDIL','REQ-EBEAS-DELETION','REQ-EBEAS-PWA',
-      'REQ-EBEAS-E2E','REQ-EBEAS-IDENTITY-CONTINUITY','REQ-EBEAS-ENTITY-ISOLATION','REQ-EBEAS-PERSISTENCE','REQ-EBEAS-AUDIT'].includes(id)) {
+      'REQ-EBEAS-E2E','REQ-EBEAS-IDENTITY-CONTINUITY','REQ-EBEAS-ENTITY-ISOLATION','REQ-EBEAS-PERSISTENCE','REQ-EBEAS-AUDIT',SPA_REQUIREMENT].includes(id)) {
       insist(c.mode!=='static',`EXECUTED_JOURNEY_REQUIRED:${id}`);
       insist(Number.isInteger(c.executedCases) && c.executedCases>0 && c.failedCases===0 && c.skippedCases===0,`EXECUTED_RESULTS_REQUIRED:${id}`);
     }
@@ -319,6 +368,7 @@ export function validateEvidence(root,evidence,manifest,revision,now=Date.now())
   insist(manifest.assuranceTrack.applicability.reviewStatus==='REVIEWED' && manifest.assuranceTrack.applicability.reviewEvidencePath,'REGULATORY_APPLICABILITY_UNRESOLVED');
   insist(evidence.checks['REQ-EBEAS-APPLICABILITY'].artifacts.some(a=>a.path===manifest.assuranceTrack.applicability.reviewEvidencePath),'APPLICABILITY_NOT_HASH_BOUND');
   validateStaticApplicability(root,evidence,manifest,revision,now);
+  validateSpaApplicability(root,evidence,manifest,revision,now);
   insist(evidence.approval && principal(evidence.approval.approvedBy) && principal(evidence.approval.approvedBy)!==principal(evidence.builder) &&
     evidence.approval.revision===revision && text(evidence.approval.authorityReference) && text(evidence.approval.environment),'RELEASE_AUTHORITY_REQUIRED');
   artifact(root,{path:manifest.traceability.ironReceiptPath,sha256:evidence.ironReceiptSha256});
@@ -326,6 +376,9 @@ export function validateEvidence(root,evidence,manifest,revision,now=Date.now())
 }
 function storeArtifacts(root,m) {
   const t=m.platform.runtimeTargets, c=m.assuranceTrack.storeCompliance;
+  if (authenticatedSpa(m)) {
+    for(const entry of m.platform.authenticatedSpa.entrypoints) safePath(root,entry,{file:true});
+  }
   if (t.includes('WEB_STATIC')) {
     for (const entry of m.platform.staticDelivery.entrypoints) safePath(root,entry,{file:true});
     // Build confirms paths and declarations only. Independent review and executed
@@ -392,7 +445,7 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
     await check('G4-TRACEABILITY','TRACEABILITY',()=>{
       safePath(root,manifest.traceability.e2eSuitePath);
       safePath(root,manifest.traceability.checklistPath,{file:true});
-      insist(REQUIREMENTS.every(id=>manifest.traceability.requirementsMapped.includes(id)),'MISSING_REQUIREMENT_MAPPING');
+      insist(REQUIREMENTS.every(id=>manifest.traceability.requirementsMapped.includes(id)) && (!authenticatedSpa(manifest)||manifest.traceability.requirementsMapped.includes(SPA_REQUIREMENT)),'MISSING_REQUIREMENT_MAPPING');
       return {e2eConfigured:true,e2eExecutedByThisCheck:false,checklist:manifest.traceability.checklistPath};
     });
     if(validationInventoryRequired(manifest)) await check('G4-VALIDATION-INPUTS','TRACEABILITY',()=>{
