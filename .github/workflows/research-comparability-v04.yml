@@ -1,0 +1,26 @@
+name: Research comparability v0.4 axis-resolution conformance
+on:
+  pull_request:
+    paths:
+      - 'research/fragmentation-harm/**'
+      - '.github/workflows/research-comparability-v04.yml'
+  push:
+    paths:
+      - 'research/fragmentation-harm/**'
+      - '.github/workflows/research-comparability-v04.yml'
+permissions:
+  contents: read
+jobs:
+  contract-v04-conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Report the node runtime the check actually ran on
+        run: node --version
+      - name: Prove the gate refuses known-bad contracts before trusting it
+        run: node research/fragmentation-harm/validate_contract_v04.mjs --self-test
+      - name: Check the shipped v0.4 proposal and refuse the named mutants
+        run: node research/fragmentation-harm/validate_contract_v04.mjs

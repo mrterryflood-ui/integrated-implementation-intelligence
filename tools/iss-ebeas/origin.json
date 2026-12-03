@@ -1,16 +1,16 @@
 {
   "standard": "ISS-EBEAS",
   "version": "1.1.0",
-  "interpretationVersion": "1.1.0-evidence.3-validation",
+  "interpretationVersion": "1.1.0-evidence.4-authenticated-spa",
   "canonicalRepository": "mrterryflood-ui/integrated-implementation-intelligence",
   "governingBaselineRevision": "92da411efb255183ebf7bfec3c99a095c76c4256",
   "ironVersion": "1.0.0",
   "ironPolicySha256": "60301dc8d8dd2443443e7afdffd8f1c33e199309668e7e8e6ebdc77932ac4c8b",
   "sourceFiles": {
-    "README.md": "411d9ffae563a12eeafbfa4c48b84e4f37f485447cefc4dd8cd2d9ee640ef220",
+    "README.md": "7762bf81da9757c8c027fa8012b2ca4d800057ef6f2eac02609fc9f35f5c5fb2",
     "fixture.mjs": "6998426852e5d173cf9a0abb3b10b00b8d1762826c1c93337e402edb8260f72a",
-    "gate.mjs": "3d44d14e837e2d04cf3e4a26c3a2c012c054fd308b961361b397a3a4b75c97ec",
-    "gate.test.mjs": "5b0a192641d965f69a3e0e81ac4872ca3b86c840c080b506ca1b2f146bba61b7",
+    "gate.mjs": "a03286254c67c225731946181104e2b40d9fc089023d61663c9f27a86d000831",
+    "gate.test.mjs": "949c4e55f131e4f0f7ff8f957b7acdcae569df8271e9b8b14b99a4b626e6be6e",
     "iron_gate.py": "e1f961ef619a38e1322b079dceaf83e9501af925b4b4de57fce1d469f0040022",
     "mirror-integrity.mjs": "4ebaeafcbca4d5c72f194c3ce34ef2ad4031cc56b587b07cc016574369648101",
     "mirror-integrity.test.mjs": "51e5163ef7b0c3786d738018f7afa9c8470279521f0f97bded12a9c8025265d0",
@@ -23,12 +23,13 @@
   "supportedInterpretations": [
     "1.1.0-evidence.1",
     "1.1.0-evidence.2-static",
-    "1.1.0-evidence.3-validation"
+    "1.1.0-evidence.3-validation",
+    "1.1.0-evidence.4-authenticated-spa"
   ],
-  "sourceParentRevision": "0032113b36f01c52e510b7a1a3b1e3f80b8e659a",
+  "sourceParentRevision": "af3a81372185e266bf97158ab00890496d8d0408",
   "repositoryFiles": {
-    "schemas/iss-manifest.schema.json": "757303604dc7e694977abacc34e00b428bb29724903f1c9f4766d0d7a0851648",
-    "docs/engineering/ISS-EBEAS-1.1.md": "1fad58bc4d7955aa7e7c26104a3dab8d99d1504108b78696fb76b052486a2a1d",
+    "schemas/iss-manifest.schema.json": "f17cde966f04df14ab5d8c3991759d5e3775139cb364276eb284bce2b5cb2931",
+    "docs/engineering/ISS-EBEAS-1.1.md": "7510bc75c9360d51782118c17b1d93027b7af0876282ad270236a1538149fe1a",
     "docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md": "44ee7c6ddae79bba353937a05d62441a776146c90eaa5e3c595a8405bde08765",
     "docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md": "fa71dcc9cec0d11bec4d075c5d79e595266c5cce7601da42645c03c11611f26c"
   }
