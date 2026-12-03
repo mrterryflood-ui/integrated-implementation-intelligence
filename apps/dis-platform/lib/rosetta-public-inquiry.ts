@@ -30,7 +30,12 @@ export function validRate(s:Stratum):number|null{
  const a=s.observed.trim(),b=s.eligible.trim();
  if(!/^\d+$/.test(a)||!/^\d+$/.test(b))return null;
  const n=Number(a),d=Number(b);
- return Number.isSafeInteger(n)&&Number.isSafeInteger(d)&&d>0&&n<=d?Math.round((n/d)*1000)/10:null;
+ if(!Number.isSafeInteger(n)||!Number.isSafeInteger(d)||d<=0||n>d)return null;
+ const pct=Math.round((n/d)*1000)/10;
+ // A non-zero count that rounds to 0.0 percent falls below the resolution of
+ // this one-decimal formatter (below 0.05 percent, or 50 per 100,000). Refuse
+ // it rather than print "0%", which a reader takes for a measured zero.
+ return n>0&&pct===0?null:pct;
 }
 export function auditInquiry(q:Inquiry):Audit{
  const active=q.observations.filter(o=>o.enabled);
@@ -47,7 +52,7 @@ export function auditInquiry(q:Inquiry):Audit{
  if(complete.length&&!sourced.length)unresolved.push("Which original sources support these reported readings?");
  if(complete.length===1)unresolved.push("What independent instrument could challenge this single reading?");
  if(!q.atmosphere.trim())unresolved.push("What active pressures or changing conditions matter right now?");
- if(invalidCounts.length)unresolved.push("Correct invalid numerator/denominator values before interpreting nested rates.");
+ if(invalidCounts.length)unresolved.push("Correct or re-express these numerator/denominator pairs before interpreting nested rates: this worksheet reports one decimal place in percent, so a non-zero count below 50 per 100,000 is refused rather than shown as 0%.");
  if(missingDenominators.length)unresolved.push("Which eligible populations or observations are missing from nested comparisons?");
  if(q.mechanism.trim()&&!q.transferLimit.trim())unresolved.push("Why might this mechanism fail to transfer across disciplines?");
  if(q.delivererWords.trim()&&!q.recipientWords.trim())unresolved.push("What did the recipient actually understand, in their own words?");

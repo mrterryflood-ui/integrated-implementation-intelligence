@@ -1,0 +1,97 @@
+{
+  "schema": "contract-authority.v1",
+  "label": "AI review, unverified by human - not scientific acceptance, not clinical acceptance, no patient benefit claimed or measured",
+  "generated_at": "2026-12-03T13:40Z",
+  "observed_at_commit": "40d619d951aabc29c02e8eb0f809048f8747c845",
+  "observed_at_commit_note": "default branch head of mrterryflood-ui/integrated-implementation-intelligence read 2026-12-03T13:37Z",
+  "status": "UNRESOLVED",
+  "unresolved_reason": "no document in research/fragmentation-harm designates one authoritative contract; five comparability contract versions and three COF measure-clause versions coexist at the observed commit",
+  "construct_authority": {
+    "path": null,
+    "contract_sha256": null,
+    "blob_sha": null,
+    "bytes": null
+  },
+  "primary_outcome_instrument": {
+    "path": null,
+    "contract_sha256": null,
+    "blob_sha": null,
+    "bytes": null,
+    "required_dimension": "follow_up_completion_after_abnormal_test"
+  },
+  "accountable_human_adopter": null,
+  "adoption_timestamp": null,
+  "adoption_evidence": null,
+  "candidates": [
+    {
+      "path": "research/fragmentation-harm/comparability-contract.v0.1.json",
+      "bytes": 1947,
+      "blob_sha": "e8acac7a0aa13d8c4ca7df8cf22bc08b71915be0"
+    },
+    {
+      "path": "research/fragmentation-harm/comparability-contract.v0.2.json",
+      "bytes": 26799,
+      "blob_sha": "44196567f218bb92b6537928b9ed9e5ce5c8b18d"
+    },
+    {
+      "path": "research/fragmentation-harm/comparability-contract.v0.2.controls.json",
+      "bytes": 166536,
+      "blob_sha": "71686847f9e7acd034219b5fe65ee5170b35bc36"
+    },
+    {
+      "path": "research/fragmentation-harm/comparability-contract.v0.3.json",
+      "bytes": 13009,
+      "blob_sha": "672f7899fee28381750f8a15e73de64e84a7b2b2"
+    },
+    {
+      "path": "research/fragmentation-harm/comparability-contract.v0.4.json",
+      "bytes": 12405,
+      "blob_sha": "0dffc339ab70123b11e4a641cb38ff58fd22e83c"
+    },
+    {
+      "path": "research/fragmentation-harm/cof-measure-clause.v0.5.json",
+      "bytes": 8262,
+      "blob_sha": "ef5ec072ca12e63888d252882ba4b4c269d51492"
+    },
+    {
+      "path": "research/fragmentation-harm/cof-measure-clause.v0.6.json",
+      "bytes": 18168,
+      "blob_sha": "1a6a0395d729ecd18b9ed26ce0e19aa47b52cb1d"
+    },
+    {
+      "path": "research/fragmentation-harm/cof-measure-clause.v0.7.json",
+      "bytes": 25949,
+      "blob_sha": "2f953405ab38bc0f0447323dda1b7993ef8c1547"
+    },
+    {
+      "path": "research/fragmentation-harm/measure-record.v0.1.json",
+      "bytes": 14272,
+      "blob_sha": "40da4aa17ad2a3e5f339749ca0823ce5a25d8f92"
+    },
+    {
+      "path": "research/fragmentation-harm/chainweb-hypotheses.v0.1.json",
+      "bytes": 2377,
+      "blob_sha": "905af213800fa7b2df742db91c252437bdcce869"
+    }
+  ],
+  "candidate_count": 10,
+  "rules": {
+    "one_authority": "exactly one construct_authority and one primary_outcome_instrument may be RESOLVED at a time",
+    "adopter_must_be_human": "accountable_human_adopter must be a named person who has accepted the designation; an AI-authored or UNASSIGNED value fails check C04",
+    "digest_binds_bytes": "contract_sha256 must be the sha256 of the exact file bytes named by path; a blob sha alone does not bind bytes",
+    "pilot_must_read_pointer": "pilot_demo.py must read the file named by construct_authority.path and must not hardcode a contract filename",
+    "outcome_dimension": "the primary outcome instrument must declare follow_up_completion_after_abnormal_test as a required dimension, because a test ordered is not a completed action"
+  },
+  "how_to_complete": [
+    "run: sha256sum research/fragmentation-harm/comparability-contract.v0.4.json",
+    "set construct_authority.path, .bytes, .blob_sha and .contract_sha256 to the chosen file",
+    "set primary_outcome_instrument to the document that declares follow_up_completion_after_abnormal_test",
+    "a named human writes their name to accountable_human_adopter and an ISO-8601 timestamp to adoption_timestamp",
+    "run: node research/fragmentation-harm/check_contract_authority.cjs --json"
+  ],
+  "non_claims": [
+    "this file does not assert that any contract is correct, only which one is authoritative",
+    "this file does not assert scientific acceptance, clinical acceptance or patient benefit",
+    "this file does not assert that pilot_demo.py was executed; it was not run in the authoring sandbox"
+  ]
+}

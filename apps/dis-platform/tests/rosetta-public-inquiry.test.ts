@@ -41,6 +41,18 @@ test("nested rates require actual valid denominators, never invented strata",()=
  assert.deepEqual(auditInquiry(p).invalidCounts,["Community group"]);
  p.strata[0].eligible="";assert.ok(auditInquiry(p).missingDenominators.includes("Community group"));
 });
+test("a non-zero count below the one-decimal resolution is refused, never printed as zero",()=>{
+ const p=base();p.strata=[{id:"s",name:"County rate",observed:"46",eligible:"100000",source:"User-reported",finding:""}];
+ assert.equal(validRate(p.strata[0]),null);
+ assert.deepEqual(auditInquiry(p).invalidCounts,["County rate"]);
+ p.strata[0].observed="49";assert.equal(validRate(p.strata[0]),null);
+ p.strata[0].observed="50";assert.equal(validRate(p.strata[0]),0.1);
+});
+test("a true zero numerator remains a measured zero",()=>{
+ const p=base();p.strata=[{id:"s",name:"Zero group",observed:"0",eligible:"5",source:"User-reported",finding:""}];
+ assert.equal(validRate(p.strata[0]),0);
+ assert.deepEqual(auditInquiry(p).invalidCounts,[]);
+});
 test("FRASI starts unassessed; user-marked support never constitutes authorization",()=>{
  const p=base();assert.equal(auditInquiry(p).gateUnassessed.length,5);
  for(const gate of FRASI)p.gates[gate]="user-supported";
