@@ -49,10 +49,10 @@ export function assemble(input:AssemblyInput){
  if(primaryMode==="manual"){
   for(const m of explicitlyChosen)if(primary.length<COUNCIL_LIMIT)primary.push(m);
  }else{
-  const n=Math.max(requestedPrimary,anchors.length);
+  const n=Math.min(COUNCIL_LIMIT,Math.max(requestedPrimary,anchors.length+focusGroups.filter(g=>!anchors.some(a=>a.group===g)).length));
   const pool=order([...uniqueMembers.values()].filter(m=>!primary.some(x=>x.id===m.id)&&(!focusGroups.length||focusGroups.includes(m.group))),input.prompt,false);
   // Consider each chosen discipline before filling additional seats.
-  const representatives=focusGroups.flatMap(g=>pool.find(m=>m.group===g)||[]);
+  const representatives=focusGroups.filter(g=>!anchors.some(a=>a.group===g)).flatMap(g=>pool.find(m=>m.group===g)||[]);
   const ranked=focusGroups.length?[...representatives,...pool.filter(m=>!representatives.includes(m))]:pool;
   primary.push(...ranked.slice(0,n-primary.length));
  }
