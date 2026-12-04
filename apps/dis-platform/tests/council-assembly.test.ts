@@ -44,3 +44,10 @@ test("invalid or empty focus fails closed; explicit persona selection is preserv
  assert.ok(r.primary.some(m=>m.id==="ford"));
  assert.deepEqual(r.focusGroups,[]);
 });
+test("selected disciplines receive seats when the default council size is insufficient",()=>{
+ const selected=["Engineering","Business","Civic","Education","Strategy","Design"];
+ const r=assemble({prompt:"Plan a multidisciplinary program",count:6,focusGroups:selected});
+ assert.equal(r.errors.length,0);
+ for(const group of selected)assert.ok(r.primary.some(m=>m.group===group),group);
+ assert.ok(r.primary.length<=COUNCIL_LIMIT);
+});
