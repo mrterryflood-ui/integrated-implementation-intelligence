@@ -35,6 +35,9 @@ for (const [name, mutate, error] of [
   ['unrehearsed rollout', e => e.implementationScience.rollout.rehearsal.executedCases = 0, 'UCD_IS_REHEARSAL_REQUIRED'],
   ['skipped rollout test', e => e.implementationScience.rollout.rehearsal.skippedCases = 1, 'UCD_IS_REHEARSAL_REQUIRED'],
   ['critical failure averaged away', e => e.implementationScience.rollout.rehearsal.criticalFailures = 1, 'UCD_IS_REHEARSAL_REQUIRED'],
+  ['failed rollout task', e => e.implementationScience.rollout.rehearsal.failedCases = 1, 'UCD_IS_REHEARSAL_REQUIRED'],
+  ['missing decision threshold', e => delete e.implementationScience.measurement.metrics[0].decisionThreshold, 'UCD_IS_MEASUREMENT_PLAN_REQUIRED'],
+  ['missing metric kind', e => delete e.implementationScience.measurement.metrics[0].kind, 'UCD_IS_MEASUREMENT_PLAN_REQUIRED'],
   ['missing equity measure', e => e.implementationScience.measurement.metrics = e.implementationScience.measurement.metrics.filter(x => x.outcome !== 'equity'), 'UCD_IS_OUTCOME_MISSING:equity'],
   ['task efficiency relabeled as adoption', e => e.implementationScience.measurement.metrics.find(x => x.outcome === 'adoption').domain = 'usability', 'UCD_IS_OUTCOME_MISSING:adoption'],
   ['metric ID collision', e => e.implementationScience.measurement.metrics[1].id = 'task_success', 'UCD_IS_DUPLICATE_METRIC'],
@@ -48,6 +51,7 @@ test('measured proportion retains its denominator and artifact reference', () =>
   const { m, e, r } = fixture(); r.measurement.observations.push(observation()); assert.doesNotThrow(() => run(e, m));
 });
 for (const [name, mutate, code] of [
+  ['ratio relabeled as number', o => o.kind = 'number', 'UCD_IS_OBSERVATION_KIND_INVALID'],
   ['zero denominator', o => o.denominator = 0, 'UCD_IS_DENOMINATOR_INVALID'],
   ['inconsistent summary', o => o.value = 1, 'UCD_IS_DENOMINATOR_INVALID'],
   ['excluded failed participants', o => o.sampleCount = 3, 'UCD_IS_DENOMINATOR_INVALID'],
@@ -57,4 +61,10 @@ for (const [name, mutate, code] of [
 ]) test('UCD/IS rejects ' + name, () => {
   const { m, e, r } = fixture(); const o = observation(); mutate(o); r.measurement.observations.push(o);
   assert.throws(() => run(e, m), new RegExp(code));
+});
+
+test('number metric cannot smuggle inconsistent proportion fields', () => {
+  const { m, e, r } = fixture();
+  r.measurement.observations.push({ ...observation(), metricId: 'cost', kind: 'number' });
+  assert.throws(() => run(e, m), /UCD_IS_UNEXPECTED_RATIO_FIELDS/);
 });

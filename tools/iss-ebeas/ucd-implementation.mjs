@@ -51,14 +51,14 @@ export function validateImplementationEvidence(evidence, manifest, revision, now
     'feedback', 'rollback'].every(k => text(rollout[k])), 'UCD_IS_ROLLOUT_REQUIRED');
   const rehearsal = rollout.rehearsal;
   fail(rehearsal && rehearsal.result === 'PASSED' && Number.isInteger(rehearsal.executedCases) &&
-    rehearsal.executedCases > 0 && rehearsal.criticalFailures === 0 && rehearsal.skippedCases === 0,
+    rehearsal.executedCases > 0 && rehearsal.criticalFailures === 0 && rehearsal.failedCases === 0 && rehearsal.skippedCases === 0,
     'UCD_IS_REHEARSAL_REQUIRED');
   reference(rehearsal.artifactPath);
 
   const m = r.measurement;
   fail(m && list(m.metrics) && m.metrics.every(x => text(x.id) && IMPLEMENTATION_OUTCOMES.includes(x.outcome) &&
-    ['usability', 'implementation'].includes(x.domain) &&
-    ['definition', 'denominator', 'owner', 'cadence', 'adaptationTrigger', 'equityStratification'].every(k => text(x[k]))),
+    ['usability', 'implementation'].includes(x.domain) && ['number', 'proportion'].includes(x.kind) &&
+    ['definition', 'denominator', 'decisionThreshold', 'owner', 'cadence', 'adaptationTrigger', 'equityStratification'].every(k => text(x[k]))),
     'UCD_IS_MEASUREMENT_PLAN_REQUIRED');
   fail(new Set(m.metrics.map(x => x.id)).size === m.metrics.length, 'UCD_IS_DUPLICATE_METRIC');
   for (const outcome of IMPLEMENTATION_OUTCOMES) {
@@ -68,12 +68,14 @@ export function validateImplementationEvidence(evidence, manifest, revision, now
   reference(m.protocolEvidence);
   fail(Array.isArray(m.observations) && m.observations.length <= 1000, 'UCD_IS_OBSERVATIONS_REQUIRED');
   for (const o of m.observations) {
-    fail(m.metrics.some(x => x.id === o.metricId) && Number.isFinite(o.value) &&
+    const metric = m.metrics.find(x => x.id === o.metricId);
+    fail(metric && Number.isFinite(o.value) &&
       Number.isInteger(o.sampleCount) && o.sampleCount > 0, 'UCD_IS_OBSERVATION_INVALID');
     const observed = Date.parse(o.observedAt);
     fail(typeof o.observedAt === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(o.observedAt) &&
       Number.isFinite(observed) && observed <= now, 'UCD_IS_OBSERVATION_TIME_INVALID');
-    fail(['number', 'proportion'].includes(o.kind), 'UCD_IS_OBSERVATION_KIND_INVALID');
+    fail(['number', 'proportion'].includes(o.kind) && o.kind === metric.kind, 'UCD_IS_OBSERVATION_KIND_INVALID');
+    if (o.kind === 'number') fail(!Object.hasOwn(o, 'numerator') && !Object.hasOwn(o, 'denominator'), 'UCD_IS_UNEXPECTED_RATIO_FIELDS');
     if (o.kind === 'proportion') {
       fail(Number.isInteger(o.numerator) && Number.isInteger(o.denominator) && o.denominator > 0 &&
         o.numerator >= 0 && o.numerator <= o.denominator && o.sampleCount === o.denominator &&
@@ -98,10 +100,10 @@ export function syntheticImplementationFixture(manifest, revision, now, artifact
     fidelity: { coreComponents: ['Synthetic protected integrity boundary'], adaptableElements: ['Synthetic presentation copy'],
       protectedMechanisms: 'Synthetic authority and evidence boundaries.', changeRationale: 'Test the declared core/adaptation contract.', verificationEvidence: artifactPath },
     rollout: { ...Object.fromEntries(['owner', 'onboarding', 'training', 'support', 'resources', 'workflowFit', 'feedback', 'rollback'].map(k => [k, 'Synthetic fixture ' + k])),
-      rehearsal: { result: 'PASSED', executedCases: 1, criticalFailures: 0, skippedCases: 0, artifactPath } },
-    measurement: { metrics: IMPLEMENTATION_OUTCOMES.map(outcome => ({ id: outcome, outcome,
+      rehearsal: { result: 'PASSED', executedCases: 1, criticalFailures: 0, failedCases: 0, skippedCases: 0, artifactPath } },
+    measurement: { metrics: IMPLEMENTATION_OUTCOMES.map(outcome => ({ id: outcome, outcome, kind: ['adoption', 'task_success', 'fidelity', 'reach'].includes(outcome) ? 'proportion' : 'number',
       domain: ['task_success', 'cognitive_load'].includes(outcome) ? 'usability' : 'implementation',
-      ...Object.fromEntries(['definition', 'denominator', 'owner', 'cadence', 'adaptationTrigger', 'equityStratification'].map(k => [k, 'Synthetic fixture ' + k])) })),
+      ...Object.fromEntries(['definition', 'denominator', 'decisionThreshold', 'owner', 'cadence', 'adaptationTrigger', 'equityStratification'].map(k => [k, 'Synthetic fixture ' + k])) })),
       protocolEvidence: artifactPath, observations: [] },
     limitations: ['Entire record is fabricated test input; no real research or product outcomes.'],
   };

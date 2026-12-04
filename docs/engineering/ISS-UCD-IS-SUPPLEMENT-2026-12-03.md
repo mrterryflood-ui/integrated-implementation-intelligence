@@ -46,9 +46,9 @@ The evidence JSON contains `implementationScience` with these fields:
 | Identity | `version: "2026-12-03"`, repository, exact revision, timestamp with timezone, independent reviewer, hash-bound review artifact |
 | `context` | Exact primary persona, environment, tasks, constraints, stakeholders with primary-user/implementer roles and participation evidence, determinant assessment |
 | `fidelity` | Protected core components, adaptable elements, protected mechanisms, change rationale and verification evidence; the same component cannot be both core and adaptable |
-| `rollout` | Owner, onboarding, training, support, resources, workflow fit, feedback and rollback; executed rehearsal with no critical failures or skipped required cases |
-| `measurement` | Definitions for both usability and implementation outcomes; unique metric IDs, denominators, owners, cadence, adaptation triggers, equity stratification and protocol evidence |
-| `measurement.observations` | Only actually observed results; an empty array means no outcome observations are claimed. Numeric observations require sample size, timestamp and bound artifact; proportions also require numerator/denominator consistency |
+| `rollout` | Owner, onboarding, training, support, resources, workflow fit, feedback and rollback; executed rehearsal with no failed or skipped required cases |
+| `measurement` | Definitions for both usability and implementation outcomes; unique metric IDs, declared numeric/proportion kinds, denominators, decision thresholds, owners, cadence, adaptation triggers, equity stratification and protocol evidence |
+| `measurement.observations` | Only actually observed results; an empty array means no outcome observations are claimed. Numeric observations require sample size, timestamp and bound artifact; observations must match the declared metric kind; proportions require numerator/denominator consistency and number metrics cannot carry ratio fields |
 | `limitations` | Explicit limits of evidence, representation, applicability and follow-up |
 
 All referenced artifacts must belong to `REQ-EBEAS-REVIEW`, whose mode is manual
