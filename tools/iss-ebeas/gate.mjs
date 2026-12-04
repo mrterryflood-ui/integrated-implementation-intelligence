@@ -9,6 +9,8 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { validateImplementationEvidence, UCD_IS_SUPPLEMENT } from './ucd-implementation.mjs';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAX_FILE = 25_000_000;
 const SHA = /^[a-f0-9]{40}$/;
@@ -371,6 +373,7 @@ export function validateEvidence(root,evidence,manifest,revision,now=Date.now())
   validateSpaApplicability(root,evidence,manifest,revision,now);
   insist(evidence.approval && principal(evidence.approval.approvedBy) && principal(evidence.approval.approvedBy)!==principal(evidence.builder) &&
     evidence.approval.revision===revision && text(evidence.approval.authorityReference) && text(evidence.approval.environment),'RELEASE_AUTHORITY_REQUIRED');
+  validateImplementationEvidence(evidence,manifest,revision,now);
   artifact(root,{path:manifest.traceability.ironReceiptPath,sha256:evidence.ironReceiptSha256});
   return required;
 }
@@ -506,7 +509,7 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
     }
   }
   const passed=checks.every(c=>c.status==='PASSED');
-  const payload={standard:'ISS-EBEAS-1.1',interpretation:manifest?.interpretationVersion??'UNAVAILABLE',platformId:manifest?.platform?.id??'UNKNOWN',timestamp:now.toISOString(),
+  const payload={standard:'ISS-EBEAS-1.1',implementationSupplement:UCD_IS_SUPPLEMENT,interpretation:manifest?.interpretationVersion??'UNAVAILABLE',platformId:manifest?.platform?.id??'UNKNOWN',timestamp:now.toISOString(),
     stage,revision:identity.revision,revisionSource:identity.source,status:passed?'PASS':'FAIL',
     releaseReadiness:stage==='build'?'NOT_EVALUATED':!passed?'BLOCKED':stage==='evidence'?'PROVENANCE_PENDING':'EVIDENCE_CHECKS_PASSED',
     storeApproval:'NOT_ESTABLISHED',deployment:'NOT_ESTABLISHED',signature:'UNSIGNED_LOCAL_RECEIPT',checks};
@@ -534,3 +537,4 @@ export async function runCli(args=process.argv.slice(2)) {
   return receipt;
 }
 if(process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url) await runCli();
+

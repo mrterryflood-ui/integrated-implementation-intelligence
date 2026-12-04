@@ -11,6 +11,7 @@ import { setupFixture, put, evidenceFixture } from './fixture.mjs';
 import './static-delivery.test.mjs';
 import './validation-inputs.test.mjs';
 import './mirror-integrity.test.mjs';
+import './ucd-implementation.test.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const schema=JSON.parse(fs.readFileSync(path.join(here,'../../schemas/iss-manifest.schema.json'),'utf8'));
@@ -240,3 +241,4 @@ test('CLI unknown arguments emit receipt and nonzero exit',t=>{const {root}=fixt
    ['missing entrypoint review',x=>x.review.sources.pop(),/SPA_ENTRYPOINT_NOT_REVIEWED/],
    ['open finding',x=>x.review.unresolvedScopeFindings.push('unresolved'),/SPA_SCOPE_REVIEW_INCOMPLETE/]
  ])test('SPA evidence rejects '+name,t=>{const x=spaEvidence(t);mutate(x);x.save();assert.throws(()=>validateEvidence(x.root,x.e,x.m,x.rev,x.now.getTime()),error);});
+
