@@ -176,7 +176,7 @@ test('record bounded behavioral-adoption receipts without claiming field outcome
 
 test("GPT operating contract codifies proportionate temporal and multifactor decision assurance",()=>{
   const text=DIS_OPERATING_CONTRACT.text;
-  assert.equal(DIS_OPERATING_CONTRACT.version,"2026-12-04.2");
+  assert.equal(DIS_OPERATING_CONTRACT.version,"2026-12-04.3");
   for(const phrase of [
     "Understand the car before chasing it",
     "Match each instrument to its phenomenon",

@@ -22,7 +22,7 @@ test('public standard points to canonical GitHub sources and validates exact UTF
     assert.match(doc.sourcePath,/^docs\/dis\/[A-Z0-9-]+\.md$/);
     assert.equal(doc.contentType,'text/markdown');
   }
-  assert.equal(m.documents[0].version,'2026-12-04.2');
+  assert.equal(m.documents[0].version,'2026-12-04.3');
   assert.equal(m.documents[1].version,'1.1');
   assert.equal(m.documents[2].version,'0.1.0');
 });
@@ -82,4 +82,14 @@ test('published operating contract covers universal stakeholder journey and arti
  assert.match(doc,/discovery, first impression, comprehension, evaluation, decision, interaction, outcomes and sustainment journey/);
  assert.match(doc,/three distinct cycles proportionate to risk/);
  assert.match(doc,/No manufactured approval, acceptance, win probability/);
+});
+
+
+test('owner review replaces additional human review without waiving evidence gates or inventing review',()=>{
+ const doc=publicAgentStandard().documents[0].content;
+ assert.match(doc,/owner may be the sole human reviewer and release approver/);
+ assert.match(doc,/OWNER_AUTHORIZED_MERGE from OWNER_REVIEWED/);
+ assert.match(doc,/merge the exact passing candidate/);
+ assert.match(doc,/Do not waive failed\/missing gates/);
+ assert.match(doc,/Never fabricate a review receipt/);
 });

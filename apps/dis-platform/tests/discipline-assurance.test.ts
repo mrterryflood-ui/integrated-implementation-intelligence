@@ -44,3 +44,11 @@ test("software assurance remains explicit and stronger than generic planning",()
 test("empty, duplicate and unknown profiles fail closed instead of pretending coverage",()=>{
  for(const ids of [[],["unknown"],["software","software"]])assert.throws(()=>buildDisciplineAssurancePlan(ids));
 });
+
+test("every discipline retains evidence and owner-review semantics without another mandatory human",()=>{
+ const plan=buildDisciplineAssurancePlan(null);
+ assert.ok(plan.mandatoryControls.some(c=>c.includes("Owner may be sole human reviewer")));
+ assert.ok(plan.mandatoryControls.some(c=>c.includes("Adversarial challenge")));
+ assert.equal(plan.state,"PLANNING_NOT_EXECUTED");
+ assert.match(plan.profiles.find(p=>p.id==="software")!.acceptance,/owner or authorized reviewer acceptance/);
+});
