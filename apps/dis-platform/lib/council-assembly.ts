@@ -2,7 +2,7 @@ import {lensFit} from './collaboration-policy';
 import {MEMBERS,DEFAULT_RED} from "./council";
 export type Member=typeof MEMBERS[number];
 export type SelectionMode="auto"|"manual"|"solo";
-export type AssemblyInput={prompt:string,primaryMode?:SelectionMode,redMode?:"auto"|"manual",count?:number,redCount?:number,selected?:string[],redSelected?:string[]};
+export type AssemblyInput={prompt:string,primaryMode?:SelectionMode,redMode?:"auto"|"manual",count?:number,redCount?:number,selected?:string[],redSelected?:string[];focusGroups?:unknown};
 export const COUNCIL_LIMIT=12;
 const uniqueMembers=new Map(MEMBERS.map(m=>[m.id,m]));
 const anchorIds=["socrates","hypatia"];
@@ -27,12 +27,19 @@ export function assemble(input:AssemblyInput){
  const primaryMode=input.primaryMode||"auto",redMode=input.redMode||"auto";
  const chosen=unique(input.selected||[]),redChosen=unique(input.redSelected||[]);
  const errors:string[]=[];
+ const knownGroups=new Set([...uniqueMembers.values()].map(m=>m.group));
+ const raw=input.focusGroups;
+ let focusGroups:string[]=[];
+ if(raw!==undefined){
+  if(!Array.isArray(raw)||raw.length===0||raw.length>knownGroups.size||raw.some(g=>typeof g!=="string"||!knownGroups.has(g))||new Set(raw).size!==raw.length)errors.push("Choose at least one valid discipline without duplicates.");
+  else focusGroups=raw as string[];
+ }
  if(chosen.length>COUNCIL_LIMIT||redChosen.length>COUNCIL_LIMIT)errors.push("Each council supports at most 12 selected people.");
  if(primaryMode==="solo"){
   const only=uniqueMembers.get(chosen[0]||"");
   if(!only||chosen.length!==1)errors.push("One-on-one mode requires exactly one chosen perspective.");
   const member=only?[only]:[];
-  return {primary:member,red:[],primaryMode,redMode,errors,reasons:Object.fromEntries(member.map(m=>[m.id,explainChoice(m,input.prompt)])),ancientPair:"SOLO_EXCEPTION",independentProviderCount:0};
+  return {primary:member,red:[],primaryMode,redMode,errors,reasons:Object.fromEntries(member.map(m=>[m.id,explainChoice(m,input.prompt)])),ancientPair:"SOLO_EXCEPTION",focusGroups:[] as string[],independentProviderCount:0};
  }
  const anchors=anchorIds.map(id=>uniqueMembers.get(id)).filter((m):m is Member=>!!m);
  if(anchors.length!==2)errors.push("Required ancient perspectives are unavailable.");
@@ -43,8 +50,11 @@ export function assemble(input:AssemblyInput){
   for(const m of explicitlyChosen)if(primary.length<COUNCIL_LIMIT)primary.push(m);
  }else{
   const n=Math.max(requestedPrimary,anchors.length);
-  const pool=order([...uniqueMembers.values()].filter(m=>!primary.some(x=>x.id===m.id)),input.prompt,false);
-  primary.push(...pool.slice(0,n-primary.length));
+  const pool=order([...uniqueMembers.values()].filter(m=>!primary.some(x=>x.id===m.id)&&(!focusGroups.length||focusGroups.includes(m.group))),input.prompt,false);
+  // Consider each chosen discipline before filling additional seats.
+  const representatives=focusGroups.flatMap(g=>pool.find(m=>m.group===g)||[]);
+  const ranked=focusGroups.length?[...representatives,...pool.filter(m=>!representatives.includes(m))]:pool;
+  primary.push(...ranked.slice(0,n-primary.length));
  }
  const primaryIds=new Set(primary.map(m=>m.id));
  if(redChosen.some(id=>primaryIds.has(id)))errors.push("The challenge council cannot contain anyone on the primary council.");
@@ -58,5 +68,5 @@ export function assemble(input:AssemblyInput){
  if(!red.length)errors.push("Choose at least one challenge perspective, or switch red-team selection to Auto.");
  if(primaryMode==="manual"&&primary.length===anchors.length&&chosen.length===0)errors.push("Choose people or switch primary selection to Auto.");
  const reasons=Object.fromEntries([...primary,...red].map(m=>[m.id,explainChoice(m,input.prompt)]));
- return {primary,red,primaryMode,redMode,errors,reasons,ancientPair:"Hypatia and Socrates are included by default to provide ancient female and male analytical perspectives.",independentProviderCount:0};
+ return {primary,red,primaryMode,redMode,errors,reasons,focusGroups:primaryMode==="auto"?focusGroups:[],ancientPair:"Hypatia and Socrates are included by default to provide ancient female and male analytical perspectives.",independentProviderCount:0};
 }
