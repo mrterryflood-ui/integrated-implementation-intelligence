@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { REQUIREMENTS, digest } from './gate.mjs';
+import { syntheticImplementationFixture } from './ucd-implementation.mjs';
 export function manifestFixture() {
   return {
     manifestVersion:'1.1.0',interpretationVersion:'1.1.0-evidence.1',declarationKind:'REQUIREMENTS_NOT_ATTESTATION',
@@ -39,9 +40,11 @@ export function evidenceFixture(root,manifest,revision,now) {
   put(root,'audit/iron-receipt.json',{syntheticInvalidReceipt:true});
   const checks=Object.fromEntries(manifest.traceability.requirementsMapped.map(id=>[id,{status:'PASSED',revision,executedAt:now.toISOString(),method:'Synthetic fixture claims, not acceptance',runner:'fixture-runner',mode:'synthetic',executedCases:1,failedCases:0,skippedCases:0,artifacts:[reference]}]));
   checks['REQ-EBEAS-COLD-USERS'].mode='manual';
+  checks['REQ-EBEAS-REVIEW'].mode='manual';
   checks['REQ-EBEAS-SUPPLY-CHAIN'].artifacts.push({path:'audit/sbom.json',sha256:digest(fs.readFileSync(path.join(root,'audit/sbom.json')))});
   manifest.assuranceTrack.applicability.reviewStatus='REVIEWED';manifest.assuranceTrack.applicability.reviewEvidencePath=reference.path;
   return {version:'1.1.0',revision,repository:manifest.platform.repository,createdAt:now.toISOString(),builder:'fixture-builder',checks,
+    implementationScience:syntheticImplementationFixture(manifest,revision,now,reference.path),
     unresolvedFindings:[],measurements:{device:'synthetic',network:'synthetic',workload:'synthetic',percentile:75,sampleCount:3,inpSampleCount:3,fcpMs:1000,inpMs:80,firstValueSeconds:20,sustainedFps:60},
     security:{criticalOpen:0,highOpen:0,secretScanPassed:true,sbomPath:'audit/sbom.json'},
     userAcceptance:{actualHumans:true,personas:[{id:'synthetic-only',persona:manifest.experienceTrack.ucdNarrative.primaryPersona,attempts:[0,1,2].map(i=>({participantId:`fixture-${i}`,firstTime:true,completed:true,assistanceCount:0,firstValueSeconds:20,fullOutcomeSeconds:180,artifactPath:reference.path}))}]},
@@ -49,3 +52,4 @@ export function evidenceFixture(root,manifest,revision,now) {
     approval:{approvedBy:'fixture-reviewer',revision,authorityReference:'Synthetic fixture claim only',environment:'fixture'},
     ironReceiptSha256:digest(fs.readFileSync(path.join(root,'audit/iron-receipt.json'))),staticFindingDispositions:[]};
 }
+
