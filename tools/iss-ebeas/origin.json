@@ -31,7 +31,7 @@
   "sourceParentRevision": "f0212fea1f5e602d43fc7e5e5449d3bec0cf3785",
   "repositoryFiles": {
     "schemas/iss-manifest.schema.json": "f17cde966f04df14ab5d8c3991759d5e3775139cb364276eb284bce2b5cb2931",
-    "docs/engineering/ISS-EBEAS-1.1.md": "bf39e65ddbede033ae4fa460a3d99f4bc1279af9b2de89fd87f4cb7ee3102acc",
+    "docs/engineering/ISS-EBEAS-1.1.md": "2657023f166c914bf7454f44e2898e1935055771fe0490060528359b2059c42e",
     "docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md": "3d51b163fee56d59651ab6e67ea1e04cac9390f22ca8fa6911ccb325986d85b4",
     "docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md": "fa71dcc9cec0d11bec4d075c5d79e595266c5cce7601da42645c03c11611f26c",
     "docs/engineering/ISS-UCD-IS-SUPPLEMENT-2026-12-03.md": "8ed2f707b8673dd474e1bf5155efa88038cd981e492aae4552832adfcf899205"
