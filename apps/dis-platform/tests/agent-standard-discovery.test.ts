@@ -22,7 +22,7 @@ test('public standard points to canonical GitHub sources and validates exact UTF
     assert.match(doc.sourcePath,/^docs\/dis\/[A-Z0-9-]+\.md$/);
     assert.equal(doc.contentType,'text/markdown');
   }
-  assert.equal(m.documents[0].version,'2026-12-04.1');
+  assert.equal(m.documents[0].version,'2026-12-04.2');
   assert.equal(m.documents[1].version,'1.1');
   assert.equal(m.documents[2].version,'0.1.0');
 });
@@ -75,3 +75,11 @@ test('existing Council standard and public shared manifest agree without redefin
   assert.match(engineering.content,/independent and adversarial/i);
 });
 
+
+test('published operating contract covers universal stakeholder journey and artifact pressure testing',()=>{
+ const doc=publicAgentStandard().documents[0].content;
+ assert.match(doc,/articles, manuscripts, proposals/);
+ assert.match(doc,/discovery, first impression, comprehension, evaluation, decision, interaction, outcomes and sustainment journey/);
+ assert.match(doc,/three distinct cycles proportionate to risk/);
+ assert.match(doc,/No manufactured approval, acceptance, win probability/);
+});
