@@ -29,3 +29,18 @@ test("council clamps automated counts at twelve",()=>{
  const r=assemble({prompt:"Explore innovation",count:30,redCount:30});
  assert.equal(COUNCIL_LIMIT,12);assert.equal(r.primary.length,12);assert.equal(r.red.length,12);
 });
+
+test("automatic focus selects only chosen disciplines except required inquiry anchors; challenge remains independent",()=>{
+ const result=assemble({prompt:"Evaluate a community program",count:6,redCount:4,focusGroups:["Business","Civic"]});
+ assert.equal(result.errors.length,0);
+ assert.deepEqual(result.focusGroups,["Business","Civic"]);
+ assert.ok(result.primary.filter(x=>!["hypatia","socrates"].includes(x.id)).every(x=>["Business","Civic"].includes(x.group)));
+ assert.ok(result.primary.some(x=>x.group==="Business"));assert.ok(result.primary.some(x=>x.group==="Civic"));
+ assert.ok(result.red.every(x=>!result.primary.some(y=>y.id===x.id)));
+});
+test("invalid or empty focus fails closed; explicit persona selection is preserved",()=>{
+ for(const focusGroups of [[],["Unknown"],["Science","Science"],"Science"])assert.ok(assemble({prompt:"Test",focusGroups}).errors.length>0);
+ const r=assemble({prompt:"Test",primaryMode:"manual",selected:["ford"],focusGroups:["Science"]});
+ assert.ok(r.primary.some(m=>m.id==="ford"));
+ assert.deepEqual(r.focusGroups,[]);
+});
