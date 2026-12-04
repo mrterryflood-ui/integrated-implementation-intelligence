@@ -102,3 +102,9 @@ For amended requirements or new runtime targets, reopen the affected rows and do
 ## Agnostic validation and mirrored controls — November 23, 2026
 
 For interpretation `1.1.0-evidence.3-validation`, close REQ-EBEAS-SOURCE, SCOPE and E2E with the [validation/mirror contract](ISS-EBEAS-VALIDATION-MIRROR.md): inspect declared inputs and exclusions, execute the shared regressions and native flow tests, record both source and validation digests, and independently compare the mirrored origin/file hashes to the inspected canonical candidate. A missing or changed test/configuration input invalidates earlier portable inventory evidence. Test the real API projection and UI consumer, not only a synthetic response containing fields the producer omits. Preserve unknown versus zero and queued versus acknowledged. Physical phones/radios/power, actual users, hosted CI, deployment and measured outcomes keep distinct gates and owners.
+
+
+
+## December 3, 2026 — UCD and implementation-science supplement
+
+Apply [ISS-UCD-IS-SUPPLEMENT-2026-12-03.md](ISS-UCD-IS-SUPPLEMENT-2026-12-03.md) to the actual product and implementation process. The existing evidence gate now requires revision-bound context/participation, core/adaptable fidelity, rehearsed rollout and dual usability/implementation measurement evidence. Existing human acceptance, security, independent review and signed provenance remain required. Future adoption, equity and sustainment outcomes remain plans until observed. Build success is not release or implementation acceptance.
