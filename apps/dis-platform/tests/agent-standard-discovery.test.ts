@@ -22,7 +22,7 @@ test('public standard points to canonical GitHub sources and validates exact UTF
     assert.match(doc.sourcePath,/^docs\/dis\/[A-Z0-9-]+\.md$/);
     assert.equal(doc.contentType,'text/markdown');
   }
-  assert.equal(m.documents[0].version,'2026-11-05.1');
+  assert.equal(m.documents[0].version,'2026-12-04.1');
   assert.equal(m.documents[1].version,'1.1');
   assert.equal(m.documents[2].version,'0.1.0');
 });
