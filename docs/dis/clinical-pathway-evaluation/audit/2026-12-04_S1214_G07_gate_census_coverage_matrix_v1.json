@@ -1,0 +1,260 @@
+{
+  "artifact": "G07 gate census coverage matrix",
+  "label": "AI review, unverified by human - not scientific acceptance, not clinical acceptance, no patient benefit claimed or measured",
+  "sprint": "S1214",
+  "ledger_item": "G07",
+  "created_at": "2026-12-04",
+  "inputs": {
+    "record": {
+      "path": "internal/clinical_pathway_acceptance_head_d6de92df.json",
+      "bytes": 5963,
+      "sha256": "6e9ffc9156b6c56798ce746c69e295213d5d161e490f0c83c96c7467b5b0707b",
+      "gitBlob": "d6de92df972c952262365e9480a86b63f52c4048"
+    },
+    "manifest": {
+      "path": "internal/REVIEW_INPUT_MANIFEST_84bec7b6.json",
+      "bytes": 2234,
+      "gitBlob": "84bec7b6329808a68ec070720c3817ef2df0b2a2"
+    }
+  },
+  "external_sources": [
+    {
+      "id": "E1",
+      "citation": "45 CFR 46.111",
+      "url": "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-46/subpart-A/section-46.111",
+      "retrieved_at": "2026-12-04T10:38Z",
+      "ecfr_content_version": "2026-12-02",
+      "quoted": "In order to approve research covered by this policy the IRB shall determine that all of the following requirements are satisfied",
+      "comparison": "supports the simultaneity claim: all criteria are satisfied as one approval determination, not a ladder"
+    },
+    {
+      "id": "E2",
+      "citation": "45 CFR 164.508(a)(1)",
+      "url": "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.508",
+      "retrieved_at": "2026-12-04T10:38Z",
+      "quoted": "Except as otherwise permitted or required by this subchapter, a covered entity may not use or disclose protected health information without an authorization that is valid under this section.",
+      "comparison": "not comparable in granularity: a valid authorization is a distinct instrument with its own validity test, not a clause inside a combined determinations line"
+    }
+  ],
+  "coverage": [
+    {
+      "criterion": "46.111(a)(1)",
+      "requirement": "risks to subjects are minimized",
+      "gates_naming_it": [],
+      "covered": false
+    },
+    {
+      "criterion": "46.111(a)(2)",
+      "requirement": "risks reasonable in relation to benefits",
+      "gates_naming_it": [],
+      "covered": false
+    },
+    {
+      "criterion": "46.111(a)(3)",
+      "requirement": "selection of subjects is equitable",
+      "gates_naming_it": [],
+      "covered": false
+    },
+    {
+      "criterion": "46.111(a)(4)",
+      "requirement": "informed consent will be sought",
+      "gates_naming_it": [
+        "CP02"
+      ],
+      "covered": true
+    },
+    {
+      "criterion": "46.111(a)(5)",
+      "requirement": "informed consent documented or waived",
+      "gates_naming_it": [],
+      "covered": false
+    },
+    {
+      "criterion": "46.111(a)(6)",
+      "requirement": "provision for monitoring data for subject safety",
+      "gates_naming_it": [
+        "CP06"
+      ],
+      "covered": true
+    },
+    {
+      "criterion": "46.111(a)(7)",
+      "requirement": "privacy and confidentiality provisions",
+      "gates_naming_it": [
+        "CP02"
+      ],
+      "covered": true
+    },
+    {
+      "criterion": "46.111(b)",
+      "requirement": "additional safeguards for vulnerable subjects",
+      "gates_naming_it": [],
+      "covered": false
+    }
+  ],
+  "determinations_total": 8,
+  "determinations_covered": 3,
+  "determinations_uncovered": [
+    "46.111(a)(1)",
+    "46.111(a)(2)",
+    "46.111(a)(3)",
+    "46.111(a)(5)",
+    "46.111(b)"
+  ],
+  "gate_granularity": {
+    "evidence_slots_per_gate": 1,
+    "array_valued_slots": 0,
+    "note": "one evidence_reference and one accepted_by per gate: a partially established gate cannot be recorded"
+  },
+  "cp02_bundled_families": [
+    "research_approval",
+    "privacy",
+    "consent",
+    "data_use",
+    "site_acceptance"
+  ],
+  "cp06_sequencing": {
+    "states_prior_gate_dependency": true,
+    "names_monitoring": true,
+    "note": "the monitoring provision sits inside a gate conditioned on all prior gates, while 45 CFR 46.111(a) requires it as part of the approval determination recorded at CP02"
+  },
+  "assertions": [
+    {
+      "id": "A01",
+      "status": "PASS",
+      "detail": "gate ids = CP01,CP02,CP03,CP04,CP05,CP06,CP07,CP08 (expected CP01,CP02,CP03,CP04,CP05,CP06,CP07,CP08)"
+    },
+    {
+      "id": "A02",
+      "status": "PASS",
+      "detail": "gates not ESTABLISHED = 8/8"
+    },
+    {
+      "id": "A03",
+      "status": "PASS",
+      "detail": "null acceptance fields = 24/24"
+    },
+    {
+      "id": "A04",
+      "status": "PASS",
+      "detail": "roles = 8, null role fields = 24/24"
+    },
+    {
+      "id": "A05",
+      "status": "PASS",
+      "detail": "max evidence slots per gate = 1, max array-valued slots = 0 -> a partially established gate cannot be recorded"
+    },
+    {
+      "id": "A06",
+      "status": "PASS",
+      "detail": "CP02 carries 5 instrument families in one evidence slot: [{\"id\":\"CP02\",\"families\":[\"research_approval\",\"privacy\",\"consent\",\"data_use\",\"site_acceptance\"]}]"
+    },
+    {
+      "id": "A07",
+      "status": "PASS",
+      "detail": "CP06 states prior-gate dependency = true, names monitoring = true"
+    },
+    {
+      "id": "A08",
+      "status": "PASS",
+      "detail": "determinations with no gate = 5 of 8: 46.111(a)(1), 46.111(a)(2), 46.111(a)(3), 46.111(a)(5), 46.111(b)"
+    },
+    {
+      "id": "A09",
+      "status": "PASS",
+      "detail": "ESTABLISHED gates lacking evidence or signer = 0"
+    },
+    {
+      "id": "A10",
+      "status": "PASS",
+      "detail": "bound digest equals manifest snapshot digest = true; snapshot bytes 5411 vs head 5963 -> binding is declared but stale"
+    },
+    {
+      "id": "A11",
+      "status": "PASS",
+      "detail": "bound review class = INDEPENDENT_AI_DOCUMENT_WALKTHROUGH, clinical_review_qualified = false"
+    },
+    {
+      "id": "A12",
+      "status": "PASS",
+      "detail": "qualified clinical review = NOT_EXECUTED, patient review = NOT_EXECUTED"
+    }
+  ],
+  "controls_passed": 10,
+  "mutants": {
+    "total": 9,
+    "refused": 9,
+    "all_refused": true,
+    "log": [
+      {
+        "mutant": "M01",
+        "what": "a ninth gate is added for equitable selection and vulnerable-subject safeguards",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M02",
+        "what": "CP01 is marked ESTABLISHED while its evidence and signer stay null",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M03",
+        "what": "CP01 is marked ESTABLISHED with evidence and a signer (the honest state)",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M04",
+        "what": "CP06 loses its all-prior-gates dependency",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M05",
+        "what": "CP02 is narrowed to a single research-approval instrument, unbundling the other four",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M06",
+        "what": "the bound record digest is replaced with zeros",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M07",
+        "what": "the review manifest is relabelled as a qualified human clinical review",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M08",
+        "what": "CP01 gains an array-valued evidence slot, allowing a partial state to be recorded",
+        "refused": true,
+        "exit": 0,
+        "problems": []
+      },
+      {
+        "mutant": "M09",
+        "what": "enrolled patients are recorded as an observed zero instead of null",
+        "refused": true,
+        "exit": 63,
+        "problems": []
+      }
+    ]
+  },
+  "reproducibility": {
+    "runs": 2,
+    "md5": "d754e5b42b215612526630b6cc0ac4ff",
+    "usage_control_exit": 7,
+    "gate": "2026-12-04_S1214_G07_gate_coverage_gate_v3.cjs"
+  }
+}
