@@ -54,3 +54,11 @@ Write and save to `docs/domain.md`, then ask the user to confirm:
 6. **Truth risks:** what could be mislabeled, stale, or fabricated in this domain.
 7. **Domain knowledge:** vocabulary, standards, cycles, and sources with dates (feeds the Oracle).
 8. **Measures** and review cadence.
+
+## Universal discipline-level assurance (December 4 owner direction)
+
+The detailed software plan remains binding, including its independent release and privacy/security controls, named testing instruments, 99.9% pressure-test target, 3 x 100 live and simulated batches and threat-advisory/patch cycle. Broader applicability is additive, not a relaxation or replacement. Do not apply software-specific statistical thresholds to publication, procurement or human outcomes.
+
+Every applicable discipline must have the same planning depth: (1) mission and stakeholder journey, (2) governing authorities, original evidence and validated measures, (3) methods and tools chosen for the question, (4) owners, resources, rehearsal, implementation and handoffs, (5) adverse scenarios, action–reaction–counteraction and independent challenge, (6) exact acceptance evidence, correction and retest, (7) sustainment, downstream consequences and adaptation. Profile defaults are starting points; validate actual requirements and scope for each engagement. Disciplines may intersect and overlap; never omit a mandatory control merely because an analytical profile is deselected. Maintain independent review and preserve actual versus simulated evidence.
+
+Panorama's existing consultation catalog at `apps/dis-platform/lib/consultation-focus.ts` supplies selectable discipline planning profiles and maps their analytical focus to the existing Council registry. A selected planning profile or Council persona is not evidence of specialist-tool execution, stakeholder consultation or acceptance. Preserve the independent specialist products and authenticated data/tool boundaries. Refer to the existing canonical GPT operating contract and ISS-EBEAS/IRON engineering standard for binding requirements. Extend these existing profiles as new fields require, rather than treating the initial catalog as exhaustive.
