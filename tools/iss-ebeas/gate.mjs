@@ -72,6 +72,33 @@ function readJson(root,relative) {
 function command(executable,args,cwd,timeout=30_000) {
   return spawnSync(executable,args,{cwd,encoding:'utf8',timeout,maxBuffer:2_000_000,windowsHide:true});
 }
+export const PROVENANCE_VERIFIERS=['GITHUB_ARTIFACT_ATTESTATION','SIGSTORE_KEYLESS_COSIGN'];
+// Fulcio extension 1.3.6.1.4.1.57264.1.11 (Runner Environment) = UTF8String "github-hosted".
+const GITHUB_HOSTED_RUNNER=Buffer.concat([Buffer.from('060a2b0601040183bf30010b040f0c0d','hex'),Buffer.from('github-hosted')]);
+function keylessProvenance(root,manifest,revision,input,bundlePath) {
+  const stat=fs.lstatSync(bundlePath);
+  insist(stat.isFile() && stat.size>0 && stat.size<=2_000_000,'INVALID_SIGSTORE_BUNDLE');
+  let parsed;try{parsed=JSON.parse(fs.readFileSync(bundlePath,'utf8'));}catch{throw new Error('INVALID_SIGSTORE_BUNDLE');}
+  const material=parsed?.verificationMaterial;
+  const certificate=material?.certificate?.rawBytes??material?.x509CertificateChain?.certificates?.[0]?.rawBytes;
+  insist(typeof certificate==='string' && certificate.length<=20_000 && /^[A-Za-z0-9+/]+={0,2}$/.test(certificate),'INVALID_SIGSTORE_BUNDLE');
+  insist(Array.isArray(material.tlogEntries) && material.tlogEntries.length>0,'TRANSPARENCY_LOG_ENTRY_REQUIRED');
+  // cosign has no self-hosted-runner option; read the runner claim that the
+  // verified certificate itself carries. Absent or different fails closed.
+  insist(Buffer.from(certificate,'base64').includes(GITHUB_HOSTED_RUNNER),'SELF_HOSTED_OR_UNKNOWN_RUNNER');
+  insist(command('cosign',['verify-blob','--help'],root).status===0,'KEYLESS_VERIFIER_UNAVAILABLE');
+  const workflow=('https://github.com/'+manifest.traceability.signerWorkflow).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const args=['verify-blob',input,'--bundle',bundlePath,'--new-bundle-format',
+    '--certificate-identity-regexp','^'+workflow+'@refs/heads/(main|master)$',
+    '--certificate-oidc-issuer','https://token.actions.githubusercontent.com',
+    '--certificate-github-workflow-repository',manifest.platform.repository,
+    '--certificate-github-workflow-sha',revision];
+  const result=command('cosign',args,root,45_000);
+  insist(result.status===0,'PROVENANCE_VERIFICATION_FAILED');
+  return {signature:'VERIFIED_BY_COSIGN_KEYLESS',verifierOutputSha256:digest(String(result.stdout)+String(result.stderr)),repository:manifest.platform.repository,revision,
+    transparency:'Public Sigstore log records the repository and workflow identity.',
+    limitation:'Verified origin and digest do not certify security, store approval, deployment or user outcome.'};
+}
 function currentRevision(root,env) {
   const git=command('git',['rev-parse','--show-toplevel'],root);
   if (git.status===0 && fs.realpathSync(git.stdout.trim())===fs.realpathSync(root)) {
@@ -496,6 +523,11 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
         insist(manifest.traceability.signerWorkflow.startsWith(`${manifest.platform.repository}/.github/workflows/`),'UNTRUSTED_SIGNER_SCOPE');
         const input=safePath(root,manifest.traceability.evidencePath,{file:true});
         const bundle=safePath(root,'audit/ebeas-evidence.sigstore.jsonl',{file:true});
+        const verifier=manifest.traceability.provenanceVerifier??'GITHUB_ARTIFACT_ATTESTATION';
+        insist(PROVENANCE_VERIFIERS.includes(verifier),'UNSUPPORTED_PROVENANCE_VERIFIER');
+        // Owner-approved alternative where GitHub artifact attestations are not
+        // available. Same pinned repository, workflow, revision and OIDC issuer.
+        if(verifier==='SIGSTORE_KEYLESS_COSIGN') return keylessProvenance(root,manifest,identity.revision,input,bundle);
         insist(command('gh',['attestation','verify','--help'],root).status===0,'ATTESTATION_VERIFIER_UNAVAILABLE');
         const args=['attestation','verify',input,'--bundle',bundle,'--repo',manifest.platform.repository,'--signer-workflow',manifest.traceability.signerWorkflow,
           '--source-digest',identity.revision,'--cert-oidc-issuer','https://token.actions.githubusercontent.com','--deny-self-hosted-runners','--format','json'];

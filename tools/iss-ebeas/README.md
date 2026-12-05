@@ -117,6 +117,23 @@ attestation entitlement and protected environment configuration must be checked
 in each repository. No upgrade, secret, signer entitlement or environment approval
 is fabricated by this source package.
 
+### Keyless alternative for G9 (owner-approved, opt-in)
+
+Where GitHub artifact attestations are not available to a repository, set
+`traceability.provenanceVerifier` to `SIGSTORE_KEYLESS_COSIGN`. The default,
+`GITHUB_ARTIFACT_ATTESTATION`, is unchanged for every repository that does not
+opt in. The protected release workflow then signs the evidence manifest with
+`cosign sign-blob --yes --bundle audit/ebeas-evidence.sigstore.jsonl
+audit/ebeas-evidence.json` using the runner's GitHub OIDC identity. G9 runs
+`cosign verify-blob` with the same pins as before: GitHub OIDC issuer, the
+manifest's repository, its signer workflow on `main` or `master`, and the exact
+source revision. It also requires a transparency-log entry and the certificate's
+`github-hosted` runner claim. `cosign` must be present in the trusted toolchain;
+its absence fails closed. The public Sigstore transparency log records the
+repository and workflow names. Unit tests use a stand-in to observe the pinned
+arguments and the real `cosign` to reject a fabricated bundle; acceptance of a
+real signature is established only by an actual protected workflow run.
+
 Signing authenticates origin and integrity; it does not prove that test reports,
 participant records or legal claims are true. Independent reviewers inspect the
 original producer receipts and instrument fit. Source-controlled workflow files

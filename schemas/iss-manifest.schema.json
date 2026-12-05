@@ -718,6 +718,12 @@
           "minLength": 1,
           "maxLength": 1000
         },
+        "provenanceVerifier": {
+          "enum": [
+            "GITHUB_ARTIFACT_ATTESTATION",
+            "SIGSTORE_KEYLESS_COSIGN"
+          ]
+        },
         "validationInputs": {
           "type": "array",
           "minItems": 1,

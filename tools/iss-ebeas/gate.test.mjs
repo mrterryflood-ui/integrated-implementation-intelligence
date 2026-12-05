@@ -253,3 +253,60 @@ test('the same authorized owner may be UCD reviewer and release approver; no add
  e.approval.revision='b'.repeat(40);
  assert.throws(()=>validateEvidence(root,e,m,rev,now.getTime()),/RELEASE_AUTHORITY_REQUIRED/);
 });
+
+// Owner-approved keyless alternative for G9. A stub stands in for cosign only to
+// observe the pinned arguments; it is not evidence of cryptographic verification.
+const RUNNER_CLAIM=Buffer.concat([Buffer.from('060a2b0601040183bf30010b040f0c0d','hex'),Buffer.from('github-hosted')]);
+const keylessBundle=(certificate,tlog=[{logIndex:'1'}])=>({mediaType:'application/vnd.dev.sigstore.bundle.v0.3+json',
+  verificationMaterial:{certificate:{rawBytes:certificate.toString('base64')},tlogEntries:tlog},messageSignature:{signature:'AA=='}});
+async function keyless(t,{bundle,cosign,verifier='SIGSTORE_KEYLESS_COSIGN'}) {
+  const {root,m}=fixture(t);const now=new Date();const revision='a'.repeat(40);const e=evidenceFixture(root,m,revision,now);
+  m.traceability.provenanceVerifier=verifier;put(root,'iss-manifest.json',m);
+  e.sourceDigest=scanRoots(root,m.platform.sourceRoots).sourceDigest;put(root,'audit/ebeas-evidence.json',e);
+  put(root,'audit/ebeas-evidence.sigstore.jsonl',bundle);
+  const bin=fs.mkdtempSync(path.join(os.tmpdir(),'iss-ebeas-bin-'));t.after(()=>fs.rmSync(bin,{recursive:true,force:true}));
+  const log=path.join(bin,'args.json');
+  if(cosign==='real') fs.symlinkSync(process.env.ISS_EBEAS_TEST_COSIGN,path.join(bin,'cosign'));
+  else if(cosign) fs.writeFileSync(path.join(bin,'cosign'),
+    `#!${process.execPath}\nconst a=process.argv.slice(2);if(a.includes('--help'))process.exit(0);require('fs').writeFileSync(${JSON.stringify(log)},JSON.stringify(a));process.exit(${cosign==='reject'?1:0});\n`,{mode:0o755});
+  const saved=process.env.PATH;const git=path.dirname(spawnSync('sh',['-c','command -v git'],{encoding:'utf8'}).stdout.trim());
+  process.env.PATH=[bin,git,path.dirname(process.execPath),'/usr/bin','/bin'].filter(d=>cosign||!fs.existsSync(path.join(d,'cosign'))).join(path.delimiter);
+  try{const r=await evaluate({root,stage:'release',env:{GITHUB_SHA:revision},now});
+    return {g9:check(r,'G9-SIGNED-PROVENANCE'),status:r.status,revision,m,args:fs.existsSync(log)?JSON.parse(fs.readFileSync(log,'utf8')):null};
+  }finally{process.env.PATH=saved;}
+}
+const reason=g9=>JSON.stringify(g9.detail);
+test('keyless G9 pins issuer, repository, workflow, branch and exact revision',async t=>{
+  const {g9,args,revision,m}=await keyless(t,{bundle:keylessBundle(RUNNER_CLAIM),cosign:'accept'});
+  assert.equal(g9.status,'PASSED');assert.equal(g9.detail.signature,'VERIFIED_BY_COSIGN_KEYLESS');
+  const value=flag=>args[args.indexOf(flag)+1];
+  assert.equal(args[0],'verify-blob');assert.ok(args.includes('--new-bundle-format'));
+  assert.equal(value('--certificate-oidc-issuer'),'https://token.actions.githubusercontent.com');
+  assert.equal(value('--certificate-github-workflow-repository'),m.platform.repository);
+  assert.equal(value('--certificate-github-workflow-sha'),revision);
+  const identity=new RegExp(value('--certificate-identity-regexp'));const signer='https://github.com/'+m.traceability.signerWorkflow;
+  assert.ok(identity.test(signer+'@refs/heads/main'));assert.ok(identity.test(signer+'@refs/heads/master'));
+  for(const other of [signer+'@refs/heads/feature',signer+'@refs/pull/1/merge',signer.replace('.github','xgithub')+'@refs/heads/main','x'+signer+'@refs/heads/main',signer+'@refs/heads/main/x'])
+    assert.ok(!identity.test(other),other);
+});
+test('keyless G9 still fails the release when other gates fail',async t=>{const r=await keyless(t,{bundle:keylessBundle(RUNNER_CLAIM),cosign:'accept'});assert.equal(r.status,'FAIL');});
+for(const [name,options,error] of [
+  ['verifier rejection',{bundle:keylessBundle(RUNNER_CLAIM),cosign:'reject'},'PROVENANCE_VERIFICATION_FAILED'],
+  ['missing verifier',{bundle:keylessBundle(RUNNER_CLAIM)},'KEYLESS_VERIFIER_UNAVAILABLE'],
+  ['self-hosted or unstated runner',{bundle:keylessBundle(Buffer.from(RUNNER_CLAIM.toString('latin1').replace('github-hosted','self-hosted!!'),'latin1')),cosign:'accept'},'SELF_HOSTED_OR_UNKNOWN_RUNNER'],
+  ['no transparency log entry',{bundle:keylessBundle(RUNNER_CLAIM,[]),cosign:'accept'},'TRANSPARENCY_LOG_ENTRY_REQUIRED'],
+  ['bundle without certificate',{bundle:{sha256Attestation:'b'.repeat(64),signed:true},cosign:'accept'},'INVALID_SIGSTORE_BUNDLE'],
+]) test(`keyless G9 rejects ${name}`,async t=>{const {g9}=await keyless(t,options);assert.equal(g9.status,'FAILED');assert.match(reason(g9),new RegExp(error));});
+test('actual cosign rejects a fabricated keyless bundle',{skip:!fs.existsSync(process.env.ISS_EBEAS_TEST_COSIGN??'')&&'set ISS_EBEAS_TEST_COSIGN to an installed cosign binary to run'},async t=>{
+  const {g9}=await keyless(t,{bundle:keylessBundle(RUNNER_CLAIM),cosign:'real'});
+  assert.equal(g9.status,'FAILED');assert.match(reason(g9),/PROVENANCE_VERIFICATION_FAILED/);
+});
+test('default verifier remains GitHub artifact attestation',async t=>{
+  const {g9,args}=await keyless(t,{bundle:keylessBundle(RUNNER_CLAIM),cosign:'accept',verifier:'GITHUB_ARTIFACT_ATTESTATION'});
+  assert.equal(g9.status,'FAILED');assert.equal(args,null);
+});
+test('an unknown verifier name is rejected by the manifest schema before any signature check',async t=>{
+  const {root,m}=fixture(t);m.traceability.provenanceVerifier='LOCAL_DIGEST';put(root,'iss-manifest.json',m);
+  const r=await evaluate({root,stage:'release',env:{GITHUB_SHA:'a'.repeat(40)}});
+  assert.equal(check(r,'G1-MANIFEST').status,'FAILED');assert.equal(r.status,'FAIL');assert.equal(r.releaseReadiness,'BLOCKED');
+});
