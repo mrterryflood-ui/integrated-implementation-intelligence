@@ -88,3 +88,7 @@ missing equity/sustainment measures, inconsistent denominators and future
 outcome claims. Fixtures are explicitly fabricated negative-test inputs and
 must never be used as product acceptance. Source-mirror inventory includes the
 new validator and tests; original cryptography and release checks remain intact.
+
+## December 4 owner review amendment (controlling)
+
+For internal ISS work, the owner may be the sole human reviewer and release approver. Do not require a separate human reviewer when owner review applies. The owner's standing direction authorizes push and merge of completed, exact-revision, passing source changes, followed by an evidence-based owner brief. Preserve actual owner-review records separately from standing authorization; never invent review or independent certification. All executable acceptance, adverse testing, evidence provenance, security, privacy, domain qualifications, mandatory external reviews, action-specific authority and production-release controls remain. See [the governing operating contract](../dis/GPT-SESSION-AND-AGENT-OPERATING-CONTRACT.md) (2026-12-04.3). Where older language requires an extra independent human reviewer for internal approval, this amendment controls; it does not waive independent evidence or test execution.

@@ -242,3 +242,14 @@ test('CLI unknown arguments emit receipt and nonzero exit',t=>{const {root}=fixt
    ['open finding',x=>x.review.unresolvedScopeFindings.push('unresolved'),/SPA_SCOPE_REVIEW_INCOMPLETE/]
  ])test('SPA evidence rejects '+name,t=>{const x=spaEvidence(t);mutate(x);x.save();assert.throws(()=>validateEvidence(x.root,x.e,x.m,x.rev,x.now.getTime()),error);});
 
+
+
+test('the same authorized owner may be UCD reviewer and release approver; no additional human identity required', t=>{
+ const {root,m}=fixture(t);const now=new Date(),rev='a'.repeat(40);
+ const e=evidenceFixture(root,m,rev,now);
+ // Synthetic role-mapping fixture only; this is not an authenticated owner receipt.
+ e.implementationScience.reviewedBy=e.approval.approvedBy;
+ assert.doesNotThrow(()=>validateEvidence(root,e,m,rev,now.getTime()));
+ e.approval.revision='b'.repeat(40);
+ assert.throws(()=>validateEvidence(root,e,m,rev,now.getTime()),/RELEASE_AUTHORITY_REQUIRED/);
+});
