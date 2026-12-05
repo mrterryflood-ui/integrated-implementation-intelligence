@@ -11,13 +11,13 @@ export function publicCouncilSelection(prompt:string,options:Options){
  const selected=custom?ids(options.selected):[];
  const redSelected=redMode==="manual"?ids(options.redSelected):[];
  if([...selected,...redSelected].some(id=>!getMember(id)))throw new Error("Choose a listed Council perspective.");
- const roster=assemble({prompt,primaryMode,redMode,selected,redSelected,count:Number(options.count),redCount:Number(options.redCount)});
+ const roster=assemble({prompt,primaryMode,redMode,selected,redSelected,count:Number(options.count),redCount:Number(options.redCount),focusGroups:options.focusGroups});
  if(roster.errors.length)throw new Error(roster.errors.join(" "));
  const red=challenge?roster.red:[];
  const depth=["Quick","Standard","Deep","Research"].find(v=>v===options.depth)||"Standard";
  const framing={
   depth, perspectives:roster.primary.map(m=>m.lens), challengePerspectives:red.map(m=>m.lens)
  };
- const report={...councilBrief(prompt,roster.primary,red),selection:{primaryMode,redMode,reasons:roster.reasons,ancientPair:roster.ancientPair}};
+ const report={...councilBrief(prompt,roster.primary,red),selection:{primaryMode,redMode,reasons:roster.reasons,ancientPair:roster.ancientPair,focusGroups:roster.focusGroups}};
  return {report,framing};
 }

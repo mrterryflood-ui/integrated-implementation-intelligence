@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {publicPanoramaHandoff,readPublicPanoramaHandoff,PANORAMA_INQUIRY_PREFIX} from "../lib/public-inquiry";
 import {auditInquiry,createBrief,FRASI,validRate,type Inquiry,type Observation} from "../lib/rosetta-public-inquiry";
 const observation=(id:string,kind:Observation["kind"],name:string,reading:string,source:string):Observation=>({id,kind,name,reading,source,detects:"Specific recorded property",misses:"Unmeasured causes and selection",scope:"",enabled:true});
 const base=():Inquiry=>({
@@ -64,4 +65,25 @@ test("research mode adds methodological assurance but never invents a reference"
  const text=createBrief(p);assert.match(text,/Source supplied: none/);
  assert.match(text,/causal identification assumptions/);
  assert.equal(auditInquiry(p).withSource,1);
+});
+
+test("public Rosetta handoff preserves the question and all four explanation levels",()=>{
+ const question="How can a manufacturing team reduce downtime without increasing worker burden?";
+ for(const [level,depth] of [["Simple","Quick"],["Moderate","Standard"],["Deep","Deep"],["Research","Research"]]){
+  const handoff=publicPanoramaHandoff(question,level);
+  assert.ok(handoff.ok);
+  assert.deepEqual(readPublicPanoramaHandoff(handoff.href.slice(1)),{ok:true,question,depth});
+  assert.ok(handoff.href.startsWith("/#"));
+ }
+});
+test("handoff rejects invalid or sensitive inputs without silently truncating the question",()=>{
+ for(const question of ["","short","x".repeat(501),"Please review patient MRN: ABC123","Contact person@example.org about this question"]){
+  assert.equal(publicPanoramaHandoff(question,"Research").ok,false);
+ }
+ const valid="How should a team evaluate public evidence?";
+ assert.equal(publicPanoramaHandoff(valid,"unsupported").ok,false);
+ for(const payload of [{question:valid,level:"Research",consent:true},{question:valid,level:"Research",sources:["private"]},{question:valid,level:"__proto__"},{question:"short",level:"Deep"}]){
+  assert.equal(readPublicPanoramaHandoff(PANORAMA_INQUIRY_PREFIX+encodeURIComponent(JSON.stringify(payload))).ok,false);
+ }
+ assert.equal(readPublicPanoramaHandoff(PANORAMA_INQUIRY_PREFIX+"%").ok,false);
 });

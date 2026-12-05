@@ -1,3 +1,4 @@
+import {withOperatingContract} from '../../../lib/operating-contract';
 import {neon} from "@neondatabase/serverless";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../lib/bounded-json-request";
 import {sameOriginRequestFailure} from "../../../lib/request-origin";
@@ -135,7 +136,7 @@ export async function POST(req:Request){
  let result;
  try{
   result=await requestNeonInference("chat",model,{max_tokens:650,messages:[
-   {role:"system",content:system},
+   {role:"system",content:withOperatingContract(system)},
    {role:"user",content:"Requested framing: "+JSON.stringify(framing)+"\nPublic research question: "+question+"\n\nOnly these retrieved abstracts are available:\n"+excerpts}
   ]},process.env,new NetworkBudget(2,19000,196608));
  }catch(e){

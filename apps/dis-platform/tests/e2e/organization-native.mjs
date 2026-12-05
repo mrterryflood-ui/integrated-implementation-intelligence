@@ -40,7 +40,7 @@ const sourceFiles=[
 const inputs=Object.fromEntries(sourceFiles.map(path=>[path,sha256(readFileSync(join(appRoot,path)))]));
 const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:repoRoot,encoding:'utf8'}).trim();
 const ironHash=sha256(readFileSync(join(repoRoot,'docs/engineering/IRON-ENG-001.md')));
-assert.equal(ironHash,'60301dc8d8dd2443443e7afdffd8f1c33e199309668e7e8e6ebdc77932ac4c8b');
+assert.equal(ironHash,'f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3');
 const bundled=await build({
   stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import Search from './app/persistent-search';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(<><Search/><Terminal subject={session.subject} displayName={session.displayName}/></>);`,resolveDir:appRoot,loader:'tsx'},
   bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
