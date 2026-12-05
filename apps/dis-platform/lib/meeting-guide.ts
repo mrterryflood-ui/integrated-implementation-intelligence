@@ -18,6 +18,7 @@ export function decisionQuestions(report:PlanningReport){
 export const ANALYSIS_STARTERS=[
  {name:'Gap analysis',prompt:'Compare the intended, operational, and experienced situation. Which gaps are supported by the selected evidence, and what could explain them?'},
  {name:'Environment and PESTLE',prompt:'What political, economic, social, technological, legal, and environmental factors in the selected evidence could change this decision? Identify missing context and affected groups.'},
+ {name:'SWOT and systemic leverage',prompt:'Which evidenced internal strengths and weaknesses and external opportunities and threats are relevant to the actual goal? Link each finding to stakeholders, PESTLE conditions, system dependencies, SALP leverage points and testable action-reaction-counteraction scenarios. Distinguish hypotheses from evidence.'},
  {name:'Funding and resources',prompt:'What does the evidence establish about funding, eligibility, full costs, staffing, and sustainment? Which requirements and assumptions still need verification?'},
  {name:'Competitive alternatives',prompt:'What credible alternatives or competing approaches are documented? Compare their fit, constraints, costs, evidence, and consequences of delaying the decision.'},
  {name:'Partners and MAGNET',prompt:'Which reciprocal partner needs and capabilities are supported by the evidence? Distinguish a possible match from verified capacity, agreement, or delivery commitment.'},

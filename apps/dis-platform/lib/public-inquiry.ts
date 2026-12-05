@@ -51,3 +51,35 @@ export function publicResearchQueries(question:string):string[]{
  return [...new Set([focused,broader].filter(q=>q&&q.length>=3))].slice(0,2);
 }
 
+/** Explicit, public-only Rosetta-to-Council navigation. The question and chosen
+ * explanation level cross in a URL fragment (not an HTTP query); observations,
+ * source notes, identities and permissions never cross. The receiving screen
+ * removes the fragment and requires fresh consent before any provider call.
+ * Users must choose nonsensitive text; identifier detection is not a DLP guarantee.
+ */
+export const PANORAMA_INQUIRY_PREFIX="#panorama-inquiry=";
+const COUNCIL_DEPTH_BY_LEVEL={Simple:"Quick",Moderate:"Standard",Deep:"Deep",Research:"Research"} as const;
+type PanoramaLevel=keyof typeof COUNCIL_DEPTH_BY_LEVEL;
+type CouncilDepth=(typeof COUNCIL_DEPTH_BY_LEVEL)[PanoramaLevel];
+function panoramaLevel(value:unknown):value is PanoramaLevel{
+ return typeof value==="string"&&Object.prototype.hasOwnProperty.call(COUNCIL_DEPTH_BY_LEVEL,value);
+}
+export function publicPanoramaHandoff(question:unknown,level:unknown):{ok:true;href:string}|{ok:false;message:string}{
+ const checked=publicQuestion(question);
+ if(!checked.ok)return {ok:false,message:checked.message};
+ if(!panoramaLevel(level))return {ok:false,message:"Choose an explanation level."};
+ try{return {ok:true,href:"/"+PANORAMA_INQUIRY_PREFIX+encodeURIComponent(JSON.stringify({question:checked.question,level}))}}
+ catch{return {ok:false,message:"This question contains invalid characters. Edit it before continuing."}}
+}
+export function readPublicPanoramaHandoff(fragment:string):{ok:true;question:string;depth:CouncilDepth}|{ok:false;message:string}{
+ const invalid={ok:false as const,message:"The shared public question or level could not be read. Enter your question below."};
+ if(!fragment.startsWith(PANORAMA_INQUIRY_PREFIX)||fragment.length>6500)return invalid;
+ try{
+  const value:unknown=JSON.parse(decodeURIComponent(fragment.slice(PANORAMA_INQUIRY_PREFIX.length)));
+  if(!value||typeof value!=="object"||Array.isArray(value))return invalid;
+  const input=value as Record<string,unknown>;
+  if(Object.keys(input).length!==2||Object.keys(input).some(key=>key!=="question"&&key!=="level")||!panoramaLevel(input.level))return invalid;
+  const checked=publicQuestion(input.question);
+  return checked.ok?{ok:true,question:checked.question,depth:COUNCIL_DEPTH_BY_LEVEL[input.level]}:{ok:false,message:checked.message};
+ }catch{return invalid}
+}

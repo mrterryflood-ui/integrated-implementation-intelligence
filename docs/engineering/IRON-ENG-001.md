@@ -59,3 +59,7 @@ Report **Before → Changed → Why → Proof → Limits**. State separately: lo
 A residual exception must name its owner, risk, scope, expiry and explicit operator approval. It cannot manufacture a pass, waive privacy/safety, or relabel a missing load-bearing requirement as complete. A user-ordered hold remains in effect until its stated acceptance conditions are met.
 
 **Universal end state:** a working, understandable and supportable service whose behavior, boundaries, failure modes and delivered outcomes can be demonstrated with receipts.
+
+## December 4 owner review amendment (controlling)
+
+For internal ISS work, the owner may be the sole human reviewer and release approver. Do not require a separate human reviewer when owner review applies. The owner's standing direction authorizes push and merge of completed, exact-revision, passing source changes, followed by an evidence-based owner brief. Preserve actual owner-review records separately from standing authorization; never invent review or independent certification. All executable acceptance, adverse testing, evidence provenance, security, privacy, domain qualifications, mandatory external reviews, action-specific authority and production-release controls remain. See [the governing operating contract](../dis/GPT-SESSION-AND-AGENT-OPERATING-CONTRACT.md) (2026-12-04.3). Where older language requires an extra independent human reviewer for internal approval, this amendment controls; it does not waive independent evidence or test execution.
