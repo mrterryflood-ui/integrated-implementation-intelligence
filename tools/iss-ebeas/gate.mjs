@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -64,13 +65,113 @@ export function safePath(root, relative, { exists=true, file=false }={}) {
   }
   return cursor;
 }
-function readJson(root,relative) {
+function readBytes(root,relative,max=2_000_000) {
   const p=safePath(root,relative,{file:true});
-  insist(fs.statSync(p).size<=2_000_000,'OVERSIZED_JSON');
-  try {return JSON.parse(fs.readFileSync(p,'utf8'));} catch {throw new Error('MALFORMED_JSON');}
+  const fd=fs.openSync(p,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW);
+  try {
+    const stat=fs.fstatSync(fd);
+    insist(stat.isFile()&&stat.nlink===1,'INVALID_EVIDENCE_FILE');
+    insist(stat.size<=max,'OVERSIZED_JSON');
+    const buffer=Buffer.alloc(max+1);let length=0,read;
+    do {read=fs.readSync(fd,buffer,length,buffer.length-length,null);length+=read;}while(read>0&&length<buffer.length);
+    insist(length<=max,'OVERSIZED_JSON');
+    return buffer.subarray(0,length);
+  } finally {fs.closeSync(fd);}
+}
+function readJson(root,relative) {
+  const bytes=readBytes(root,relative);
+  try {return JSON.parse(bytes.toString('utf8'));} catch {throw new Error('MALFORMED_JSON');}
 }
 function command(executable,args,cwd,timeout=30_000) {
   return spawnSync(executable,args,{cwd,encoding:'utf8',timeout,maxBuffer:2_000_000,windowsHide:true});
+}
+export const PROVENANCE_VERIFIERS=['GITHUB_ARTIFACT_ATTESTATION','SIGSTORE_KEYLESS_COSIGN'];
+// Read only the actual X.509 extension. A matching byte sequence elsewhere in a
+// certificate must not become a runner claim. Cosign still verifies all crypto.
+// Fulcio OIDs .8–.24 contain a DER UTF8String (docs/oid-info.md in sigstore/fulcio).
+const RUNNER_ENVIRONMENT_OID=Buffer.from('2b0601040183bf30010b','hex');
+function derElement(bytes,offset=0,limit=bytes.length) {
+  insist(offset+2<=limit,'INVALID_SIGSTORE_CERTIFICATE');
+  const tag=bytes[offset++];let length=bytes[offset++];
+  insist((tag&31)!==31,'INVALID_SIGSTORE_CERTIFICATE');
+  if(length&128) {
+    const count=length&127;
+    insist(count>0&&count<=3&&offset+count<=limit&&bytes[offset]!==0,'INVALID_SIGSTORE_CERTIFICATE');
+    length=0;for(let i=0;i<count;i++)length=length*256+bytes[offset++];
+    insist(length>=128,'INVALID_SIGSTORE_CERTIFICATE');
+  }
+  insist(offset+length<=limit,'INVALID_SIGSTORE_CERTIFICATE');
+  return {tag,start:offset,end:offset+length,value:bytes.subarray(offset,offset+length)};
+}
+function derChildren(bytes,parent) {
+  const result=[];let cursor=parent.start;
+  while(cursor<parent.end){const child=derElement(bytes,cursor,parent.end);result.push(child);cursor=child.end;}
+  return result;
+}
+function hasHostedRunner(certificate) {
+  const bytes=Buffer.from(certificate,'base64');
+  let parsed;try{parsed=new crypto.X509Certificate(bytes);}catch{throw new Error('INVALID_SIGSTORE_CERTIFICATE');}
+  insist(parsed.raw.equals(bytes),'INVALID_SIGSTORE_CERTIFICATE');
+  const cert=derElement(bytes);
+  insist(cert.tag===0x30&&cert.end===bytes.length,'INVALID_SIGSTORE_CERTIFICATE');
+  const fields=derChildren(bytes,cert);
+  insist(fields.length===3&&fields[0].tag===0x30,'INVALID_SIGSTORE_CERTIFICATE');
+  const extensions=derChildren(bytes,fields[0]).filter(field=>field.tag===0xa3);
+  if(extensions.length!==1)return false;
+  const containers=derChildren(bytes,extensions[0]);
+  insist(containers.length===1&&containers[0].tag===0x30,'INVALID_SIGSTORE_CERTIFICATE');
+  const claims=[];
+  for(const extension of derChildren(bytes,containers[0])) {
+    insist(extension.tag===0x30,'INVALID_SIGSTORE_CERTIFICATE');
+    const parts=derChildren(bytes,extension);
+    insist(parts.length>=2&&parts.length<=3&&parts[0].tag===0x06,'INVALID_SIGSTORE_CERTIFICATE');
+    if(!parts[0].value.equals(RUNNER_ENVIRONMENT_OID))continue;
+    const value=parts.at(-1);
+    insist(value.tag===0x04&&(parts.length===2||parts[1].tag===0x01),'INVALID_SIGSTORE_CERTIFICATE');
+    const claim=derElement(bytes,value.start,value.end);
+    insist(claim.tag===0x0c&&claim.end===value.end,'INVALID_SIGSTORE_CERTIFICATE');
+    claims.push(claim.value);
+  }
+  return claims.length===1&&claims[0].equals(Buffer.from('github-hosted'));
+}
+function withProvenanceSnapshot(root,evidenceBytes,verify) {
+  const bundleBytes=readBytes(root,'audit/ebeas-evidence.sigstore.jsonl');
+  insist(bundleBytes.length>0,'INVALID_SIGSTORE_BUNDLE');
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'iss-ebeas-provenance-'));
+  try {
+    fs.chmodSync(directory,0o700);
+    const input=path.join(directory,'evidence.json'),bundle=path.join(directory,'bundle.json');
+    fs.writeFileSync(input,evidenceBytes,{flag:'wx',mode:0o400});
+    fs.writeFileSync(bundle,bundleBytes,{flag:'wx',mode:0o400});
+    const result=verify(input,bundle);
+    insist(fs.readFileSync(input).equals(evidenceBytes)&&fs.readFileSync(bundle).equals(bundleBytes),'PROVENANCE_INPUT_CHANGED');
+    return result;
+  } finally {fs.rmSync(directory,{recursive:true,force:true});}
+}
+function keylessProvenance(root,manifest,revision,input,bundlePath) {
+  const stat=fs.lstatSync(bundlePath);
+  insist(stat.isFile() && stat.size>0 && stat.size<=2_000_000,'INVALID_SIGSTORE_BUNDLE');
+  let parsed;try{parsed=JSON.parse(fs.readFileSync(bundlePath,'utf8'));}catch{throw new Error('INVALID_SIGSTORE_BUNDLE');}
+  const material=parsed?.verificationMaterial;
+  insist(!(material?.certificate&&material?.x509CertificateChain),'AMBIGUOUS_SIGSTORE_CERTIFICATE');
+  const certificate=material?.certificate?.rawBytes??material?.x509CertificateChain?.certificates?.[0]?.rawBytes;
+  insist(typeof certificate==='string' && certificate.length<=20_000 && /^[A-Za-z0-9+/]+={0,2}$/.test(certificate),'INVALID_SIGSTORE_BUNDLE');
+  insist(Array.isArray(material.tlogEntries) && material.tlogEntries.length>0,'TRANSPARENCY_LOG_ENTRY_REQUIRED');
+  // cosign has no self-hosted-runner option; read the runner claim that the
+  // verified certificate itself carries. Absent or different fails closed.
+  insist(hasHostedRunner(certificate),'SELF_HOSTED_OR_UNKNOWN_RUNNER');
+  insist(command('cosign',['verify-blob','--help'],root).status===0,'KEYLESS_VERIFIER_UNAVAILABLE');
+  const workflow=('https://github.com/'+manifest.traceability.signerWorkflow).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const args=['verify-blob',input,'--bundle',bundlePath,'--new-bundle-format',
+    '--certificate-identity-regexp','^'+workflow+'@refs/heads/(main|master)$',
+    '--certificate-oidc-issuer','https://token.actions.githubusercontent.com',
+    '--certificate-github-workflow-repository',manifest.platform.repository,
+    '--certificate-github-workflow-sha',revision];
+  const result=command('cosign',args,root,45_000);
+  insist(result.status===0,'PROVENANCE_VERIFICATION_FAILED');
+  return {signature:'VERIFIED_BY_COSIGN_KEYLESS',verifierOutputSha256:digest(String(result.stdout)+String(result.stderr)),repository:manifest.platform.repository,revision,
+    transparency:'Public Sigstore log records the repository and workflow identity.',
+    limitation:'Verified origin and digest do not certify security, store approval, deployment or user outcome.'};
 }
 function currentRevision(root,env) {
   const git=command('git',['rev-parse','--show-toplevel'],root);
@@ -458,7 +559,7 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
     });
     await check('G5-RUNTIME-ARTIFACTS','ASSURANCE',()=>{storeArtifacts(root,manifest);return {configuredTargets:manifest.platform.runtimeTargets,plannedTargets:manifest.platform.plannedRuntimeTargets,storeReadiness:'NOT_VERIFIED'};});
     if(stage==='release' || stage==='evidence') {
-      let evidence;
+      let evidence,evidenceBytes;
       await check('G6-REVISION','TRACEABILITY',()=>{
         insist(SHA.test(identity.revision??''),'EXACT_REVISION_UNAVAILABLE');
         if(identity.source==='git') {
@@ -468,7 +569,8 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
       });
       await check('G7-EXECUTED-EVIDENCE','ASSURANCE',()=>{
         insist(SHA.test(identity.revision??''),'EXACT_REVISION_UNAVAILABLE');
-        evidence=readJson(root,manifest.traceability.evidencePath);
+        evidenceBytes=readBytes(root,manifest.traceability.evidencePath);
+        try{evidence=JSON.parse(evidenceBytes.toString('utf8'));}catch{throw new Error('MALFORMED_JSON');}
         if(validationInventoryRequired(manifest)) {
           insist(validationInventory,'VALIDATION_INVENTORY_REQUIRED');
           insist(HASH.test(evidence.validationDigest??'') && evidence.validationDigest===validationInventory.validationDigest,'VALIDATION_DIGEST_MISMATCH');
@@ -494,8 +596,14 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
       if(stage==='release') await check('G9-SIGNED-PROVENANCE','TRACEABILITY',()=>{
         insist(evidence && SHA.test(identity.revision??''),'EVIDENCE_REQUIRED');
         insist(manifest.traceability.signerWorkflow.startsWith(`${manifest.platform.repository}/.github/workflows/`),'UNTRUSTED_SIGNER_SCOPE');
-        const input=safePath(root,manifest.traceability.evidencePath,{file:true});
-        const bundle=safePath(root,'audit/ebeas-evidence.sigstore.jsonl',{file:true});
+        // Verify the exact evidence bytes parsed by G7 and one private bundle
+        // snapshot; concurrent changes to original paths cannot change either.
+        return withProvenanceSnapshot(root,evidenceBytes,(input,bundle)=>{
+        const verifier=manifest.traceability.provenanceVerifier??'GITHUB_ARTIFACT_ATTESTATION';
+        insist(PROVENANCE_VERIFIERS.includes(verifier),'UNSUPPORTED_PROVENANCE_VERIFIER');
+        // Owner-approved alternative where GitHub artifact attestations are not
+        // available. Same pinned repository, workflow, revision and OIDC issuer.
+        if(verifier==='SIGSTORE_KEYLESS_COSIGN') return keylessProvenance(root,manifest,identity.revision,input,bundle);
         insist(command('gh',['attestation','verify','--help'],root).status===0,'ATTESTATION_VERIFIER_UNAVAILABLE');
         const args=['attestation','verify',input,'--bundle',bundle,'--repo',manifest.platform.repository,'--signer-workflow',manifest.traceability.signerWorkflow,
           '--source-digest',identity.revision,'--cert-oidc-issuer','https://token.actions.githubusercontent.com','--deny-self-hosted-runners','--format','json'];
@@ -505,6 +613,7 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
         insist(Array.isArray(output)&&output.length>0,'EMPTY_PROVENANCE_RESULT');
         return {signature:'VERIFIED_BY_GH',verifierOutputSha256:digest(result.stdout),repository:manifest.platform.repository,revision:identity.revision,
           limitation:'Verified origin and digest do not certify security, store approval, deployment or user outcome.'};
+        });
       });
     }
   }
