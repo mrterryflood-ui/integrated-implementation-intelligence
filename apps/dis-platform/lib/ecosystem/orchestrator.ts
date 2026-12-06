@@ -64,6 +64,20 @@ async function invoke(cap:Capability,input:EngagementInput,budget:NetworkBudget,
   return emptyReceipt(cap,'NOT_CONNECTED','Owner integration approval is established; the deployed capability binding is not yet verified. No arbitrary endpoint, private credential or data is substituted.');
  }catch(error){return{...emptyReceipt(cap,stateFor(error),error instanceof ContractError?error.message:'The adapter failed; the failure is not an empty successful result.'),startedAt:start,finishedAt:new Date().toISOString(),requestCount:budget.requests-before};}
 }
+/** One coverage ledger for the user, RAG context and exported audit. Deferred
+ * capability IDs are catalog-defined, never new permission or retrieved evidence.
+ * A selected capability without a receipt is an explicit unresolved gap. */
+export type EngagementCoverageRow={capabilityId:string;platformId:string;state:CapabilityReceipt['state']|'DEFERRED_NOT_RUN'|'RECEIPT_MISSING';reason:string};
+export function engagementCoverage(result:EngagementResult):EngagementCoverageRow[]{
+ const receipts=new Map(result.receipts.map(r=>[r.capabilityId,r]));
+ const selected=result.plan.selected.map(c=>{
+  const r=receipts.get(c.id);
+  return {capabilityId:c.id,platformId:c.platformId,state:r?.state??'RECEIPT_MISSING' as const,reason:r?.reason??'The selected capability has no execution receipt; do not assume it ran.'};
+ });
+ return [...selected,...result.plan.deferred.filter(d=>!selected.some(s=>s.capabilityId===d.capabilityId)).map(d=>({
+  capabilityId:d.capabilityId,platformId:'catalog',state:'DEFERRED_NOT_RUN' as const,reason:d.reason
+ }))];
+}
 /** Execute distinct contributions concurrently, respecting one shared hard network budget. */
 export async function executeEngagement(value:unknown,context:ExecutionContext={kind:'PUBLIC_ONLY'},options:RuntimeOptions={}):Promise<EngagementResult>{
  const start=Date.now(),plan=planEngagement(value),id=randomUUID(),startedAt=new Date(start).toISOString();
@@ -77,7 +91,7 @@ export async function executeEngagement(value:unknown,context:ExecutionContext={
   await Promise.all(Array.from({length:Math.min(3,plan.selected.length)},worker));receipts=results;
  }
  const items=receipts.flatMap(r=>r.items),successful=receipts.filter(r=>r.state==='RETURNED').length;
- const state=plan.question?'NEEDS_CONTEXT':!plan.input.externalConsent?'CONSENT_REQUIRED':!successful?'NO_EVIDENCE_RETURNED':successful<receipts.length?'PARTIAL_EVIDENCE':'EVIDENCE_RETRIEVED_REVIEW_REQUIRED';
+ const state=plan.question?'NEEDS_CONTEXT':!plan.input.externalConsent?'CONSENT_REQUIRED':!successful?'NO_EVIDENCE_RETURNED':successful<receipts.length||plan.deferred.length>0?'PARTIAL_EVIDENCE':'EVIDENCE_RETRIEVED_REVIEW_REQUIRED';
  const receiptHash=createHash('sha256').update(JSON.stringify(receipts)).digest('hex');
  return{schemaVersion:'dis-engagement-result-v1',id,plan,state,receipts,items,sourceCount:new Set(items.map(i=>i.url)).size,evidenceRecordCount:items.length,networkRequests:budget.requests,durationMs:Date.now()-start,startedAt,finishedAt:new Date().toISOString(),councilState:'NOT_RUN',implementationState:'NOT_EXECUTED',outcomeState:'NOT_MEASURED',receiptHash};
 }
