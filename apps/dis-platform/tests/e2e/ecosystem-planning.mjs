@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
-import {chromium,webkit,devices} from 'playwright';
+import {createRequire} from 'node:module';
+const {chromium,webkit,devices}=createRequire(import.meta.url)('playwright');
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 const base=(process.env.DIS_E2E_BASE_URL||'http://127.0.0.1:3000').replace(/\/$/,'');
 const out=process.env.DIS_E2E_ARTIFACT_DIR||'test-results/dis-candidate-browser';mkdirSync(out,{recursive:true});
 const receipts=[];
-for(const [name,engine]of [['chromium',chromium],['iphone-webkit',webkit]]){
+const localMobile=process.env.DIS_E2E_MOBILE_ENGINE==='chromium';
+for(const [name,engine]of [['chromium',chromium],[localMobile?'mobile-chromium':'iphone-webkit',localMobile?chromium:webkit]]){
  const browser=await engine.launch({headless:true});let context,page;
  const pendingRequests=new Set(),errors=[],unexpectedInvocations=[];
  try{
-  context=await browser.newContext(name==='iphone-webkit'?devices['iPhone 13']:{viewport:{width:1280,height:900}});page=await context.newPage();page.setDefaultTimeout(15000);
+  context=await browser.newContext(name==='iphone-webkit'?devices['iPhone 13']:name==='mobile-chromium'?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:900}});page=await context.newPage();page.setDefaultTimeout(15000);
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{pendingRequests.add(r.url());if(r.method()==='POST'&&/\/api\/(capability-fabric|council|consultation\/(research|parallax))/.test(r.url()))unexpectedInvocations.push(new URL(r.url()).pathname);});
   page.on('requestfinished',r=>pendingRequests.delete(r.url()));page.on('requestfailed',r=>pendingRequests.delete(r.url()));
@@ -38,7 +40,9 @@ for(const [name,engine]of [['chromium',chromium],['iphone-webkit',webkit]]){
   assert.equal(response.status(),200);const plan=JSON.parse(body.result.content[0].text);
   assert.equal(plan.state,'PLAN_ONLY');assert.equal(plan.networkRequests,0);assert.equal(plan.question,null);
   for(const id of ['community','civic','funding','business','research'])assert.ok(plan.selected.some(c=>c.platformId===id),id+' coverage');
-  await panel.getByText('Funding and readiness intelligence',{exact:true}).waitFor({state:'visible'});
+  await panel.getByText('Public funding notice candidates',{exact:true}).waitFor({state:'visible'});
+  assert.ok(plan.selected.some(c=>c.id==='funding-public-opportunities'),'the reviewed public notice reader appears in the first bounded batch');
+  assert.ok(plan.deferred.some(c=>c.capabilityId==='funding-qualified-intelligence'),'broader qualification/readiness remains an explicitly deferred gap, not satisfied by notice candidates');
   assert.equal(await panel.getByRole('button',{name:'Retrieve evidence and update the package'}).isEnabled(),false);
   await panel.getByRole('checkbox').check();
   assert.equal(await panel.getByRole('button',{name:'Retrieve evidence and update the package'}).isEnabled(),false);
