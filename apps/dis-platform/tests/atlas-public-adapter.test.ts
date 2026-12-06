@@ -19,9 +19,18 @@ function fixture(){
 const json=(data:unknown,status=200,headers:Record<string,string>={'content-type':'application/json'})=>new Response(JSON.stringify(data),{status,headers});
 test('explicit ATLAS public catalog is bound to the existing defense capability without a credential or write action',()=>{
  assert.equal(capability.transport,'PUBLIC_JSON');assert.equal(capability.endpoint,ATLAS_PUBLIC_COMPOSITION_URL);
+ assert.equal(capability.endpoint,'https://www.shieldatlas.app/api/integration/public/composition/v1?goal=hazard-awareness');
  assert.equal(capability.requiresGeography,false);assert.equal(capability.dataClass,'PUBLIC_AGGREGATE');
  const plan=planEngagement({problem:'Assess ATLAS emergency continuity integration for a program office.',audience:'Program evaluator',domains:['defense'],geography:{kind:'unspecified'},externalConsent:true});
  assert.equal(plan.question,null);assert.ok(plan.selected.some(x=>x.id===capability.id));
+});
+test('retired origin and protected runtime route are rejected before any network request',async()=>{
+ let calls=0;
+ const budget=new NetworkBudget(1,1000,16384,async()=>{calls++;return json(fixture())});
+ for(const endpoint of ['https://secureassure.app/api/integration/composition/v1?goal=hazard-awareness','https://www.shieldatlas.app/api/integration/composition/v1?goal=hazard-awareness']){
+  await assert.rejects(readAtlasPublicComposition({...capability,endpoint},budget),/not bound to the reviewed public ATLAS endpoint/);
+ }
+ assert.equal(calls,0);
 });
 test('source projections never imply operational acceptance even when the upstream boasts it',()=>{
  for(const live of [true,false]){const x=fixture();x.hasAnyLiveEvidence=live;x.endToEndServiceAccepted=live;

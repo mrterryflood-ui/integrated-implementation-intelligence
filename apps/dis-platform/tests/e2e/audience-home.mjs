@@ -24,12 +24,26 @@ try{
   await page.getByRole('link',{name:/Individuals and families/}).click();
   const wrap=page.getByRole('region',{name:'One person. Connected needs. Accountable services.'});
   await wrap.waitFor({state:'visible'});
-  assert.equal(await wrap.getByRole('img',{name:'The proposed Wraparound service journey'}).count(),1);
+  assert.equal(await wrap.getByRole('img',{name:'How Panorama connects evidence and action'}).count(),1);
+  await wrap.getByRole('heading',{name:'Ideal · Real · Feel',exact:true}).waitFor({state:'visible'});
+  await wrap.getByRole('heading',{name:'See the broader system',exact:true}).waitFor({state:'visible'});
   for(const name of ['HerHealth Matters','MaleHealth Matters','Whole-Person Health','Mission Transition']){
    const link=wrap.getByRole('link',{name:new RegExp(name)});
    assert.equal(await link.count(),1);assert.match(await link.getAttribute('href'),/^https:\/\//);
   }
   await wrap.screenshot({path:out+'/wraparound-'+viewport.width+'.png'});
+  await wrap.getByRole('link',{name:/Compare ideal, real and feel/}).click();
+  await page.waitForURL('**/rosetta#instruments');
+  const reality=page.getByRole('combobox',{name:'Instrument 1 reality',exact:true});
+  for(const kind of ['Designed','Operational','Experienced'])assert.equal(await reality.getByRole('option',{name:kind,exact:true}).count(),1);
+  await page.goto(base);
+  await page.locator('#wraparound').getByRole('link',{name:/Explore ChainWeb and research/}).click();
+  await page.waitForURL('**/research-program');
+  await page.getByRole('heading',{name:'Understand the population. Investigate the causes. Test what works.',exact:true}).waitFor({state:'visible'});
+  await page.goto(base);
+  await page.locator('#wraparound').getByRole('link',{name:/Coordinate the wider ecosystem/}).click();
+  await page.getByRole('region',{name:'Coordinate the ecosystem',exact:true}).waitFor({state:'visible'});
+  await page.goto(base);
   await wrap.getByRole('link',{name:/Healthcare and veterans/}).click();
   await page.getByRole('region',{name:'Selected focus: Healthcare & clinical systems'}).waitFor({state:'visible'});
   await page.goto(base);await page.getByRole('link',{name:/Government and community leaders/}).click();
@@ -44,7 +58,7 @@ try{
   await page.goto(base);await page.getByRole('link',{name:/Committees and leaders/}).click();
   await page.waitForURL('**/planning?view=meetings');assert.equal(new URL(page.url()).searchParams.get('view'),'meetings');
   assert.deepEqual(errors,[]);
-  receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
+  receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',threeRealitiesRoute:'PASSED',researchRoute:'PASSED',ecosystemCoordinationRoute:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
   await page.close();
  }
 }finally{await browser?.close();server?.kill('SIGTERM');writeFileSync(out+'/audience-home-receipt.json',JSON.stringify(receipts,null,2));}

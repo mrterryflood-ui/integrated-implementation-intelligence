@@ -25,6 +25,15 @@ test("public introduction renders an accessible visual explanation and links int
  for(const host of ["herhealthmatters2.com","malehealthmatters2.com","mentalwellnesssupport.net","vetmissiontransition.com"])assert.ok(html.includes("https://"+host),host);
  assert.doesNotMatch(html,/<form|<script|<input/);
 });
+test("three realities and whole-system relationships remain understandable in text and lead to existing tools",()=>{
+ const html=renderToStaticMarkup(React.createElement(WraparoundIntro));
+ for(const meaning of ["What is intended","What actually happens","What people experience","MAGNET","ChainWeb","policy and funding","institutions and service capacity","Education, work, business, safety, technology and healthcare"])assert.ok(html.includes(meaning),meaning);
+ for(const href of ["/rosetta#instruments","/research-program","#consult","https://www.bettersciencelab.com/reality-reconciliation"])assert.ok(html.includes('href="'+href+'"'),href);
+ assert.match(html,/documented dependency, an observed association and an untested hypothesis/);
+ assert.match(html,/proceed, adapt, redirect, pause or stop/);
+ assert.match(html,/measure impact separately from activity or satisfaction/);
+ assert.match(html,/Each live service connection and outcome requires its own evidence/);
+});
 test("existing capability catalog includes both consolidation sources and explicit healthcare sources without asserting runtime readiness",()=>{
  const c=PLATFORM_CATALOG.find(p=>p.id==="community");const h=PLATFORM_CATALOG.find(p=>p.id==="health");const v=PLATFORM_CATALOG.find(p=>p.id==="veterans");
  assert.ok(c&&c.repositories.includes("mrterryflood-ui/Thriveup")&&c.repositories.includes("mrterryflood-ui/Lifetransitions"));
