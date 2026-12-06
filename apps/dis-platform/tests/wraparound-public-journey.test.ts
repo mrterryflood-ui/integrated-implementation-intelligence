@@ -52,3 +52,11 @@ test("existing capability catalog includes both consolidation sources and explic
  assert.ok(v&&v.repositories.includes("mrterryflood-ui/Vetstransition"));
  assert.match(c.contribution,/not a verified migration/);
 });
+
+test("transportation assistance opens the existing category-specific navigator with its verified source scope and no personal data",()=>{
+ const html=renderToStaticMarkup(React.createElement(WraparoundIntro));
+ assert.ok(html.includes('href="https://lifetransitionsaid.org/navigator?category=transportation"'));
+ assert.match(html,/transportation resource search for Kansas, including Wichita/);
+ assert.match(html,/This does not book a ride or confirm a referral/);
+ assert.doesNotMatch(html,/category=transportation&amp;[^"]+/);
+});

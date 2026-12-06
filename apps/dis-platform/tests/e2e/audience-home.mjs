@@ -36,6 +36,11 @@ try{
    const link=wrap.getByRole('link',{name:new RegExp(name)});
    assert.equal(await link.count(),1);assert.match(await link.getAttribute('href'),/^https:\/\//);
   }
+  const transport=wrap.getByRole('link',{name:/Find transportation assistance/});
+  await transport.waitFor({state:'visible'});
+  assert.equal(await transport.getAttribute('href'),'https://lifetransitionsaid.org/navigator?category=transportation');
+  assert.match(await transport.innerText(),/Kansas, including Wichita/);
+  assert.match(await transport.innerText(),/does not book a ride or confirm a referral/);
   await wrap.screenshot({path:out+'/wraparound-'+viewport.width+'.png'});
   await wrap.getByRole('link',{name:/Compare ideal, real and feel/}).click();
   await page.waitForURL('**/rosetta#instruments');

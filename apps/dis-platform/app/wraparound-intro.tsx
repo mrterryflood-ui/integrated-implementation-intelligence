@@ -87,6 +87,7 @@ export default function WraparoundIntro(){
    <a href={consultationFocusHref("clinical-health-systems")}><strong>Healthcare and veterans</strong><span>Explore women's health, men's health, maternal health, mental health and veteran service coordination using the existing guided inquiry. Protected records and clinical decisions stay with authorized people.</span></a>
    <a href={consultationFocusHref("policy-community")}><strong>Community and government</strong><span>Investigate service gaps, local context and public value using the existing consultation tools.</span></a>
    <a href={consultationFocusHref("social-health")}><strong>Social, educational and economic support</strong><span>Explore housing, food, transportation, learning, work and household stability as interconnected conditions.</span></a>
+   <a href="https://lifetransitionsaid.org/navigator?category=transportation" rel="noreferrer"><strong>Find transportation assistance</strong><span>Open LifeBridge's existing transportation resource search for Kansas, including Wichita. Confirm eligibility, accessibility, availability and return travel directly. This does not book a ride or confirm a referral.</span></a>
    <a href="/showcase/wichita-wraparound"><strong>Walk through an illustrative case</strong><span>Follow the existing synthetic Wichita scenario from needs to accountable measures. Not client data or proof of delivered services.</span></a>
   </div>
   <section aria-labelledby="specialty-health-heading" style={{marginTop:32}}>
