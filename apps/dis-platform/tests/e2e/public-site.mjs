@@ -11,8 +11,10 @@
  */
 import assert from "node:assert/strict";
 import {chromium, webkit, devices} from "playwright";
-import {mkdirSync} from "node:fs";
+import {mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {installBrowserFaultObserver,finalizeBrowserFaultObservation} from "./browser-fault-observer.mjs";
+import {verifyBrowserFaultObservation} from "./browser-fault-contract.mjs";
 
 const base=(process.env.DIS_E2E_BASE_URL||"https://dynamicintel.io").replace(/\/$/,"");
 const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-public-browser";
@@ -44,18 +46,18 @@ async function journey(browserType,label){
  const context=await browser.newContext({...profile,acceptDownloads:true});
  const page=await context.newPage();
  page.setDefaultTimeout(15000);
- const crashes=[];
+ const faults=await installBrowserFaultObserver(context,page,{engine:browserType.name()});
  const outgoing=[];
  const devIdentityRequests=[];
- page.on("pageerror",e=>crashes.push(e.message));
  page.on("request",request=>{
   if(request.method()==="POST"&&/\/api\/(council|consultation\/research|consultation\/parallax)/.test(request.url()))outgoing.push(request.url());
   if(/https?:\/\/[^/]*\.clerk\.accounts\.dev\//.test(request.url()))devIdentityRequests.push(request.url());
  });
+ let journeyFailure;
  try {
   for(const [id,name] of sites){
    const url=base+"/?focus="+id+"#consult";
-   const res=await page.goto(url,{waitUntil:"domcontentloaded",timeout:40000});
+   const res=await faults.navigate(url,{waitUntil:"domcontentloaded",timeout:40000});
    assert.ok(res && res.status()===200,"GET "+url+" must respond 200");
    const chosen=page.getByRole("region",{name:"Selected focus: "+name});
    await chosen.waitFor({state:"visible"});
@@ -170,7 +172,6 @@ async function journey(browserType,label){
    })));
   }
   assert.deepEqual(devIdentityRequests,[],"public-only production must not initialize a development Clerk tenant in the browser");
-  assert.deepEqual(crashes,[],"no unhandled browser page errors");
   const width=await page.evaluate(()=>{
     const root=document.documentElement,client=root.clientWidth,scroll=root.scrollWidth;
     const offenders=[...document.querySelectorAll("body *")].map(el=>{
@@ -181,21 +182,46 @@ async function journey(browserType,label){
    });
    console.log("MOBILE WIDTH "+label+" "+JSON.stringify(width));
    assert.ok(width.scroll<=width.client+3,"mobile page must not cause horizontal document overflow: "+JSON.stringify(width));
-  console.log("PASS "+label+": nine links, visible previews, Markdown, tabs, reset, negative auth checks, no external calls");
  }catch(error){
+  journeyFailure=error;
   const filename=join(out,label+"-failure.png");
   await page.screenshot({path:filename,fullPage:false}).catch(()=>{});
   const contextInfo=await page.evaluate(()=>({url:location.href,title:document.title,ready:document.readyState,
     bodyText:document.body?.innerText.slice(0,1400)||"",rootTags:Array.from(document.querySelectorAll("h1,h2,[role=region]")).slice(0,12).map(n=>n.textContent?.trim().slice(0,85))})).catch(()=>({url:page.url()}));
   console.error("PAGE STATE "+label+" "+JSON.stringify(contextInfo));
-  console.error("BROWSER JS ERRORS "+label+" "+JSON.stringify(crashes.slice(0,10)));
+  console.error("BROWSER FAULT EVIDENCE "+label+" "+JSON.stringify(faults.report()));
   console.error("FAIL "+label+" "+String(error)+"; screenshot: "+filename);
-  throw error;
- }finally{await context.close();await browser.close();}
+ }finally{
+  // Retain every pageerror's full name/message/stack and observed lifecycle,
+  // including the reviewed native diagnostics. Earlier failed runs stay failed.
+  // The final page operation (or failure screenshot/context read) has finished.
+  // Close the context before taking the exact snapshot retained and judged.
+  const browserFaults=await finalizeBrowserFaultObservation(context,faults);
+  try{
+   writeFileSync(join(out,label+"-browser-faults.json"),JSON.stringify(browserFaults,null,2));
+   console.log("BROWSER FAULT OBSERVATION "+label+" "+JSON.stringify({pageErrors:browserFaults.pageErrors.length,
+    navigationLoaderDiagnostics:browserFaults.diagnosticCount,domFaults:browserFaults.domFaults.length,fatalErrors:browserFaults.fatalErrors.length}));
+   assert.deepEqual(browserFaults.fatalErrors,[],"no unhandled browser faults or unrecognized page errors");
+   assert.deepEqual(outgoing,[],"completed journey must not send prompts to external AI/research services");
+   assert.deepEqual(devIdentityRequests,[],"completed journey must not initialize a development Clerk tenant");
+  }catch(error){
+   if(journeyFailure)console.error("FINAL OBSERVATION FAILURE "+label+" "+String(error));
+   else journeyFailure=error;
+  }finally{
+   try{await browser.close()}catch(error){if(!journeyFailure)journeyFailure=error}
+  }
+ }
+ if(journeyFailure)throw journeyFailure;
+ console.log("PASS "+label+": nine links, visible previews, Markdown, tabs, reset, negative auth checks, no external calls");
 }
 
 let failures=0;
 for(const [engine,name] of [[chromium,"chromium-mobile"],[webkit,"webkit-iphone"]]){
- try {await journey(engine,name)}catch(e){failures++;console.error(name+" failed:",e);}
+ try {
+  const controls=await verifyBrowserFaultObservation(engine);
+  writeFileSync(join(out,name+"-fault-observer-controls.json"),JSON.stringify(controls,null,2));
+  assert.equal(controls.failure,null,"browser fault observation controls must pass before the public journey");
+  await journey(engine,name);
+ }catch(e){failures++;console.error(name+" failed:",e);}
 }
 if(failures)process.exitCode=1;

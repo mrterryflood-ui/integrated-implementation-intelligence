@@ -8,6 +8,9 @@ on:
   pull_request:
     paths:
       - "apps/dis-platform/tests/e2e/public-site.mjs"
+      - "apps/dis-platform/tests/e2e/browser-fault-observer.mjs"
+      - "apps/dis-platform/tests/e2e/browser-fault-contract.mjs"
+      - "apps/dis-platform/tests/browser-fault-observer.test.ts"
       - ".github/workflows/dis-public-browser-e2e.yml"
   workflow_dispatch:
 permissions:
@@ -40,7 +43,7 @@ jobs:
           DIS_E2E_BASE_URL: https://dynamicintel.io
           DIS_E2E_EXPECT_IDENTITY_MODE: live-production
           DIS_E2E_ARTIFACT_DIR: test-results/dis-public-browser
-      - name: Retain screenshots from the browser test
+      - name: Retain screenshots and complete browser fault evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
