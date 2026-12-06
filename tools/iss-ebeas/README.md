@@ -134,6 +134,15 @@ repository and workflow names. Unit tests use a stand-in to observe the pinned
 arguments and the real `cosign` to reject a fabricated bundle; acceptance of a
 real signature is established only by an actual protected workflow run.
 
+G9 verifies private, read-only temporary snapshots of the bundle and the exact
+evidence bytes parsed by G7. Original files changing during verification cannot
+substitute a different certificate or evidence package. The snapshots are removed
+on success or failure. Runner policy reads the actual X.509 extension
+`1.3.6.1.4.1.57264.1.11`, not matching bytes elsewhere in a certificate; missing,
+ambiguous or malformed certificates fail closed. Certificate parsing is not
+signature verification: the trusted `cosign` binary and Sigstore trust roots
+still establish signature, issuer, identity, source and log authenticity.
+
 Signing authenticates origin and integrity; it does not prove that test reports,
 participant records or legal claims are true. Independent reviewers inspect the
 original producer receipts and instrument fit. Source-controlled workflow files

@@ -178,12 +178,13 @@
     "R32": "exclusion_variant is absent or not declared, exclusion_counts is incomplete or disagrees with the variant's applied set, or an applied count is not a non-negative integer",
     "R33": "denominator_before_exclusions is not an integer at least denominator_eligible, or does not equal denominator_eligible plus the sum of the applied exclusion counts",
     "R34": "pair invariant extended: the two county records differ on lag_days or on exclusion_variant, so a completion-share difference between them cannot be separated from a cut-date or exclusion-set difference",
-    "R35": "pair parity of the endpoint definition: the two county records differ on the endpoint term named in completion_definition, on the completion_definition axis resolution, on the ascertainment_source axis resolution, or on ascertainment_class, so a completion-share difference between them cannot be separated from an endpoint, ascertainment or definition difference. One written definition is required for a pair, and identical resolution text is how that is demonstrated."
+    "R35": "pair parity of the endpoint definition: the two county records differ on the endpoint term named in completion_definition, on the completion_definition axis resolution, on the ascertainment_source axis resolution, or on ascertainment_class, so a completion-share difference between them cannot be separated from an endpoint, ascertainment or definition difference. One written definition is required for a pair, and identical resolution text is how that is demonstrated.",
+    "R36": "pair parity of the extraction vintage: the two county records carry different extract_cut_date values, so a completion-share difference between them cannot be separated from a cut-date difference. lag_days is derived from extract_cut_date and last_eligible_index_test_date, so equal lag_days does not establish an equal vintage: two records cut 181 days apart can both carry lag_days 182."
   },
   "falsification": "This revision is refuted if a pair that differs on the endpoint term named in completion_definition, or on either of the two compared axis resolutions, or on ascertainment_class, is admitted by checkPairV08(); or if a pair that agrees on all four is refused by it; or if any control of 0.7 that the 0.8 gate delegates is admitted where 0.7 refuses it.",
   "smallest_test": "One gate run on the S1179 fixture pair: Hinds 28049 with completion_definition naming colonoscopy, Harris 48201 with completion_definition naming diagnosis, identical period 2019-2023, band 50-75, FIT index test, result-date anchor, 180-day window, lag 182, exclusion variant none, and identical ascertainment_class. The 0.7 gate must admit the pair and the 0.8 gate must refuse it at R35. One run, no extract, no analyst, no IRB.",
-  "revision": "0.8.0",
-  "revision_note": "Additive on 0.7.0. Adds refusal code R35 with four limbs (endpoint-term parity, completion_definition axis resolution parity, ascertainment_source axis resolution parity, ascertainment_class parity), the optional field ascertainment_class with a closed vocabulary, and a pair_parity block. required_fields is unchanged at 23; cof_axes is unchanged at six; every vocabulary present in 0.7 is unchanged.",
+  "revision": "0.8.1",
+  "revision_note": "Additive on 0.7.0. Adds refusal code R35 with four limbs (endpoint-term parity, completion_definition axis resolution parity, ascertainment_source axis resolution parity, ascertainment_class parity), the optional field ascertainment_class with a closed vocabulary, and a pair_parity block. required_fields is unchanged at 23; cof_axes is unchanged at six; every vocabulary present in 0.7 is unchanged. 0.8.1 is additive on 0.8.0: it adds refusal code R36 (extraction cut-date parity across a pair) and one pair_cut_date_parity block. No field is added, because extract_cut_date is already required and enforced at R30. required_fields stays at 23; cof_axes unchanged at six; R35 and every earlier rule is unchanged.",
   "vocabularies": {
     "note": "Machine-readable vocabularies. validate_cof_measure_v06.cjs derives every constant it uses from this block and carries no constant of its own; a change here changes gate behaviour in the same run, and a gate that enforces a field this file does not declare, or omits one it does, fails its own self-test.",
     "measure_id": "cof_180d_after_abnormal_crc_test",
@@ -404,13 +405,20 @@
       "ledger_item": "M02",
       "note": "R35 and optional ascertainment_class; additive on 0.7.0; no file in 0.7 modified.",
       "namespace_note": "The string 'clause v0.7' is ambiguous in this repository: the merged cof-measure-clause.v0.7.json (revision 0.7.0, blob 2f953405) is ledger item G14's contract and does not carry the pair rule ledger item M02 authored at sprint S1157. References to 'clause v0.7' must resolve by file blob, not by version string. This revision is filed as 0.8.0 so the M02 lineage is addressable without renaming a merged file."
+    },
+    {
+      "revision": "0.8.1",
+      "sprint": "S1267",
+      "ledger_item": "H01",
+      "note": "R36 extraction cut-date parity across a pair, one pair_cut_date_parity block; additive on 0.8.0; no field added and no earlier rule altered. R36 is enforced by validate_cof_measure_v08.cjs revision 0.8.1, control W12, mutant N7.",
+      "authorship": "AI review, authored by the DIS-RPLICE campaign loop. Not qualified human scientific acceptance, not clinical acceptance, no patient benefit claimed or measured. No human has adopted this revision."
     }
   ],
   "pair_invariant": {
-    "rule": "Two county records may be compared only when they agree on period, age_band, index_test, index_event_anchor and follow_up_window_days, and each carries a different declared county_fips. A single-record check cannot see this; checkPair enforces it. From 0.7 the two records must also agree on lag_days and exclusion_variant, or R34 fires. From 0.8 the two records must also agree on the endpoint term named in completion_definition, on the completion_definition and ascertainment_source axis resolutions, and on ascertainment_class where either record carries it, or R35 fires.",
+    "rule": "Two county records may be compared only when they agree on period, age_band, index_test, index_event_anchor and follow_up_window_days, and each carries a different declared county_fips. A single-record check cannot see this; checkPair enforces it. From 0.7 the two records must also agree on lag_days and exclusion_variant, or R34 fires. From 0.8 the two records must also agree on the endpoint term named in completion_definition, on the completion_definition and ascertainment_source axis resolutions, and on ascertainment_class where either record carries it, or R35 fires. From 0.8.1 the two records must also carry the same extract_cut_date, or R36 fires.",
     "mechanism_family": "measurement_artefact",
     "why_it_decides": "A late-stage share or a completion rate computed from a 2017-2021 Hinds record and a 2019-2023 Harris record is a period difference reported as a place difference, and no arithmetic on the two numbers can separate the two. A Hinds record cut 0 days after its last eligible index test and a Harris record cut 400 days after its own are two different censoring regimes: at lag 0 on a one-year period the recorded understatement is 6.0054 pp against a 0.3598901098 baseline (S1161, independently reproduced at S1170), which exceeds the row's own 5.00 pp artefact floor. Unequal exclusion variants add a second unidentified difference of the same order (S1161: +1.8941 to -3.3689 pp at a 5 pct excluded share, +3.9987 to -7.1123 pp at 10 pct).",
-    "checked_by": "validate_cof_measure_v07.cjs checkPair() refusal R34 for lag and exclusion variant; validate_cof_measure_v08.cjs checkPairV08() refusal R35 for endpoint, axis resolution and ascertainment class"
+    "checked_by": "validate_cof_measure_v07.cjs checkPair() refusal R34 for lag and exclusion variant; validate_cof_measure_v08.cjs checkPairV08() refusal R35 for endpoint, axis resolution and ascertainment class; validate_cof_measure_v08.cjs checkPairV08() refusal R36 for extract_cut_date parity"
   },
   "pair_parity": {
     "rule": "For the two records of a pair, four comparisons must all hold: (1) the set of declared endpoint terms named in completion_definition is equal; (2) the completion_definition axis resolution is equal in state and in normalised reason; (3) the ascertainment_source axis resolution is equal in state and in normalised reason; (4) ascertainment_class is present on both records and equal, or absent from both. Any failure is R35.",
@@ -480,5 +488,14 @@
     "mechanism_family": "measurement_artefact",
     "why_it_decides": "two records for one county on one period, one on 40-44 and one on 40-49, both pass every single-record check and double count the shared ages; the 800-over-2400 example inflates the denominator by 33.33 pct and prints a rate of 0.5150 against a true 0.6667",
     "checked_by": "validate_cof_measure_v06.cjs checkPartition(), refusal R29, partition tests Q1-Q5"
+  },
+  "pair_cut_date_parity": {
+    "rule": "The two records of a pair must carry the same extract_cut_date. A difference is R36, refused before any share is printed.",
+    "normalisation": "None. extract_cut_date is an ISO calendar date (R30) and is compared as an exact string.",
+    "mechanism_family": "measurement_artefact",
+    "why_it_decides": "lag_days is the difference between extract_cut_date and last_eligible_index_test_date, so two records with equal lag_days can be cut months apart: a record cut 2024-06-30 with last eligible index test 2023-12-31 and a record cut 2024-01-01 with last eligible index test 2023-07-03 both carry lag_days 182 while their extraction vintages differ by 181 days. The R34 message already states that a cut-date difference must not be reported as a place difference; R34 enforces the derived quantity and leaves the date itself uncompared. R36 closes that gap without adding a field.",
+    "race_note": "No ancestry-linked or biomarker variable enters this rule. It acts on extraction dates, not on people, and is ancestry-blind; it cannot widen or narrow an ancestry gap, only decide whether a pair is admissible.",
+    "checked_by": "validate_cof_measure_v08.cjs checkPairV08(), refusal R36, control W12, mutant N7",
+    "falsified_by": "Any executed cross-record rule outside this probe that already compares extract_cut_date, or a head clause that declares extract_cut_date as anything other than required. Both were checked at main 5a899d68: the only cross-record entry points are checkPair, checkPairV07 and checkPairV08, and extract_cut_date is a required field."
   }
 }

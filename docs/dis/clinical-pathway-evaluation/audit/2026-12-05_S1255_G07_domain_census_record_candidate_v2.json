@@ -1,0 +1,537 @@
+{
+  "schema": "dis-clinical-pathway-evaluation-v2-candidate",
+  "candidate_of": {
+    "path": "docs/dis/clinical-pathway-evaluation/clinical_pathway_acceptance.json",
+    "git_blob_sha1": "d6de92df972c952262365e9480a86b63f52c4048",
+    "bytes": 5963,
+    "read_at_ref": "fe44a394f499a14bb7bf3cbe560f85540149b9ff"
+  },
+  "status": "PROPOSED_NOT_IN_FORCE",
+  "authored_by": "AI review (Twin DIS-RPLICE loop, sprint S1255) - unverified by human, not scientific acceptance, not clinical acceptance, no patient benefit claimed or measured",
+  "what_this_file_is": "A proposed revision of the acceptance record that adds one dedicated gate per G07 acceptance domain (site, clinical, data, patient, capacity, authority, rehearsal, outcome), splits the CP02 single evidence slot into one slot per instrument family, and makes a partially established gate representable. Every gate, slot, evidence reference, signer and timestamp is null or NOT_ESTABLISHED. This file records no acceptance and creates no institutional, clinician or patient acceptance.",
+  "recorded_at": "2026-11-09T00:05:40.218260+00:00",
+  "decision_timezone": "America/Chicago",
+  "protocol": "../EARLY-RECOGNITION-ACTION-AND-DIAGNOSTIC-CLOSURE-PROTOCOL-2026-11-07.md",
+  "protocol_version": "0.2",
+  "scope": "RESEARCH_SPECIFICATION_REVIEW",
+  "clinical_pathway_accepted": false,
+  "patient_enrollment_authorized": false,
+  "clinical_effect_observed": false,
+  "independent_human_decision_study_completed": false,
+  "software_is_accepted_clinical_record_system": false,
+  "tracks": [
+    "CRC screening and diagnostic follow-through",
+    "Suspected endometriosis / HerHealth"
+  ],
+  "implementation_limits": [
+    "Dedicated typed research-case builder currently CRC-specific",
+    "Endometriosis clinical workflow not implemented or accepted",
+    "Engineering tests use synthetic identities and controlled database fixtures",
+    "Full ACOG2026 guidance requires qualified local review"
+  ],
+  "roles": {
+    "site_clinical_lead": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    },
+    "operational_lead": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    },
+    "data_steward": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    },
+    "independent_methods_lead": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    },
+    "independent_clinical_adjudicator_1": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    },
+    "independent_clinical_adjudicator_2": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    },
+    "patient_community_representative": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    },
+    "independent_safety_reviewer": {
+      "accepted_name": null,
+      "accepted_at": null,
+      "acceptance_evidence": null
+    }
+  },
+  "acceptance_domain_vocabulary": [
+    "site",
+    "clinical",
+    "data",
+    "patient",
+    "capacity",
+    "authority",
+    "rehearsal",
+    "outcome"
+  ],
+  "process_gates_without_domain": [
+    "CP04",
+    "CP06",
+    "CP08"
+  ],
+  "gates": [
+    {
+      "id": "CP01",
+      "name": "Clinical specification and guideline acceptance",
+      "acceptance_domains": [
+        "clinical"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Qualified reviewers reconcile current complete guidance and local scope",
+      "evidence_slots": [
+        {
+          "instrument": "guideline_reconciliation",
+          "required_evidence": "Qualified reviewers reconcile current complete guidance and local scope",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP02",
+      "name": "Local authority and privacy",
+      "acceptance_domains": [
+        "authority"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Actual site acceptance and research/privacy/consent/data-use determinations",
+      "evidence_slots": [
+        {
+          "instrument": "research_approval",
+          "required_evidence": "Institutional research approval or exemption determination",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "site_acceptance",
+          "required_evidence": "Actual site acceptance by the accountable local signatory",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "privacy_determination",
+          "required_evidence": "Privacy rule determination for the site and data flow",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "consent_or_authorization",
+          "required_evidence": "Consent, or a valid authorisation with its own validity test",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "data_use_agreement",
+          "required_evidence": "Executed data-use agreement covering the named data",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP03",
+      "name": "Capacity and accountable ownership",
+      "acceptance_domains": [
+        "capacity"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Accepted roles, covering arrangements, receiving services, capacity and resources",
+      "evidence_slots": [
+        {
+          "instrument": "accepted_roles",
+          "required_evidence": "Accepted named roles and covering arrangements",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "receiving_services",
+          "required_evidence": "Receiving services, capacity and resources",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP04",
+      "name": "Measurement and comparison freeze",
+      "acceptance_domains": [],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Eligible denominator, time origin, comparator, instrument, analysis, missingness and sample rationale",
+      "evidence_slots": [
+        {
+          "instrument": "denominator_and_time_origin",
+          "required_evidence": "Eligible denominator and time origin",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "comparator_and_instrument",
+          "required_evidence": "Comparator and instrument",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "analysis_missingness_and_sample",
+          "required_evidence": "Analysis, missingness and sample rationale",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP05",
+      "name": "Clinical workflow rehearsal",
+      "acceptance_domains": [
+        "rehearsal"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Authorized representative end-to-end clinical cases and failure recovery at a pinned revision",
+      "evidence_slots": [
+        {
+          "instrument": "rehearsal_cases",
+          "required_evidence": "Authorized representative end-to-end clinical cases at a pinned revision",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "failure_recovery",
+          "required_evidence": "Failure recovery demonstrated at the same pinned revision",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP06",
+      "name": "Feasibility release",
+      "acceptance_domains": [],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "All prior gates accepted, monitoring and stop/restart rules approved",
+      "evidence_slots": [
+        {
+          "instrument": "prior_gates",
+          "required_evidence": "All prior gates accepted",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "monitoring_rules",
+          "required_evidence": "Monitoring rules approved",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "stop_restart_rules",
+          "required_evidence": "Stop and restart rules approved",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP07",
+      "name": "Comparative clinical benefit",
+      "acceptance_domains": [
+        "outcome"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Independent patient outcome and harm evaluation with uncertainty",
+      "evidence_slots": [
+        {
+          "instrument": "patient_outcome_evaluation",
+          "required_evidence": "Independent patient outcome evaluation with uncertainty",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "harm_evaluation",
+          "required_evidence": "Independent harm evaluation with uncertainty",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP08",
+      "name": "Transfer and sustainment",
+      "acceptance_domains": [],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "New-site calibration and durable capacity, budget and source-change monitoring",
+      "evidence_slots": [
+        {
+          "instrument": "new_site_calibration",
+          "required_evidence": "New-site calibration",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "durable_capacity_budget",
+          "required_evidence": "Durable capacity and budget",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "source_change_monitoring",
+          "required_evidence": "Source-change monitoring",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP09",
+      "name": "Site acceptance",
+      "acceptance_domains": [
+        "site"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Signed acceptance from the accountable site, naming the site and the instrument; Named local signatory with authority to accept the pathway at that site",
+      "evidence_slots": [
+        {
+          "instrument": "site_acceptance_instrument",
+          "required_evidence": "Signed acceptance from the accountable site, naming the site and the instrument",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "local_accountable_signatory",
+          "required_evidence": "Named local signatory with authority to accept the pathway at that site",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP10",
+      "name": "Data use, privacy and consent",
+      "acceptance_domains": [
+        "data"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Executed data-use agreement naming the data, purpose and limits; Privacy determination for the data flow at the named site; Consent or authorisation plus the test by which its validity was checked",
+      "evidence_slots": [
+        {
+          "instrument": "data_use_agreement",
+          "required_evidence": "Executed data-use agreement naming the data, purpose and limits",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "privacy_determination",
+          "required_evidence": "Privacy determination for the data flow at the named site",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "consent_or_authorization_validity",
+          "required_evidence": "Consent or authorisation plus the test by which its validity was checked",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    },
+    {
+      "id": "CP11",
+      "name": "Patient and community acceptance",
+      "acceptance_domains": [
+        "patient"
+      ],
+      "status_vocabulary": [
+        "NOT_ESTABLISHED",
+        "PARTIALLY_ESTABLISHED",
+        "ESTABLISHED",
+        "REFUSED"
+      ],
+      "status": "NOT_ESTABLISHED",
+      "required_evidence": "Acceptance by the named patient or community representative; Review of patient-facing materials by that representative; Review of patient burden and equity of the pathway by that representative",
+      "evidence_slots": [
+        {
+          "instrument": "patient_community_representative_acceptance",
+          "required_evidence": "Acceptance by the named patient or community representative",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "patient_facing_materials_review",
+          "required_evidence": "Review of patient-facing materials by that representative",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        },
+        {
+          "instrument": "burden_and_equity_review",
+          "required_evidence": "Review of patient burden and equity of the pathway by that representative",
+          "status": "NOT_ESTABLISHED",
+          "evidence_reference": null,
+          "accepted_by": null,
+          "accepted_at": null
+        }
+      ]
+    }
+  ],
+  "specification_review": {
+    "ai_review_status": "COMPLETED_DOCUMENT_REVIEW",
+    "qualified_clinical_review_status": "NOT_EXECUTED",
+    "patient_review_status": "NOT_EXECUTED",
+    "ai_review_report": "review/INDEPENDENT_CLINICAL_SPECIFICATION_REVIEW_2026-11-09.md",
+    "ai_review_receipt": "review/CLINICAL_SPECIFICATION_REVIEW_RECEIPT.json"
+  },
+  "clinical_observations": {
+    "enrolled_patients": null,
+    "eligible_patients": null,
+    "verified_appropriate_actions": null,
+    "adverse_events": null,
+    "meaning": "No authorized clinical dataset was supplied or created; null is not an observed zero."
+  },
+  "resources": {
+    "site": null,
+    "staffing": null,
+    "diagnostic_capacity": null,
+    "funding": null,
+    "accepted_budget": null
+  },
+  "next_authorized_step": "Independent specification review and preparation of an unsigned local clinical acceptance packet",
+  "authority": "Project sponsor authorized integration and evaluation preparation; this file does not create institutional or clinician acceptance.",
+  "review_metadata_update": {
+    "recorded_at": "2026-11-09T00:15:59.290581+00:00",
+    "scope": "Only completed AI document-review status and links recorded after independent hash-bound review; clinical acceptance and all CP gates remain unchanged.",
+    "reviewed_acceptance_record_sha256": "b031c35ec11178b0a7dbeb8b3244d9d28f78f72a459b4e1be2dbb1f6b5df0b44"
+  },
+  "carried_defects_not_fixed_here": [
+    "C-S1214-3 CP06 places monitoring and stop/restart approval behind all prior gates while 45 CFR 46.111(a) requires the monitoring provision inside the approval determination; this candidate still sequences CP06 after CP05 and does not fix that.",
+    "The reviewed-snapshot digest b031c35e in review_metadata_update binds a 5,411-byte snapshot, not the 5,963-byte head record; the binding is stale and was not repaired here.",
+    "CP02 authority and CP10 data use overlap by design; an owner must decide whether CP02 retains privacy and consent instrument slots or delegates them wholly to CP10."
+  ]
+}

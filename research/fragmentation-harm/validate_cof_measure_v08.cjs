@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// validate_cof_measure_v08.cjs  --  revision 0.8.0  (sprint S1198, ledger item M02)
+// validate_cof_measure_v08.cjs  --  revision 0.8.1  (sprint S1198, ledger item M02; R36 added sprint S1267, ledger item H01)
 // AI review, authored by the DIS-RPLICE campaign loop. Not qualified human scientific acceptance,
 // not clinical acceptance, no patient benefit claimed or measured. No human has adopted this file.
 // Dependency-free. No network, no clock, no randomness, no environment read, no filesystem write.
@@ -18,6 +18,17 @@
 // BINDING. Every field this gate enforces must be declared in cof-measure-clause.v0.8.json and every
 // declared field must be enforced here or by a delegated gate. Every 0.7 vocabulary and refusal code
 // must survive byte-equal in 0.8. The gate fails itself before printing any result byte otherwise.
+
+//
+// REVISION 0.8.1 -- R36, CUT-DATE PARITY (sprint S1267, ledger item H01). The 0.7 pair invariant
+// compares lag_days, which is a DERIVED quantity. A record cut 2024-06-30 against a last eligible
+// index test of 2023-12-31, and a record cut 2024-01-01 against 2023-07-03, both carry lag_days 182
+// and are admitted as a comparable pair, although their extraction vintages differ by 181 days and
+// the 0.7 refusal message for R34 says a cut-date difference must not be reported as a place
+// difference. R36 refuses a pair whose extract_cut_date differs. No new field is introduced:
+// extract_cut_date is already declared required and enforced by the delegated 0.7 gate (R30), so the
+// binding rule above holds without change. Every 0.7 and every existing 0.8 rule is delegated
+// unchanged; R36 is additive and refuses nothing the earlier rules admit except the vintage gap.
 
 const fs = require('fs');
 const v07 = require('./validate_cof_measure_v07.cjs');
@@ -137,6 +148,12 @@ function checkPairV08(a, b, spec, v7v, v8, mut) {
       refuse('R35', 'the two records carry different ascertainment_class values: ' + JSON.stringify(a.ascertainment_class) + ' against ' + JSON.stringify(b.ascertainment_class));
     }
   }
+  // limb 5 (0.8.1) -- extraction cut-date parity, R36
+  if (!mu.noCutDateParity) {
+    if (a.extract_cut_date !== b.extract_cut_date) {
+      refuse('R36', 'the two records were cut on different dates: ' + JSON.stringify(a.extract_cut_date) + ' against ' + JSON.stringify(b.extract_cut_date) + ', so a difference between their shares includes a cut-vintage difference; equal lag_days is derived from the cut date and does not establish an equal vintage');
+    }
+  }
   return true;
 }
 
@@ -242,6 +259,10 @@ function controls(spec, v7v, v8) {
     for (const m of [a, b]) { m.non_valued_axis_count = 1; m.print_mode = spec.modeLimited; }
     return [a, b];
   } });
+  // W12 two records cut 181 days apart with equal lag_days: admitted by 0.7, refused here at R36
+  cs.push({ id: 'W12', expect: 'REFUSE', code: 'R36', note: 'S1258 defect pair: cut dates 2024-06-30 and 2024-01-01, last eligible index test 2023-12-31 and 2023-07-03, lag_days 182 on both, every compared field equal', make: function () {
+    return pairFor(spec, v7v, {}, { extract_cut_date: '2024-01-01', last_eligible_index_test_date: '2023-07-03', lag_days: 182 });
+  } });
   return cs;
 }
 
@@ -264,6 +285,7 @@ function run() {
   lines.push('COF measure gate v0.8.0 (AI review, not scientific acceptance, not clinical acceptance, no patient benefit claimed)');
   lines.push('base clause: ' + p06 + ' revision ' + c06.revision + '; 0.7 clause: ' + p07 + ' revision ' + c07.revision + '; 0.8 clause: ' + p08 + ' revision ' + c08.revision);
   lines.push('required fields: base ' + spec.requiredFields.length + ', 0.7 declarations ' + v07.DECLARATION_FIELDS.length + ', 0.8 optional ' + OPTIONAL_FIELDS.length + '; declared in 0.8: ' + c08.required_fields.length + ' required, ' + c08.transport_fields.fields.length + ' optional');
+  lines.push('R36 compares: extract_cut_date across the pair; it introduces no field, since extract_cut_date is already required and enforced at R30');
   lines.push('R35 compares: endpoint terms from ' + v8.endpointTerms.join('/') + '; axes ' + COMPARED_AXES.join(' and ') + '; ascertainment_class from ' + v8.classes.map(function (x) { return x.id; }).join('/'));
 
   // ---- self-tests, before any result byte ----
@@ -279,6 +301,7 @@ function run() {
   const additiveCodes = Object.keys(c07.refusal_codes).every(function (k) { return c08.refusal_codes[k] === c07.refusal_codes[k]; });
   self.push({ id: 'D5', ok: additiveCodes && !!c08.refusal_codes.R35, detail: 'every 0.7 refusal code survives byte-equal and R35 is added' });
   self.push({ id: 'D6', ok: JSON.stringify(c08.cof_axes) === JSON.stringify(c07.cof_axes) && COMPARED_AXES.every(function (a) { return v8.axes.indexOf(a) >= 0; }), detail: 'the six axes are unchanged and both compared axes exist in the clause' });
+  self.push({ id: 'D8', ok: !!c08.refusal_codes.R36 && declaredRequired.indexOf('extract_cut_date') >= 0, detail: 'R36 is declared in the clause and reads extract_cut_date, which the clause declares required: the new limb introduces no undeclared field' });
   self.push({ id: 'D7', ok: v8.classes.length === 4 && v8.classes.every(function (x) { return isText(x.id) && isText(x.label); }), detail: 'the ascertainment vocabulary is four named classes, each with an id and a label' });
   let selfOk = true;
   for (const t of self) { if (!t.ok) selfOk = false; lines.push(t.id + ' ' + (t.ok ? 'ok' : 'FAIL') + '  ' + t.detail); }
@@ -305,7 +328,7 @@ function run() {
   // ---- what the merged 0.7 gate does with the same pairs ----
   lines.push('');
   lines.push('HEAD MEASUREMENT (0.7 gate bytes unchanged):');
-  const headPairs = [['W02 the S1179 defect pair', cs[1]], ['W03 different definition reason', cs[2]], ['W04 different ascertainment reason', cs[3]], ['W06 different ascertainment class', cs[5]]];
+  const headPairs = [['W02 the S1179 defect pair', cs[1]], ['W03 different definition reason', cs[2]], ['W04 different ascertainment reason', cs[3]], ['W06 different ascertainment class', cs[5]], ['W12 different cut dates, equal lag', cs[11]]];
   for (const hp of headPairs) {
     const p = hp[1].make();
     let got = 'ACCEPT', code = null;
@@ -325,7 +348,8 @@ function run() {
     { id: 'N3', mut: { noAscertainmentAxisParity: true }, expect: 'W04' },
     { id: 'N4', mut: { noClassParity: true }, expect: 'W05' },
     { id: 'N5', mut: { classAbsentAsWildcard: true }, expect: 'W05' },
-    { id: 'N6', mut: { noClassVocabulary: true }, expect: 'W07' }
+    { id: 'N6', mut: { noClassVocabulary: true }, expect: 'W07' },
+    { id: 'N7', mut: { noCutDateParity: true }, expect: 'W12' }
   ];
   lines.push('');
   let caughtAll = 0;
@@ -347,7 +371,7 @@ function run() {
   lines.push('mutants: ' + caughtAll + ' of ' + mutants.length + ' caught at their predicted control');
 
   lines.push('');
-  lines.push('RESULT: 0.8 admits a pair only when both records name the same endpoint term, resolve completion_definition and ascertainment_source identically in state and reason, and carry the same ascertainment_class or none; the merged 0.7 gate admits the same pairs.');
+  lines.push('RESULT: 0.8 admits a pair only when both records name the same endpoint term, resolve completion_definition and ascertainment_source identically in state and reason, carry the same ascertainment_class or none, and carry the same extract_cut_date; the merged 0.7 gate admits the same pairs except the cut-date pair.');
   lines.push('UNRUN: the repository test suite, lint, typecheck, build and every CI leg; no real county extract was read; the v0.6 clause file was supplied by the caller and its identity is the caller responsibility; no record here is a measurement.');
   process.stdout.write(lines.join('\n') + '\n');
   process.exitCode = 0;

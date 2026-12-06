@@ -1,0 +1,532 @@
+{
+  "clause_id": "v0.9-cof-clause",
+  "schema_version": "0.9-clause",
+  "status": "proposal_additive_clause",
+  "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S1305, ledger item M02). Not qualified human scientific acceptance, not clinical acceptance, and no patient benefit is claimed or implied. No human has adopted this revision.",
+  "supersedes_proposal_only": "Nothing is superseded. cof-measure-clause.v0.8.json and every earlier revision remain on the default branch unchanged; this file is a new proposal that adds two required fields and five refusal codes. A v0.8 record is not a v0.9 record until it carries the two count states, and the migration rule M1 stated in revision_note is the only admissible mapping.",
+  "why": "The 0.7 pair invariant compares period, age band, index test, clock anchor, follow-up window, lag_days and exclusion_variant, and it requires each record to resolve all six axes to a state with a reason and an evidence locator. It never compares the two records' resolutions against each other, and it never compares the endpoint term their completion_definition names. So a Hinds record whose completion_definition reads 'colonoscopy completed within 180 days of the abnormal index test result' and a Harris record whose completion_definition reads 'diagnosis recorded within 180 days of the abnormal index test result' agree on every compared field, both satisfy R20 because each names at least one declared endpoint term, and are admitted as a comparable pair. The difference between them is then reported as a place difference when it is at least partly an endpoint difference, and the 0.7 clause's own completion_definition axis text calls that gap a delivery measure rather than noise. R35 makes the endpoint set and the two axis resolutions part of the pair invariant.",
+  "applies_to": {
+    "field": "pilot_primary_outcome",
+    "when_status": "MEASURED_BY_NAMED_INSTRUMENT"
+  },
+  "required_fields": [
+    {
+      "name": "measure_id",
+      "type": "text",
+      "rule": "must equal cof_180d_after_abnormal_crc_test"
+    },
+    {
+      "name": "county_fips",
+      "type": "text",
+      "rule": "one of 28049, 48201"
+    },
+    {
+      "name": "period",
+      "type": "object{start,end}",
+      "rule": "ISO dates, both required, and the pair must equal one of the windows declared in vocabularies.period_admissible (refusal R23)"
+    },
+    {
+      "name": "age_band",
+      "type": "text",
+      "rule": "named band drawn from vocabularies.age_bands; any string outside that list is refused (R24), including a band that merely parses as two numbers"
+    },
+    {
+      "name": "index_test",
+      "type": "enum",
+      "rule": "one of fit, mt_sdna, colonoscopy_referral, ct_colonography, flexible_sigmoidoscopy"
+    },
+    {
+      "name": "index_event_anchor",
+      "type": "enum",
+      "rule": "one of order_date, result_date, specimen_collection_date; the clock anchor must be named because a 180-day window measured from an order and from a result are different measures"
+    },
+    {
+      "name": "follow_up_window_days",
+      "type": "integer",
+      "rule": "must equal 180"
+    },
+    {
+      "name": "numerator_completed",
+      "type": "integer|null",
+      "rule": "an integer, 0 or more and at most denominator_eligible, when numerator_state is VALUED; null when numerator_state is PARTIAL, UNKNOWN or ABSENT. A count that was not observed is not a zero (R37), and a count that was observed may not be withheld (R38)."
+    },
+    {
+      "name": "numerator_state",
+      "type": "enum",
+      "rule": "one of vocabularies.count_states. Names whether the completed count was observed (VALUED), observed only in part (PARTIAL), not determinable from the source (UNKNOWN) or not observable at all (ABSENT). VALUED is admissible only when the ascertainment_source axis is VALUED (R37), because a count cannot be observed through a source that was not resolved."
+    },
+    {
+      "name": "denominator_eligible",
+      "type": "integer|null",
+      "rule": "an integer greater than zero when denominator_state is VALUED; null when denominator_state is PARTIAL, UNKNOWN or ABSENT. A denominator that was not observed may not be printed as zero or as any other concrete integer (R39)."
+    },
+    {
+      "name": "denominator_state",
+      "type": "enum",
+      "rule": "one of vocabularies.count_states. VALUED is admissible only when the eligible_denominator axis is VALUED (R39). A numerator may not be VALUED while the denominator is not (R39): a completion count without an eligible-test denominator is not a share."
+    },
+    {
+      "name": "completion_definition",
+      "type": "text",
+      "rule": "what counts as completed, e.g. colonoscopy completed, or a colorectal diagnosis recorded"
+    },
+    {
+      "name": "instrument",
+      "type": "text",
+      "rule": "named data source"
+    },
+    {
+      "name": "instrument_locator",
+      "type": "text",
+      "rule": "identifier by which the source can be re-requested; at least vocabularies.min_instrument_locator_chars characters (R25). The floor refuses placeholders; it is not evidence that the source is re-requestable."
+    },
+    {
+      "name": "ordered_not_completed_clause",
+      "type": "text",
+      "rule": "must contain the phrase not a completed action"
+    },
+    {
+      "name": "axis_resolution",
+      "type": "array",
+      "rule": "exactly six COF axes, each with state, reason, evidence_locator"
+    },
+    {
+      "name": "non_valued_axis_count",
+      "type": "integer",
+      "rule": "must equal the count of axes not VALUED"
+    },
+    {
+      "name": "print_mode",
+      "type": "enum",
+      "rule": "RESOLUTION_LIMITED when any axis is not VALUED"
+    },
+    {
+      "name": "extract_cut_date",
+      "type": "date",
+      "rule": "ISO YYYY-MM-DD; the date the extract was cut. Must not be earlier than period.end, because an extract cut inside the declared period has not observed the period it claims (R30)"
+    },
+    {
+      "name": "last_eligible_index_test_date",
+      "type": "date",
+      "rule": "ISO YYYY-MM-DD; the date of the latest eligible index test in the denominator. Required so that the lag can be computed rather than asserted (R30)"
+    },
+    {
+      "name": "lag_days",
+      "type": "integer",
+      "rule": "must equal extract_cut_date minus last_eligible_index_test_date in whole days, and must be at least 180. A lag below 180 truncates the follow-up window for at least one eligible test, so the share it prints is not the 180-day share (R30)"
+    },
+    {
+      "name": "censored_index_days",
+      "type": "integer",
+      "rule": "the count of eligible index tests whose 180-day horizon is truncated by the cut. Must be 0 when lag_days is at least 180, because no horizon is truncated at that lag (R31)"
+    },
+    {
+      "name": "exclusion_variant",
+      "type": "enum",
+      "rule": "one of vocabularies.exclusion_variants[].id. Names which of the six described exclusions were applied, because two shares with the same denominator and different exclusion sets are different measures (R32)"
+    },
+    {
+      "name": "exclusion_counts",
+      "type": "object",
+      "rule": "one entry per vocabularies.exclusions[].id, each {applied: boolean, count: integer >= 0}; the applied flags must equal the applied set declared for exclusion_variant, and the count must be 0 for an exclusion not applied (R32)"
+    },
+    {
+      "name": "denominator_before_exclusions",
+      "type": "integer",
+      "rule": "must be at least denominator_eligible, and denominator_before_exclusions minus denominator_eligible must equal the sum of the counts of the applied exclusions. Makes the exclusion set auditable by arithmetic rather than by assertion (R33)"
+    }
+  ],
+  "cof_axes": [
+    {
+      "id": "eligible_denominator",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "The denominator is persons with an abnormal index test, not persons tested and not persons screened; substituting any of the three moves the rate without moving care."
+    },
+    {
+      "id": "index_test_definition",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "FIT positivity thresholds, mt-sDNA and direct-to-colonoscopy referral yield different abnormal denominators and different baseline risks."
+    },
+    {
+      "id": "clock_anchor",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "A 180-day window from order, from result and from specimen collection are three different windows on the same patient."
+    },
+    {
+      "id": "completion_definition",
+      "mechanism_family": "access_and_care_delivery",
+      "why_it_decides": "A colonoscopy completed and a diagnosis recorded are different endpoints; the gap between them is itself a delivery measure, not noise."
+    },
+    {
+      "id": "censoring_attrition",
+      "mechanism_family": "access_and_care_delivery",
+      "why_it_decides": "Deaths, disenrollment and out-migration before 180 days remove people who were eligible; treating them as non-completers biases the rate down and treating them as completers biases it up."
+    },
+    {
+      "id": "ascertainment_source",
+      "mechanism_family": "measurement_artefact",
+      "why_it_decides": "Claims, EHR and registry linkage ascertain completion with different sensitivity, and the two pilot counties sit on different registry programmes."
+    }
+  ],
+  "refusal_codes": {
+    "R16": "measure object absent or a required identity field missing",
+    "R17": "numerator or denominator not an integer, negative denominator, or numerator above denominator",
+    "R18": "follow_up_window_days is not 180",
+    "R19": "index_test or index_event_anchor not named from the declared vocabulary",
+    "R20": "axis resolution incomplete, thin, or inconsistent with non_valued_axis_count or print_mode",
+    "R21": "the ordered-not-completed clause is absent",
+    "R22": "instrument or instrument_locator missing",
+    "R23": "period is not exactly one of the windows declared in vocabularies.period_admissible",
+    "R24": "age_band is not one of the bands declared in vocabularies.age_bands",
+    "R25": "instrument_locator is shorter than vocabularies.min_instrument_locator_chars",
+    "R26": "pair invariant violated: the same county twice, or the two county records differ on period, age_band, index_test, index_event_anchor or follow_up_window_days",
+    "R27": "the measure object carries an own property the clause does not declare",
+    "R28": "a declared transport field is present but invalid",
+    "R29": "band partition violated: within one county and one period, two records share an age band or carry overlapping bands",
+    "R30": "extract_cut_date or last_eligible_index_test_date is not an ISO date, the cut precedes period.end, lag_days does not equal the computed difference, or lag_days is below 180",
+    "R31": "censored_index_days is not an integer in [0, denominator_eligible], or is non-zero at a lag of 180 days or more where no horizon can be truncated",
+    "R32": "exclusion_variant is absent or not declared, exclusion_counts is incomplete or disagrees with the variant's applied set, or an applied count is not a non-negative integer",
+    "R33": "denominator_before_exclusions is not an integer at least denominator_eligible, or does not equal denominator_eligible plus the sum of the applied exclusion counts",
+    "R34": "pair invariant extended: the two county records differ on lag_days or on exclusion_variant, so a completion-share difference between them cannot be separated from a cut-date or exclusion-set difference",
+    "R35": "pair parity of the endpoint definition: the two county records differ on the endpoint term named in completion_definition, on the completion_definition axis resolution, on the ascertainment_source axis resolution, or on ascertainment_class, so a completion-share difference between them cannot be separated from an endpoint, ascertainment or definition difference. One written definition is required for a pair, and identical resolution text is how that is demonstrated.",
+    "R36": "pair parity of the extraction vintage: the two county records carry different extract_cut_date values, so a completion-share difference between them cannot be separated from a cut-date difference. lag_days is derived from extract_cut_date and last_eligible_index_test_date, so equal lag_days does not establish an equal vintage: two records cut 181 days apart can both carry lag_days 182.",
+    "R37": "numerator_state is absent or outside vocabularies.count_states, or a concrete integer is present while numerator_state is not VALUED, or numerator_state is VALUED while the ascertainment_source axis resolution is not VALUED. The last limb is the false-zero path: a record whose ascertainment source is ABSENT cannot declare its completed count observed, and therefore cannot print 0 as if nothing had happened.",
+    "R38": "numerator_completed is null or absent while numerator_state is VALUED, or denominator_eligible is null or absent while denominator_state is VALUED. A state that claims observation must carry the observation; silence is refused rather than read as a value.",
+    "R39": "denominator_state is absent or outside vocabularies.count_states, or a concrete integer is present while denominator_state is not VALUED, or denominator_state is VALUED while the eligible_denominator axis resolution is not VALUED, or numerator_state is VALUED while denominator_state is not VALUED. A share needs both a numerator and a denominator that were observed.",
+    "R40": "pair parity of the count states: the two county records differ on numerator_state or on denominator_state, so a completion-share difference between them cannot be separated from a difference in what could be observed. For the numerator this duplicates R35 whenever the ascertainment_source axis is the source of the difference; it is not duplicated for the denominator, because neither R26 nor R35 compares the eligible_denominator axis across the pair.",
+    "R41": "print_mode is RESOLVED while numerator_state or denominator_state is not VALUED. A record that cannot print a count may not be printed as fully resolved."
+  },
+  "falsification": "This revision is refuted if a pair that differs on the endpoint term named in completion_definition, or on either of the two compared axis resolutions, or on ascertainment_class, is admitted by checkPairV08(); or if a pair that agrees on all four is refused by it; or if any control of 0.7 that the 0.8 gate delegates is admitted where 0.7 refuses it.",
+  "smallest_test": "One gate run on the S1179 fixture pair: Hinds 28049 with completion_definition naming colonoscopy, Harris 48201 with completion_definition naming diagnosis, identical period 2019-2023, band 50-75, FIT index test, result-date anchor, 180-day window, lag 182, exclusion variant none, and identical ascertainment_class. The 0.7 gate must admit the pair and the 0.8 gate must refuse it at R35. One run, no extract, no analyst, no IRB.",
+  "revision": "0.9.0",
+  "revision_note": "Additive on 0.8.0: two required fields (numerator_state, denominator_state), five refusal codes (R37-R41), one vocabulary (count_states), and one migration rule. MIGRATION RULE M1, the only admissible mapping from a v0.8 record: numerator_state = VALUED if and only if the ascertainment_source axis resolution is VALUED; denominator_state = VALUED if and only if the eligible_denominator axis resolution is VALUED; a count whose state is not VALUED is set to null rather than carried at its printed value. M1 is a rule, not a judgement: it reads two axis states the v0.8 record already carries. Its consequence is that a v0.8 record with numerator_completed = 0 and ascertainment_source ABSENT migrates to a null numerator, and the 0.0 pct completion share it printed is withdrawn as unobserved rather than retained as a measurement.",
+  "vocabularies": {
+    "note": "Machine-readable vocabularies. validate_cof_measure_v06.cjs derives every constant it uses from this block and carries no constant of its own; a change here changes gate behaviour in the same run, and a gate that enforces a field this file does not declare, or omits one it does, fails its own self-test.",
+    "measure_id": "cof_180d_after_abnormal_crc_test",
+    "county_fips": [
+      "28049",
+      "48201"
+    ],
+    "index_tests": [
+      "fit",
+      "mt_sdna",
+      "colonoscopy_referral",
+      "ct_colonography",
+      "flexible_sigmoidoscopy"
+    ],
+    "index_event_anchors": [
+      "order_date",
+      "result_date",
+      "specimen_collection_date"
+    ],
+    "follow_up_window_days": 180,
+    "axis_states": [
+      "VALUED",
+      "PARTIAL",
+      "UNKNOWN",
+      "ABSENT"
+    ],
+    "print_modes": [
+      "RESOLVED",
+      "RESOLUTION_LIMITED"
+    ],
+    "print_mode_when_limited": "RESOLUTION_LIMITED",
+    "print_mode_when_resolved": "RESOLVED",
+    "ordered_not_completed_phrase": "not a completed action",
+    "negation_tokens": [
+      "no",
+      "not",
+      "never",
+      "none",
+      "neither",
+      "nor",
+      "cannot",
+      "false",
+      "untrue",
+      "deny",
+      "denies",
+      "denied",
+      "reversed"
+    ],
+    "completion_endpoint_terms": [
+      "colonoscopy",
+      "diagnosis",
+      "biopsy",
+      "pathology",
+      "examination"
+    ],
+    "min_reason_chars": 12,
+    "min_completion_definition_chars": 24,
+    "min_completion_definition_words": 3,
+    "min_ordered_head_words": 3,
+    "period_admissible": {
+      "note": "A record's period must equal one of these windows exactly. Two windows are declared because the campaign currently carries two and they are not the same window; a single window cannot be asserted without a source that fixes it, so the pair invariant (R26) rather than the list decides whether two records may be compared.",
+      "require_exact_membership": true,
+      "windows": [
+        {
+          "id": "q01_shared_2017_2021",
+          "start": "2017-01-01",
+          "end": "2021-12-31",
+          "why": "the shared window Q01's closure test v20 fixes for the two-county stage comparison, because State Cancer Profiles publishes county stage on this period"
+        },
+        {
+          "id": "s1116_cof_2019_2023",
+          "start": "2019-01-01",
+          "end": "2023-12-31",
+          "why": "the window prescribed at sprint S1116 for the COF follow-up extract; it is NOT the Q01 window, and a record on this window may not be compared with a record on q01_shared_2017_2021"
+        }
+      ]
+    },
+    "age_bands": [
+      "35-39",
+      "35-44",
+      "40-44",
+      "40-49",
+      "45-49",
+      "45-74",
+      "45-75",
+      "50-54",
+      "50-64",
+      "50-75",
+      "55-59",
+      "60-64",
+      "65-69",
+      "65-74",
+      "70-74",
+      "75-79"
+    ],
+    "age_bands_note": "Every band listed is one the campaign's own closure tests or the anchor already use: five-year bands 35-39 to 75-79, the option bands 35-44 and 40-44, the analytic spans 45-75 (pilot population), 45-74 (anchor population), 50-75 (the anchor's own printed band) and 50-64, 45-74, 65-74, 40-49. The list is deliberately closed: a band the design has not declared is refused until the owner adds it here, because a band admitted by arithmetic alone is how 0-200 entered.",
+    "min_instrument_locator_chars": 8,
+    "min_instrument_locator_note": "A floor against placeholders such as x or n/a, not a re-requestability test. 8 characters admits the shortest form used in this campaign (dua-ref:0001, 12 characters) and refuses the one-character placeholder observed at S1116.",
+    "transport_note": "Constants the transport-field checkers derive from; the gate carries no constant of its own.",
+    "min_system_id_chars": 3,
+    "rate_min_exclusive": 0,
+    "rate_max_inclusive": 1,
+    "payer_mix_sum_tolerance": 1e-9,
+    "exclusions": [
+      {
+        "id": "prior_colonoscopy_1y",
+        "label": "colonoscopy in the year prior to the index test",
+        "note": "MY 2027 COF-E; the exclusion the row has carried since S941; numerator-conditional in practice"
+      },
+      {
+        "id": "crc_or_total_colectomy_history",
+        "label": "history of colorectal cancer or total colectomy",
+        "note": "described for the MY 2027 measure; carried by neither the row's definition nor the S1017 instrument (C-S1161-2)"
+      },
+      {
+        "id": "palliative_care",
+        "label": "palliative care, as distinct from hospice",
+        "note": "described for the MY 2027 measure; not carried anywhere in the contract before 0.7"
+      },
+      {
+        "id": "hospice",
+        "label": "hospice",
+        "note": "described for the MY 2027 measure; not carried anywhere in the contract before 0.7"
+      },
+      {
+        "id": "frailty_advanced_illness_65plus",
+        "label": "frailty and advanced illness, ages 65 and over",
+        "note": "described for the MY 2027 measure; not carried anywhere in the contract before 0.7"
+      },
+      {
+        "id": "institutional_65plus",
+        "label": "institutional Special Needs Plan or long-term institutional residence, ages 65 and over",
+        "note": "described for the MY 2027 measure; not carried anywhere in the contract before 0.7"
+      }
+    ],
+    "exclusion_variants": [
+      {
+        "id": "none",
+        "applied": [],
+        "why": "no exclusion applied: the raw denominator, printed so that a reader can see what the exclusions would move"
+      },
+      {
+        "id": "cof_e_prior_colonoscopy_1y",
+        "applied": [
+          "prior_colonoscopy_1y"
+        ],
+        "why": "the variant the row has carried since S941 and the one the S1017 instrument implements"
+      },
+      {
+        "id": "cof_e_full_2027_draft",
+        "applied": [
+          "prior_colonoscopy_1y",
+          "crc_or_total_colectomy_history",
+          "palliative_care",
+          "hospice",
+          "frailty_advanced_illness_65plus",
+          "institutional_65plus"
+        ],
+        "why": "all six exclusions described for the MY 2027 measure; the list rests on a deck marked For Discussion Purposes Only and is NOT the technical specification (C-S1161-6), so this variant is a declaration, not a conformance claim"
+      }
+    ],
+    "min_lag_days": 180,
+    "declaration_note": "The seven declaration fields are required, not optional: a share printed without its cut date, lag, censored count and exclusion variant is not the measure this clause names. Optional fields cannot close C-S1161-3, which is why 0.7 does not repeat the transport-field pattern.",
+    "ascertainment_classes": [
+      {
+        "id": "claims_only",
+        "label": "claims only",
+        "why_it_decides": "claims ascertain completion only when a billable procedure or diagnosis appears, so an unbilled completed examination is recorded as a non-completion"
+      },
+      {
+        "id": "ehr_only",
+        "label": "EHR only",
+        "why_it_decides": "EHR ascertains completion inside one delivery system and misses care delivered outside it, so out-migration reads as non-completion"
+      },
+      {
+        "id": "registry_linkage",
+        "label": "registry linkage",
+        "why_it_decides": "a cancer registry records diagnoses and not procedures, so a completed colonoscopy with no neoplastic finding may never appear"
+      },
+      {
+        "id": "hybrid",
+        "label": "hybrid linkage of two or more sources",
+        "why_it_decides": "a hybrid inherits the union of its sources' sensitivities and its own linkage failure rate, which must be reported rather than assumed small"
+      }
+    ],
+    "ascertainment_class_note": "Optional, like the transport fields: absent is acceptable, present is checked, and a pair may carry it on both records or on neither. Two records on different ascertainment classes cannot be compared on a completion share without naming the difference, which is what R35 refuses.",
+    "count_states": [
+      "VALUED",
+      "PARTIAL",
+      "UNKNOWN",
+      "ABSENT"
+    ],
+    "count_states_note": "The same four states the clause already uses for the six COF axes, so a count state and an axis state cannot be read as two different vocabularies. Only VALUED admits a concrete integer. PARTIAL is retained because a source may observe completions inside one delivery system and miss care delivered outside it, which is a partial count and not a zero; it is treated exactly like UNKNOWN for every admissibility rule here."
+  },
+  "revision_history": [
+    {
+      "revision": "0.5",
+      "at": "sprint S1048",
+      "change": "initial additive clause, 16 required fields, six COF axes, refusal codes R16-R22."
+    },
+    {
+      "revision": "0.5.1",
+      "at": "sprint S1107",
+      "change": "additive vocabularies block and revision history; no rule text altered; enables clause-to-gate binding in both directions."
+    },
+    {
+      "revision": "0.6.0",
+      "at": "sprint S1129",
+      "change": "vocabularies.period_admissible, vocabularies.age_bands and vocabularies.min_instrument_locator_chars added; refusal codes R23-R26 added; pair_invariant block added; three field rules sharpened; no axis, numerator, denominator or completion rule altered."
+    },
+    {
+      "revision": "0.6.1",
+      "at": "sprint S1138",
+      "change": "seven transport_fields added with checkers (R28), refusal of undeclared own properties (R27), third entry point checkPartition() with refusal R29 for overlapping or duplicate age bands inside one county-period group; required_fields unchanged at sixteen; no axis, numerator, denominator, completion or pair rule altered."
+    },
+    {
+      "revision": "0.7.0",
+      "sprint": "S1170",
+      "ledger_item": "G14",
+      "note": "seven required declaration fields, R30-R34, exclusion vocabularies"
+    },
+    {
+      "revision": "0.8.0",
+      "sprint": "S1198",
+      "ledger_item": "M02",
+      "note": "R35 and optional ascertainment_class; additive on 0.7.0; no file in 0.7 modified.",
+      "namespace_note": "The string 'clause v0.7' is ambiguous in this repository: the merged cof-measure-clause.v0.7.json (revision 0.7.0, blob 2f953405) is ledger item G14's contract and does not carry the pair rule ledger item M02 authored at sprint S1157. References to 'clause v0.7' must resolve by file blob, not by version string. This revision is filed as 0.8.0 so the M02 lineage is addressable without renaming a merged file."
+    },
+    {
+      "revision": "0.8.1",
+      "sprint": "S1267",
+      "ledger_item": "H01",
+      "note": "R36 extraction cut-date parity across a pair, one pair_cut_date_parity block; additive on 0.8.0; no field added and no earlier rule altered. R36 is enforced by validate_cof_measure_v08.cjs revision 0.8.1, control W12, mutant N7.",
+      "authorship": "AI review, authored by the DIS-RPLICE campaign loop. Not qualified human scientific acceptance, not clinical acceptance, no patient benefit claimed or measured. No human has adopted this revision."
+    },
+    {
+      "revision": "0.9.0",
+      "date": "2026-12-06",
+      "sprint": "S1305",
+      "ledger_item": "M02",
+      "change": "numerator_state and denominator_state as required enums over count_states; counts nullable when their state is not VALUED; R37-R41; migration rule M1.",
+      "why": "C-S1291-1 found that the clause admits a false zero. This revision closes it and three adjacent holes the priced one-code fix would have left open.",
+      "authority": "none - AI-authored proposal, not adopted, not human-reviewed"
+    }
+  ],
+  "pair_invariant": {
+    "rule": "Two county records may be compared only when they agree on period, age_band, index_test, index_event_anchor and follow_up_window_days, and each carries a different declared county_fips. A single-record check cannot see this; checkPair enforces it. From 0.7 the two records must also agree on lag_days and exclusion_variant, or R34 fires. From 0.8 the two records must also agree on the endpoint term named in completion_definition, on the completion_definition and ascertainment_source axis resolutions, and on ascertainment_class where either record carries it, or R35 fires. From 0.8.1 the two records must also carry the same extract_cut_date, or R36 fires. From 0.9 the two records must also carry the same numerator_state and denominator_state, or R40 fires.",
+    "mechanism_family": "measurement_artefact",
+    "why_it_decides": "A late-stage share or a completion rate computed from a 2017-2021 Hinds record and a 2019-2023 Harris record is a period difference reported as a place difference, and no arithmetic on the two numbers can separate the two. A Hinds record cut 0 days after its last eligible index test and a Harris record cut 400 days after its own are two different censoring regimes: at lag 0 on a one-year period the recorded understatement is 6.0054 pp against a 0.3598901098 baseline (S1161, independently reproduced at S1170), which exceeds the row's own 5.00 pp artefact floor. Unequal exclusion variants add a second unidentified difference of the same order (S1161: +1.8941 to -3.3689 pp at a 5 pct excluded share, +3.9987 to -7.1123 pp at 10 pct).",
+    "checked_by": "validate_cof_measure_v07.cjs checkPair() refusal R34 for lag and exclusion variant; validate_cof_measure_v08.cjs checkPairV08() refusal R35 for endpoint, axis resolution and ascertainment class; validate_cof_measure_v08.cjs checkPairV08() refusal R36 for extract_cut_date parity"
+  },
+  "pair_parity": {
+    "rule": "For the two records of a pair, four comparisons must all hold: (1) the set of declared endpoint terms named in completion_definition is equal; (2) the completion_definition axis resolution is equal in state and in normalised reason; (3) the ascertainment_source axis resolution is equal in state and in normalised reason; (4) ascertainment_class is present on both records and equal, or absent from both. Any failure is R35.",
+    "normalisation": "Reasons are compared after lowercasing, collapsing internal whitespace to one space, trimming, and removing one trailing full stop. Nothing else is normalised: no stemming, no synonym map, no numeric stripping.",
+    "mechanism_family": "measurement_artefact",
+    "why_it_decides": "Two endpoints, two ascertainment sources and two written definitions produce three different completion shares from the same care. Requiring one written definition per pair makes the definition part of the comparison rather than an unstated assumption behind it.",
+    "race_note": "No ancestry-linked or biomarker variable enters this rule. Race is not a variable, a denominator, a coefficient or a contrast here; where the county label is used it proxies delivery system and registry programme, and the payer_mix_by_band field is the access variable that carries insurance.",
+    "checked_by": "validate_cof_measure_v08.cjs checkPairV08(), refusal R35, controls W01-W10, mutants N1-N6"
+  },
+  "transport_fields": {
+    "note": "Seven optional fields the pilot's transport test needs and the sixteen required fields cannot carry. They are optional because a county extract may not supply them; when present, every one is checked, and a measure object may carry no own property outside required_fields plus this list. Optional does not mean unchecked, and presence is not evidence of a completed action. From 0.8 an eighth optional field, ascertainment_class, is added and checked by the 0.8 gate rather than by the 0.6 base gate, because the 0.6 base gate refuses an undeclared own property at R27 and the 0.7 gate strips only its own seven declaration fields.",
+    "binding": "the seven 0.6 field names must equal validate_cof_measure_v06.cjs TRANSPORT_CHECKERS keys exactly; the eighth, ascertainment_class, must equal validate_cof_measure_v08.cjs OPTIONAL_FIELDS exactly. The 0.8 gate fails itself if either binding breaks.",
+    "mechanism_family": "measurement_artefact",
+    "fields": [
+      {
+        "name": "system_id",
+        "type": "text",
+        "rule": "non-empty, at least vocabularies.min_system_id_chars characters after trimming; names the delivery system whose records produced the numerator, because a completion share without a system is a share of an unknown denominator population",
+        "why_it_decides": "the two pilot counties sit on different delivery systems and the same county can carry more than one; an unnamed system makes within-system and between-system variation indistinguishable"
+      },
+      {
+        "name": "index_positivity_rate",
+        "type": "number",
+        "rule": "greater than 0 and at most 1; the share of index tests that were abnormal",
+        "why_it_decides": "the eligible denominator is abnormal tests, and positivity is the multiplier that turns tests into that denominator; without it a denominator cannot be audited against the test volume that produced it"
+      },
+      {
+        "name": "total_colonoscopy_count",
+        "type": "integer",
+        "rule": "integer, at least numerator_completed",
+        "why_it_decides": "total colonoscopies include surveillance and diagnostic procedures outside the follow-up window; the difference from the numerator is the surveillance share, and without the total the numerator cannot be bounded"
+      },
+      {
+        "name": "surveillance_share",
+        "type": "number",
+        "rule": "at least 0 and at most 1",
+        "why_it_decides": "surveillance procedures consume the same capacity as diagnostic follow-up; a completion rate that ignores them reports delivery while capacity is spent elsewhere"
+      },
+      {
+        "name": "days_to_followup_median",
+        "type": "integer",
+        "rule": "integer of 0 or more",
+        "why_it_decides": "a 180-day completion share is satisfied by a median of 175 days and by a median of 30 days; the share alone cannot separate a system that completes late from one that completes promptly"
+      },
+      {
+        "name": "days_to_followup_p90",
+        "type": "integer",
+        "rule": "integer of 0 or more and at least days_to_followup_median when both are present",
+        "why_it_decides": "the ninetieth percentile is where the tail that produces late-stage diagnoses sits; a share can be unchanged while the tail lengthens"
+      },
+      {
+        "name": "payer_mix_by_band",
+        "type": "object",
+        "rule": "object keyed by declared age bands; each value a number at least 0 and at most 1; shares sum to 1 within vocabularies.payer_mix_sum_tolerance; the record's own age_band must be one of the keys",
+        "why_it_decides": "insurance mix is the access-and-care-delivery variable most likely to move completion, and it is measured within a band, not for a county as a whole; race is not a variable here and proxies payer and place"
+      },
+      {
+        "name": "ascertainment_class",
+        "type": "text",
+        "rule": "one of the ids in vocabularies.ascertainment_classes; optional on a single record, and on a pair present on both records and equal or absent from both (R35)",
+        "why_it_decides": "the two pilot counties sit on different registry programmes and different delivery systems; claims, EHR and registry linkage ascertain completion with different sensitivity, and a pair on two ascertainment classes is a comparison of ascertainment as much as of care"
+      }
+    ]
+  },
+  "partition_invariant": {
+    "rule": "Within one county and one period, records must partition the age range: no two records may share a declared band, and no two declared bands may overlap. Overlapping declarations in vocabularies.age_bands (40-44 with 40-49, 35-39 with 35-44 and others) are why this cannot be checked one record at a time.",
+    "mechanism_family": "measurement_artefact",
+    "why_it_decides": "two records for one county on one period, one on 40-44 and one on 40-49, both pass every single-record check and double count the shared ages; the 800-over-2400 example inflates the denominator by 33.33 pct and prints a rate of 0.5150 against a true 0.6667",
+    "checked_by": "validate_cof_measure_v06.cjs checkPartition(), refusal R29, partition tests Q1-Q5"
+  },
+  "pair_cut_date_parity": {
+    "rule": "The two records of a pair must carry the same extract_cut_date. A difference is R36, refused before any share is printed.",
+    "normalisation": "None. extract_cut_date is an ISO calendar date (R30) and is compared as an exact string.",
+    "mechanism_family": "measurement_artefact",
+    "why_it_decides": "lag_days is the difference between extract_cut_date and last_eligible_index_test_date, so two records with equal lag_days can be cut months apart: a record cut 2024-06-30 with last eligible index test 2023-12-31 and a record cut 2024-01-01 with last eligible index test 2023-07-03 both carry lag_days 182 while their extraction vintages differ by 181 days. The R34 message already states that a cut-date difference must not be reported as a place difference; R34 enforces the derived quantity and leaves the date itself uncompared. R36 closes that gap without adding a field.",
+    "race_note": "No ancestry-linked or biomarker variable enters this rule. It acts on extraction dates, not on people, and is ancestry-blind; it cannot widen or narrow an ancestry gap, only decide whether a pair is admissible.",
+    "checked_by": "validate_cof_measure_v08.cjs checkPairV08(), refusal R36, control W12, mutant N7",
+    "falsified_by": "Any executed cross-record rule outside this probe that already compares extract_cut_date, or a head clause that declares extract_cut_date as anything other than required. Both were checked at main 5a899d68: the only cross-record entry points are checkPair, checkPairV07 and checkPairV08, and extract_cut_date is a required field."
+  }
+}
