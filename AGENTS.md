@@ -83,3 +83,13 @@ For every agent operating in this repository, also load `docs/dis/GPT-SESSION-AN
 ## Agnostic validation and standards mirrors — November 23, 2026
 
 For affected changes, load `docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md`. Preserve the actual minimum supported journey, unknown versus measured zero, configuration versus observation, and queued versus delivered/acknowledged. New interpretation `1.1.0-evidence.3-validation` binds source plus test/workflow/lock/configuration inputs and requires a matching validation digest for evidence/release. Verify recorded mirror bytes and execute the shared regressions plus native flow tests. A digest, policy pointer, fixture or unchanged version label is not evidence of execution, authenticated provenance, physical qualification or adoption by another agent. Keep independent review, existing authority and exact deployed-source checks.
+
+
+
+## December 3, 2026 — integrated UCD and implementation-science directive
+
+Read `docs/engineering/ISS-UCD-IS-SUPPLEMENT-2026-12-03.md`. Apply dual-lens discovery, protected core versus adaptable elements, co-designed tool/rollout and unified usability/implementation measurement to each existing product. Repair actual source and user journeys; validate representative users and contextual fit. Supplement all existing build/security/scientific standards; do not invent human evidence, replace stronger gates, or equate policy adoption with product acceptance. Current user authorizes tested, independently reviewed source push/merge; preserve action-specific live release holds.
+
+## December 4 — owner review and standing source merge authority
+
+The [owner review amendment](docs/dis/GPT-SESSION-AND-AGENT-OPERATING-CONTRACT.md) (2026-12-04.3) controls. Owner review is sufficient for the internal human review/approval role; do not require a second human or agent reviewer. Merge exact passing authorized source changes and brief the owner; distinguish standing merge authorization from actual owner review. Existing applicable evidence, security, provenance, qualified/external reviews and deployment gates remain. No invented receipts or self-approved agent decisions.

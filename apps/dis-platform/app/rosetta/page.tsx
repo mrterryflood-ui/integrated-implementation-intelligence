@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {publicPanoramaHandoff} from "../../lib/public-inquiry";
 import {useEffect,useMemo,useState} from "react";
 import {auditInquiry,createBrief,FRASI,validRate,type Inquiry,type Observation,type Stratum,type GateState,type Depth} from "../../lib/rosetta-public-inquiry";
 import "./rosetta.css";
@@ -22,6 +23,7 @@ export default function RosettaPage(){
  const [showAdvanced,setShowAdvanced]=useState(false);
  const audit=useMemo(()=>auditInquiry(q),[q]);
  const report=useMemo(()=>createBrief(q),[q]);
+ const councilHandoff=publicPanoramaHandoff(q.question,q.depth);
  const selected=q.observations.filter(o=>o.enabled&&o.name.trim()&&o.reading.trim());
  const update=(key:TextKey,value:string)=>setQ(p=>({...p,[key]:value}));
  const editInstrument=(id:string,change:Partial<Observation>)=>setQ(p=>({...p,observations:p.observations.map(o=>o.id===id?{...o,...change}:o)}));
@@ -42,13 +44,19 @@ export default function RosettaPage(){
   <section className="rosetta-hero" id="ask"><p className="rosetta-eyebrow">PUBLIC INQUIRY WORKBENCH · ANY ROLE · ANY DISCIPLINE</p><h1>Start with your question. <em>See the bigger picture.</em></h1><p>Describe who you are, who you want to reach, and what you need to understand. The underlying evidence stays the same when the audience or explanation depth changes.</p>
    <p className="rosetta-warning" role="note">Public, browser-only inquiry: no login, saved workspace, AI calls, verified citations, or diagnosis. Do not enter confidential, patient, employee or student information. User-entered observations and source names have not been independently verified.</p>
    <div className="rosetta-form">
+    <label className="wide">What's your question?<textarea aria-label="Your question" value={q.question} rows={2} maxLength={1600} placeholder="Describe the situation in your own words…" onChange={e=>update("question",e.target.value)}/></label>
     <label>Who are you or what experience do you bring?<input aria-label="Your role or experience" value={q.speaker} maxLength={160} placeholder="Describe yourself freely" onChange={e=>update("speaker",e.target.value)}/></label>
     <label>Who should understand the result?<input aria-label="Intended audience" value={q.audience} maxLength={160} placeholder="Any audience, in your own words" onChange={e=>update("audience",e.target.value)}/></label>
     <label>Where does your work take place?<input aria-label="Discipline or setting" value={q.discipline} maxLength={180} placeholder="Any field, discipline or setting" onChange={e=>update("discipline",e.target.value)}/></label>
     <label>What do you want to accomplish?<input aria-label="Desired outcome" value={q.purpose} maxLength={300} placeholder="The change or understanding you seek" onChange={e=>update("purpose",e.target.value)}/></label>
-    <label className="wide">What's your question?<textarea aria-label="Your question" value={q.question} rows={2} maxLength={1600} placeholder="Describe the situation in your own words…" onChange={e=>update("question",e.target.value)}/></label>
+
    </div>
    <div className="rosetta-depth"><span>Explanation depth</span>{(["Simple","Moderate","Deep","Research"] as Depth[]).map(d=><button type="button" key={d} aria-pressed={q.depth===d} className={q.depth===d?"active":""} onClick={()=>update("depth",d)}>{d}</button>)}</div>
+   <div className="rosetta-panel" aria-label="Continue this question with Panorama Council">
+    <h2>Want a multidisciplinary investigation?</h2>
+    <p>Keep this evidence workbench open. Carry only your public question and explanation level to the Council in a new tab. Your observations, source notes and other fields stay here. Do not use confidential or identifiable information. External research requires a separate choice on the next screen.</p>
+    {councilHandoff.ok?<a className="rosetta-actionlink" href={councilHandoff.href} target="_blank" rel="noopener noreferrer">Continue with Council (opens new tab)</a>:<p className="rosetta-note">{q.question.trim()?councilHandoff.message:"Enter a nonsensitive question to continue."}</p>}
+   </div>
   </section>
   <div className="rosetta-columns">
    <div className="rosetta-left">

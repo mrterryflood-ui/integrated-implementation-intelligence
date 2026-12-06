@@ -55,7 +55,8 @@ function time(s) {
   demand(typeof s === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s),
     "INVALID_PORTABLE_TIME");
   const ms = Date.parse(s);
-  demand(Number.isFinite(ms), "INVALID_PORTABLE_TIME"); return ms;
+  demand(Number.isFinite(ms) && new Date(ms).toISOString() ===
+    (s.includes(".") ? s : s.replace("Z", ".000Z")), "INVALID_PORTABLE_TIME"); return ms;
 }
 function product(repository) {
   demand(Object.hasOwn(PRODUCTS, repository), "UNSUPPORTED_PORTABLE_REPOSITORY");
@@ -84,7 +85,7 @@ export function readBounded(file, max) {
 function readPacket(directory, name, max) {
   return readBounded(join(directory, name), max);
 }
-function receipt(bytes, { revision, platform, sourceDigest, validationDigest }) {
+function receipt(bytes, { revision, platform, sourceDigest, validationDigest, evidenceSha256 }) {
   const r = parse(bytes);
   demand(r.stage === "evidence" && r.status === "PASS" &&
     r.releaseReadiness === "PROVENANCE_PENDING" && r.revision === revision &&
@@ -96,7 +97,9 @@ function receipt(bytes, { revision, platform, sourceDigest, validationDigest }) 
     REQUIRED_GATES.every(id => r.checks.some(c => c.id === id && c.status === "PASSED")),
     "INCOMPLETE_EVIDENCE_GATE");
   const check = id => r.checks.find(c => c.id === id)?.detail;
-  demand(check("G3-SOURCE-SCOPE")?.sourceDigest === sourceDigest &&
+  demand(HASH.test(evidenceSha256 ?? "") &&
+    check("G7-EXECUTED-EVIDENCE")?.evidenceSha256 === evidenceSha256 &&
+    check("G3-SOURCE-SCOPE")?.sourceDigest === sourceDigest &&
     check("G4-VALIDATION-INPUTS")?.validationDigest === validationDigest &&
     check("G6-REVISION")?.revision === revision && check("G6-REVISION")?.source === "git" &&
     check("G8-IRON-ACCEPTANCE")?.receiptConsistency === "PASSED", "EVIDENCE_GATE_BINDING_MISMATCH");
@@ -124,8 +127,13 @@ function policy(policyBytes, policySha, repository, projectSha) {
     roles[role] = { principal:principal(x.principal), key,
       fingerprint:sha256(key.export({type:"spki",format:"der"})) };
   }
-  demand(new Set(ROLE_NAMES.map(r=>roles[r].principal)).size === 3 &&
-    new Set(ROLE_NAMES.map(r=>roles[r].fingerprint)).size === 3, "INDEPENDENT_SIGNERS_REQUIRED");
+  // December 4 owner amendment: an owner may be the human reviewer and final
+  // approver. Preserve builder separation and all three role-bound signatures;
+  // sharing a key across two different claimed principals remains prohibited.
+  demand(["reviewer","owner"].every(r=>roles[r].principal!==roles.builder.principal &&
+    roles[r].fingerprint!==roles.builder.fingerprint) &&
+    (roles.reviewer.principal===roles.owner.principal ||
+      roles.reviewer.fingerprint!==roles.owner.fingerprint), "INDEPENDENT_SIGNERS_REQUIRED");
   return roles;
 }
 export function verifyPortablePacket({directory, policyBytes, policySha256, manifestSha256,
@@ -168,7 +176,8 @@ export function verifyPortablePacket({directory, policyBytes, policySha256, mani
     data.set(name,b);
   }
   const r = receipt(data.get("evidence-receipt.json"), {
-    revision, platform:p.platform, sourceDigest:m.sourceDigest, validationDigest:m.validationDigest
+    revision, platform:p.platform, sourceDigest:m.sourceDigest, validationDigest:m.validationDigest,
+    evidenceSha256:m.evidenceSha256
   });
   demand(time(r.timestamp) <= start+60000 && time(r.timestamp) >= start-DAY,
     "EVIDENCE_GATE_NOT_FRESH_AT_SIGNING");
@@ -252,7 +261,10 @@ export function buildUnsignedPacket({repository,revision,policyBytes,policySha25
       principal(e.builder)===roles.builder.principal && principal(e.approval?.approvedBy)===roles.reviewer.principal &&
       HASH.test(e.sourceDigest??"") && HASH.test(e.validationDigest??""), "EVIDENCE_SIGNER_OR_REVISION_MISMATCH");
     const receiptBytes=readBounded(join(root,"audit","attestation.json"),4000000);
-    receipt(receiptBytes,{revision,platform:p.platform,sourceDigest:e.sourceDigest,validationDigest:e.validationDigest});
+    // Bind the post-run bytes to the exact snapshot G7 validated, not merely
+    // to a filename or a later digest asserted by the portable builder.
+    receipt(receiptBytes,{revision,platform:p.platform,sourceDigest:e.sourceDigest,
+      validationDigest:e.validationDigest,evidenceSha256:sha256(evidenceBytes)});
     const start=Date.now(), end=time(expiresAt);
     demand(end>start && end-start<=366*DAY,"PORTABLE_APPROVAL_EXPIRY_REQUIRED");
     const files = new Map([[p.artifact,readBounded(join(scratch,p.artifact),p.max)],["evidence-receipt.json",receiptBytes]]);

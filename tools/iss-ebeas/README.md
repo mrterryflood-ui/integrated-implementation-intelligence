@@ -117,6 +117,32 @@ attestation entitlement and protected environment configuration must be checked
 in each repository. No upgrade, secret, signer entitlement or environment approval
 is fabricated by this source package.
 
+### Keyless alternative for G9 (owner-approved, opt-in)
+
+Where GitHub artifact attestations are not available to a repository, set
+`traceability.provenanceVerifier` to `SIGSTORE_KEYLESS_COSIGN`. The default,
+`GITHUB_ARTIFACT_ATTESTATION`, is unchanged for every repository that does not
+opt in. The protected release workflow then signs the evidence manifest with
+`cosign sign-blob --yes --bundle audit/ebeas-evidence.sigstore.jsonl
+audit/ebeas-evidence.json` using the runner's GitHub OIDC identity. G9 runs
+`cosign verify-blob` with the same pins as before: GitHub OIDC issuer, the
+manifest's repository, its signer workflow on `main` or `master`, and the exact
+source revision. It also requires a transparency-log entry and the certificate's
+`github-hosted` runner claim. `cosign` must be present in the trusted toolchain;
+its absence fails closed. The public Sigstore transparency log records the
+repository and workflow names. Unit tests use a stand-in to observe the pinned
+arguments and the real `cosign` to reject a fabricated bundle; acceptance of a
+real signature is established only by an actual protected workflow run.
+
+G9 verifies private, read-only temporary snapshots of the bundle and the exact
+evidence bytes parsed by G7. Original files changing during verification cannot
+substitute a different certificate or evidence package. The snapshots are removed
+on success or failure. Runner policy reads the actual X.509 extension
+`1.3.6.1.4.1.57264.1.11`, not matching bytes elsewhere in a certificate; missing,
+ambiguous or malformed certificates fail closed. Certificate parsing is not
+signature verification: the trusted `cosign` binary and Sigstore trust roots
+still establish signature, issuer, identity, source and log authenticity.
+
 Signing authenticates origin and integrity; it does not prove that test reports,
 participant records or legal claims are true. Independent reviewers inspect the
 original producer receipts and instrument fit. Source-controlled workflow files
@@ -153,16 +179,24 @@ Configuration may record false values for unresolved empty-state, spring-motion,
 The new `REQ-EBEAS-AUTHENTICATED-SPA` check requires executed staging/live scope evidence. The independently reviewed applicability record binds the exact revision, repository, sourceDigest, validationDigest, boundaryDigest, reviewed entrypoint hashes, reviewer, time and zero unresolved findings. It must include passed, non-skipped, artifact-bound cases for authentication denial; email-code expiry, replay and rate limiting; session cookie/CSRF; cross-member denial; logout/revocation; honest offline/recovery; no private client cache; server storage cryptography; deletion and retention. The verifier and builder remain distinct. Scope metadata consistency does not establish the truth of observations. A build PASS is NOT_EVALUATED, not acceptance. This candidate requires independent standards review before adoption; it neither approves TradeSpark nor changes existing product release authority.
 
 
-## Portable private-repository release — candidate protocol (2026-12-02)
 
-The native GitHub protected-main, environment-approval and artifact-attestation path remains unchanged. Private repository plan limits and unavailable Replit API credentials are not grounds to waive source integrity, independent approval or signed provenance. This additive candidate is restricted to FinLitSpark and TradeSpark Pro and requires independent standards/operational acceptance before live adoption. It is not a claim that GitHub main is protected.
+## UCD/implementation-science evidence supplement (2026-12-03)
 
-The alternative protected boundary is controlled by the release owner outside the source repository: three distinct Ed25519 keypairs and named principals (builder, independent reviewer, owner), a pinned public-key policy bound to the existing Replit project, an owner-pinned exact source revision and signed envelope digest, and a trusted verifier copy with its digest and deployment command pinned independently of the mutable synchronized checkout. No signing private key, production credential, raw evidence, or approved envelope is committed to GitHub or placed in an untrusted build environment. No automatic fallback from failed native verification is permitted. An unprotected branch may store candidate source but cannot itself authorize a portable promotion. If the host cannot prevent a synchronized checkout from changing the trusted launch command or reading production secrets before verification, this transport is not accepted.
+The executed-evidence gate also checks `implementationScience` against the [supplement contract](../../docs/engineering/ISS-UCD-IS-SUPPLEMENT-2026-12-03.md). Missing context, fidelity, rollout, measurement or independent evidence blocks acceptance. All synthetic fixtures remain unit-test data. Run the existing `npm test`; the supplement is included, not a separate release pipeline.
 
-Use the existing locked application build, full dependency audit, privacy-redacted evidence importer, G1–G8 evidence checks, and IRON validator. The portable builder produces an unsigned packet only after actual evidence checks pass, with exact source, source/validation digests, original evidence digest, executed gate receipt, compiled artifact, signed activation helpers and target identity bound together. Each of the three authorized signers independently checks the exact manifest and corresponding source/observations within their role before signing its raw bytes with a distinct, dedicated Ed25519 private key. The independent reviewer must verify the actual evidence, not accept synthetic tests or a PASS string. The trusted host verifier checks all three signatures, pins, validity, required gate receipt, file sizes and SHA-256 of every payload before materializing verified byte snapshots in a private temporary directory. It executes only the signed helper. A successful packet verification is not deployment or human acceptance.
 
-The owner retains the trust policy and envelope/revision pins outside Git, revokes a release by removing/changing its pin and stopping affected serving instances, and separately authorizes rollback to a still-valid signed packet. Expiration is enforced on each new prepare/start; static publication and already-running servers require separately controlled expiry/revocation monitoring. Use the existing database/identity, authenticated application, licensed-data, recovery, backend compatibility, cost and live acceptance checks. The original GitHub release workflows remain fail-closed; this protocol does not manufacture environment approvals, run IDs, attestations, licenses, human tests or signed receipts.
+## Portable private-repository release — candidate protocol (2026-12-02, reconciled 2026-12-06)
+
+The native GitHub protected-main, environment-approval and artifact-attestation path remains unchanged. Private repository plan limits and unavailable Replit API credentials do not waive source integrity, actual approval or signed provenance. This additive candidate is restricted to FinLitSpark and TradeSpark Pro and requires standards and operational acceptance before live adoption. Source merge is not deployment or evidence that GitHub main is protected.
+
+The alternative protected boundary is controlled by the release owner outside the source repository: a pinned Ed25519 public-key policy for the builder, reviewer and owner roles, bound to the existing Replit project; an owner-pinned exact source revision and signed envelope digest; and a trusted verifier copy whose digest and launch command are pinned independently of the mutable synchronized checkout. The builder's identity and signing key must differ from the reviewer and owner. Under the controlling December 4 owner amendment, the owner may also be the human reviewer, using the same pinned identity and key for both roles. Different claimed principals cannot share a signing key. All three role signature files remain mandatory, including when the same owner fulfills review and approval; standing source-merge authority is not an actual review record or a signed artifact authorization.
+
+No signing private key, production credential, raw evidence or approved envelope is committed to GitHub or placed in an untrusted build environment. No automatic fallback from failed native verification is permitted. An unprotected branch may store candidate source but cannot authorize a portable promotion. If the host cannot prevent a synchronized checkout from changing the trusted launch command or reading production secrets before verification, this transport is not accepted.
+
+Use the existing locked application build, full dependency audit, privacy-redacted evidence importer, G1–G8 evidence checks (including the UCD implementation supplement), and IRON validator. The portable builder produces an unsigned packet only after actual evidence checks pass, with exact source, source/validation digests, original evidence digest, executed gate receipt, compiled artifact, activation helpers and target identity bound together. Each role's authorized signer checks the exact manifest and corresponding source or observations within that role before signing its raw bytes with the policy-pinned key. The reviewer, including an owner acting in that role, must verify the actual evidence; synthetic tests and a PASS string are insufficient. G7 records the SHA-256 of the exact evidence bytes it parsed. Both the portable builder and host verifier require that receipt digest to match the signed manifest's original-evidence digest; a post-G7 reread cannot silently substitute different evidence. Raw evidence remains outside the packet. The trusted host verifier checks all three signatures, pins, actual calendar validity, required gate receipt, file sizes and SHA-256 of every payload before materializing verified byte snapshots in a private temporary directory. It executes only the signed helper. Successful packet verification is not deployment, user acceptance or independent certification.
+
+The owner retains the trust policy and envelope/revision pins outside Git, revokes a release by removing or changing its pin and stopping affected serving instances, and separately authorizes rollback to a still-valid signed packet. Expiration is enforced on each new prepare/start; static publication and already-running servers require separately controlled expiry/revocation monitoring. Existing database/identity, authenticated application, licensed-data, recovery, backend compatibility, cost and live acceptance checks remain required. The native release workflows remain fail-closed; this protocol does not manufacture environment approvals, run IDs, attestations, licenses, human tests or signed receipts.
 
 ### Portable packet operator contract
 
-Use the product runbook `docs/portable-release.md` from the exact reviewed application revision. The portable verifier supports `build`, `verify`, `prepare` and `start`; its build command runs only on a clean disposable checkout on a trusted workstation with no production credentials. The exact package-manager install and full dependency audit remain mandatory. The packet's manifest is unsigned until real authorized signers independently sign it. Never use fixture keys or receipts outside tests.
+Use the product runbook `docs/portable-release.md` from the exact reviewed application revision. The portable verifier supports `build`, `verify`, `prepare` and `start`; its build command runs only on a clean disposable checkout on a trusted workstation with no production credentials. The exact package-manager install and full dependency audit remain mandatory. The packet is unsigned until the actual authorized role signers review and sign it. Never use fixture keys or receipts outside tests. The source tests exercise both product packet contracts with real ephemeral Ed25519 signatures over explicitly synthetic payloads; they neither run the product build recipes nor authorize a host activation.

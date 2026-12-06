@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {publicPanoramaHandoff,readPublicPanoramaHandoff,PANORAMA_INQUIRY_PREFIX} from "../lib/public-inquiry";
 import {auditInquiry,createBrief,FRASI,validRate,type Inquiry,type Observation} from "../lib/rosetta-public-inquiry";
 const observation=(id:string,kind:Observation["kind"],name:string,reading:string,source:string):Observation=>({id,kind,name,reading,source,detects:"Specific recorded property",misses:"Unmeasured causes and selection",scope:"",enabled:true});
 const base=():Inquiry=>({
@@ -41,6 +42,18 @@ test("nested rates require actual valid denominators, never invented strata",()=
  assert.deepEqual(auditInquiry(p).invalidCounts,["Community group"]);
  p.strata[0].eligible="";assert.ok(auditInquiry(p).missingDenominators.includes("Community group"));
 });
+test("a non-zero count below the one-decimal resolution is refused, never printed as zero",()=>{
+ const p=base();p.strata=[{id:"s",name:"County rate",observed:"46",eligible:"100000",source:"User-reported",finding:""}];
+ assert.equal(validRate(p.strata[0]),null);
+ assert.deepEqual(auditInquiry(p).invalidCounts,["County rate"]);
+ p.strata[0].observed="49";assert.equal(validRate(p.strata[0]),null);
+ p.strata[0].observed="50";assert.equal(validRate(p.strata[0]),0.1);
+});
+test("a true zero numerator remains a measured zero",()=>{
+ const p=base();p.strata=[{id:"s",name:"Zero group",observed:"0",eligible:"5",source:"User-reported",finding:""}];
+ assert.equal(validRate(p.strata[0]),0);
+ assert.deepEqual(auditInquiry(p).invalidCounts,[]);
+});
 test("FRASI starts unassessed; user-marked support never constitutes authorization",()=>{
  const p=base();assert.equal(auditInquiry(p).gateUnassessed.length,5);
  for(const gate of FRASI)p.gates[gate]="user-supported";
@@ -52,4 +65,25 @@ test("research mode adds methodological assurance but never invents a reference"
  const text=createBrief(p);assert.match(text,/Source supplied: none/);
  assert.match(text,/causal identification assumptions/);
  assert.equal(auditInquiry(p).withSource,1);
+});
+
+test("public Rosetta handoff preserves the question and all four explanation levels",()=>{
+ const question="How can a manufacturing team reduce downtime without increasing worker burden?";
+ for(const [level,depth] of [["Simple","Quick"],["Moderate","Standard"],["Deep","Deep"],["Research","Research"]]){
+  const handoff=publicPanoramaHandoff(question,level);
+  assert.ok(handoff.ok);
+  assert.deepEqual(readPublicPanoramaHandoff(handoff.href.slice(1)),{ok:true,question,depth});
+  assert.ok(handoff.href.startsWith("/#"));
+ }
+});
+test("handoff rejects invalid or sensitive inputs without silently truncating the question",()=>{
+ for(const question of ["","short","x".repeat(501),"Please review patient MRN: ABC123","Contact person@example.org about this question"]){
+  assert.equal(publicPanoramaHandoff(question,"Research").ok,false);
+ }
+ const valid="How should a team evaluate public evidence?";
+ assert.equal(publicPanoramaHandoff(valid,"unsupported").ok,false);
+ for(const payload of [{question:valid,level:"Research",consent:true},{question:valid,level:"Research",sources:["private"]},{question:valid,level:"__proto__"},{question:"short",level:"Deep"}]){
+  assert.equal(readPublicPanoramaHandoff(PANORAMA_INQUIRY_PREFIX+encodeURIComponent(JSON.stringify(payload))).ok,false);
+ }
+ assert.equal(readPublicPanoramaHandoff(PANORAMA_INQUIRY_PREFIX+"%").ok,false);
 });

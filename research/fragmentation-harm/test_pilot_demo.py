@@ -1,5 +1,6 @@
 """Reproducibility and non-causality regression checks for aggregate pilot."""
 from contextlib import contextmanager
+from decimal import Decimal
 import json
 from pathlib import Path
 import shutil
@@ -78,10 +79,48 @@ class PilotDemoTests(unittest.TestCase):
 
     def test_repeatable(self):
         self.assertEqual(build_demo(),build_demo())
-    def test_descriptive_contrast(self):
-        x=build_demo()
-        self.assertEqual(x["late_stage_incidence_rate_difference_per_100k"],6.0)
-        self.assertEqual(x["late_stage_share_difference_percentage_points"],0.3)
+    @staticmethod
+    def _pilot_record(contract):
+        return next(record for record in contract["records"]
+                    if record["comparison_id"] == "hinds-harris-crc-2019-2023")
+
+    @staticmethod
+    def _tenths(value):
+        # Exact one-decimal parse; no binary float enters the expected value.
+        return Decimal(str(value)).quantize(Decimal("0.1"))
+
+    def test_descriptive_contrast_is_derived_from_the_contract(self):
+        # Replaces the assertion of the literals 6.0 and 0.3, which the demo
+        # itself produces and which a demo returning those constants passed.
+        pilot = self._pilot_record(self.contract())
+        rate_a, rate_b = pilot["late_stage_rate_per_100k"]
+        share_a, share_b = pilot["late_stage_share_percent"]
+        result = build_demo()
+        expected_rate = self._tenths(rate_a) - self._tenths(rate_b)
+        expected_share = self._tenths(share_a) - self._tenths(share_b)
+        self.assertLessEqual(
+            abs(Decimal(str(result["late_stage_incidence_rate_difference_per_100k"])) - expected_rate),
+            Decimal("0.05"))
+        self.assertLessEqual(
+            abs(Decimal(str(result["late_stage_share_difference_percentage_points"])) - expected_share),
+            Decimal("0.05"))
+        # The demo's output contract is one decimal place; a dropped round is a
+        # behaviour change that a tolerance-only comparison would accept.
+        for field in ("late_stage_incidence_rate_difference_per_100k",
+                      "late_stage_share_difference_percentage_points"):
+            self.assertEqual(result[field], round(result[field], 1))
+
+    def test_contrast_is_live_under_a_one_tenth_input_mutation(self):
+        # A demo that hard-codes its contrast passes the derivation above when
+        # the constants happen to be right; it fails this test.
+        contract = self.contract()
+        pilot = self._pilot_record(contract)
+        base = build_demo()["late_stage_share_difference_percentage_points"]
+        share_a, share_b = pilot["late_stage_share_percent"]
+        pilot["late_stage_share_percent"] = [round(share_a + 0.1, 1), share_b]
+        with self.source_fixture(contract) as root, patch.object(pilot_demo, "ROOT", root):
+            moved = build_demo()["late_stage_share_difference_percentage_points"]
+        self.assertAlmostEqual(moved - base, 0.1, places=9)
     def test_no_patient_harm_claim(self):
         x=build_demo()
         self.assertIsNone(x["individual_missed_opportunities_observed"])

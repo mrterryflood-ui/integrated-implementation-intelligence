@@ -15,7 +15,7 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
  const page=await context.newPage(),captured=[],errors=[];
  page.on("pageerror",e=>errors.push(e.message));
  try{
-  await page.route("**/api/public-inquiry",async route=>{
+  await context.route("**/api/public-inquiry",async route=>{
    const data=JSON.parse(route.request().postData()||"{}");captured.push(data);
    if(!data.allowExternalResearch){return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({error:"Explicit consent for external scholarly research and AI is required"})});}
    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
@@ -63,7 +63,27 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   assert.equal(await citations.getByRole("link").getAttribute("href"),"https://example.org/dummy-source");
   assert.deepEqual(errors,[],"real browser must have no page JavaScript errors");
   await section.screenshot({path:join(out,"public-ai-"+label+".png")});
-  console.log("PASS "+label+": guest Council, explicit consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
+
+  const rosettaQuestion="How can a manufacturing team reduce downtime without increasing worker burden?";
+  await page.goto(base+"/rosetta",{waitUntil:"domcontentloaded",timeout:40000});
+  await page.locator('[data-rosetta-hydrated="true"]').waitFor({state:"visible"});
+  await page.getByRole("textbox",{name:"Your question",exact:true}).fill(rosettaQuestion);
+  await page.getByRole("textbox",{name:"Your role or experience",exact:true}).fill("Synthetic role kept local");
+  await page.getByRole("button",{name:"Research",exact:true}).click();
+  const pendingTab=context.waitForEvent("page");
+  await page.getByRole("link",{name:/Continue with Council/}).click();
+  const next=await pendingTab;
+  await next.waitForURL("**/#council");
+  const nextCouncil=next.locator("#council");
+  await next.waitForFunction(expected=>document.getElementById("mission")?.value===expected,rosettaQuestion);
+  assert.equal(await nextCouncil.getByLabel("Answer depth").inputValue(),"Research");
+  assert.equal(await nextCouncil.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(captured.length,2,"Rosetta handoff must not start research or inference");
+  assert.equal(await page.getByRole("textbox",{name:"Your role or experience",exact:true}).inputValue(),"Synthetic role kept local");
+  assert.equal(await page.getByRole("textbox",{name:"Your question",exact:true}).inputValue(),rosettaQuestion);
+  assert.ok(!next.url().includes("Synthetic"),"local role must not be transferred");
+  await next.close();
+  console.log("PASS "+label+": guest Council, Rosetta handoff, depth continuity, explicit consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
  }finally{await context.close();await browser.close();}
 }
 

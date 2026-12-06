@@ -32,8 +32,8 @@ export async function POST(req:Request){
  const redSelected=isCustom&&challengeEnabled&&Array.isArray(body.redSelected)?body.redSelected.filter((x:unknown)=>typeof x==='string').slice(0,16):[];
  const count=Math.max(2,Math.min(16,Math.floor(Number(body.count)||6))),redCount=Math.max(2,Math.min(16,Math.floor(Number(body.redCount)||4))),depth=['Quick','Standard','Deep','Research'].includes(body.depth)?body.depth:'Standard';
  const {userId}=await auth();const primaryMode=body.primaryMode==='solo'?'solo':isCustom?'manual':'auto',redMode=body.redMode==='manual'?'manual':'auto';
- const roster=assemble({prompt,count,redCount,selected:chosen,redSelected,primaryMode,redMode});if(roster.errors.length)return NextResponse.json({error:roster.errors.join(' ')},{status:400});
- const {primary}=roster,red=challengeEnabled?roster.red:[],selection={primaryMode,redMode,reasons:roster.reasons,ancientPair:roster.ancientPair},councilReport={...councilBrief(prompt,primary,red),selection};
+ const roster=assemble({prompt,count,redCount,selected:chosen,redSelected,primaryMode,redMode,focusGroups:body.focusGroups});if(roster.errors.length)return NextResponse.json({error:roster.errors.join(' ')},{status:400});
+ const {primary}=roster,red=challengeEnabled?roster.red:[],selection={primaryMode,redMode,reasons:roster.reasons,ancientPair:roster.ancientPair,focusGroups:roster.focusGroups},councilReport={...councilBrief(prompt,primary,red),selection};
  if(!userId)return NextResponse.json({...councilReport,state:'SIGN_IN_REQUIRED',notice:'Sign in to run model-based deliberation. Public preview does not consume paid inference.'});
  if(body.allowExternalResearch!==true)return NextResponse.json({...councilReport,state:'CONSENT_REQUIRED',notice:'External public-source research and AI transfer require explicit consent.'});
  if(!process.env.DIS_DATABASE_URL)return NextResponse.json({error:'Council quota service unavailable'},{status:503});

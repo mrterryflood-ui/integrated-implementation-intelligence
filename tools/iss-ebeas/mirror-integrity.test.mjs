@@ -28,7 +28,7 @@ test('recorded canonical mirror matches without granting release or signature st
   assert.equal(result.signature, 'UNSIGNED_LOCAL_CHECK');
 });
 for (const relative of ['tools/iss-ebeas/gate.mjs', 'schemas/iss-manifest.schema.json',
-  'docs/engineering/ISS-EBEAS-1.1.md']) {
+  'docs/engineering/ISS-EBEAS-1.1.md', 'tools/iss-ebeas/ucd-implementation.mjs']) {
   test('recorded mirror rejects byte drift: ' + relative, t => {
     const { root } = fixture(t);
     fs.appendFileSync(path.join(root, relative), '\n');
@@ -53,3 +53,4 @@ test('mirror inventory rejects linked files', t => {
   fs.symlinkSync(path.join(sourceRoot, 'schemas/iss-manifest.schema.json'), target);
   assert.throws(() => verifyMirror(root), /SYMLINK_PATH/);
 });
+
