@@ -22,6 +22,7 @@ test("public introduction renders an accessible visual explanation and links int
  assert.match(html,/\/showcase\/wichita-wraparound/);
  assert.match(html,/Consolidation with LifeBridge is not yet verified/);
  assert.match(html,/No referral is sent by opening this link/);
+ for(const host of ["herhealthmatters2.com","malehealthmatters2.com","mentalwellnesssupport.net","vetmissiontransition.com"])assert.ok(html.includes("https://"+host),host);
  assert.doesNotMatch(html,/<form|<script|<input/);
 });
 test("existing capability catalog includes both consolidation sources and explicit healthcare sources without asserting runtime readiness",()=>{
