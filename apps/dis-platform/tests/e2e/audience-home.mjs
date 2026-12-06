@@ -17,17 +17,34 @@ try{
  for(const viewport of [{width:1365,height:950},{width:390,height:844}]){
   const page=await browser.newPage({viewport}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const response=await page.goto(base,{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);
-  await page.locator('#start').scrollIntoViewIfNeeded();const cards=page.locator('.audience-card');assert.equal(await cards.count(),5);
+  await page.locator('#start').scrollIntoViewIfNeeded();const cards=page.locator('.audience-card');assert.equal(await cards.count(),8);
   for(const card of await cards.all())assert.match(await card.getAttribute('href'),/^\//,'each audience has a native destination');
   const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(dimensions.document<=dimensions.width+1,'no horizontal page overflow');
   await page.screenshot({path:out+'/audiences-'+viewport.width+'.png',fullPage:false});
+  await page.getByRole('link',{name:/Individuals and families/}).click();
+  const wrap=page.getByRole('region',{name:'One person. Connected needs. Accountable services.'});
+  await wrap.waitFor({state:'visible'});
+  assert.equal(await wrap.getByRole('img',{name:'The proposed Wraparound service journey'}).count(),1);
+  for(const name of ['HerHealth Matters','MaleHealth Matters','Whole-Person Health','Mission Transition']){
+   const link=wrap.getByRole('link',{name:new RegExp(name)});
+   assert.equal(await link.count(),1);assert.match(await link.getAttribute('href'),/^https:\/\//);
+  }
+  await wrap.screenshot({path:out+'/wraparound-'+viewport.width+'.png'});
+  await wrap.getByRole('link',{name:/Healthcare and veterans/}).click();
+  await page.getByRole('region',{name:'Selected focus: Healthcare & clinical systems'}).waitFor({state:'visible'});
+  await page.goto(base);await page.getByRole('link',{name:/Government and community leaders/}).click();
+  await page.getByRole('region',{name:'Selected focus: Policy & community'}).waitFor({state:'visible'});
+  await page.goto(base);await page.locator('#wraparound').getByRole('link',{name:/Walk through an illustrative case/}).click();
+  await page.waitForURL('**/showcase/wichita-wraparound');
+  await page.getByText(/SYNTHETIC DEMONSTRATION/).waitFor({state:'visible'});
+  await page.goto(base);
   await page.getByRole('link',{name:/Inquisitive people/}).click();
   await page.getByRole('region',{name:'Selected focus: Learning & everyday decisions'}).waitFor({state:'visible'});
   assert.match(page.url(),/focus=everyday-learning/);
   await page.goto(base);await page.getByRole('link',{name:/Committees and leaders/}).click();
   await page.waitForURL('**/planning?view=meetings');assert.equal(new URL(page.url()).searchParams.get('view'),'meetings');
   assert.deepEqual(errors,[]);
-  receipts.push({viewport,status:response.status(),audiences:5,overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
+  receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
   await page.close();
  }
 }finally{await browser?.close();server?.kill('SIGTERM');writeFileSync(out+'/audience-home-receipt.json',JSON.stringify(receipts,null,2));}
