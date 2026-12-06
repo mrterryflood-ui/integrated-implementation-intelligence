@@ -1,5 +1,5 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../lib/postgres";
 import {buildPlaybook,validatePlaybook,reconcileTaskCompletion} from "../../../lib/decision-playbook";
 import {buildLearningCheckpoint} from "../../../lib/longitudinal-learning";
 import {CASE_REPORT_MAX_DB_BYTES,CASE_PLAYBOOK_MAX_DB_BYTES,CasePayloadError,readBoundedCaseJson,serializeCasePlaybook,serializeCaseReport} from "../../../lib/case-payload-capacity";
@@ -11,7 +11,7 @@ import {CASE_RESEARCH_REVISION_SQL} from "../../../lib/research-case-revision";
 import {sameOriginRequestFailure} from '../../../lib/request-origin';
 export const runtime="nodejs";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-async function context(){const {userId}=await auth();if(!userId)return null;if(!process.env.DIS_DATABASE_URL)throw Error("Data unavailable");return {userId,sql:neon(process.env.DIS_DATABASE_URL)}}
+async function context(){const {userId}=await auth();if(!userId)return null;if(!process.env.DIS_DATABASE_URL)throw Error("Data unavailable");return {userId,sql:postgres(process.env.DIS_DATABASE_URL)}}
 const fail=(e?:unknown)=>e instanceof CasePayloadError?Response.json({error:e.message},{status:e.status}):Response.json({error:"Case workspace unavailable"},{status:503});
 export async function GET(request:Request){try{
  const ctx=await context();if(!ctx)return Response.json({error:"Sign in required"},{status:401});

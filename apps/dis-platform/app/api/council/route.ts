@@ -7,7 +7,7 @@ import {productionIdentityBlocked} from '../../../lib/release-gates';
 import {sanitizeConversation} from '../../../lib/conversation-context';
 import {assemble} from '../../../lib/council-assembly';
 import {publicInquiryConfiguration,privateCouncilConfiguration} from '../../../lib/public-inquiry-configuration';
-import {neon} from '@neondatabase/serverless';
+import {postgres} from "../../../lib/postgres";
 import {NextResponse} from 'next/server';
 import {auth} from '@clerk/nextjs/server';
 import {MEMBERS,councilBrief,DEFAULT_RED} from '../../../lib/council';
@@ -37,7 +37,7 @@ export async function POST(req:Request){
  if(!userId)return NextResponse.json({...councilReport,state:'SIGN_IN_REQUIRED',notice:'Sign in to run model-based deliberation. Public preview does not consume paid inference.'});
  if(body.allowExternalResearch!==true)return NextResponse.json({...councilReport,state:'CONSENT_REQUIRED',notice:'External public-source research and AI transfer require explicit consent.'});
  if(!process.env.DIS_DATABASE_URL)return NextResponse.json({error:'Council quota service unavailable'},{status:503});
- try{const sql=neon(process.env.DIS_DATABASE_URL);const usage=await sql.transaction([sql`SELECT set_config('dis.subject_id',${userId},true)`,sql`INSERT INTO dis_council_usage(subject_id,usage_day,calls) VALUES(${userId},CURRENT_DATE,1) ON CONFLICT(subject_id,usage_day) DO UPDATE SET calls=dis_council_usage.calls+1,last_called=now() WHERE dis_council_usage.calls<20 RETURNING calls`]);if(!usage[1]?.length)return NextResponse.json({error:'Daily council beta limit reached (20 investigations)'},{status:429});}catch{return NextResponse.json({error:'Council quota authorization unavailable'},{status:503})}
+ try{const sql=postgres(process.env.DIS_DATABASE_URL);const usage=await sql.transaction([sql`SELECT set_config('dis.subject_id',${userId},true)`,sql`INSERT INTO dis_council_usage(subject_id,usage_day,calls) VALUES(${userId},CURRENT_DATE,1) ON CONFLICT(subject_id,usage_day) DO UPDATE SET calls=dis_council_usage.calls+1,last_called=now() WHERE dis_council_usage.calls<20 RETURNING calls`]);if(!usage[1]?.length)return NextResponse.json({error:'Daily council beta limit reached (20 investigations)'},{status:429});}catch{return NextResponse.json({error:'Council quota authorization unavailable'},{status:503})}
  const councilInput={prompt,count,redCount,selected:chosen,redSelected,depth,challengeEnabled,primaryMembers:primary,redMembers:red,conversation};
  let report;try{report=engagement?await runGroundedCouncil(councilInput,engagement,{kind:'AUTHENTICATED_AGGREGATE',subjectId:userId},{},{research:integratedCouncilResearch,infer}):withCouncilEvidenceSnapshot(await convene(councilInput),prompt)}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Council integration unavailable'},{status:503})}
  return NextResponse.json({...councilReport,...report,assurance:report.limitations||report.error||'Independent execution was not completed.'},{headers:{'Cache-Control':'private, no-store'}});

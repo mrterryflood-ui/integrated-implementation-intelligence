@@ -71,12 +71,12 @@ test('personal document consumers preserve provider, ownership and receipt bound
   await build({stdin:{contents:"export * as documents from './app/api/documents/route'; export * as download from './app/api/documents/download/route';",resolveDir:process.cwd(),loader:'ts'},outfile:bundlePath,bundle:true,platform:'node',format:'cjs',packages:'external',logLevel:'silent',plugins:[{
    name:'synthetic-identity-database-and-object-transport',setup(builder){
     builder.onResolve({filter:/^@clerk\/nextjs\/server$/},()=>({path:'identity',namespace:'document-fixture'}));
-    builder.onResolve({filter:/^@neondatabase\/serverless$/},()=>({path:'database',namespace:'document-fixture'}));
+    builder.onResolve({filter:/\/lib\/postgres$/},()=>({path:'database',namespace:'document-fixture'}));
     builder.onResolve({filter:/^@vercel\/blob$/},()=>({path:'legacy',namespace:'document-fixture'}));
     builder.onResolve({filter:/\/lib\/organizations\/object-store$/},()=>({path:'railway',namespace:'document-fixture'}));
     builder.onLoad({filter:/.*/,namespace:'document-fixture'},args=>({loader:'js',contents:{
      identity:'export async function auth(){return {userId:globalThis.__disPersonalStorageFixture.actor}}',
-     database:`export function neon(){const query=(parts,...values)=>({text:parts.reduce((text,part,i)=>text+part+(i<values.length?'$'+(i+1):''),''),values});query.transaction=statements=>globalThis.__disPersonalStorageFixture.transaction(statements);return query;}`,
+     database:`export function postgres(){const query=(parts,...values)=>({text:parts.reduce((text,part,i)=>text+part+(i<values.length?'$'+(i+1):''),''),values});query.transaction=statements=>globalThis.__disPersonalStorageFixture.transaction(statements);return query;}`,
      legacy:'export const get=(...args)=>globalThis.__disPersonalStorageFixture.legacyGet(...args);export const del=(...args)=>globalThis.__disPersonalStorageFixture.legacyDelete(...args);',
      railway:'const fixture=globalThis.__disPersonalStorageFixture;export const {ObjectStoreError,railwayStorageConfiguration,isRailwayObjectPath,railwayObjectStore}=fixture;',
     }[args.path]!}));

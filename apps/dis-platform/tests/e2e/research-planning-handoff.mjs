@@ -26,7 +26,7 @@ await context.route('https://handoff-fixture.test/**',async route=>{
   const input=request.postDataJSON();posts.push(input);assert.deepEqual(Object.keys(input).sort(),['action','caseId','caseVersion','confirmedPublicAggregate','organizationId'].sort());assert.equal(input.action,'import-research-case');assert.equal(input.confirmedPublicAggregate,true);
   if(mode==='conflict')return json({error:'This research case changed. Review its current saved version before copying it to planning.'},409);
   if(mode==='delayed'){started();await new Promise(resolve=>{release=resolve});}
-  return json({result:{id:draftId,version:1,title:'Synthetic private planning draft',kind:'draft',visibility:'private',body:{researchSnapshot:{source:{caseId:input.caseId,caseVersion:input.caseVersion},sourceDigest:'a'.repeat(64)}}}});
+  return json({result:{id:draftId,organization_id:input.organizationId,version:1,title:'Synthetic private planning draft',kind:'draft',visibility:'private',body:{researchSnapshot:{source:{caseId:input.caseId,caseVersion:input.caseVersion},sourceDigest:'a'.repeat(64)}}}});
  }
  throw Error('Unexpected fixture request '+request.method()+' '+url.pathname);
 });

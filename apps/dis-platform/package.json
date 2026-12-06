@@ -11,7 +11,6 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1179.0",
     "@clerk/nextjs": "7.9.22",
-    "@neondatabase/serverless": "^1.0.0",
     "@vercel/blob": "^2.0.0",
     "@vercel/oidc": "^3.0.0",
     "docx": "^9.0.0",
@@ -19,6 +18,7 @@
     "mammoth": "^1.9.0",
     "next": "^16.0.0",
     "pdf-parse": "1.1.1",
+    "pg": "8.23.1",
     "pptxgenjs": "^3.12.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -28,10 +28,21 @@
     "@types/leaflet": "^1.9.21",
     "@types/node": "^22.0.0",
     "@types/pdf-parse": "^1.1.4",
+    "@types/pg": "8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "jszip": "^3.10.1",
     "tsx": "^4.20.6",
     "typescript": "^5.0.0"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      ".": "0.3.6",
+      "zod": "4.6.6"
+    },
+    "cross-spawn": "7.1.1",
+    "pptxgenjs": {
+      "image-size": "2.0.3"
+    }
   }
 }

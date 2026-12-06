@@ -1,0 +1,241 @@
+{
+  "schema": "panorama-inquiry-transfer/v1",
+  "bundleId": "10000000-0000-4000-8000-000000000200",
+  "createdAt": "2026-12-06T19:00:00Z",
+  "origin": {
+    "application": "betterscience-lab",
+    "caseId": "10000000-0000-4000-8000-000000000100",
+    "revision": 14
+  },
+  "question": "SYNTHETIC: Which local conditions could explain differences in access, and what would test the alternatives?",
+  "purpose": "SYNTHETIC interoperability exercise: preserve the selected inquiry, original context, limitations, roles and dependency closure in a private planning draft.",
+  "records": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "at": "2026-12-06T12:01:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "context",
+      "title": "SYNTHETIC initial access inquiry",
+      "summary": "Understand access conditions; no outcome improvement observed.",
+      "limitations": "Historical dependency, retained for lineage. Investigator-defined scope. Intended outcomes are not observed outcomes.",
+      "sourceIds": [],
+      "inputIds": [],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:01:00-06:00\",\"change\":{\"domain\":\"Public service implementation\",\"fundingRelevant\":false,\"horizon\":\"Exploratory six-month planning horizon\",\"mission\":\"SYNTHETIC initial access inquiry\",\"outcome\":\"Understand access conditions; no outcome improvement observed.\",\"people\":\"Synthetic public aggregate population only; exclude patient-level records.\",\"place\":\"Synthetic setting A\",\"type\":\"context\"},\"id\":\"10000000-0000-4000-8000-000000000001\",\"revision\":1}",
+      "payloadSha256": "d310b818d41e92cc91aecbae607b2b0cfbe79f8b7c3e1420e65f9488c2568ea9"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "revision": 2,
+      "at": "2026-12-06T12:02:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "source",
+      "title": "SYNTHETIC aggregate access table",
+      "summary": "Illustrates a reported access contrast; no causal claim.",
+      "limitations": "Invented fixture; no real measurements, denominators or patient data.",
+      "sourceIds": [],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000001"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:02:00-06:00\",\"change\":{\"kind\":\"Dataset\",\"limitations\":\"Invented fixture; no real measurements, denominators or patient data.\",\"provenance\":\"Practice reference\",\"relevance\":\"Illustrates a reported access contrast; no causal claim.\",\"title\":\"SYNTHETIC aggregate access table\",\"type\":\"source\",\"url\":\"https://example.org/synthetic-access\"},\"id\":\"10000000-0000-4000-8000-000000000002\",\"revision\":2}",
+      "payloadSha256": "c2a66e3c4ae27ce4e44e3390afadb54588cb183f53016435b0aa2ea618cbb0f6"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "revision": 3,
+      "at": "2026-12-06T12:03:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "source",
+      "title": "SYNTHETIC community perspective protocol",
+      "summary": "Records what a community inquiry would need to ask.",
+      "limitations": "Invented protocol; no actual interview, consent or stakeholder endorsement.",
+      "sourceIds": [],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000001"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:03:00-06:00\",\"change\":{\"kind\":\"Community evidence\",\"limitations\":\"Invented protocol; no actual interview, consent or stakeholder endorsement.\",\"provenance\":\"Practice reference\",\"relevance\":\"Records what a community inquiry would need to ask.\",\"title\":\"SYNTHETIC community perspective protocol\",\"type\":\"source\",\"url\":\"https://example.org/synthetic-community\"},\"id\":\"10000000-0000-4000-8000-000000000003\",\"revision\":3}",
+      "payloadSha256": "5f8bd1241abe3d724d6a7d45558cb568ebf879dbe9c5db186199750371252aed"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "revision": 4,
+      "at": "2026-12-06T12:04:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "material",
+      "title": "SYNTHETIC reviewer material",
+      "summary": "Reviewer A; location: Synthetic document, passage 1",
+      "limitations": "The original passage is retained in the payload. It has not been independently authenticated or appraised by this transfer.",
+      "sourceIds": [],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000001"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:04:00-06:00\",\"change\":{\"locator\":\"Synthetic document, passage 1\",\"name\":\"SYNTHETIC reviewer material\",\"passage\":\"SYNTHETIC draft: Access improved. Exclusions: no individual records or named stakeholders. Café / 高 — preserve Unicode and dissent. Reviewer A is a document label, not a verified reviewer.\",\"role\":\"Reviewer A\",\"type\":\"document\"},\"id\":\"10000000-0000-4000-8000-000000000004\",\"revision\":4}",
+      "payloadSha256": "c38efb3cbc5017686f9a5db2a81231a66599f40ce348160e2b4f8765b2a84e0a"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000005",
+      "revision": 5,
+      "at": "2026-12-06T12:05:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "review",
+      "title": "Recorded feedback",
+      "summary": "SYNTHETIC concern: the draft does not have observed outcomes; retain the alternative staffing explanation.",
+      "limitations": "Recorded investigator note; this record is not independent validation.",
+      "sourceIds": [],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000004",
+        "10000000-0000-4000-8000-000000000001"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:05:00-06:00\",\"change\":{\"documentId\":\"10000000-0000-4000-8000-000000000004\",\"method\":\"Investigator note\",\"note\":\"SYNTHETIC concern: the draft does not have observed outcomes; retain the alternative staffing explanation.\",\"type\":\"feedback\"},\"id\":\"10000000-0000-4000-8000-000000000005\",\"revision\":5}",
+      "payloadSha256": "88abd6c4d81b5b425b13ba4398e023c59ec8174dfd37dfab16d3429ed0f81e2e"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000006",
+      "revision": 6,
+      "at": "2026-12-06T12:06:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "context",
+      "title": "SYNTHETIC revised access inquiry",
+      "summary": "Identify a discriminating study, not claim causal improvement.",
+      "limitations": "Investigator-defined scope. Intended outcomes are not observed outcomes.",
+      "sourceIds": [],
+      "inputIds": [],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:06:00-06:00\",\"change\":{\"domain\":\"Public service implementation across settings\",\"fundingRelevant\":false,\"horizon\":\"Past baseline, current observation and next review\",\"mission\":\"SYNTHETIC revised access inquiry\",\"outcome\":\"Identify a discriminating study, not claim causal improvement.\",\"people\":\"Synthetic aggregate groups only. Exclude individual data and unaccepted reviewer assignments.\",\"place\":\"Synthetic settings A and B\",\"type\":\"context\"},\"id\":\"10000000-0000-4000-8000-000000000006\",\"revision\":6}",
+      "payloadSha256": "7d606a086db49b184b8a54a801ff7a9b7c39659371af71fb3d9d99916bed903d"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000007",
+      "revision": 7,
+      "at": "2026-12-06T12:07:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "perspective",
+      "title": "SYNTHETIC community lens",
+      "summary": "A hypothetical transport constraint may affect access differently from service capacity.",
+      "limitations": "No actual community testimony or agreement.",
+      "sourceIds": [
+        "10000000-0000-4000-8000-000000000003"
+      ],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:07:00-06:00\",\"change\":{\"basis\":\"Investigator interpretation\",\"implications\":\"Ask affected people before adopting this explanation.\",\"limitations\":\"No actual community testimony or agreement.\",\"sourceIds\":[\"10000000-0000-4000-8000-000000000003\"],\"stakeholder\":\"SYNTHETIC community lens\",\"type\":\"perspective\",\"viewpoint\":\"A hypothetical transport constraint may affect access differently from service capacity.\"},\"id\":\"10000000-0000-4000-8000-000000000007\",\"revision\":7}",
+      "payloadSha256": "416ab10c00ff531d4f01de0b6301bdbdcd030a44ed2034025f724e6128efee9a"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000008",
+      "revision": 8,
+      "at": "2026-12-06T12:08:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "connection",
+      "title": "SYNTHETIC access mechanism",
+      "summary": "Service capacity and transport could interact; neither is established as the cause.",
+      "limitations": "Investigator-assessed hypothesis. Alternatives and the proposed test are preserved in the original record; causal validity is not established.",
+      "sourceIds": [
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000003"
+      ],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000007",
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:08:00-06:00\",\"change\":{\"alternatives\":\"Staffing, reporting changes and denominator shifts could explain the same pattern.\",\"explanation\":\"Service capacity and transport could interact; neither is established as the cause.\",\"perspectiveIds\":[\"10000000-0000-4000-8000-000000000007\"],\"sourceIds\":[\"10000000-0000-4000-8000-000000000002\",\"10000000-0000-4000-8000-000000000003\"],\"status\":\"Hypothesis\",\"test\":\"Compare matched periods and obtain authorized qualitative accounts.\",\"title\":\"SYNTHETIC access mechanism\",\"type\":\"connection\"},\"id\":\"10000000-0000-4000-8000-000000000008\",\"revision\":8}",
+      "payloadSha256": "d931d1a9a0fea750a74ecd6d2fc940aef8d50d1e38f4e6705d1af69efd147365"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000009",
+      "revision": 9,
+      "at": "2026-12-06T12:09:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "intervention",
+      "title": "SYNTHETIC proposed observation plan",
+      "summary": "Discriminate capacity from transport explanations.",
+      "limitations": "No comparative field evidence or accepted partner roles.",
+      "sourceIds": [
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000003"
+      ],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:09:00-06:00\",\"change\":{\"adaptations\":\"Vary scheduling only after local review.\",\"coreComponents\":\"Preserve comparable definitions and consent boundaries.\",\"measure\":\"Observed access completion with defined denominator and time window.\",\"name\":\"SYNTHETIC proposed observation plan\",\"owner\":\"Proposed local research steward; not accepted\",\"population\":\"Synthetic aggregate service users\",\"rationale\":\"Discriminate capacity from transport explanations.\",\"setting\":\"Two fictional sites\",\"sourceIds\":[\"10000000-0000-4000-8000-000000000002\",\"10000000-0000-4000-8000-000000000003\"],\"type\":\"intervention\",\"uncertainties\":\"No comparative field evidence or accepted partner roles.\"},\"id\":\"10000000-0000-4000-8000-000000000009\",\"revision\":9}",
+      "payloadSha256": "5cb0310cdaa898fc408a53790fac879e6372d2661b840a27eca5050d026596ce"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000010",
+      "revision": 10,
+      "at": "2026-12-06T12:10:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "material",
+      "title": "Operational decision",
+      "summary": "Access improvement is unknown; investigate competing explanations first.",
+      "limitations": "Proposed wording. Approval and its precise scope require the separate investigator decision; external partner acceptance is not established.",
+      "sourceIds": [
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000003"
+      ],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000004",
+        "10000000-0000-4000-8000-000000000005",
+        "10000000-0000-4000-8000-000000000009",
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:10:00-06:00\",\"change\":{\"after\":\"Access improvement is unknown; investigate competing explanations first.\",\"before\":\"Access improved.\",\"documentId\":\"10000000-0000-4000-8000-000000000004\",\"feedbackId\":\"10000000-0000-4000-8000-000000000005\",\"interventionId\":\"10000000-0000-4000-8000-000000000009\",\"kind\":\"Operational decision\",\"rationale\":\"Remove the unsupported outcome claim while retaining the question.\",\"sourceIds\":[\"10000000-0000-4000-8000-000000000002\",\"10000000-0000-4000-8000-000000000003\"],\"type\":\"proposal\"},\"id\":\"10000000-0000-4000-8000-000000000010\",\"revision\":10}",
+      "payloadSha256": "355649e88ba2b47dd3a282539f2651ed4ccb5a9b7f4d00a6f1e3cc19dffdff2e"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000011",
+      "revision": 11,
+      "at": "2026-12-06T12:11:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "review",
+      "title": "Investigator decision: Approve",
+      "summary": "SYNTHETIC investigator approval of this wording and study plan only; no external commitment.",
+      "limitations": "An investigator decision on the linked proposal. External acceptance, permission in another system, and effectiveness are not established.",
+      "sourceIds": [],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000010",
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:11:00-06:00\",\"change\":{\"disposition\":\"Approve\",\"proposalId\":\"10000000-0000-4000-8000-000000000010\",\"reason\":\"SYNTHETIC investigator approval of this wording and study plan only; no external commitment.\",\"type\":\"decision\"},\"id\":\"10000000-0000-4000-8000-000000000011\",\"revision\":11}",
+      "payloadSha256": "44ca91ba6cd8186c453e4f26ce29b2c1fccddb5258475bfc6c8e866dada60122"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000012",
+      "revision": 12,
+      "at": "2026-12-06T12:12:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "material",
+      "title": "Implementation plan",
+      "summary": "Prepare the source-bound comparison and seek authorized local review.",
+      "limitations": "Recorded plan and investigator approval scope. Completion, stakeholder acceptance, fidelity and outcomes require separate observations.",
+      "sourceIds": [],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000010",
+        "10000000-0000-4000-8000-000000000011",
+        "10000000-0000-4000-8000-000000000009",
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:12:00-06:00\",\"change\":{\"action\":\"Prepare the source-bound comparison and seek authorized local review.\",\"audience\":\"Synthetic planning team\",\"interventionId\":\"10000000-0000-4000-8000-000000000009\",\"measure\":\"A complete, reviewed protocol; not an outcome effect.\",\"owner\":\"Proposed study coordinator; role not accepted\",\"proposalId\":\"10000000-0000-4000-8000-000000000010\",\"revisit\":\"Before any field activity\",\"type\":\"implementation\"},\"id\":\"10000000-0000-4000-8000-000000000012\",\"revision\":12}",
+      "payloadSha256": "f0f462b113e5e901d454f8c848f9c6362064bc53456a332eb66915475edc961a"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000013",
+      "revision": 13,
+      "at": "2026-12-06T12:13:00-06:00",
+      "actorReported": "synthetic-investigator",
+      "kind": "review",
+      "title": "Observation and adaptation review",
+      "summary": "SYNTHETIC rehearsal observation only: a denominator definition is missing.",
+      "limitations": "Investigator-reported observation and interpretation; not independently validated.",
+      "sourceIds": [
+        "10000000-0000-4000-8000-000000000002"
+      ],
+      "inputIds": [
+        "10000000-0000-4000-8000-000000000012",
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "payloadJson": "{\"actor\":\"synthetic-investigator\",\"at\":\"2026-12-06T12:13:00-06:00\",\"change\":{\"implementationId\":\"10000000-0000-4000-8000-000000000012\",\"interpretation\":\"Measurement compatibility remains unresolved.\",\"nextAction\":\"Resolve source definitions and preserve dissent.\",\"observed\":\"SYNTHETIC rehearsal observation only: a denominator definition is missing.\",\"revisit\":\"Before analysis\",\"sourceIds\":[\"10000000-0000-4000-8000-000000000002\"],\"type\":\"review\"},\"id\":\"10000000-0000-4000-8000-000000000013\",\"revision\":13}",
+      "payloadSha256": "ba2fa982ce103688fd1e87ea5ef0f6e3bbfa72362243961ab26b14af94c7b0d5"
+    }
+  ]
+}

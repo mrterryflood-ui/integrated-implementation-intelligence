@@ -1,6 +1,6 @@
 import {readBoundedOfficeRequest,preserveDraftExportArtifacts} from '../../../../lib/consultation-export-artifacts';
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../../lib/postgres";
 import {sanitizeIntake} from "../../../../lib/consultation";
 import {buildPackage,type SlideSpec} from "../../../../lib/consultation-package";
 export const runtime="nodejs";
@@ -8,7 +8,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function validSlides(value:unknown):value is SlideSpec[]{
  return Array.isArray(value)&&value.length===12&&value.every((s:any)=>s&&typeof s.id==="string"&&s.id.length<25&&typeof s.title==="string"&&s.title.length<=180&&typeof s.kicker==="string"&&s.kicker.length<=140&&Array.isArray(s.bullets)&&s.bullets.length<=6&&s.bullets.every((v:unknown)=>typeof v==="string"&&v.length<=500)&&typeof s.notes==="string"&&s.notes.length<=2000&&Array.isArray(s.sourceIds)&&s.sourceIds.every((v:unknown)=>typeof v==="string"&&v.length<50));
 }
-async function context(){const {userId}=await auth();if(!userId)return null;if(!process.env.DIS_DATABASE_URL)throw Error("Unavailable");return {userId,sql:neon(process.env.DIS_DATABASE_URL)}}
+async function context(){const {userId}=await auth();if(!userId)return null;if(!process.env.DIS_DATABASE_URL)throw Error("Unavailable");return {userId,sql:postgres(process.env.DIS_DATABASE_URL)}}
 const bad=()=>Response.json({error:"Consultation service unavailable"},{status:503});
 export async function GET(req:Request){try{
  const ctx=await context();if(!ctx)return Response.json({error:"Sign in required"},{status:401});

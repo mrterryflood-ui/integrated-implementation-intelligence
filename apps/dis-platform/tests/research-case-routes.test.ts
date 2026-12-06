@@ -1,5 +1,5 @@
 /** Actual registered handlers and PostgreSQL-compatible storage, with explicit
- * synthetic Clerk identity and Neon transport. No production sign-in is proved. */
+ * synthetic Clerk identity and PostgreSQL transport. No production sign-in is proved. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
@@ -36,10 +36,10 @@ test("research case handlers retain complete inputs, enforce boundaries and reco
    name:"synthetic-identity-and-transport-only",
    setup(builder){
     builder.onResolve({filter:/^@clerk\/nextjs\/server$/},()=>({path:"identity",namespace:"synthetic"}));
-    builder.onResolve({filter:/^@neondatabase\/serverless$/},()=>({path:"transport",namespace:"synthetic"}));
+    builder.onResolve({filter:/\/lib\/postgres$/},()=>({path:"transport",namespace:"synthetic"}));
     builder.onLoad({filter:/.*/,namespace:"synthetic"},args=>({loader:"js",contents:args.path==="identity"
      ?"export async function auth(){return {userId:globalThis.__disResearchRouteActor}}"
-     :`export function neon(){
+     :`export function postgres(){
        const query=(strings,...values)=>({text:strings.reduce((text,part,i)=>text+part+(i<values.length?'$'+(i+1):''),''),values});
        query.query=(text,values=[])=>({text,values});
        query.transaction=async statements=>{

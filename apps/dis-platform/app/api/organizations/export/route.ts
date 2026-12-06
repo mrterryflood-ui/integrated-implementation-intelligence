@@ -4,6 +4,8 @@ import {organizationActor,organizationFailure} from '../../../../lib/organizatio
 import {membership,getRecord,uuid,OrganizationError} from '../../../../lib/organizations/service';
 import {PLANNING_SECTIONS,normalizeReport} from '../../../../lib/planning-contract';
 import {researchPlanningSections,ResearchPlanningError,wordPresentationText} from '../../../../lib/research-planning-handoff';
+import {consultationPlanningSections,ConsultationPlanningError} from '../../../../lib/consultation-planning-handoff';
+import {validatePanoramaInquirySnapshot,PanoramaInquiryError,PANORAMA_INQUIRY_NOTICE} from '../../../../lib/panorama-inquiry-transfer';
 import {implementationSections,implementationReferenceText,implementationEvidenceReferences,IMPLEMENTATION_NOTICE} from '../../../../lib/implementation-science';
 import {buildOrganizationPresentation} from '../../../../lib/organizations/presentation';
 export const runtime='nodejs';export const maxDuration=30;
@@ -35,9 +37,16 @@ export async function GET(req:Request){try{
  const sections=report?[...PLANNING_SECTIONS.map(([key,title])=>({title,text:report.sections[key]||'Not supplied'})),...(report.implementationScience?[{title:'Implementation science plan',text:IMPLEMENTATION_NOTICE},...implementationSections(report.implementationScience).map(section=>({title:section.title,text:section.text+(section.evidenceRefs.length?'\n\nSource references for review:\n'+section.evidenceRefs.map(implementationReferenceText).join('\n'): '')}))]:[])]:[{title:'Recorded content',text:JSON.stringify(data.record.body,null,2)}];
  const researchSections:Array<{title:string;text:string}>=[];
  for(const record of [data.record,...data.sources]){
-  if(record.body.researchSnapshot===undefined)continue;
-  try{for(const section of researchPlanningSections(record.body.researchSnapshot))researchSections.push({title:`${record.title} — ${section.title}`,text:`Planning record ${record.id}, version ${record.version}\n${section.text}`});}
-  catch(error){if(error instanceof ResearchPlanningError)throw new OrganizationError(error.message,error.status);throw error;}
+  try{
+   const retained:Array<{title:string;text:string}>=[];
+   if(record.body.researchSnapshot!==undefined)retained.push(...researchPlanningSections(record.body.researchSnapshot));
+   if(record.body.consultationSnapshot!==undefined)retained.push(...consultationPlanningSections(record.body.consultationSnapshot));
+   if(record.body.panoramaInquiry!==undefined){
+    const inquiry=await validatePanoramaInquirySnapshot(record.body.panoramaInquiry);
+    retained.push({title:'Imported scientific inquiry — provenance and limits',text:PANORAMA_INQUIRY_NOTICE},{title:'Full retained inquiry snapshot (JSON)',text:JSON.stringify(inquiry,null,2)});
+   }
+   for(const section of retained)researchSections.push({title:`${record.title} — ${section.title}`,text:`Planning record ${record.id}, version ${record.version}\n${section.text}`});
+  }catch(error){if(error instanceof ResearchPlanningError||error instanceof ConsultationPlanningError||error instanceof PanoramaInquiryError)throw new OrganizationError(error.message,error.status);throw error;}
  }
  const receipt=`Record ${data.record.id} | version ${version} | ${data.record.kind} | fingerprint ${data.record.digest}`;
  const emptySourceNotice='No linked organizational source records were attached to this saved record.';

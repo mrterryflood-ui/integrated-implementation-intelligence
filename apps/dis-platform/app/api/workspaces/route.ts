@@ -1,8 +1,8 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../lib/postgres";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../lib/bounded-json-request";
 export const runtime="nodejs";
-async function getContext(){const {userId}=await auth();if(!userId)return null;const url=process.env.DIS_DATABASE_URL;if(!url)throw new Error("Database unavailable");return {userId,sql:neon(url)}}
+async function getContext(){const {userId}=await auth();if(!userId)return null;const url=process.env.DIS_DATABASE_URL;if(!url)throw new Error("Database unavailable");return {userId,sql:postgres(url)}}
 export async function GET(){try{const ctx=await getContext();if(!ctx)return Response.json({error:"Unauthorized"},{status:401});
 const results=await ctx.sql.transaction([
  ctx.sql`SELECT set_config('dis.subject_id',${ctx.userId},true)`,

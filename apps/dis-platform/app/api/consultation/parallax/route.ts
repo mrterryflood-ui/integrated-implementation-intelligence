@@ -1,5 +1,5 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../../lib/postgres";
 import {productionIdentityBlocked} from "../../../../lib/release-gates";
 import {compareRpliceParallax, RpliceBridgeError, validatePerspectives} from "../../../../lib/rplice-adapter";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../../lib/bounded-json-request";
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
   // Shared per-user daily limit; no automatic external calls or unlimited inference.
   try {
-    const sql = neon(process.env.DIS_DATABASE_URL);
+    const sql = postgres(process.env.DIS_DATABASE_URL);
     const usage = await sql.transaction([
       sql`SELECT set_config('dis.subject_id',${userId},true)`,
       sql`INSERT INTO dis_council_usage(subject_id,usage_day,calls) VALUES(${userId},CURRENT_DATE,1)
