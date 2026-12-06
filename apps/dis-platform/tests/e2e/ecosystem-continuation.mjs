@@ -90,7 +90,11 @@ try{
    await panel.getByRole('alert').filter({hasText:'saved progress retained'}).waitFor();assert.equal(state.posts.filter(p=>p.action==='start').length,1);assert.equal(state.saved.body.batches.length,0);
    await panel.getByRole('button',{name:'Reopen saved status'}).click();await panel.getByRole('button',{name:'Continue the saved engagement'}).waitFor();assert.equal(await panel.getByRole('checkbox').isChecked(),false);
    await panel.getByRole('checkbox').check();await panel.getByRole('button',{name:'Continue the saved engagement'}).click();
-   await page.waitForFunction(()=>window.__retained?.ref&&document.querySelector('[aria-label="Coordinate the ecosystem"]')?.textContent.includes('0 remain.'));
+   // A remaining count like 30 also contains "0 remain."; wait for the real final UI receipt.
+   const total=state.saved.body.order.length;
+   const complete=new RegExp('^Saved: '+total+' of '+total+' contributions processed in [0-9]+ batches[.] 0 remain[.]');
+   await panel.getByText(complete).waitFor({state:'visible'});
+   await page.waitForFunction(version=>window.__retained?.ref?.version===version,state.saved.version);
    assert.ok(state.saved.body.order.length>8);assert.equal(state.saved.body.receipts.length,state.saved.body.order.length);assert.equal(state.posts.filter(p=>p.action==='start').length,1);
    assert.equal(await page.evaluate(()=>window.__retained.ref.version),state.saved.version);
    assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='veteran-public-resource-directory')?.state,'RETURNED');
