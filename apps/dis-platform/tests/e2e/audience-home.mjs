@@ -27,6 +27,11 @@ try{
   assert.equal(await wrap.getByRole('img',{name:'How Panorama connects evidence and action'}).count(),1);
   await wrap.getByRole('heading',{name:'Ideal · Real · Feel',exact:true}).waitFor({state:'visible'});
   await wrap.getByRole('heading',{name:'See the broader system',exact:true}).waitFor({state:'visible'});
+  await wrap.getByRole('heading',{name:'Six interacting systems',exact:true}).waitFor({state:'visible'});
+  await wrap.getByRole('heading',{name:'From research to local action and learning',exact:true}).waitFor({state:'visible'});
+  await wrap.locator('summary').filter({hasText:"See each platform's role in the learning cycle"}).click();
+  for(const name of ['Biological','Clinical','Behavioral','Social','Environmental','Institutional','Local adaptation','Sustainment'])await wrap.getByText(name,{exact:true}).waitFor({state:'visible'});
+  assert.equal(await wrap.locator('a[href*="shieldatlas"], a[href*="secureassure"]').count(),0);
   for(const name of ['HerHealth Matters','MaleHealth Matters','Whole-Person Health','Mission Transition']){
    const link=wrap.getByRole('link',{name:new RegExp(name)});
    assert.equal(await link.count(),1);assert.match(await link.getAttribute('href'),/^https:\/\//);
@@ -58,7 +63,7 @@ try{
   await page.goto(base);await page.getByRole('link',{name:/Committees and leaders/}).click();
   await page.waitForURL('**/planning?view=meetings');assert.equal(new URL(page.url()).searchParams.get('view'),'meetings');
   assert.deepEqual(errors,[]);
-  receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',threeRealitiesRoute:'PASSED',researchRoute:'PASSED',ecosystemCoordinationRoute:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
+  receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',threeRealitiesRoute:'PASSED',sixSystems:'PASSED',learningRoleDisclosure:'PASSED',noDefenseLink:'PASSED',researchRoute:'PASSED',ecosystemCoordinationRoute:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
   await page.close();
  }
 }finally{await browser?.close();server?.kill('SIGTERM');writeFileSync(out+'/audience-home-receipt.json',JSON.stringify(receipts,null,2));}

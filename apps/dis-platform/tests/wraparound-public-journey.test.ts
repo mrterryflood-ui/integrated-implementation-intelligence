@@ -34,6 +34,17 @@ test("three realities and whole-system relationships remain understandable in te
  assert.match(html,/measure impact separately from activity or satisfaction/);
  assert.match(html,/Each live service connection and outcome requires its own evidence/);
 });
+test("interdependencies and research-to-local-action roles are explicit without implying proven causal effects or live integration",()=>{
+ const html=renderToStaticMarkup(React.createElement(WraparoundIntro));
+ for(const name of ["Biological","Clinical","Behavioral","Social","Environmental","Institutional"])assert.ok(html.includes('<strong>'+name+'</strong>'),name);
+ assert.match(html,/strength, direction, timing, possible mechanisms and competing explanations/);
+ assert.match(html,/An association does not establish causation/);
+ for(const name of ["Panorama Research &amp; Health","RPLICE","DIS and MAP–GAP","Wraparound","Thriving Communities","Local adaptation","Sustainment"])assert.ok(html.includes('<strong>'+name+'</strong>'),name);
+ assert.match(html,/People, processes, policy and technology/);
+ assert.match(html,/does not establish that every connection is operational/);
+ assert.match(html,/href="\/planning\?view=implementation"/);
+ assert.doesNotMatch(html,/shieldatlas|secureassure|defense capability/i);
+});
 test("existing capability catalog includes both consolidation sources and explicit healthcare sources without asserting runtime readiness",()=>{
  const c=PLATFORM_CATALOG.find(p=>p.id==="community");const h=PLATFORM_CATALOG.find(p=>p.id==="health");const v=PLATFORM_CATALOG.find(p=>p.id==="veterans");
  assert.ok(c&&c.repositories.includes("mrterryflood-ui/Thriveup")&&c.repositories.includes("mrterryflood-ui/Lifetransitions"));

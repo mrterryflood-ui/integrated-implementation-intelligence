@@ -6,6 +6,25 @@ const realities=[
  {title:"Real",meaning:"What actually happens",body:"Actual delivery, capacity, resources, incentives and constraints."},
  {title:"Feel",meaning:"What people experience",body:"People's own accounts of benefit, burden, trust, access and refusal."}
 ] as const;
+const interactingSystems=[
+ {title:"Biological",body:"Body functions, disease processes and recovery."},
+ {title:"Clinical",body:"Prevention, diagnosis, treatment and access to care."},
+ {title:"Behavioral",body:"Habits, decisions, coping and the conditions shaping them."},
+ {title:"Social",body:"Family, relationships, education, work and household resources."},
+ {title:"Environmental",body:"Natural and built surroundings, exposure and local access."},
+ {title:"Institutional",body:"Policy, funding, incentives, staffing and service capacity."}
+] as const;
+const learningRoles=[
+ {title:"Specialized platforms",body:"Contribute their own expertise within distinct purposes, responsibilities and permissions."},
+ {title:"Panorama Research & Health",body:"Investigate health relationships, competing explanations and the strength of evidence."},
+ {title:"RPLICE",body:"Connect research methods, evidence appraisal and implementation design."},
+ {title:"DIS and MAP–GAP",body:"Compare intention, delivery and experience; identify gaps, owners and corrective actions."},
+ {title:"Wraparound",body:"Bring the person's priorities and relevant service pathways into view. Provider acceptance and service completion need separate confirmation."},
+ {title:"Thriving Communities",body:"Bring local context, community participation and service-navigation contributions into the work."},
+ {title:"Panorama learning",body:"Compare observed outcomes and experience with the intended benefit, then revisit the evidence and the plan."},
+ {title:"Local adaptation",body:"Agree what must stay consistent and what should change for each setting, with the people affected."},
+ {title:"Sustainment",body:"Assign continuing ownership, workforce capacity, resources and review triggers before expansion."}
+] as const;
 
 /** Public explanation only. Existing services retain their own access and consent.
  * No participant data, provider calls, referrals, or outcome claims on this surface.
@@ -41,12 +60,26 @@ export default function WraparoundIntro(){
   <section aria-labelledby="wraparound-system-heading" style={{margin:"28px 0"}}>
    <h3 id="wraparound-system-heading">See the broader system</h3>
    <p>Look across policy and funding, institutions and service capacity, community and environment, households and individual experience. Education, work, business, safety, technology and healthcare can shape one another. ChainWeb keeps a documented dependency, an observed association and an untested hypothesis distinguishable.</p>
+   <h4>Six interacting systems</h4>
+   <dl style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,210px),1fr))",gap:16,lineHeight:1.6}}>
+    {interactingSystems.map(system=><div key={system.title}><dt><strong>{system.title}</strong></dt><dd style={{margin:"6px 0 0"}}>{system.body}</dd></div>)}
+   </dl>
+   <p>Relationships can run in both directions. Examine their strength, direction, timing, possible mechanisms and competing explanations. An association does not establish causation; a person's experience can reveal a gap that an aggregate measure misses.</p>
    <div className="home-tool-links">
     <a href="/rosetta#instruments"><strong>Compare ideal, real and feel</strong><span>Use the existing Panorama inquiry workbench to examine what each source measures and what it misses.</span></a>
     <a href="/research-program"><strong>Explore ChainWeb and research</strong><span>Trace relationships, competing explanations and implementation pathways in the existing Research Studio.</span></a>
     <a href="#consult"><strong>Coordinate the wider ecosystem</strong><span>Bring the question to the existing consultation and capability tools to identify contributions, boundaries and next steps.</span></a>
    </div>
    <p><a href="https://www.bettersciencelab.com/reality-reconciliation" rel="noreferrer">Open the existing RPLICE Reality Reconciliation Studio</a> to compare alternatives, constraints and lived experience before the human decision.</p>
+  </section>
+  <section aria-labelledby="wraparound-learning-heading" style={{margin:"28px 0",lineHeight:1.6}}>
+   <h3 id="wraparound-learning-heading">From research to local action and learning</h3>
+   <p>Research should respond to people's priorities and operational problems. Evidence informs a locally workable action; delivery, outcomes and lived experience then inform the next research question. People, processes, policy and technology all shape whether the action works and lasts.</p>
+   <details><summary>See each platform's role in the learning cycle</summary>
+    <dl>{learningRoles.map(role=><div key={role.title} style={{margin:"16px 0"}}><dt><strong>{role.title}</strong></dt><dd style={{margin:"4px 0 0"}}>{role.body}</dd></div>)}</dl>
+    <p>This role map explains the existing ecosystem and its intended use. It does not establish that every connection is operational, that a partner has agreed to participate, or that benefits have been demonstrated.</p>
+   </details>
+   <p><a href="/planning?view=implementation">Open the existing implementation planning tools</a> to examine setting, adoption, delivery, measures and adaptation.</p>
   </section>
   <div className="home-tool-links">
    <a href="https://thrivingcommunitiesforall.com/" rel="noreferrer"><strong>Thriving Communities</strong><span>Explore the existing community platform. Consolidation with LifeBridge is not yet verified.</span></a>
