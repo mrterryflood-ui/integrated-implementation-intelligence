@@ -422,7 +422,7 @@ export const INQUIRY_EXAMPLES: readonly InquiryExample[] = [
     "shortTitle": "School policy and participation",
     "title": "Does a scheduled activity become an experienced benefit?",
     "question": "Does an adapted support model preserve policy delivery while improving or maintaining actual participation and acceptable burden in the local setting?",
-    "summary": "A school-policy partnership used successive trials to improve implementation and adapt delivery costs. Its measured success concerned teacher-scheduled activity. Use the case to examine what transfers, what remains unmeasured, and how a standing research–practice partnership can learn without claiming effects it did not test.",
+    "summary": "A school-policy partnership used successive trials to study implementation, learner activity and delivery costs. An early trial measured student activity by accelerometer; later trials used teacher-scheduled minutes. A published correction changes the adaptation estimate and requires a qualified interpretation. Examine each outcome and what transfers to a local setting.",
     "domains": [
       "Education",
       "Public administration",
@@ -446,17 +446,31 @@ export const INQUIRY_EXAMPLES: readonly InquiryExample[] = [
       },
       {
         "id": "school_policy_learning-finding-2",
-        "sourceId": "WL-09",
-        "label": "Adaptation and cost evidence",
-        "finding": "A later 48-school trial compared adapted support with the previous model. Reported delivery costs were AUD 1,057 versus AUD 684 per school, with a reported 96% Bayesian probability of noninferiority for total scheduled activity.",
-        "limitations": "The noninferiority margin was not independently appraised in our source pass. These are setting-specific delivery costs, not a turnkey ecosystem budget."
+        "sourceId": "WL-11",
+        "label": "Corrected adaptation estimate",
+        "finding": "For the 48-school trial, the 2025 correction reports a 93.4% posterior probability of noninferiority and an adjusted difference of −7.48 scheduled minutes/week (95% credible interval −19.18 to 4.10), against a −16.4-minute margin.",
+        "limitations": "Our interpretation against the corrected original paper's methods [WL-10]: the interval crosses the margin, so its stated interval-based rule does not demonstrate noninferiority. The authors retain a favorable overall conclusion. The correction and original report describe the same trial, not independent confirmations."
+      },
+      {
+        "id": "school_policy_learning-finding-4",
+        "sourceId": "WL-10",
+        "label": "Setting-specific delivery cost",
+        "finding": "The same 48-school trial reports delivery costs of AUD 1,057 per school for original PACE and AUD 684 for Adapted PACE.",
+        "limitations": "These are health-service-provider costs in 2019 AUD, excluding research and program development. A lower delivery cost does not establish equivalent benefit or a complete local implementation budget."
+      },
+      {
+        "id": "school_policy_learning-finding-5",
+        "sourceId": "WL-12",
+        "label": "Earlier measured learner activity",
+        "finding": "A separate earlier 12-school trial, with 1,502 children participating, reported an accelerometer-measured increase of 3.0 minutes of moderate-to-vigorous physical activity per school day versus control (95% CI 2.2–3.8).",
+        "limitations": "This is a student-activity endpoint from the earlier trial, not the 61-school scheduling endpoint or the 48-school adaptation comparison. It does not establish learner benefit in the proposed local setting. The primary indexed abstract was inspected; full text was not appraised."
       },
       {
         "id": "school_policy_learning-finding-3",
         "sourceId": "WL-09",
         "label": "Boundaries and counterweight",
         "finding": "The authors describe an established, resourced research–practice partnership and acknowledge absent parent/student engagement and further equity and routine-measurement needs.",
-        "limitations": "The case does not randomly compare a learning ecosystem with no ecosystem. It is not proof of universal transfer or learner benefit."
+        "limitations": "The case does not randomly compare a learning ecosystem with no ecosystem. It is not proof of universal transfer or learner benefit in the proposed local setting."
       }
     ],
     "sources": [
@@ -468,14 +482,47 @@ export const INQUIRY_EXAMPLES: readonly InquiryExample[] = [
         "doi": "10.1186/s43058-024-00619-3",
         "year": 2024,
         "reviewedOn": "2026-12-06",
-        "reviewDepth": "Primary full-text methods, outcome definitions, three-cycle results and limitations inspected; cited underlying trial reports not separately appraised.",
+        "reviewDepth": "Primary full-text partnership account and limitations inspected. Underlying adaptation report and its 2025 correction were separately checked; the correction supersedes the account's earlier adaptation estimate.",
+        "status": "PUBLISHED_SOURCE_REPORT"
+      },
+      {
+        "id": "WL-10",
+        "title": "Optimising a multi-strategy implementation intervention to improve the delivery of a school physical activity policy at scale: findings from a randomised noninferiority trial",
+        "citation": "Lane, C., Wolfenden, L., Hall, A., et al. (2022). Optimising a multi-strategy implementation intervention to improve the delivery of a school physical activity policy at scale: findings from a randomised noninferiority trial. International Journal of Behavioral Nutrition and Physical Activity, 19, 106. https://doi.org/10.1186/s12966-022-01345-6",
+        "url": "https://link.springer.com/article/10.1186/s12966-022-01345-6",
+        "doi": "10.1186/s12966-022-01345-6",
+        "year": 2022,
+        "reviewedOn": "2026-12-06",
+        "reviewDepth": "Corrected primary full-text methods, noninferiority margin and interval rule, updated result, cost perspective and limitations inspected alongside the 2025 correction. The correction and updated results supersede stale wording retained in the original discussion.",
+        "status": "PUBLISHED_SOURCE_REPORT"
+      },
+      {
+        "id": "WL-11",
+        "title": "Correction: Optimising a multi-strategy implementation intervention to improve the delivery of a school physical activity policy at scale: findings from a randomised noninferiority trial",
+        "citation": "Lane, C., Wolfenden, L., Hall, A., et al. (2025). Correction: Optimising a multi-strategy implementation intervention to improve the delivery of a school physical activity policy at scale: findings from a randomised noninferiority trial. International Journal of Behavioral Nutrition and Physical Activity, 22, 110. https://doi.org/10.1186/s12966-025-01776-x",
+        "url": "https://link.springer.com/article/10.1186/s12966-025-01776-x",
+        "doi": "10.1186/s12966-025-01776-x",
+        "year": 2025,
+        "reviewedOn": "2026-12-06",
+        "reviewDepth": "Official correction inspected; revised posterior probability and interval replace the original estimate. Original methods and authors' retained conclusion were checked separately.",
+        "status": "PUBLISHED_SOURCE_REPORT"
+      },
+      {
+        "id": "WL-12",
+        "title": "Implementation of a School Physical Activity Policy Improves Student Physical Activity Levels: Outcomes of a Cluster-Randomized Controlled Trial",
+        "citation": "Nathan, N. K., Sutherland, R. L., Hope, K., et al. (2020). Implementation of a School Physical Activity Policy Improves Student Physical Activity Levels: Outcomes of a Cluster-Randomized Controlled Trial. Journal of Physical Activity and Health, 17(10), 1009–1018. https://doi.org/10.1123/jpah.2019-0595",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/32919383/",
+        "doi": "10.1123/jpah.2019-0595",
+        "year": 2020,
+        "reviewedOn": "2026-12-06",
+        "reviewDepth": "Primary PubMed-indexed abstract, trial sample, accelerometer endpoint and confidence interval inspected; full text not appraised.",
         "status": "PUBLISHED_SOURCE_REPORT"
       }
     ],
     "connection": {
       "established": "Education policy, public-health implementation, trial methods, practitioner experience and delivery economics informed successive adaptations.",
       "plausible_but_unsettled": "A similar inquiry process could improve local policy delivery, provided responsibilities, resources and appropriate measures exist.",
-      "not_established": "Actual learner activity, educational attainment, broader wellbeing, or a causal effect of the learning-system structure itself."
+      "not_established": "Benefits to learners in the proposed local setting, educational attainment, broader wellbeing, or a causal effect of the learning-system structure itself."
     },
     "nextQuestions": [
       "Does scheduled activity occur, and can different learners participate meaningfully?",
@@ -505,7 +552,7 @@ export const INQUIRY_EXAMPLES: readonly InquiryExample[] = [
       "denominatorsAndTiming": "Keep schools, teachers and learners distinct. Report trial-specific samples; do not add 12, 61 and 48 schools as a deduplicated total. Define follow-up and any maintenance period explicitly."
     },
     "implementation": {
-      "reported": "The partnership used dedicated expertise, stakeholder deliberation and sequential evaluation. Delivery adaptations reduced in-person external contact; parent/student voices were missing.",
+      "reported": "The partnership used dedicated expertise, stakeholder deliberation and sequential evaluation. Delivery adaptations reduced in-person external contact; parent/student voices were missing from the partnership’s decision process.",
       "localHypotheses": [
         "Scheduling competes with other requirements",
         "Equipment, space or accessibility constrain delivery",
@@ -564,7 +611,7 @@ export const INQUIRY_EXAMPLES: readonly InquiryExample[] = [
       "Published findings are source reports, not results produced by Panorama.",
       "The local scenario and next investigation are illustrative proposals, with no participant records or invented results.",
       "This is a selected evidence set with stated review depth, not a complete updated systematic review.",
-      "Actual learner activity, educational attainment, broader wellbeing, or a causal effect of the learning-system structure itself."
+      "Benefits to learners in the proposed local setting, educational attainment, broader wellbeing, or a causal effect of the learning-system structure itself."
     ]
   }
 ];

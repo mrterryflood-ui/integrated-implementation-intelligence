@@ -21,6 +21,9 @@ test("published examples retain distinct identities, original source links, and 
     "WL-05": "10.1097/MLR.0000000000002144",
     "WL-07": "10.1001/jamanetworkopen.2020.0701",
     "WL-09": "10.1186/s43058-024-00619-3",
+    "WL-10": "10.1186/s12966-022-01345-6",
+    "WL-11": "10.1186/s12966-025-01776-x",
+    "WL-12": "10.1123/jpah.2019-0595",
   };
   for (const example of INQUIRY_EXAMPLES) {
     assert.equal(example.status, "ILLUSTRATIVE_PROPOSED_INVESTIGATION");
@@ -58,7 +61,17 @@ test("evidence contrasts preserve time, overlap, denominator and endpoint qualif
   assert.match(navigation, /approximately 30–31%/);
   const school = renderInquiryExampleBrief(findInquiryExample("school_policy_learning")!);
   assert.match(school, /not directly measured student activity/);
-  assert.match(school, /noninferiority margin was not independently appraised/);
+  assert.match(school, /93\.4% posterior probability of noninferiority/);
+  assert.match(school, /−7\.48 scheduled minutes\/week \(95% credible interval −19\.18 to 4\.10\)/);
+  assert.match(school, /−16\.4-minute margin/);
+  assert.match(school, /interval crosses the margin.*interval-based rule does not demonstrate noninferiority/);
+  assert.match(school, /authors retain a favorable overall conclusion/);
+  assert.match(school, /same trial, not independent confirmations/);
+  assert.match(school, /12-school trial, with 1,502 children participating/);
+  assert.match(school, /accelerometer-measured increase of 3\.0 minutes.*per school day.*95% CI 2\.2–3\.8/);
+  assert.match(school, /student-activity endpoint from the earlier trial, not the 61-school scheduling endpoint or the 48-school adaptation comparison/);
+  assert.match(school, /Benefits to learners in the proposed local setting/);
+  assert.doesNotMatch(school, /96%|noninferiority margin was not independently appraised|Not established: Actual learner activity/);
   assert.match(school, /not add 12, 61 and 48 schools as a deduplicated total/);
 });
 

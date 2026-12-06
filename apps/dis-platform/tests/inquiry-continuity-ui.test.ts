@@ -78,6 +78,9 @@ test('clinical and navigation counterevidence keep their denominators, time poin
  const school=savedExample(INQUIRY_EXAMPLES.find(e=>e.id==='school_policy_learning')!);
  const schoolBody=String(school.snapshot.artifacts.find(d=>d.id==='published-investigation-example')!.body);
  assert.match(schoolBody,/scheduled/);assert.match(schoolBody,/noninferiority/i);assert.match(schoolBody,/not.*unique|not.*deduplicated/i);
+ assert.match(schoolBody,/93\.4%/);assert.match(schoolBody,/interval-based rule does not demonstrate noninferiority/);
+ assert.match(schoolBody,/10\.1186\/s12966-025-01776-x/);assert.match(schoolBody,/accelerometer-measured increase of 3\.0 minutes/);
+ assert.doesNotMatch(schoolBody,/96%|Not established: Actual learner activity/);
 });
 
 test('retained consultation is detached from later edits and rejects content or authority tampering',()=>{
