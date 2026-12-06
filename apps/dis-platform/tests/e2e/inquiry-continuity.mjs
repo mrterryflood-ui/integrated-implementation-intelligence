@@ -256,6 +256,16 @@ try{
    assert.deepEqual(JSON.parse(await retained.locator('pre').textContent()),copy);
    await noPageOverflow(page);await page.screenshot({path:join(out,'retained-investigation-'+viewport.width+'.png'),fullPage:false});
    assert.equal(state.posts.some(p=>/research|council|parallax|capability/.test(p.path)),false);
+  }catch(error){
+   // Capture the actual failed state before teardown. All fixture content is synthetic.
+   const stem=join(out,'inquiry-complete-'+viewport.width+'-failure');
+   const captures=await Promise.allSettled([
+    page.screenshot({path:stem+'.png',fullPage:false}),
+    page.content().then(html=>writeFileSync(stem+'.html',html)),
+    page.evaluate(()=>({url:location.href,activeTab:document.querySelector('[role="tab"][aria-selected="true"]')?.textContent,fields:[...document.querySelectorAll('.consult-fields textarea')].map(field=>({id:field.id,value:field.value,labelledBy:field.getAttribute('aria-labelledby'),visibleLabel:document.getElementById(field.getAttribute('aria-labelledby')||'')?.textContent,wrappingLabels:[...(field.labels||[])].map(label=>label.textContent)}))})).then(details=>writeFileSync(stem+'.json',JSON.stringify(details,null,2)))
+   ]);
+   for(const capture of captures)if(capture.status==='rejected')console.error('Failure-state capture unavailable: '+String(capture.reason));
+   throw error;
   }finally{await context.close();}
  });
 }finally{

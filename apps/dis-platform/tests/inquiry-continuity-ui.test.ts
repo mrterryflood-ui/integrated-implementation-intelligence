@@ -6,6 +6,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {buildSync} from 'esbuild';
+import ts from 'typescript';
 import {INQUIRY_EXAMPLES,type InquiryExample} from '../lib/inquiry-examples';
 import {inquiryExampleConsultation} from '../lib/inquiry-example-consultation';
 import {preserveDraftExportArtifacts} from '../lib/consultation-export-artifacts';
@@ -159,4 +160,29 @@ test('the actual project-title control allows naming a new consultation and pres
  const html=renderToStaticMarkup(saved);assert.match(html,/readOnly=""/);assert.match(html,/This is the saved project title/);assert.match(html,/Start a new consultation to choose a different title/);
  const handoff=renderToStaticMarkup(createElement(SavedSourcePlanningHandoff,{kind:'consultation',sourceId:ids.session,sourceVersion:3,sourceTitle:input.props.value}));
  assert.ok(handoff.includes('Actual server-returned title'));assert.ok(!handoff.includes('Unpersisted replacement'));
+});
+
+test('all actual intake fields name their visible prompt explicitly when retained textarea content is present',()=>{
+ const source=ts.createSourceFile('consultation-studio.tsx',readFileSync('app/consultation-studio.tsx','utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ let field:ts.JsxElement|undefined,labels:ts.Expression|undefined;
+ const visit=(node:ts.Node)=>{
+  if(ts.isVariableDeclaration(node)&&node.name.getText(source)==='label')labels=node.initializer;
+  if(ts.isJsxElement(node)&&node.openingElement.tagName.getText(source)==='label'&&node.openingElement.attributes.getText(source).includes('htmlFor={"ci-"+k}'))field=node;
+  ts.forEachChild(node,visit);
+ };visit(source);assert.ok(field);assert.ok(labels);
+ // Execute the actual mapped JSX subtree with a retained value, without mounting
+ // the unrelated studio services. The unchanged exact-name browser check remains.
+ const program='const label='+labels.getText(source)+';module.exports={labels:label,render:(k,value)=>{const i=0,intake={[k]:value},update=()=>{};return ('+field.getText(source)+');}};';
+ const compiled=ts.transpileModule(program,{fileName:'actual-intake-field.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2017}}).outputText;
+ const module={exports:{} as any};new Function('module','exports','require',compiled)(module,module.exports,createRequire(import.meta.url));
+ const subject=module.exports;assert.equal(Object.keys(subject.labels).length,9);
+ for(const key of Object.keys(subject.labels)){
+  const retained='SYNTHETIC retained answer: '+key;
+  const actual=subject.render(key,retained),[prompt,textarea]=Children.toArray(actual.props.children) as any[];
+  assert.equal(prompt.props.children,subject.labels[key]);assert.equal(textarea.props.value,retained);
+  assert.equal(actual.props.htmlFor,textarea.props.id);assert.equal(textarea.props['aria-labelledby'],prompt.props.id);
+  assert.ok(prompt.props.id,'The name must refer to visible prompt text, not the wrapping label containing the answer');
+  assert.notEqual(prompt.props.id,textarea.props.id);
+ }
+ assert.equal(subject.labels.mission,'What problem or opportunity brought you here?');
 });
