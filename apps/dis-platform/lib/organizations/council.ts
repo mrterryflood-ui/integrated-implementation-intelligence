@@ -4,28 +4,22 @@ import type {Queryable} from './database';
 import {digest,getRecord,lockOrganization,membership,OrganizationError,uuid,storeCouncilReceipt} from './service';
 import {normalizeReport,PLANNING_SECTIONS} from '../planning-contract';
 import {IMPLEMENTATION_FIELDS,IMPLEMENTATION_NOTICE,implementationEvidenceReferences,implementationReviewQuestions,type ImplementationFieldId} from '../implementation-science';
-import {NEON_AI_GATEWAY_ORIGIN,NEON_AI_RECIPIENT} from '../ai-gateway-neon';
+import {approvedModel,APPROVED_AI_ORIGIN} from '../approved-inference';
 
 /** Pure configuration snapshot: no catalog lookup or provider call may run under the organization lock. */
 export function organizationCouncilProviderTransfer(env:Record<string,string|undefined>=process.env){
- const neon=env.DIS_AI_TRANSPORT==='neon',base=env.AI_GATEWAY_MODEL||(neon?null:'openai/gpt-5.4-mini');
+ const configuration=approvedModel(env),base=configuration?.model||null;
+ const selected=(value:string|undefined)=>base?approvedModel(env,value||base)?.model||null:null;
  return{
-  schemaVersion:'dis.council.provider-transfer.v1',
-  transport:neon?'neon':'vercel',
-  recipient:neon?NEON_AI_RECIPIENT:'Vercel AI Gateway',
-  endpoint:neon?NEON_AI_GATEWAY_ORIGIN+'/v1/chat/completions':'https://ai-gateway.vercel.sh/v1/chat/completions',
+  schemaVersion:'dis.council.provider-transfer.v2',
+  transport:configuration?'openrouter':'disabled',
+  recipient:configuration?'OpenRouter':'No configured provider',
+  endpoint:configuration?APPROVED_AI_ORIGIN+'/api/v1/chat/completions':null,
   modelSelectionStatus:'CONFIGURED_SELECTIONS_NOT_VERIFIED_EXECUTION',
-  configuredModels:{
-   default:base,
-   primaryA:env.AI_GATEWAY_PRIMARY_A_MODEL||base,
-   primaryB:env.AI_GATEWAY_PRIMARY_B_MODEL||(neon?null:'google/gemini-3.5-flash-lite'),
-   challenge:env.AI_GATEWAY_RED_MODEL||(neon?null:'deepseek/deepseek-v4.1-flash-fast'),
-   synthesis:env.AI_GATEWAY_SYNTHESIS_MODEL||base,
-   implementationPlan:env.AI_GATEWAY_PLAN_MODEL||base,
-   boundedRepair:base,
-  },
-  executionMode:base?.endsWith('-free')&&!env.AI_GATEWAY_FORCE_MULTIPROVIDER?'SINGLE_MODEL_BETA':'MULTI_STRAND',
-  automaticFallback:neon?{enabled:false,model:null}:{enabled:true,model:base},
+  configuredModels:{default:base,primaryA:selected(env.AI_GATEWAY_PRIMARY_A_MODEL),primaryB:selected(env.AI_GATEWAY_PRIMARY_B_MODEL),challenge:selected(env.AI_GATEWAY_RED_MODEL),synthesis:selected(env.AI_GATEWAY_SYNTHESIS_MODEL),implementationPlan:selected(env.AI_GATEWAY_PLAN_MODEL),boundedRepair:base},
+  executionMode:!base?'NOT_CONFIGURED':(base.endsWith('-free')||base.endsWith(':free'))&&!env.AI_GATEWAY_FORCE_MULTIPROVIDER?'SINGLE_MODEL_BETA':'MULTI_STRAND',
+  automaticFallback:{enabled:false,model:null},
+  pricingPolicy:'VERIFIED_ZERO_ONLY',dataCollection:'deny',
  };
 }
 

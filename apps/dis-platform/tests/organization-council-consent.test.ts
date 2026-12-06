@@ -5,34 +5,34 @@ import {PGlite} from '@electric-sql/pglite';
 import type {Queryable} from '../lib/organizations/database';
 import {actOnOrganization,digest,OrganizationError} from '../lib/organizations/service';
 import {normalizeReport,PLANNING_SECTIONS} from '../lib/planning-contract';
-import {NEON_AI_GATEWAY_ORIGIN,NEON_AI_RECIPIENT} from '../lib/ai-gateway-neon';
+import {APPROVED_AI_ORIGIN} from '../lib/approved-inference';
+const APPROVED_RECIPIENT='OpenRouter';
 import {organizationCouncilProviderTransfer,assertOrganizationCouncilProviderTransfer,prepareOrganizationCouncil,claimOrganizationCouncil,finishOrganizationCouncil} from '../lib/organizations/council';
 
 // Synthetic configuration and local PostgreSQL fixtures only. No provider request is permitted.
-const envKeys=['DIS_AI_TRANSPORT','AI_GATEWAY_MODEL','AI_GATEWAY_PRIMARY_A_MODEL','AI_GATEWAY_PRIMARY_B_MODEL','AI_GATEWAY_RED_MODEL','AI_GATEWAY_SYNTHESIS_MODEL','AI_GATEWAY_PLAN_MODEL','AI_GATEWAY_FORCE_MULTIPROVIDER','NEON_AI_GATEWAY_BASE_URL','NEON_AI_GATEWAY_TOKEN','AI_GATEWAY_API_KEY'] as const;
-const neon={DIS_AI_TRANSPORT:'neon',NEON_AI_GATEWAY_BASE_URL:NEON_AI_GATEWAY_ORIGIN,NEON_AI_GATEWAY_TOKEN:'synthetic-neon-token-for-tests-only',AI_GATEWAY_MODEL:'openai/synthetic-main',AI_GATEWAY_PRIMARY_A_MODEL:'openai/synthetic-primary',AI_GATEWAY_PRIMARY_B_MODEL:'google/synthetic-secondary',AI_GATEWAY_RED_MODEL:'anthropic/synthetic-challenge',AI_GATEWAY_SYNTHESIS_MODEL:'openai/synthetic-synthesis',AI_GATEWAY_PLAN_MODEL:'openai/synthetic-plan'};
+const envKeys=['DIS_AI_TRANSPORT','AI_GATEWAY_MODEL','AI_GATEWAY_PRIMARY_A_MODEL','AI_GATEWAY_PRIMARY_B_MODEL','AI_GATEWAY_RED_MODEL','AI_GATEWAY_SYNTHESIS_MODEL','AI_GATEWAY_PLAN_MODEL','AI_GATEWAY_FORCE_MULTIPROVIDER','NEON_AI_GATEWAY_BASE_URL','OPENROUTER_API_KEY','AI_GATEWAY_API_KEY'] as const;
+const neon={DIS_AI_TRANSPORT:'openrouter',NEON_AI_GATEWAY_BASE_URL:APPROVED_AI_ORIGIN,OPENROUTER_API_KEY:'synthetic-neon-token-for-tests-only',AI_GATEWAY_MODEL:'openai/synthetic-main',AI_GATEWAY_PRIMARY_A_MODEL:'openai/synthetic-primary',AI_GATEWAY_PRIMARY_B_MODEL:'google/synthetic-secondary',AI_GATEWAY_RED_MODEL:'anthropic/synthetic-challenge',AI_GATEWAY_SYNTHESIS_MODEL:'openai/synthetic-synthesis',AI_GATEWAY_PLAN_MODEL:'openai/synthetic-plan'};
 function installEnvironment(value:Record<string,string|undefined>){for(const key of envKeys){if(value[key]===undefined)delete process.env[key];else process.env[key]=value[key];}}
 function report(title:string){return normalizeReport({schemaVersion:'dis.planning.report.v1',title,sections:Object.fromEntries(PLANNING_SECTIONS.map(([key])=>[key,key==='question'?'How should the synthetic team review this proposal?':key==='recommendation'?'Compare resources and test assumptions before implementation.':'UNKNOWN']))});}
 const changed=(error:unknown)=>error instanceof OrganizationError&&error.status===409&&/configuration changed|prepare another review/.test(error.message);
 
 test('Council transfer descriptor records actual transport and configured selections without asserting live identities',()=>{
  const legacy=organizationCouncilProviderTransfer({});
- assert.equal(legacy.transport,'vercel');assert.equal(legacy.recipient,'Vercel AI Gateway');
- assert.equal(legacy.endpoint,'https://ai-gateway.vercel.sh/v1/chat/completions');
- assert.equal(legacy.configuredModels.primaryA,'openai/gpt-5.4-mini');
- assert.equal(legacy.configuredModels.primaryB,'google/gemini-3.5-flash-lite');
- assert.deepEqual(legacy.automaticFallback,{enabled:true,model:'openai/gpt-5.4-mini'});
+ assert.equal(legacy.transport,'disabled');assert.equal(legacy.recipient,'No configured provider');
+ assert.equal(legacy.endpoint,null);assert.equal(legacy.executionMode,'NOT_CONFIGURED');
+ assert.ok(Object.values(legacy.configuredModels).every(model=>model===null));
+ assert.deepEqual(legacy.automaticFallback,{enabled:false,model:null});
  const selected=organizationCouncilProviderTransfer(neon);
- assert.equal(selected.transport,'neon');assert.equal(selected.recipient,NEON_AI_RECIPIENT);
- assert.equal(selected.endpoint,NEON_AI_GATEWAY_ORIGIN+'/v1/chat/completions');
+ assert.equal(selected.transport,'openrouter');assert.equal(selected.recipient,APPROVED_RECIPIENT);
+ assert.equal(selected.endpoint,APPROVED_AI_ORIGIN+'/api/v1/chat/completions');
  assert.equal(selected.modelSelectionStatus,'CONFIGURED_SELECTIONS_NOT_VERIFIED_EXECUTION');
  assert.deepEqual(selected.automaticFallback,{enabled:false,model:null});
  assert.equal(selected.configuredModels.boundedRepair,neon.AI_GATEWAY_MODEL);
  assert.equal(selected.configuredModels.primaryB,neon.AI_GATEWAY_PRIMARY_B_MODEL);
- assert.ok(!JSON.stringify(selected).includes(neon.NEON_AI_GATEWAY_TOKEN));
- const missing=organizationCouncilProviderTransfer({DIS_AI_TRANSPORT:'neon'});
+ assert.ok(!JSON.stringify(selected).includes(neon.OPENROUTER_API_KEY));
+ const missing=organizationCouncilProviderTransfer({DIS_AI_TRANSPORT:'openrouter'});
  assert.ok(Object.values(missing.configuredModels).every(model=>model===null));
- assert.doesNotThrow(()=>assertOrganizationCouncilProviderTransfer(selected,{...neon,NEON_AI_GATEWAY_TOKEN:'synthetic-rotated-token-not-consent-content'}));
+ assert.doesNotThrow(()=>assertOrganizationCouncilProviderTransfer(selected,{...neon,OPENROUTER_API_KEY:'synthetic-rotated-token-not-consent-content'}));
  assert.throws(()=>assertOrganizationCouncilProviderTransfer(legacy,neon),changed);
  assert.throws(()=>assertOrganizationCouncilProviderTransfer(undefined,neon),changed);
 });
@@ -43,7 +43,7 @@ test('every configured Council strand and the single-model/fallback policy affec
   const next={...neon,[key]:'openai/different-synthetic-model'};
   assert.notEqual(digest(organizationCouncilProviderTransfer(next)),baseline,key);
  }
- const free={AI_GATEWAY_MODEL:'synthetic/free-model-free'};
+ const free={...neon,AI_GATEWAY_MODEL:'synthetic/free-model:free'};
  assert.equal(organizationCouncilProviderTransfer(free).executionMode,'SINGLE_MODEL_BETA');
  assert.notEqual(digest(organizationCouncilProviderTransfer(free)),digest(organizationCouncilProviderTransfer({...free,AI_GATEWAY_FORCE_MULTIPROVIDER:'1'})));
 });
@@ -86,7 +86,7 @@ test('actual RLS Council jobs bind provider consent and withhold advice after so
    await as('alice',q=>q.query('UPDATE dis_organization_review_jobs SET transfer_hash=$1,request=$2::jsonb WHERE id=$3',[oldHash,JSON.stringify({payload:oldPayload,section:'all',previous:[]}),prepared.id]));
    await assert.rejects(claim({...prepared,transferHash:oldHash}),changed);
   });
-  await t.test('a legacy preview cannot authorize Neon or a changed role model',async()=>{
+  await t.test('a unconfigured preview cannot authorize OpenRouter or a changed role model',async()=>{
    const legacy=await prepare();installEnvironment(neon);await assert.rejects(claim(legacy),changed);
    for(const key of ['AI_GATEWAY_MODEL','AI_GATEWAY_PRIMARY_A_MODEL','AI_GATEWAY_PRIMARY_B_MODEL','AI_GATEWAY_RED_MODEL','AI_GATEWAY_SYNTHESIS_MODEL','AI_GATEWAY_PLAN_MODEL']){
     installEnvironment(neon);const prepared=await prepare();process.env[key]='openai/changed-after-consent';
@@ -97,18 +97,18 @@ test('actual RLS Council jobs bind provider consent and withhold advice after so
    installEnvironment(neon);
   });
   await t.test('unchanged consent survives credential rotation, keeps role isolation, and is single-use',async()=>{
-   const prepared=await prepare();process.env.NEON_AI_GATEWAY_TOKEN='synthetic-rotated-token-do-not-disclose';
+   const prepared=await prepare();process.env.OPENROUTER_API_KEY='synthetic-rotated-token-do-not-disclose';
    await assert.rejects(as('outside',q=>claimOrganizationCouncil(q,'outside',org.id,prepared.id,prepared.transferHash)));
    await assert.rejects(as('alice',q=>claimOrganizationCouncil(q,'alice',other.id,prepared.id,prepared.transferHash)));
    await assert.rejects(as('bob',q=>claimOrganizationCouncil(q,'bob',org.id,prepared.id,prepared.transferHash)),/expired|already used/);
    await assert.rejects(as('viewer',q=>claimOrganizationCouncil(q,'viewer',org.id,prepared.id,prepared.transferHash)),/Read-only/);
    const execution=await claim(prepared);
-   assert.equal(execution.context.payload.providerTransfer.transport,'neon');
+   assert.equal(execution.context.payload.providerTransfer.transport,'openrouter');
    assert.doesNotThrow(()=>assertOrganizationCouncilProviderTransfer(execution.context.payload.providerTransfer));
    await assert.rejects(claim(prepared),/already used/);
    const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,syntheticResult));
    assert.equal(receipt.body.result.state,'SYNTHETIC_PROVIDER_RESULT');assert.equal(receipt.body.stale,false);assert.equal(receipt.body.approvalGranted,false);
-   assert.equal(receipt.body.providerTransfer.recipient,NEON_AI_RECIPIENT);
+   assert.equal(receipt.body.providerTransfer.recipient,APPROVED_RECIPIENT);
    await assert.rejects(as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,syntheticResult)),/already finalized/);
   });
   function assertWithheld(receipt:any,marker:string){

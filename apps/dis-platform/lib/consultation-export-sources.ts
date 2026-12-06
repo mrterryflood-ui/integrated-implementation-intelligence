@@ -1,5 +1,6 @@
 import type {IntelligenceBundle,IntelligenceRecord} from './consultation-research';
 import type {SlideSpec} from './consultation-package';
+import {MAX_COUNCIL_SOURCE_RECORDS,MAX_COUNCIL_QUESTION_CHARACTERS} from './council-evidence-capacity';
 
 const SOURCE_ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{0,48}$/;
 const kinds:readonly IntelligenceRecord['kind'][]=['SCHOLARLY','OPEN_GRANT','PAST_AWARD','LANDSCAPE_LEAD','TECHNICAL_REPORT','REGULATION'];
@@ -9,21 +10,22 @@ const text=(value:unknown,limit:number,fallback='')=>typeof value==='string'&&va
 /** Preserve draft source identity; browser metadata never establishes inspected evidence. */
 export function normalizeExportIntelligence(value:unknown):IntelligenceBundle|null{
  if(value===undefined||value===null)return null;
- if(!record(value)||!Array.isArray(value.records)||value.records.length>70)throw Error('Export requires a source register with at most 70 records.');
+ if(!record(value)||!Array.isArray(value.records)||value.records.length>MAX_COUNCIL_SOURCE_RECORDS)throw Error('Export requires a source register with at most '+MAX_COUNCIL_SOURCE_RECORDS+' records.');
  const seen=new Set<string>();
  const records:IntelligenceRecord[]=value.records.map((source:unknown)=>{
   if(!record(source)||typeof source.id!=='string'||!SOURCE_ID.test(source.id)||seen.has(source.id))throw Error('Source IDs must be unique, nonblank, and unchanged from the draft source register.');
   seen.add(source.id);
   if(typeof source.title!=='string'||!source.title.trim()||typeof source.url!=='string'||source.url.length>1000)throw Error('Each source needs a title and a valid HTTPS URL.');
   try{const url=new URL(source.url);if(url.protocol!=='https:'||url.username||url.password)throw Error();}catch{throw Error('Each source needs a title and a valid HTTPS URL.');}
+  if(typeof source.summary==='string'&&source.summary.length>16000)throw Error('Source excerpt exceeds the 16,000-character retention limit; nothing was truncated.');
   return {
    id:source.id,kind:kinds.includes(source.kind as IntelligenceRecord['kind'])?source.kind as IntelligenceRecord['kind']:'LANDSCAPE_LEAD',
-   title:source.title.slice(0,250),summary:text(source.summary,500),source:text(source.source,90,'Unknown source'),
+   title:source.title.slice(0,500),summary:text(source.summary,16000),source:text(source.source,90,'Unknown source'),
    url:source.url,retrievedAt:text(source.retrievedAt,40,'Not supplied'),sourceStatus:'DISCOVERY_ONLY',eligibilityStatus:'UNVERIFIED'
   };
  });
  return {
-  query:text(value.query,160),retrievedAt:text(value.retrievedAt,40,'Not supplied'),records,coverage:{},
+  query:text(value.query,MAX_COUNCIL_QUESTION_CHARACTERS),retrievedAt:text(value.retrievedAt,40,'Not supplied'),records,coverage:{},
   errors:Array.isArray(value.errors)?value.errors.filter((e):e is string=>typeof e==='string').slice(0,16).map(e=>'Client-reported: '+e.slice(0,500)):[],
   researchStandard:'Exported source metadata was supplied by the client and has not been independently verified by the export service. Original source IDs are retained; identifier matching does not verify claim support. Missing retrieval dates remain unknown.'
  };

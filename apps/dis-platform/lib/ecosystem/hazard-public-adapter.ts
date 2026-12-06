@@ -1,7 +1,7 @@
 import {ContractError,emptyReceipt,type Capability,type CapabilityReceipt,type EngagementInput,type EvidenceItem} from './contracts';
 import {NetworkBudget,asRecord,boundedText,publicHttps} from './transport';
 
-const ORIGIN='https://hazardaware.vercel.app';
+const ORIGIN='https://earthdetectionreporting.com';
 const PATH='/api/dis/hazards/location';
 const FRESHNESS=new Set(['FRESH','STALE','UNKNOWN','UNAVAILABLE','NOT_CONFIGURED','NOT_COVERED']);
 const POINT_LANES=[

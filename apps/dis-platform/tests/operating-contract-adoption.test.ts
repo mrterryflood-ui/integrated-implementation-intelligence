@@ -65,15 +65,19 @@ test('missing usable source evidence prevents inference, regardless of approval-
  assert.equal(a.readyToPropose,false);assert.equal(a.readyToExecute,false);assert.equal(a.measured,false);
 });
 test('the real inference boundary includes the contract without making a network call',async()=>{
- const prior=process.env.AI_GATEWAY_API_KEY;process.env.AI_GATEWAY_API_KEY='test-only-not-a-secret';
- let system='';
+ const fixture={DIS_AI_TRANSPORT:'openrouter',OPENROUTER_API_KEY:'synthetic-test-only-key',AI_GATEWAY_MODEL:'test/model:free'};
+ const prior=Object.fromEntries(Object.keys(fixture).map(key=>[key,process.env[key]]));Object.assign(process.env,fixture);
+ let system='',calls=0;
  try{
-  const result=await infer('Answer a test question','Only fictitious inputs','test/model',async(_url,init)=>{
+  const result=await infer('Answer a test question','Only fictitious inputs','test/model:free',async(url,init)=>{
+   calls++;
+   if(!init?.body){assert.equal(String(url),'https://openrouter.ai/api/v1/models');return Response.json({data:[{id:'test/model:free',context_length:131072,pricing:{prompt:'0',completion:'0',request:'0'}}]});}
+   assert.equal(String(url),'https://openrouter.ai/api/v1/chat/completions');
    system=JSON.parse(String(init?.body)).messages[0].content;
-   return new Response(JSON.stringify({model:'test/model',choices:[{finish_reason:'stop',message:{content:draft}}]}));
+   return Response.json({id:'synthetic-contract-boundary',model:'test/model',usage:{cost:0},choices:[{finish_reason:'stop',message:{content:draft}}]});
   });
-  assert.equal(result.ok,true);assert.ok(system.includes(DIS_OPERATING_CONTRACT.text));
- }finally{if(prior===undefined)delete process.env.AI_GATEWAY_API_KEY;else process.env.AI_GATEWAY_API_KEY=prior}
+  assert.equal(result.ok,true);assert.equal(calls,2);assert.ok(system.includes(DIS_OPERATING_CONTRACT.text));
+ }finally{for(const[key,value]of Object.entries(prior))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
 
 const scenarios=[

@@ -1,3 +1,4 @@
+import {MAX_COUNCIL_QUESTION_CHARACTERS} from './council-evidence-capacity';
 export type WorkItem={id:string,phase:string,title:string,why:string,success:string,owner:string,due:string|null,done:boolean,evidence:string,review:string|null,sourceGapId?:string};
 export type Measure={id:string,label:string,baseline:string,target:string,observed:string,unit:string,verified:boolean,source?:string,observedAt?:string};
 export type Playbook={objective:string,decision:string,assumptions:string[],alternatives:string[],tasks:WorkItem[],metrics:Measure[],nextReview:string,progressNotes:string[],evidenceLevel:string,version:number,learningReview?:{knowledge:string,skills:string,strategy:string,nextExperiment:string}};
@@ -33,7 +34,7 @@ export function buildPlaybook(question:string,report:unknown):Playbook{
 export function validatePlaybook(value:unknown):value is Playbook{
  if(!value||typeof value!=="object")return false;
  const x=value as Record<string,unknown>;
- if(typeof x.objective!=="string"||x.objective.length>3000||typeof x.decision!=="string"||x.decision.length>2000)return false;
+ if(typeof x.objective!=="string"||x.objective.length>MAX_COUNCIL_QUESTION_CHARACTERS||typeof x.decision!=="string"||x.decision.length>2000)return false;
  if(!Array.isArray(x.tasks)||x.tasks.length>35||!Array.isArray(x.metrics)||x.metrics.length>25||!Array.isArray(x.progressNotes)||x.progressNotes.length>80)return false;
  if(!x.tasks.every(t=>t&&typeof t==="object"&&typeof t.id==="string"&&t.id.length>0&&t.id.length<=100&&typeof t.title==="string"&&t.title.trim().length>0&&t.title.length<500&&typeof t.why==="string"&&t.why.length<=2000&&typeof t.done==="boolean"&&typeof t.evidence==="string"&&t.evidence.length<=2000&&typeof t.owner==="string"&&t.owner.length<150&&typeof t.success==="string"&&t.success.length<800&&(t.sourceGapId===undefined||(typeof t.sourceGapId==="string"&&t.sourceGapId.length>0&&t.sourceGapId.length<=100))))return false;
  if(new Set(x.tasks.map(t=>t.id)).size!==x.tasks.length)return false;

@@ -27,7 +27,7 @@ test('duplicate, blank, padded and missing source IDs are rejected rather than r
 });
 
 test('malformed or oversized source registers cannot silently discard or reorder evidence',()=>{
- for(const value of [{}, {records:'invalid'}, {records:[null]}, {records:[{...source('S1'),url:'http://example.org/source'}]}, {records:[{...source('S1'),url:'https://'}]}, {records:[{...source('S1'),title:' '}]}, {records:Array.from({length:71},(_,i)=>source('E'+i))}])assert.throws(()=>normalizeExportIntelligence(value));
+ for(const value of [{}, {records:'invalid'}, {records:[null]}, {records:[{...source('S1'),url:'http://example.org/source'}]}, {records:[{...source('S1'),url:'https://'}]}, {records:[{...source('S1'),title:' '}]}, {records:Array.from({length:73},(_,i)=>source('E'+i))}])assert.throws(()=>normalizeExportIntelligence(value));
  const missingDate=normalizeExportIntelligence({records:[{...source('S1'),retrievedAt:undefined}]})!;
  assert.equal(missingDate.retrievedAt,'Not supplied');
  assert.equal(missingDate.records[0].retrievedAt,'Not supplied');

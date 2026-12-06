@@ -1,5 +1,4 @@
-import {neonGatewayConfigured} from "./ai-gateway-neon";
-import {publicAiModel} from "./public-inquiry";
+import {approvedModel} from "./approved-inference";
 import {allowedPublicReviews,publicPeerReviewConfigured,type PublicInquiryConfiguration} from "./public-review-providers";
 
 type Environment = Record<string, string | undefined>;
@@ -7,7 +6,7 @@ type Environment = Record<string, string | undefined>;
 /** Pure configuration projection: never retrieve identity tokens, catalogs or answers. */
 export function publicInquiryConfiguration(env: Environment = process.env): PublicInquiryConfiguration {
   return {
-    defaultProvider: publicAiModel(env) && neonGatewayConfigured(env) ? "Neon" : null,
+    defaultProvider: approvedModel(env) ? "OpenRouter" : null,
     reviewProviders: allowedPublicReviews(env.DIS_PUBLIC_RESEARCH_PROVIDERS, env.DIS_PUBLIC_RESEARCH_TOKEN),
     peerReviewConfigured: publicPeerReviewConfigured(env.DIS_PUBLIC_RESEARCH_TOKEN),
     availability: "NOT_CHECKED",
@@ -15,15 +14,14 @@ export function publicInquiryConfiguration(env: Environment = process.env): Publ
 }
 
 /** Preserve the legacy nullable model / boolean shape without exposing raw env values.
- * Private inference still owns token discovery and its unchanged execution policy.
+ * This projection performs no catalog read, inference or identity-token discovery.
  */
 export function privateCouncilConfiguration(env: Environment = process.env) {
-  const transport = env.DIS_AI_TRANSPORT === "neon" ? "neon" : "vercel";
+  const configuration=approvedModel(env);
+  const transport = configuration ? "openrouter" : "disabled";
   return {
     model: null,
-    gatewayConfigured: transport === "neon"
-      ? neonGatewayConfigured(env)
-      : Boolean(env.AI_GATEWAY_API_KEY || env.VERCEL_OIDC_TOKEN),
+    gatewayConfigured: Boolean(configuration),
     transport,
     availability: "NOT_CHECKED" as const,
   };

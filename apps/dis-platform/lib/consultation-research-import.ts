@@ -1,5 +1,6 @@
 import type {IntelligenceBundle,IntelligenceRecord} from './consultation-research';
 import {normalizeExportIntelligence} from './consultation-export-sources';
+import {MAX_COUNCIL_SOURCE_RECORDS} from './council-evidence-capacity';
 
 /** Append unverified research leads without changing any existing citation identity. */
 export function importResearchBundle(json:string,existing:IntelligenceBundle|null,at=new Date()){
@@ -21,7 +22,7 @@ export function importResearchBundle(json:string,existing:IntelligenceBundle|nul
   return [{id:allocate(),kind:typeof r.kind==='string'&&types.has(r.kind)?r.kind as IntelligenceRecord['kind']:'LANDSCAPE_LEAD',title:r.title.slice(0,250),summary:typeof r.summary==='string'?r.summary.slice(0,500):'Imported source lead; content not independently verified.',source:typeof r.source==='string'?r.source.slice(0,90):'User-supplied research',url:r.url,retrievedAt:now,sourceStatus:'DISCOVERY_ONLY'}];
  });
  if(!records.length)throw Error('No valid HTTPS source records were found.');
- if(previous.length+records.length>70)throw Error('This import would exceed the 70-source limit. Existing sources are unchanged; import fewer new records.');
+ if(previous.length+records.length>MAX_COUNCIL_SOURCE_RECORDS)throw Error('This import would exceed the '+MAX_COUNCIL_SOURCE_RECORDS+'-source limit. Existing sources are unchanged; import fewer new records.');
  const bundle:IntelligenceBundle={query:'User-approved imported research',retrievedAt:now,records:[...previous,...records],errors:existing?.errors||[],coverage:{...(existing?.coverage||{}),userImport:'USER_PROVIDED_UNVERIFIED'},researchStandard:'Imported records remain discovery leads even if ChatGPT or another tool described them as authoritative. Verify official source text, dates, fit and claim-level support independently.'};
  // Apply the existing register gate without replacing prior source records.
  normalizeExportIntelligence(bundle);

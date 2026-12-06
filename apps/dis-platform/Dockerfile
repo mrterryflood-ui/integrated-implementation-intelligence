@@ -12,6 +12,7 @@ ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV DIS_HOST_PRODUCTION=1 NEXT_TELEMETRY_DISABLED=1
 RUN node scripts/sync-operating-contract.mjs --check && npm run build
 RUN ./node_modules/.bin/esbuild scripts/storage-canary.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=build/storage-canary.mjs
+RUN ./node_modules/.bin/esbuild scripts/execution-schema.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=build/execution-schema.mjs
 RUN npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:24-bookworm-slim AS runtime

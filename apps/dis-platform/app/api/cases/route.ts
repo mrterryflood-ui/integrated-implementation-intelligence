@@ -9,6 +9,7 @@ import {admitCaseReport} from "../../../lib/research-case-admission";
 import {buildResearchWorkflowCase,reviseResearchWorkflowReport} from "../../../lib/research-workflow";
 import {CASE_RESEARCH_REVISION_SQL} from "../../../lib/research-case-revision";
 import {sameOriginRequestFailure} from '../../../lib/request-origin';
+import {MAX_COUNCIL_QUESTION_CHARACTERS} from '../../../lib/council-evidence-capacity';
 export const runtime="nodejs";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 async function context(){const {userId}=await auth();if(!userId)return null;if(!process.env.DIS_DATABASE_URL)throw Error("Data unavailable");return {userId,sql:postgres(process.env.DIS_DATABASE_URL)}}
@@ -33,15 +34,15 @@ export async function GET(request:Request){try{
 }catch{return fail()}}
 export async function POST(request:Request){try{
  const ctx=await context();if(!ctx)return Response.json({error:"Sign in required"},{status:401});
+ const originError=sameOriginRequestFailure(request);if(originError)return originError;
  let input=await readBoundedCaseJson(request);
  if(input.researchWorkflow!==undefined){
-  const originError=sameOriginRequestFailure(request);if(originError)return originError;
   if(Object.keys(input).some(k=>!["workspaceId","researchWorkflow"].includes(k)))return Response.json({error:"Research saves accept workflow inputs and a workspace only"},{status:400});
   input={workspaceId:input.workspaceId,...buildResearchWorkflowCase(input.researchWorkflow)};
  }else if(input.report!==undefined){input={...input,report:admitCaseReport(input.report)};}
  const workspaceId=String(input.workspaceId||""),question=String(input.question||"").trim();
  const title=String(input.title||question.slice(0,90)).trim();
- if(!uuid.test(workspaceId)||question.length<5||question.length>3000||title.length<1||title.length>150)return Response.json({error:"Invalid workspace or question"},{status:400});
+ if(!uuid.test(workspaceId)||question.length<5||question.length>MAX_COUNCIL_QUESTION_CHARACTERS||title.length<1||title.length>150)return Response.json({error:"Invalid workspace or question"},{status:400});
  const report=input.report&&typeof input.report==="object"?input.report:{state:"NOT_RUN"};
  const reportBody=serializeCaseReport(report);
  const playbook=buildPlaybook(question,report),playbookBody=serializeCasePlaybook(playbook);
@@ -61,9 +62,9 @@ export async function POST(request:Request){try{
 }catch(e){return fail(e)}}
 export async function PATCH(request:Request){try{
  const ctx=await context();if(!ctx)return Response.json({error:"Sign in required"},{status:401});
+ const originError=sameOriginRequestFailure(request);if(originError)return originError;
  const input=await readBoundedCaseJson(request),id=String(input.id||""),version=Number(input.version);
  if(input.researchWorkflow!==undefined){
-  const originError=sameOriginRequestFailure(request);if(originError)return originError;
   if(Object.keys(input).some(k=>!["id","version","researchWorkflow"].includes(k))||!uuid.test(id)||typeof input.version!=="number"||!Number.isSafeInteger(version)||version<1||version>=2147483647)return Response.json({error:"Research revision requires exact case ID, integer version and typed inputs"},{status:400});
   const prior=await ctx.sql.transaction([ctx.sql`SELECT set_config('dis.subject_id',${ctx.userId},true)`,ctx.sql`SELECT CASE WHEN octet_length(report::text)<=${CASE_REPORT_MAX_DB_BYTES} THEN report ELSE NULL END AS report FROM dis_casework WHERE id=${id}::uuid AND version=${version}`]);
   if(!prior[1].length)return Response.json({error:"Case changed or access denied. Reload before retrying."},{status:409});

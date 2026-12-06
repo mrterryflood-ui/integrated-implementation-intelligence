@@ -65,6 +65,7 @@ async function fixture(path='/planning?view=plans',viewport={width:1280,height:9
   if(url.pathname==='/fixture.js')return route.fulfill({contentType:'text/javascript',body:bundle});
   if(url.pathname==='/api/workspaces')return json({workspaces:[{id:ids.workspace,title:'Synthetic personal workspace'}]});
   if(url.pathname==='/api/consultation/graph')return json({nodes:[],edges:[]});
+  if(url.pathname==='/api/ecosystem-runs'&&req.method()==='GET')return json({runs:[]});
   if(url.pathname==='/api/consultation/sessions'){
    if(req.method()==='GET')return url.searchParams.has('id')?json({session:state.saved}):json({sessions:state.sessionCreated?[{id:state.saved.id,title:state.saved.title,version:state.saved.version,review_status:state.saved.review_status}]:[]});
    const input=req.postDataJSON();state.posts.push({path:url.pathname,method:req.method(),input});

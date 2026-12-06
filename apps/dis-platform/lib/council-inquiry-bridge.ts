@@ -31,7 +31,7 @@ export function reviewCouncilInquiry(question:string,sources:readonly EvidenceSo
   const input:Inquiry={
     id:'council-preliminary-method-review',
     decisionAsOf:new Date(asOf).toISOString(),
-    question:question.slice(0,3000),
+    question,
     intendedUse:'Preliminary research and decision-method review; source documents still require inspection.',
     decisionOwner:'',
     targetPopulation:'',
@@ -49,8 +49,8 @@ export function reviewCouncilInquiry(question:string,sources:readonly EvidenceSo
     schemaVersion:'dis-council-inquiry-v1',
     decisionAsOf:input.decisionAsOf,
     assessment,
-    sourceLeadIds:sources.slice(0,16).map(s=>s.id),
-    sourceLeads:sources.slice(0,16).map(s=>({
+    sourceLeadIds:sources.map(s=>s.id),
+    sourceLeads:sources.map(s=>({
       id:s.id,
       kind:s.evidenceKind==='SCHOLARLY_ABSTRACT'||!s.evidenceKind?'BIBLIOGRAPHIC_LEAD' as const:'SOURCE_REPORTED_EXCERPT' as const,
       title:s.title.slice(0,240),

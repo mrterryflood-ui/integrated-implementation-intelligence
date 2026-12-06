@@ -77,7 +77,7 @@ test("public Rosetta handoff preserves the question and all four explanation lev
  }
 });
 test("handoff rejects invalid or sensitive inputs without silently truncating the question",()=>{
- for(const question of ["","short","x".repeat(501),"Please review patient MRN: ABC123","Contact person@example.org about this question"]){
+ for(const question of ["","short","x".repeat(10001),"Please review patient MRN: ABC123","Contact person@example.org about this question"]){
   assert.equal(publicPanoramaHandoff(question,"Research").ok,false);
  }
  const valid="How should a team evaluate public evidence?";

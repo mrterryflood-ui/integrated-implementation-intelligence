@@ -1,32 +1,44 @@
 /**
  * Public inquiry boundary: no private identity, no stored user prompt, one model
- * call at most, and a single shared daily quota for the initial owner-authorized
- * canary. This is deliberately not a replacement for authenticated Council.
+ * answer per request, depth-aware capacity, and durable caller/global quotas.
+ * Saved investigations and private context retain authenticated Council boundaries.
  */
-export const PUBLIC_AI_DAILY_LIMIT=1 as const;
-export const PUBLIC_AI_MAX_QUESTION=500 as const;
+export const PUBLIC_AI_MAX_QUESTION=10000 as const;
 export const PUBLIC_AI_MIN_QUESTION=8 as const;
+export const PUBLIC_INQUIRY_CAPACITY={
+ Quick:{questionCharacters:1000,maxOutputTokens:1000,maxSources:6,abstractCharacters:1400},
+ Standard:{questionCharacters:3000,maxOutputTokens:2000,maxSources:6,abstractCharacters:1800},
+ Deep:{questionCharacters:6000,maxOutputTokens:4000,maxSources:12,abstractCharacters:2200},
+ Research:{questionCharacters:10000,maxOutputTokens:6000,maxSources:12,abstractCharacters:2800},
+} as const;
+export type PublicDepth=keyof typeof PUBLIC_INQUIRY_CAPACITY;
+export function publicInquiryCapacity(depth:unknown="Standard"){
+ const selected=typeof depth==="string"&&Object.prototype.hasOwnProperty.call(PUBLIC_INQUIRY_CAPACITY,depth)?depth as PublicDepth:"Standard";
+ return {depth:selected,...PUBLIC_INQUIRY_CAPACITY[selected]};
+}
 const sensitive=/(?:\b\d{3}[- ]?\d{2}[- ]?\d{4}\b|\b(?:mrn|patient\s*id|account\s*number|ssn|dob|date of birth)\s*[:#=]\s*\S+|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|\b(?:\+?1[- .]?)?\(?\d{3}\)?[- .]?\d{3}[- .]?\d{4}\b)/i;
 export type PublicQuestion={ok:true;question:string}|{ok:false;code:string;message:string};
-export function publicQuestion(raw:unknown):PublicQuestion{
+export function publicQuestion(raw:unknown,depth:unknown="Standard"):PublicQuestion{
  if(typeof raw!=='string')return{ok:false,code:'INVALID_QUESTION',message:'Enter a public research question.'};
  const question=raw.trim();
- if(question.length<PUBLIC_AI_MIN_QUESTION||question.length>PUBLIC_AI_MAX_QUESTION)
-  return{ok:false,code:'QUESTION_LENGTH',message:'Use a question between 8 and 500 characters.'};
+ const maximum=publicInquiryCapacity(depth).questionCharacters;
+ if(question.length<PUBLIC_AI_MIN_QUESTION||question.length>maximum)
+  return{ok:false,code:'QUESTION_LENGTH',message:`Use a question between 8 and ${maximum} characters for this answer depth.`};
  if(sensitive.test(question))return{ok:false,code:'SENSITIVE_CONTENT',message:'This public AI pilot cannot accept identifiers or private records. Remove them before continuing.'};
  return{ok:true,question};
 }
 export function publicAiModel(env:Record<string,string|undefined>){
- if(env.DIS_AI_TRANSPORT!=='neon')return null;
+ if(env.DIS_AI_TRANSPORT!=='openrouter')return null;
  const model=(env.AI_GATEWAY_MODEL||'').trim();
- return /^((?:openai|google|anthropic)\/)?[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(model)?model:null;
+ return /^[a-z][a-z0-9_-]{0,49}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}(?::free)?$/.test(model)&&!model.startsWith("openrouter/")?model:null;
 }
-function publicAbstractExcerpt(abstract:string):string {
- if(abstract.length<=1400)return abstract;
- return abstract.slice(0,320)+" […] "+abstract.slice(-1075);
+function publicAbstractExcerpt(abstract:string,maximum:number):string {
+ if(abstract.length<=maximum)return abstract;
+ return abstract.slice(0,320)+" […] "+abstract.slice(-(maximum-325));
 }
-export function publicSourceLeads(sources:Array<{id:string;title:string;url:string;abstract:string|null;year:number|null;doi?:string|null}>){
- return sources.filter(s=>/^S\d+$/.test(s.id)&&/^https:\/\//.test(s.url)&&Boolean(s.abstract?.trim())).slice(0,6).map(s=>({...s,abstract:publicAbstractExcerpt(s.abstract || '')}));
+export function publicSourceLeads(sources:Array<{id:string;title:string;url:string;abstract:string|null;year:number|null;doi?:string|null;abstractTruncated?:boolean}>,depth:unknown="Standard"){
+ const capacity=publicInquiryCapacity(depth);
+ return sources.filter(s=>/^S\d+$/.test(s.id)&&/^https:\/\//.test(s.url)&&Boolean(s.abstract?.trim())).slice(0,capacity.maxSources).map(s=>({...s,abstract:publicAbstractExcerpt(s.abstract || '',capacity.abstractCharacters),abstractTruncated:Boolean(s.abstractTruncated||(s.abstract||'').length>capacity.abstractCharacters)}));
 }
 
 /**
@@ -65,21 +77,21 @@ function panoramaLevel(value:unknown):value is PanoramaLevel{
  return typeof value==="string"&&Object.prototype.hasOwnProperty.call(COUNCIL_DEPTH_BY_LEVEL,value);
 }
 export function publicPanoramaHandoff(question:unknown,level:unknown):{ok:true;href:string}|{ok:false;message:string}{
- const checked=publicQuestion(question);
- if(!checked.ok)return {ok:false,message:checked.message};
  if(!panoramaLevel(level))return {ok:false,message:"Choose an explanation level."};
+ const checked=publicQuestion(question,COUNCIL_DEPTH_BY_LEVEL[level]);
+ if(!checked.ok)return {ok:false,message:checked.message};
  try{return {ok:true,href:"/"+PANORAMA_INQUIRY_PREFIX+encodeURIComponent(JSON.stringify({question:checked.question,level}))}}
  catch{return {ok:false,message:"This question contains invalid characters. Edit it before continuing."}}
 }
 export function readPublicPanoramaHandoff(fragment:string):{ok:true;question:string;depth:CouncilDepth}|{ok:false;message:string}{
  const invalid={ok:false as const,message:"The shared public question or level could not be read. Enter your question below."};
- if(!fragment.startsWith(PANORAMA_INQUIRY_PREFIX)||fragment.length>6500)return invalid;
+ if(!fragment.startsWith(PANORAMA_INQUIRY_PREFIX)||fragment.length>120512)return invalid;
  try{
   const value:unknown=JSON.parse(decodeURIComponent(fragment.slice(PANORAMA_INQUIRY_PREFIX.length)));
   if(!value||typeof value!=="object"||Array.isArray(value))return invalid;
   const input=value as Record<string,unknown>;
   if(Object.keys(input).length!==2||Object.keys(input).some(key=>key!=="question"&&key!=="level")||!panoramaLevel(input.level))return invalid;
-  const checked=publicQuestion(input.question);
+  const checked=publicQuestion(input.question,COUNCIL_DEPTH_BY_LEVEL[input.level]);
   return checked.ok?{ok:true,question:checked.question,depth:COUNCIL_DEPTH_BY_LEVEL[input.level]}:{ok:false,message:checked.message};
  }catch{return invalid}
 }
