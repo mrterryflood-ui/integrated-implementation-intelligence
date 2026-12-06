@@ -15,11 +15,24 @@ const entry=`import React from 'react';import {createRoot} from 'react-dom/clien
 createRoot(document.getElementById('root')).render(location.search.includes('council')?<Council privateReady={true} authenticated={true}/>:<><Ecosystem privateReady={true} problem={${JSON.stringify(problem)}} audience="Synthetic operators" onResult={(pkg,intel,context,ref)=>window.__retained={pkg,intel,context,ref}}/><Assessment privateReady={true} onRetain={body=>window.__assessment=body}/></>);`;
 const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,outfile:join(out,'fixture.js'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
 const js=built.outputFiles.find(f=>f.path.endsWith('.js')).text,css=built.outputFiles.find(f=>f.path.endsWith('.css'))?.text||'';
-const files=['app/ecosystem-engagement-panel.tsx','app/implementation-assessment-panel.tsx','app/council-lab.tsx','lib/ecosystem/continuation.ts','lib/ecosystem/continuation-store.ts'];
+const files=['app/ecosystem-engagement-panel.tsx','app/implementation-assessment-panel.tsx','app/council-lab.tsx','lib/ecosystem/continuation.ts','lib/ecosystem/continuation-store.ts','lib/ecosystem/catalog.ts','lib/ecosystem/public-adapters.ts','lib/ecosystem/public-resource-adapters.ts','lib/ecosystem/public-scorecard-adapter.ts'];
 const sourceHashes=Object.fromEntries(files.map(f=>[f,createHash('sha256').update(readFileSync(f)).digest('hex')]));
 const checks=[],failures=[],unexpected=[],errors=[];
 const browser=await chromium.launch({headless:true,...(process.env.DIS_E2E_CHROMIUM_PATH?{executablePath:process.env.DIS_E2E_CHROMIUM_PATH}:{})});
-const fetcher=async()=>Response.json({error:'Synthetic unavailable source'}, {status:503});
+const publicReads=[];
+const fetcher=async(raw,init)=>{
+ const url=new URL(String(raw));
+ if(['vetmissiontransition.com','mentalwellnesssupport.net','thecommunityvioleneceregister.org'].includes(url.hostname)){
+  assert.equal(init.method,'GET');assert.equal(init.body,undefined);assert.equal(init.credentials,'omit');assert.equal(new Headers(init.headers).has('authorization'),false);publicReads.push(url.href);
+ }
+ if(url.href==='https://vetmissiontransition.com/api/resources')return Response.json([{id:1,title:'Synthetic veteran resource lead',description:'Complete public directory test description RESOURCE-BROWSER-END',category:'Transition',url:'https://synthetic-public-resource.example/guide',isFeatured:false}]);
+ if(url.origin==='https://mentalwellnesssupport.net'&&url.pathname==='/api/resources/search')return Response.json({total:0,resources:[],searchExpanded:false,expansionNote:null});
+ if(url.href==='https://thecommunityvioleneceregister.org/api/public/v1/scorecard'){
+  const missing=state=>({state,ourCount:null,officialCount:null,ratio:null,latestOfficialYear:null,lastOfficialMonth:null,overlappingYears:[],status:'no official data yet'});
+  return Response.json({generatedAt:new Date().toISOString(),sourceUrl:'https://data.cdc.gov/d/fpsi-y8tj',granularity:'calendar-year',note:'Official firearm deaths include suicides. The register excludes suicides. The ratio is not reporting completeness.',states:'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ').map(missing),national:missing('US')});
+ }
+ return Response.json({error:'Synthetic unavailable source'}, {status:503});
+};
 function response(saved){const result=continuationResult(saved.body);return{run:{id:saved.body.id,version:saved.version,status:saved.body.status,pending:saved.body.pending.length,completed:saved.body.order.length-saved.body.pending.length,total:saved.body.order.length,batches:saved.body.batches.length,leaseUntil:null,interruptedBatches:0},result,package:buildEngagementPackage(result),intelligence:evidenceBundle(result)}}
 async function fixture(viewport,view=''){
  const context=await browser.newContext({viewport,isMobile:viewport.width<600,hasTouch:viewport.width<600}),page=await context.newPage();page.setDefaultTimeout(10000);const state={saved:null,posts:[],failAdvance:false,hold:false,release:null};
@@ -66,6 +79,13 @@ try{
    await page.waitForFunction(()=>window.__retained?.ref&&document.querySelector('[aria-label="Coordinate the ecosystem"]')?.textContent.includes('0 remain.'));
    assert.ok(state.saved.body.order.length>8);assert.equal(state.saved.body.receipts.length,state.saved.body.order.length);assert.equal(state.posts.filter(p=>p.action==='start').length,1);
    assert.equal(await page.evaluate(()=>window.__retained.ref.version),state.saved.version);
+   assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='veteran-public-resource-directory')?.state,'RETURNED');
+   assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='mental-health-public-resource-directory')?.state,'EMPTY_SOURCE_RESULT');
+   assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='community-firearm-count-comparison')?.state,'EMPTY_SOURCE_RESULT');
+   assert.ok(await page.evaluate(()=>window.__retained.pkg.documents.some(d=>d.body.includes('RESOURCE-BROWSER-END'))));
+   await panel.getByText('See which contributions worked and which still need attention').click();
+   await panel.getByText('Public veteran resource directory',{exact:true}).last().waitFor({state:'visible'});
+   assert.match(await panel.innerText(),/No directory records were returned; service need and service availability remain unknown/);
    assert.ok(await panel.getByRole('link',{name:'Download the complete evidence and attempt record'}).getAttribute('href'));
    // A full page reload reopens server-retained work and requires fresh consent.
    await page.reload();const saved=page.getByText('Reopen a saved engagement for this question');await saved.click();await panel.getByRole('button',{name:/Reopen progress from/}).click();await panel.getByRole('link',{name:'Download the complete evidence and attempt record'}).waitFor();assert.equal(await panel.getByRole('checkbox').isChecked(),false);
@@ -95,5 +115,5 @@ try{
  }
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
 }catch(e){failures.push(e.stack||String(e));throw e}
-finally{await browser.close();writeFileSync(join(out,'ecosystem-continuation-browser.json'),JSON.stringify({kind:'SYNTHETIC_COMPONENT_BROWSER_ACCEPTANCE',sourceHashes,checks,failures,unexpected,errors,humanAcceptance:false,liveIdentityAcceptance:false},null,2))}
+finally{await browser.close();writeFileSync(join(out,'ecosystem-continuation-browser.json'),JSON.stringify({kind:'SYNTHETIC_COMPONENT_BROWSER_ACCEPTANCE',sourceHashes,checks,publicReadFixtureRequests:publicReads,failures,unexpected,errors,humanAcceptance:false,liveIdentityAcceptance:false},null,2))}
 console.log(JSON.stringify(checks));
