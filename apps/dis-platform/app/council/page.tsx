@@ -1,2 +1,4 @@
 import CouncilLab from '../council-lab';
-export default function Page(){return <main><h1>The DIS Council</h1><CouncilLab/></main>}
+import {publicInquiryConfiguration} from '../../lib/public-inquiry-configuration';
+export const dynamic='force-dynamic';
+export default function Page(){return <main><h1>The DIS Council</h1><CouncilLab publicInquiry={publicInquiryConfiguration()}/></main>}

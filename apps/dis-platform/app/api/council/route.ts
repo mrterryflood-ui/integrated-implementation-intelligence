@@ -6,7 +6,7 @@ import {readBoundedOfficeRequest} from '../../../lib/consultation-export-artifac
 import {productionIdentityBlocked} from '../../../lib/release-gates';
 import {sanitizeConversation} from '../../../lib/conversation-context';
 import {assemble} from '../../../lib/council-assembly';
-import {getVercelOidcToken} from '@vercel/oidc';
+import {publicInquiryConfiguration,privateCouncilConfiguration} from '../../../lib/public-inquiry-configuration';
 import {neon} from '@neondatabase/serverless';
 import {NextResponse} from 'next/server';
 import {auth} from '@clerk/nextjs/server';
@@ -16,7 +16,7 @@ import {integratedCouncilResearch} from '../../../lib/integrated-research';
 import {sameOriginRequestFailure} from '../../../lib/request-origin';
 const convene=(input:Parameters<typeof executeCouncil>[0])=>executeCouncil(input,{research:integratedCouncilResearch,infer});
 export const runtime='nodejs';export const maxDuration=120;
-export async function GET(){const oidc=await getVercelOidcToken().then(()=>true).catch(()=>false);return NextResponse.json({operatingContract:OPERATING_CONTRACT_RECEIPT,members:[...new Map(MEMBERS.map(m=>[m.id,m])).values()],defaultRed:DEFAULT_RED,runtime:{model:process.env.AI_GATEWAY_MODEL||null,gatewayConfigured:Boolean(process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN||oidc)},notice:'Gateway connectivity requires live authenticated POST verification'})}
+export async function GET(){return NextResponse.json({operatingContract:OPERATING_CONTRACT_RECEIPT,members:[...new Map(MEMBERS.map(m=>[m.id,m])).values()],defaultRed:DEFAULT_RED,runtime:privateCouncilConfiguration(),publicInquiry:publicInquiryConfiguration(),notice:'Configuration only; provider availability and the shared allowance have not been checked. No identity token, provider catalog or model answer was requested. Model configuration is not published.'},{headers:{'Cache-Control':'no-store'}})}
 export async function POST(req:Request){
  if(productionIdentityBlocked(process.env))return NextResponse.json({error:'Private identity not released'},{status:503});
  const originError=sameOriginRequestFailure(req,{allowMissingOrigin:true});if(originError)return originError;

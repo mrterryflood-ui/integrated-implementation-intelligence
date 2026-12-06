@@ -15,6 +15,13 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
  const page=await context.newPage(),captured=[],errors=[];
  page.on("pageerror",e=>errors.push(e.message));
  try{
+  const metadataResponse=await context.request.get(base+"/api/council");
+  assert.equal(metadataResponse.status(),200);
+  assert.equal(metadataResponse.headers()["cache-control"],"no-store");
+  const registry=await metadataResponse.json();
+  assert.deepEqual(registry.publicInquiry,{defaultProvider:null,reviewProviders:[],peerReviewConfigured:false,availability:"NOT_CHECKED"},"the credential-free candidate must report its real public configuration");
+  assert.equal(registry.runtime.model,null,"raw model configuration is not public metadata");
+  assert.equal(registry.runtime.availability,"NOT_CHECKED");
   await context.route("**/api/public-inquiry",async route=>{
    const data=JSON.parse(route.request().postData()||"{}");captured.push(data);
    if(!data.allowExternalResearch){return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({error:"Explicit consent for external scholarly research and AI is required"})});}
@@ -37,6 +44,11 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   assert.equal(await page.locator("body").getAttribute("data-dis-identity"),"public-only");
   const section=page.locator("#council"),button=section.getByRole("button",{name:/Convene the council/});
   await button.waitFor({state:"visible"});
+  const publicStatus=section.getByRole("status",{name:"Public inquiry configuration"});
+  assert.match(await publicStatus.innerText(),/No AI provider is configured for this public inquiry\./);
+  assert.match(await publicStatus.innerText(),/You can still search public scholarly sources with your consent\./);
+  assert.doesNotMatch(await publicStatus.innerText(),/Neon is the default/);
+  assert.equal(await section.getByLabel("Research provider",{exact:true}).count(),0);
   const questionInput=section.getByRole("textbox",{name:/What are you trying to understand/});
   await page.waitForURL("**/#council");
   await page.waitForFunction((expected)=>document.getElementById("mission")?.value===expected,sharedQuestion,{timeout:10000});
@@ -83,7 +95,75 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   assert.equal(await page.getByRole("textbox",{name:"Your question",exact:true}).inputValue(),rosettaQuestion);
   assert.ok(!next.url().includes("Synthetic"),"local role must not be transferred");
   await next.close();
-  console.log("PASS "+label+": guest Council, Rosetta handoff, depth continuity, explicit consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
+
+  // Both public entries consume the actual metadata without model activation.
+  await page.goto(base+"/council",{waitUntil:"domcontentloaded",timeout:40000});
+  await publicStatus.waitFor({state:"visible"});
+  assert.match(await publicStatus.innerText(),/No AI provider is configured for this public inquiry\./);
+  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(captured.length,2,"opening the standalone Council must not start inference");
+  await section.screenshot({path:join(out,"public-configuration-"+label+".png")});
+
+  // Synthetic metadata exercises configured and alternative routes. No real
+  // credential, catalog, receiving-platform request or model is involved.
+  let publicInquiry={defaultProvider:"Neon",reviewProviders:["OpenAI","Gemini"],peerReviewConfigured:true,availability:"NOT_CHECKED"};
+  await context.route("**/api/council",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({...registry,publicInquiry})}));
+  await page.reload({waitUntil:"domcontentloaded"});
+  await publicStatus.filter({hasText:"Neon is configured as the default AI route."}).waitFor({state:"visible"});
+  assert.match(await publicStatus.innerText(),/Provider availability has not been checked\./);
+  assert.match(await publicStatus.innerText(),/shared daily allowance/);
+  assert.equal(await section.getByLabel("Research provider",{exact:true}).inputValue(),"");
+  assert.equal(await section.getByLabel("Research provider",{exact:true}).locator("option:checked").innerText(),"Neon (configured default)");
+  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(captured.length,2,"a configured provider is not invoked by discovery");
+
+  publicInquiry={...publicInquiry,defaultProvider:null};
+  await page.reload({waitUntil:"domcontentloaded"});
+  await publicStatus.filter({hasText:"No default AI provider is configured."}).waitFor({state:"visible"});
+  const providerSelect=section.getByLabel("Research provider",{exact:true});
+  assert.equal(await providerSelect.inputValue(),"","no alternative may be selected silently");
+  assert.equal(await providerSelect.locator("option:checked").innerText(),"Default route (no AI configured)");
+  assert.equal(await section.getByLabel("Backup research provider",{exact:true}).count(),0);
+  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await providerSelect.selectOption("Gemini");
+  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false,"changing the recipient requires renewed external-transfer consent");
+  const peerConsent=section.getByRole("checkbox",{name:/Allow DIS to send this public question and retrieved abstracts through RPLICE/});
+  assert.equal(await peerConsent.isChecked(),false);assert.equal(await button.isDisabled(),true);
+  await section.getByLabel("Backup research provider",{exact:true}).selectOption("OpenAI");
+  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await peerConsent.check();
+  assert.equal(captured.length,2,"choosing providers and consent must not submit automatically");
+  await button.click();
+  await section.getByText("SYNTHETIC UI ONLY [S1]").first().waitFor({state:"visible"});
+  assert.equal(captured.length,3);assert.equal(captured[2].reviewProvider,"Gemini");
+  assert.equal(captured[2].fallbackProvider,"OpenAI");assert.equal(captured[2].backupProvider,undefined);
+  assert.equal(captured[2].allowExternalResearch,true);assert.equal(captured[2].allowRpliceReview,true);
+
+  publicInquiry={...publicInquiry,defaultProvider:"Neon",availability:"AVAILABLE"};
+  await page.reload({waitUntil:"domcontentloaded"});
+  await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
+  assert.equal(await section.getByLabel("Research provider",{exact:true}).count(),0,"malformed metadata cannot advertise provider choices");
+  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(captured.length,3);
+
+  // A delayed registry failure cannot retain consent entered against an older
+  // server-rendered configuration while the public refresh was pending.
+  await context.unroute("**/api/council");
+  let releaseRefresh;
+  const delayedRefresh=new Promise(resolve=>{releaseRefresh=resolve});
+  await context.route("**/api/council",async route=>{await delayedRefresh;return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Synthetic registry unavailable"})})});
+  const pendingRefresh=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/council");
+  await page.reload({waitUntil:"domcontentloaded"});await pendingRefresh;
+  const externalConsent=section.getByRole("checkbox",{name:/Allow DIS to send this question/});
+  await externalConsent.check();assert.equal(await externalConsent.isChecked(),true);
+  releaseRefresh();
+  await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
+  assert.equal(await externalConsent.isChecked(),false,"unconfirmed configuration cannot retain public transfer consent");
+  await section.getByRole("alert").filter({hasText:"Council registry unavailable"}).waitFor({state:"visible"});
+  assert.equal(await button.isDisabled(),false,"public discovery remains usable after a registry failure");
+  assert.equal(captured.length,3);
+  assert.deepEqual(errors,[],"configuration transitions must not cause browser JavaScript errors");
+  console.log("PASS "+label+": guest Council, Rosetta handoff, depth continuity, real source-only configuration on both entries, synthetic configuration transitions, explicit provider/backup consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
  }finally{await context.close();await browser.close();}
 }
 
