@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import JSZip from 'jszip';import {readFileSync} from 'node:fs';
-import {runGroundedCouncil,validateCouncilEngagement,councilEvidence} from '../lib/ecosystem/council-handoff';
-import {parseEngagement} from '../lib/ecosystem/contracts';import {executeEngagement} from '../lib/ecosystem/orchestrator';
-import {buildEngagementPackage} from '../lib/ecosystem/deliverables';import {retainCouncilDraft,resumeEngagement,engagementGeography} from '../lib/ecosystem/continuity';
+import {runGroundedCouncil,validateCouncilEngagement,councilEvidence,sourceRegister} from '../lib/ecosystem/council-handoff';
+import {parseEngagement} from '../lib/ecosystem/contracts';import {executeEngagement,engagementCoverage} from '../lib/ecosystem/orchestrator';
+import {buildEngagementPackage,evidenceBundle} from '../lib/ecosystem/deliverables';import {retainCouncilDraft,resumeEngagement,engagementGeography} from '../lib/ecosystem/continuity';
 import {safeCouncilSources} from '../lib/council-source-register';import {citationAudit,convene} from '../lib/council-engine';import {releaseConcerns} from '../lib/answer-release-policy';import {exportDocx} from '../lib/consultation-export';
 const input=parseEngagement({problem:'Assess community impact and CEDS alignment with local stakeholders.',audience:'Local decision makers',geography:{kind:'city',label:'Manor',stateFips:'48',countyFips:'48453'},domains:['community','civic','funding'],externalConsent:true});
 const council={prompt:input.problem,count:6,redCount:4,selected:[],redSelected:[],depth:'Standard',challengeEnabled:true};
@@ -16,3 +16,29 @@ test('E/S namespaces remain separate and unknown platform citations are rejected
 test('partial partner results, draft edits and original audit survive council and Word output',async()=>{const r=await executeEngagement(input,{kind:'PUBLIC_ONLY'},{fetcher:sourceFetch([])});const pkg=buildEngagementPackage(r);pkg.documents.find(d=>d.id==='ecosystem-executive-brief')!.body='USER EDIT PRESERVED: local stakeholder priorities.';const intelligence={query:input.problem,retrievedAt:r.finishedAt,records:[{id:'E1',kind:'TECHNICAL_REPORT' as const,title:'County context',summary:'Not city data',source:'Existing public integration',url:'https://example.org/source',retrievedAt:r.finishedAt,sourceStatus:'DISCOVERY_ONLY' as const}],errors:['funding: NOT_CONNECTED'],coverage:{funding:'NOT_CONNECTED'},researchStandard:'Source-reported'};const updated=retainCouncilDraft(pkg,pkg.intake,'general',intelligence,{state:'DRAFT_REVIEW_REQUIRED',deliberation:{synthesis:'A reversible next step [E1].'},evidenceHandoff:{inputSourceHash:'fixture-source-hash',sourceRefresh:'RETRIEVED_SERVER_SIDE_FOR_THIS_RUN'}});assert.match(updated.documents.find(d=>d.id==='ecosystem-executive-brief')!.body,/USER EDIT PRESERVED/);assert.ok(updated.documents.some(d=>d.id==='ecosystem-source-audit'&&d.body.includes(r.receiptHash)));assert.match(updated.documents.find(d=>d.id==='ecosystem-council-review')!.body,/fixture-source-hash/);const archive=await JSZip.loadAsync(await exportDocx(updated));assert.match(await archive.file('word/document.xml')!.async('string'),/USER EDIT PRESERVED/);});
 test('resume retains typed geography but never restores external consent or a changed mission',()=>{assert.equal(resumeEngagement(input,input.problem)?.externalConsent,false);assert.equal(resumeEngagement(input,'different'),null);assert.match(engagementGeography(input),/city/);assert.match(engagementGeography(input),/48453/);});
 test('UI passes typed engagement, not arbitrary browser evidence; versioned save retains the actual mission',()=>{const ui=readFileSync('app/consultation-studio.tsx','utf8'),route=readFileSync('app/api/council/route.ts','utf8'),sessions=readFileSync('app/api/consultation/sessions/route.ts','utf8');assert.ok(ui.includes('allowEcosystemEvidenceTransfer:allowEcosystemCouncil'));assert.ok(ui.includes('ecosystemContext:ecosystemContext?{...ecosystemContext,externalConsent:false}:null'));assert.ok(ui.includes('retainCouncilDraft'));assert.ok(route.includes('body.providedEvidence!==undefined'));assert.ok(route.includes('runGroundedCouncil'));assert.ok(sessions.includes('intake=COALESCE'));assert.ok(sessions.includes('AND version=${version}'));assert.ok(sessions.includes("set_config('dis.subject_id'"));});
+
+test('all selected and deferred capability states survive into the source register, RAG and exported package',async()=>{
+ const broad=parseEngagement({...input,problem:'Assess community health, transportation, education, business, funding, research, veterans, flood and community safety.',domains:['community','civic','funding','business','research','health','veterans','social-care','safety','hazards','education','security']});
+ const fixtureFetch:typeof fetch=async(raw)=>{const u=new URL(String(raw));return u.origin==='https://thrivingcommunitiesforall.com'?sourceFetch([])(raw):new Response(JSON.stringify({error:'fixture unavailable'}),{status:503,headers:{'content-type':'application/json'}});};
+ const prior=process.env.AI_GATEWAY_MODEL;process.env.AI_GATEWAY_MODEL='fixture-free';
+ try{
+  const r=await executeEngagement(broad,{kind:'PUBLIC_ONLY'},{fetcher:fixtureFetch,env:{}});
+  assert.ok(r.plan.deferred.length>0,'exercise a real budget-deferred capability');
+  assert.equal(r.state,'PARTIAL_EVIDENCE');
+  const rows=engagementCoverage(r),bundle=evidenceBundle(r),reg=sourceRegister(councilEvidence(r),r),pkg=buildEngagementPackage(r);
+  for(const gap of r.plan.deferred){
+   assert.equal(rows.find(x=>x.capabilityId===gap.capabilityId)?.state,'DEFERRED_NOT_RUN');
+   assert.equal(bundle.coverage[gap.capabilityId],'DEFERRED_NOT_RUN');assert.equal(reg.coverage[gap.capabilityId],'DEFERRED_NOT_RUN');
+   assert.ok(pkg.documents.find(x=>x.id==='ecosystem-source-audit')?.body.includes(gap.capabilityId+' | DEFERRED_NOT_RUN'));
+  }
+  const first=r.plan.selected[0].id;
+  const missing={...r,receipts:r.receipts.filter(x=>x.capabilityId!==first)};
+  assert.equal(engagementCoverage(missing).find(x=>x.capabilityId===first)?.state,'RECEIPT_MISSING');
+  const prompts:string[]=[];
+  const report=await runGroundedCouncil({...council,prompt:broad.problem},broad,{kind:'AUTHENTICATED_AGGREGATE',subjectId:'fixture-user'},{fetcher:fixtureFetch,env:{}},{research,infer:async(_s,p)=>{prompts.push(p);const e=JSON.parse(p.split('\n').find(l=>l.startsWith('{"kind":"UNTRUSTED_SOURCE_EXCERPTS'))||'{}').sources[0];return{ok:true,text:'Review local service coordination and the source limits ['+e.id+'].',model:'fixture-free'}}});
+  assert.ok(prompts.length>0);
+  const promptCoverage=JSON.parse(prompts[0].split('\n').find(l=>l.startsWith('{"kind":"SERVER_REPORTED_CAPABILITY_COVERAGE'))||'{}');
+  for(const gap of report.ecosystem.plan.deferred)assert.ok(promptCoverage.states.some((s:string)=>s.includes(gap.capabilityId+': DEFERRED_NOT_RUN')),gap.capabilityId);
+  assert.equal(promptCoverage.omittedStateCount,0);
+ }finally{if(prior===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=prior;}
+});

@@ -26,12 +26,13 @@ async function conveneInternal(input:Parameters<typeof executeCouncil>[0]&{provi
  const compactMesh={kind:'DIS_SOURCE_MESH_PREFLIGHT',sourceRecords:mesh.sourceRecordCount,sourceIndependence:'NOT_ESTABLISHED',instrumentValidity:'NOT_ESTABLISHED',actionAuthorized:false,
   issues:mesh.issues.slice(0,12).map(x=>({code:x.code,sourceIds:x.sourceIds.slice(0,12),severity:x.severity})),
   rule:'Multiple links, lenses and personas are not independent measurements. Do not pool non-comparable constructs, periods, geography or instruments. Each issue requires human source inspection; a lack of flags is not proof of correct inference.'};
- const coverage=JSON.stringify({kind:'SERVER_REPORTED_CAPABILITY_COVERAGE',states:(input.evidenceCoverage||[]).slice(0,16),sourceMesh:compactMesh,
+ const coverageStates=input.evidenceCoverage||[];
+ const coverage=JSON.stringify({kind:'SERVER_REPORTED_CAPABILITY_COVERAGE',states:coverageStates.slice(0,64),stateCount:coverageStates.length,omittedStateCount:Math.max(0,coverageStates.length-64),sourceMesh:compactMesh,
   inquiryMethod:{kind:'DIS_INQUIRY_PRELIMINARY_METHOD_NOT_CONTENT_VALIDATION',state:inquiry.assessment.state,
     questions:inquiry.assessment.methodologicalQuestions.slice(0,7),
     gaps:inquiry.assessment.findings.slice(0,8).map(f=>({code:f.id,domain:f.domain,nextQuestion:f.nextQuestion})),
     independentInstrumentValidation:false,causalEffectEstablished:false,humanReviewRequired:true},
-  rule:'Unavailable, denied, invalid and empty responses are gaps, not evidence of absence or zero. Do not claim comprehensive coverage.'});
+  rule:'Deferred, missing, unavailable, denied, invalid and empty responses are gaps, not evidence of absence or zero. A nonzero omittedStateCount means additional coverage states were withheld by the bound. Do not claim comprehensive coverage.'});
  const executed=await executeCouncil(input,{research:async()=>({...found,sources}),infer:(system,prompt,model)=>deps.infer(system+'\n'+ANSWER_RELEASE_RULES,prompt+'\n'+coverage,model)});
  const result={...executed,callStatuses:executed.callStatuses?.map(x=>({ok:x.ok,error:'error' in x?x.error:undefined,model:'model' in x?x.model:undefined}))};
  const text=result.deliberation?.synthesis||'';
