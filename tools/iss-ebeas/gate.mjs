@@ -582,7 +582,7 @@ export async function evaluate({root=process.cwd(),stage='release',env=process.e
         insist(Array.isArray(dispositions),'STATIC_REVIEW_REQUIRED');
         for(const f of scan.findings) insist(dispositions.some(d=>d.code===f.code && d.path===f.path && text(d.rationale,20) &&
           principal(d.reviewedBy) && principal(d.reviewedBy)!==principal(evidence.builder) && ['FALSE_POSITIVE','RESOLVED_BY_EXECUTED_TEST'].includes(d.disposition)),'STATIC_FINDING_UNRESOLVED');
-        return {requirements:required,scope:'Signed evidence consistency; reviewers remain responsible for truthful collection and instrument fit.'};
+        return {requirements:required,evidenceSha256:digest(evidenceBytes),scope:'Signed evidence consistency; reviewers remain responsible for truthful collection and instrument fit.'};
       });
       await check('G8-IRON-ACCEPTANCE','TRACEABILITY',()=>{
         insist(SHA.test(identity.revision??''),'EXACT_REVISION_UNAVAILABLE');

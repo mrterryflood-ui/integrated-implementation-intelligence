@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import "./portable-release.test.mjs";
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -281,7 +282,7 @@ async function keyless(t,{bundle,cosign,verifier='SIGSTORE_KEYLESS_COSIGN',mutat
   process.env.PATH=[bin,git,path.dirname(process.execPath),'/usr/bin','/bin'].filter(d=>cosign||!fs.existsSync(path.join(d,'cosign'))).join(path.delimiter);
   try{const r=await evaluate({root,stage:'release',env:{GITHUB_SHA:revision},now});
     const seen=fs.existsSync(log)?JSON.parse(fs.readFileSync(log,'utf8')):null;
-    return {g9:check(r,'G9-SIGNED-PROVENANCE'),status:r.status,revision,m,args:seen?.args??null,seen,expectedHashes,originals};
+    return {g7:check(r,'G7-EXECUTED-EVIDENCE'),g9:check(r,'G9-SIGNED-PROVENANCE'),status:r.status,revision,m,args:seen?.args??null,seen,expectedHashes,originals};
   }finally{process.env.PATH=saved;}
 }
 const reason=g9=>JSON.stringify(g9.detail);
@@ -307,6 +308,8 @@ test('runner-shaped bytes inside another extension cannot satisfy the hosted-run
 test('keyless verification uses the G7 evidence and bundle snapshots when original paths change',async t=>{
   const r=await keyless(t,{bundle:keylessBundle(RUNNER_CLAIM),cosign:'accept',mutateOriginals:true});
   assert.equal(r.g9.status,'PASSED');assert.deepEqual(r.seen.hashes,r.expectedHashes);
+  assert.equal(r.g7.status,'PASSED');assert.equal(r.g7.detail.evidenceSha256,r.expectedHashes[0]);
+  assert.notEqual(r.g7.detail.evidenceSha256,digest(fs.readFileSync(r.originals[0])));
   for(let i=0;i<2;i++){assert.notEqual(r.seen.files[i],r.originals[i]);assert.equal(r.seen.modes[i],0o400);assert.equal(fs.existsSync(r.seen.files[i]),false);}
 });
 for(const [name,options,error] of [
