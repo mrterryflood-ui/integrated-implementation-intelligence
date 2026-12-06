@@ -135,12 +135,12 @@ test("actual GET and standalone page read the same pure projection without ident
   const outfile=join(directory,"council-route.cjs");
   await build({entryPoints:["app/api/council/route.ts"],outfile,bundle:true,platform:"node",format:"cjs",packages:"external",logLevel:"silent",plugins:[{
    name:"forbid-identity-and-database-effects",setup(builder){
-    builder.onResolve({filter:/^(@vercel\/oidc|@clerk\/nextjs\/server|@neondatabase\/serverless)$/},args=>({path:args.path,namespace:"configuration-fixture"}));
+    builder.onResolve({filter:/^(@vercel\/oidc|@clerk\/nextjs\/server)$|\/lib\/postgres$/},args=>({path:args.path,namespace:"configuration-fixture"}));
     builder.onLoad({filter:/.*/,namespace:"configuration-fixture"},args=>({loader:"js",contents:args.path==="@vercel/oidc"
      ? 'export async function getVercelOidcToken(){globalThis.__publicConfigUnexpectedCalls.push("oidc");throw Error("Unexpected OIDC discovery")}'
      :args.path==="@clerk/nextjs/server"
      ? 'export async function auth(){globalThis.__publicConfigUnexpectedCalls.push("identity");throw Error("Unexpected identity lookup")}'
-     : 'export function neon(){globalThis.__publicConfigUnexpectedCalls.push("database");throw Error("Unexpected database access")}'}));
+     : 'export function postgres(){globalThis.__publicConfigUnexpectedCalls.push("database");throw Error("Unexpected database access")}'}));
    },
   }]});
   const api=createRequire(import.meta.url)(outfile) as {GET:()=>Promise<Response>};

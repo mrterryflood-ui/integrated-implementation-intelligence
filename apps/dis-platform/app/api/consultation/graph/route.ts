@@ -1,5 +1,5 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../../lib/postgres";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../../lib/bounded-json-request";
 import {buildGraphData} from "./graph-data";
 export const runtime="nodejs";
@@ -13,7 +13,7 @@ export async function POST(request:Request){
  const sessionId=String(body.sessionId||"");
  if(!uuid.test(sessionId)||body.confirmSync!==true)return Response.json({error:"Valid session and explicit sync approval required"},{status:400});
  if(!process.env.DIS_DATABASE_URL)return error();
- const sql=neon(process.env.DIS_DATABASE_URL);
+ const sql=postgres(process.env.DIS_DATABASE_URL);
  try{
   const read=await sql.transaction([sql`SELECT set_config('dis.subject_id',${userId},true)`,sql`SELECT id,workspace_id,intake,research FROM dis_consult_sessions WHERE id=${sessionId} LIMIT 1`]);
   if(!read[1]?.length)return Response.json({error:"Not found"},{status:404});
@@ -47,7 +47,7 @@ export async function GET(request:Request){
  const sessionId=new URL(request.url).searchParams.get("sessionId")||"";
  if(!uuid.test(sessionId))return Response.json({error:"Invalid session"},{status:400});
  if(!process.env.DIS_DATABASE_URL)return error();
- const sql=neon(process.env.DIS_DATABASE_URL);
+ const sql=postgres(process.env.DIS_DATABASE_URL);
  try{
   const result=await sql.transaction([
    sql`SELECT set_config('dis.subject_id',${userId},true)`,

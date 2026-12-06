@@ -1,4 +1,4 @@
-import {Pool} from '@neondatabase/serverless';
+import {Pool} from 'pg';
 export interface Queryable {query(sql:string,params?:any[]):Promise<{rows:any[]}>}
 export async function inOrganizationTransaction<T>(actor:string,work:(db:Queryable)=>Promise<T>):Promise<T>{
  if(!actor||actor.length>200)throw Error('Authenticated identity required');

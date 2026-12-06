@@ -3,7 +3,7 @@ import {publicPlan} from '../../../lib/ecosystem/planner';
 import {executeEngagement} from '../../../lib/ecosystem/orchestrator';
 import {buildEngagementPackage,evidenceBundle} from '../../../lib/ecosystem/deliverables';
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../lib/postgres";
 import {productionIdentityBlocked} from "../../../lib/release-gates";
 import {planOwnedCapabilities,invokeOwnedCapabilities} from "../../../lib/owned-capability-fabric";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../lib/bounded-json-request";
@@ -45,7 +45,7 @@ export async function POST(request:Request){
  }
  if(!process.env.DIS_DATABASE_URL)return Response.json({error:"Private usage quota is unavailable"},{status:503});
  try{
-  const sql=neon(process.env.DIS_DATABASE_URL);
+  const sql=postgres(process.env.DIS_DATABASE_URL);
   const rows=await sql.transaction([
    sql`SELECT set_config('dis.subject_id',${userId},true)`,
    sql`INSERT INTO dis_consult_usage(subject_id,calls) VALUES(${userId},1)

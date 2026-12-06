@@ -1,7 +1,7 @@
 import {auth} from "@clerk/nextjs/server";
 import {createHash} from "node:crypto";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../lib/bounded-json-request";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../lib/postgres";
 import {infer} from "../../../lib/council-engine";
 import {productionIdentityBlocked} from "../../../lib/release-gates";
 import {looksLikePrivateRecord} from "../../../lib/answer-release-policy";
@@ -24,7 +24,7 @@ export async function POST(req:Request){
  if(looksLikePrivateRecord([input.source,input.experience,input.priorities,input.audienceStatements,input.unknowns].join("\\n")))return Response.json({error:"Possible personal record detected. Use non-identifying text only in this public pilot."},{status:400});
  if(!process.env.DIS_DATABASE_URL)return Response.json({error:"Usage authorization unavailable"},{status:503});
  try{
-  const sql=neon(process.env.DIS_DATABASE_URL);
+  const sql=postgres(process.env.DIS_DATABASE_URL);
   const quota=await sql.transaction([sql`SELECT set_config('dis.subject_id',${userId},true)`,sql`INSERT INTO dis_council_usage(subject_id,usage_day,calls) VALUES(${userId},CURRENT_DATE,1) ON CONFLICT(subject_id,usage_day) DO UPDATE SET calls=dis_council_usage.calls+1,last_called=now() WHERE dis_council_usage.calls<20 RETURNING calls`]);
   if(!quota[1]?.length)return Response.json({error:"Daily AI limit reached"},{status:429});
  }catch{return Response.json({error:"Usage authorization unavailable"},{status:503})}

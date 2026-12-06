@@ -1,5 +1,5 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../../lib/postgres";
 import {convene} from "../../../../lib/council-engine";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../../lib/bounded-json-request";
 import {serializeCaseReport,CasePayloadError} from "../../../../lib/case-payload-capacity";
@@ -14,7 +14,7 @@ export async function POST(request:Request){try{
  if(!body||typeof body!=="object"||Array.isArray(body))return Response.json({error:"Invalid case request"},{status:400});
  const id=String(body.id||""),version=Number(body.version);
  if(!uuid.test(id)||!Number.isInteger(version)||version<1)return Response.json({error:"Invalid case or version"},{status:400});
- const sql=neon(process.env.DIS_DATABASE_URL);
+ const sql=postgres(process.env.DIS_DATABASE_URL);
  const rows=await sql.transaction([
   sql`SELECT set_config('dis.subject_id',${userId},true)`,
   sql`SELECT id,workspace_id,question,playbook,report,version FROM dis_casework WHERE id=${id} AND version=${version} LIMIT 1`

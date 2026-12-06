@@ -1,5 +1,5 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../lib/postgres";
 import {del} from "@vercel/blob";
 import {createHash,randomUUID} from "node:crypto";
 import {trustedProductionUploader} from "../../../lib/release-gates";
@@ -43,7 +43,7 @@ export async function POST(request:Request){
  if(!(file instanceof File)||typeof workspaceId!=="string"||!/^[0-9a-f-]{36}$/i.test(workspaceId))return Response.json({error:"File and workspace required"},{status:400});
  if(file.size===0||file.size>MAX_BYTES)return Response.json({error:"File must be 1 byte to 5 MB"},{status:413});
  if(!ALLOWED_EXT.has(extension(file.name)))return Response.json({error:"File type is not permitted"},{status:415});
- const sql=neon(process.env.DIS_DATABASE_URL);
+ const sql=postgres(process.env.DIS_DATABASE_URL);
  let check;
  try{check=await sql.transaction([sql`SELECT set_config('dis.subject_id',${userId},true)`,sql`SELECT id FROM dis_workspaces WHERE id=${workspaceId} AND owner_subject=${userId} LIMIT 1`])}catch{return Response.json({error:"Workspace unavailable"},{status:503})}
  if(!check[1].length)return Response.json({error:"Workspace not found"},{status:404});
@@ -87,7 +87,7 @@ export async function GET(request:Request){
  const id=new URL(request.url).searchParams.get("workspaceId")||"";
  if(!/^[0-9a-f-]{36}$/i.test(id))return Response.json({error:"Invalid workspace"},{status:400});
  try{
-  const sql=neon(process.env.DIS_DATABASE_URL);
+  const sql=postgres(process.env.DIS_DATABASE_URL);
   const rows=await sql.transaction([sql`SELECT set_config('dis.subject_id',${userId},true)`,sql`SELECT id,filename,byte_size,extraction_state,created_at FROM dis_documents WHERE workspace_id=${id} ORDER BY created_at DESC LIMIT 100`]);
   return Response.json({documents:rows[1]});
  }catch{return Response.json({error:"Unable to list documents"},{status:503})}
@@ -100,7 +100,7 @@ export async function DELETE(request: Request) {
  const id=new URL(request.url).searchParams.get("id")||"";
  if(!/^[0-9a-f-]{36}$/i.test(id))return Response.json({error:"Invalid document"},{status:400});
  if(!process.env.DIS_DATABASE_URL)return Response.json({error:"Deletion unavailable"},{status:503});
- const sql=neon(process.env.DIS_DATABASE_URL);
+ const sql=postgres(process.env.DIS_DATABASE_URL);
  try{
   const found=await sql.transaction([
    sql`SELECT set_config('dis.subject_id',${userId},true)`,

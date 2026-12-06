@@ -1,5 +1,5 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../../lib/postgres";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../../lib/bounded-json-request";
 import {AssessmentRecoveryError,validateAssessmentOrigin,assessmentRestoreRequest,CASE_ASSESSMENT_SOURCE_SQL,validateAssessmentSource,CASE_ASSESSMENT_RESTORE_SQL,assessmentRestoreResponse} from "../../../../lib/case-assessment-recovery";
 export const runtime="nodejs";
@@ -9,7 +9,7 @@ export async function POST(request:Request){try{
  validateAssessmentOrigin(request);
  if(!process.env.DIS_DATABASE_URL)return Response.json({error:"Case recovery unavailable"},{status:503});
  let input:unknown;try{input=await readBoundedJsonRequest(request,4000)}catch(e){return Response.json({error:"Invalid or oversized recovery request"},{status:jsonRequestStatus(e)})}
- const {id,version,eventId}=assessmentRestoreRequest(input),sql=neon(process.env.DIS_DATABASE_URL);
+ const {id,version,eventId}=assessmentRestoreRequest(input),sql=postgres(process.env.DIS_DATABASE_URL);
  const source=await sql.transaction([
   sql`SELECT set_config('dis.subject_id',${userId},true)`,
   sql.query(CASE_ASSESSMENT_SOURCE_SQL,[id,version,eventId])

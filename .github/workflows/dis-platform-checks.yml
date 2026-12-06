@@ -108,6 +108,7 @@ jobs:
           node tests/e2e/case-recovery.mjs
           node tests/e2e/research-workflow.mjs
           node tests/e2e/research-planning-handoff.mjs
+          node --import tsx tests/e2e/inquiry-continuity.mjs
         env:
           DIS_E2E_BASE_URL: http://127.0.0.1:3000
           DIS_E2E_EXPECT_IDENTITY_MODE: public-only

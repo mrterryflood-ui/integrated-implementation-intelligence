@@ -1,6 +1,8 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {normalizeReport,reconciliationInput,planDigest,approvalStatus,type PlanningReport,type Governance,PLANNING_SECTIONS} from '../planning-contract';
 import {buildResearchPlanningSnapshot,researchPlanningReport,validateResearchPlanningSnapshot,ResearchPlanningError} from '../research-planning-handoff';
+import {buildConsultationPlanningSnapshot,consultationPlanningReport,validateConsultationPlanningSnapshot,ConsultationPlanningError} from '../consultation-planning-handoff';
+import {buildPanoramaInquirySnapshot,panoramaInquiryPlanningReport,validatePanoramaInquirySnapshot,PanoramaInquiryError} from '../panorama-inquiry-transfer';
 import {IMPLEMENTATION_SCIENCE_SCHEMA,IMPLEMENTATION_FIELDS,implementationEvidenceReferences} from '../implementation-science';
 import type {Queryable} from './database';
 export class OrganizationError extends Error {constructor(message:string,public status=400){super(message)}}
@@ -14,7 +16,8 @@ export async function membership(db:Queryable,orgId:string,actor:string,write=fa
  if(write&&r.role==='viewer')throw new OrganizationError('Read-only membership',403);return r;
 }
 export async function lockOrganization(db:Queryable,orgId:string,actor:string,write=true){
- await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['dis-org:'+orgId]);return membership(db,orgId,actor,write);
+ const identity=orgId.toLowerCase();
+ await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['dis-org:'+identity]);return membership(db,identity,actor,write);
 }
 export async function getRecord(db:Queryable,orgId:string,id:string){const row=(await db.query('SELECT * FROM dis_organization_records WHERE id=$1 AND organization_id=$2',[id,orgId])).rows[0];if(!row)throw new OrganizationError('Record unavailable',404);return row;}
 function expectVersion(row:any,version:unknown){if(!Number.isInteger(version)||row.version!==version)throw new OrganizationError('This record changed. Your work was not overwritten; refresh and compare the newer version.',409);}
@@ -70,6 +73,42 @@ export async function actOnOrganization(db:Queryable,actor:string,input:any){
   await db.query("INSERT INTO dis_organization_requests(organization_id,subject_id,display_name,note) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",[orgId,actor,text(input.displayName,160,true),text(input.note||'',1000)]);return{requested:true,accessGranted:false};
  }
  const member=await lockOrganization(db,orgId,actor);
+ if(input.action==='import-panorama-inquiry'){
+  if(Object.keys(input).some(key=>!['action','organizationId','requestId','confirmedPublicAggregate','bundle'].includes(key)))throw new OrganizationError('The inquiry import accepts the complete selected bundle, not replacement planning or permission fields');
+  if(input.confirmedPublicAggregate!==true)throw new OrganizationError('Review every included original record and confirm that the complete copy contains only public aggregate or synthetic research. Patient-level and other sensitive records are not supported.');
+  try{
+   const panoramaInquiry=await buildPanoramaInquirySnapshot(input.bundle,{requestId:input.requestId,organizationId:orgId.toLowerCase(),receivedBy:actor});
+   // Current membership is checked above on every request, including retries.
+   // One organization transaction lock serializes ambiguous retries without a
+   // second store. Both identities are scoped to this authenticated owner.
+   const priorRows=(await db.query("SELECT * FROM dis_organization_records WHERE organization_id=$1 AND owner_subject=$2 AND kind='draft' AND visibility='private' AND (lower(body->'panoramaInquiry'->'custody'->>'requestId')=$3 OR (lower(body->'panoramaInquiry'->'bundle'->>'bundleId')=$4 AND body->'panoramaInquiry'->'bundle'->'origin'->>'application'=$5 AND body->'panoramaInquiry'->'bundle'->'origin'->>'caseId'=$6)) ORDER BY created_at,id LIMIT 2",[orgId,actor,panoramaInquiry.custody.requestId.toLowerCase(),panoramaInquiry.bundle.bundleId.toLowerCase(),panoramaInquiry.bundle.origin.application,panoramaInquiry.bundle.origin.caseId])).rows;
+   if(priorRows.length>1)throw new OrganizationError('This import identity has conflicting saved records. Nothing was overwritten; review the retained copies.',409);
+   const prior=priorRows[0];
+   if(prior){
+    const retained=await validatePanoramaInquirySnapshot(prior.body.panoramaInquiry);
+    if(retained.custody.organizationId.toLowerCase()!==orgId.toLowerCase()||retained.custody.receivedBy!==actor||retained.custody.bundleSha256!==panoramaInquiry.custody.bundleSha256)throw new OrganizationError('This request or bundle identity already refers to different inquiry content. Nothing was overwritten.',409);
+    return prior; // Preserve later planning edits and the original custody event.
+   }
+   const report=panoramaInquiryPlanningReport(panoramaInquiry);
+   return await insertRecord(db,orgId,actor,'draft',report.title,{report,panoramaInquiry,baseBaselineId:null,baseReference:null,originalUploadId:null,sourceIds:[]});
+  }catch(error){if(error instanceof PanoramaInquiryError)throw new OrganizationError(error.message,error.status);throw error;}
+ }
+ if(input.action==='import-consultation-session'){
+  if(Object.keys(input).some(key=>!['action','organizationId','sessionId','sessionVersion','confirmedPublicAggregate'].includes(key)))throw new OrganizationError('The consultation handoff accepts an exact saved session reference, not replacement session content');
+  const sessionId=uuid(input.sessionId);
+  if(typeof input.sessionVersion!=='number'||!Number.isSafeInteger(input.sessionVersion)||input.sessionVersion<1)throw new OrganizationError('Choose an exact saved consultation version');
+  if(input.confirmedPublicAggregate!==true)throw new OrganizationError('Review the complete saved consultation and confirm that it contains only public aggregate or synthetic research');
+  const source=(await db.query('SELECT s.id,s.workspace_id,s.version,s.title,s.intake,s.research,s.artifacts,s.slides,s.review_status FROM dis_consult_sessions s JOIN dis_workspaces w ON w.id=s.workspace_id WHERE s.id=$1 AND s.owner_subject=$2 AND w.owner_subject=$2 FOR SHARE OF s',[sessionId,actor])).rows[0];
+  if(!source)throw new OrganizationError('Saved consultation unavailable to this account',404);
+  if(source.version!==input.sessionVersion)throw new OrganizationError('This consultation changed. Review its current saved version before copying it to planning.',409);
+  try{
+   const consultationSnapshot=buildConsultationPlanningSnapshot(source);
+   const prior=(await db.query("SELECT * FROM dis_organization_records WHERE organization_id=$1 AND owner_subject=$2 AND kind='draft' AND visibility='private' AND body->'consultationSnapshot'->'source'->>'sessionId'=$3 AND body->'consultationSnapshot'->'source'->>'sessionVersion'=$4 AND body->'consultationSnapshot'->>'sourceDigest'=$5 ORDER BY created_at,id LIMIT 1",[orgId,actor,source.id,String(source.version),consultationSnapshot.sourceDigest])).rows[0];
+   if(prior){validateConsultationPlanningSnapshot(prior.body.consultationSnapshot);return prior;}
+   const report=consultationPlanningReport(consultationSnapshot);
+   return await insertRecord(db,orgId,actor,'draft',report.title,{report,consultationSnapshot,baseBaselineId:null,baseReference:null,originalUploadId:null,sourceIds:[]});
+  }catch(error){if(error instanceof ConsultationPlanningError)throw new OrganizationError(error.message,error.status);throw error;}
+ }
  if(input.action==='import-research-case'){
   if(Object.keys(input).some(key=>!['action','organizationId','caseId','caseVersion','confirmedPublicAggregate'].includes(key)))throw new OrganizationError('The handoff accepts a saved case reference, not replacement case content');
   const caseId=uuid(input.caseId);
@@ -114,7 +153,16 @@ export async function actOnOrganization(db:Queryable,actor:string,input:any){
   const row=await getRecord(db,orgId,uuid(input.id));if(row.kind!=='draft'||row.owner_subject!==actor)throw new OrganizationError('Only the draft author can submit it',403);expectVersion(row,input.version);
   const report=normalizeReport(row.body.report);if([report.sections.question,report.sections.recommendation].some(value=>!value.trim()||/^(UNKNOWN|NOT SUPPLIED|\[.*\])$/i.test(value.trim())))throw new OrganizationError('Add a question and recommendation before submitting');
   let researchSnapshot;try{if(row.body.researchSnapshot!==undefined)researchSnapshot=validateResearchPlanningSnapshot(row.body.researchSnapshot);}catch(error){if(error instanceof ResearchPlanningError)throw new OrganizationError(error.message,error.status);throw error;}
-  return insertRecord(db,orgId,actor,'submission',report.title,{report,...(researchSnapshot?{researchSnapshot}:{}),draftId:row.id,draftVersion:row.version,baseBaselineId:row.body.baseBaselineId,baseReference:row.body.baseReference,contributors:[actor],sourceIds:[]},'organization');
+  let panoramaInquiry;try{if(row.body.panoramaInquiry!==undefined){
+   panoramaInquiry=await validatePanoramaInquirySnapshot(row.body.panoramaInquiry);
+   if(panoramaInquiry.custody.organizationId.toLowerCase()!==orgId.toLowerCase()||panoramaInquiry.custody.receivedBy!==actor)throw new OrganizationError('The retained inquiry belongs to a different import context',409);
+   if(input.confirmedInquirySharing!==true||input.confirmedInquirySha256!==panoramaInquiry.custody.bundleSha256)throw new OrganizationError('Review and explicitly confirm sharing this complete inquiry attachment with the organization. Your draft is still private.');
+  }}catch(error){if(error instanceof PanoramaInquiryError)throw new OrganizationError(error.message,error.status);throw error;}
+  let consultationSnapshot;try{if(row.body.consultationSnapshot!==undefined){
+   consultationSnapshot=validateConsultationPlanningSnapshot(row.body.consultationSnapshot);
+   if(input.confirmedConsultationSharing!==true||input.confirmedConsultationSha256!==consultationSnapshot.sourceDigest)throw new OrganizationError('Review and explicitly confirm sharing this complete consultation attachment with the organization. Your draft is still private.');
+  }}catch(error){if(error instanceof ConsultationPlanningError)throw new OrganizationError(error.message,error.status);throw error;}
+  return insertRecord(db,orgId,actor,'submission',report.title,{report,...(researchSnapshot?{researchSnapshot}:{}),...(panoramaInquiry?{panoramaInquiry}:{}),...(consultationSnapshot?{consultationSnapshot}:{}),draftId:row.id,draftVersion:row.version,baseBaselineId:row.body.baseBaselineId,baseReference:row.body.baseReference,contributors:[actor],sourceIds:[]},'organization');
  }
  if(input.action==='withdraw'){
   const row=await getRecord(db,orgId,uuid(input.id));if(row.kind!=='submission'||row.owner_subject!==actor)throw new OrganizationError('Only the author may withdraw a submission',403);expectVersion(row,input.version);

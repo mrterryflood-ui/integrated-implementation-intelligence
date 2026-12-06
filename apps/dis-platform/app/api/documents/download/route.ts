@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { neon } from "@neondatabase/serverless";
+import {postgres} from "../../../../lib/postgres";
 import { get } from "@vercel/blob";
 import {isRailwayObjectPath,ObjectStoreError,railwayObjectStore} from "../../../../lib/organizations/object-store";
 
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 
   let stream:ReadableStream<Uint8Array>|null=null;
   try {
-    const sql = neon(process.env.DIS_DATABASE_URL);
+    const sql = postgres(process.env.DIS_DATABASE_URL);
     // Ownership is enforced by FORCE RLS under transaction-local Clerk subject.
     const records = await sql.transaction([
       sql`SELECT set_config('dis.subject_id',${userId},true)`,

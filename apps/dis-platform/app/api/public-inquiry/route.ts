@@ -1,5 +1,5 @@
 import {withOperatingContract} from '../../../lib/operating-contract';
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../lib/postgres";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../lib/bounded-json-request";
 import {sameOriginRequestFailure} from "../../../lib/request-origin";
 import {research} from "../../../lib/council-runtime";
@@ -24,7 +24,7 @@ function localReadThrottle(now=Date.now()):boolean{
 function reply(data:Record<string,unknown>,status=200){return Response.json(data,{status,headers:HEADERS});}
 async function reserveSingleDailyCall(){
  if(!process.env.DIS_DATABASE_URL)return false;
- const sql=neon(process.env.DIS_DATABASE_URL);
+ const sql=postgres(process.env.DIS_DATABASE_URL);
  // Dedicated synthetic public subject: cannot draw on a person's private quota.
  // The existing RLS policy uses the transaction-local subject and a daily PK.
  const subject="dis:public:single-model";

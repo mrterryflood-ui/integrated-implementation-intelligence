@@ -1,5 +1,5 @@
 import {auth} from "@clerk/nextjs/server";
-import {neon} from "@neondatabase/serverless";
+import {postgres} from "../../../../lib/postgres";
 import {productionIdentityBlocked} from "../../../../lib/release-gates";
 export const runtime="nodejs";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -12,7 +12,7 @@ export async function GET(request:Request){
  const offsetRaw=p.get("offset")||"0",offset=Number(offsetRaw);
  if(!UUID.test(workspaceId)||!UUID.test(documentId)||!/^(0|[1-9][0-9]{0,5})$/.test(offsetRaw)||!Number.isSafeInteger(offset)||offset<0||offset>MAX_OFFSET)return Response.json({error:"Invalid document selection"},{status:400});
  try{
-  const sql=neon(process.env.DIS_DATABASE_URL);
+  const sql=postgres(process.env.DIS_DATABASE_URL);
   const result=await sql.transaction([
    sql`SELECT set_config('dis.subject_id',${userId},true)`,
    sql`SELECT d.filename,d.extraction_state,CHAR_LENGTH(d.extracted_text) AS text_length,

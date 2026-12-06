@@ -36,10 +36,10 @@ test("research report JSONB expansion does not lock an admitted investigation",a
     b.onResolve({filter:/^before-report-capacity$/},()=>({path:"former",namespace:"former"}));
     b.onLoad({filter:/.*/,namespace:"former"},()=>({contents:former,loader:"ts",resolveDir:dirname(routePath)}));
     b.onResolve({filter:/^@clerk\/nextjs\/server$/},()=>({path:"identity",namespace:"fixture"}));
-    b.onResolve({filter:/^@neondatabase\/serverless$/},()=>({path:"sql",namespace:"fixture"}));
+    b.onResolve({filter:/\/lib\/postgres$/},()=>({path:"sql",namespace:"fixture"}));
     b.onLoad({filter:/.*/,namespace:"fixture"},a=>({loader:"js",contents:a.path==="identity"
      ?"export async function auth(){return {userId:globalThis.__reportCapacityActor}}"
-     :`export function neon(){
+     :`export function postgres(){
        const q=(s,...values)=>({text:s.reduce((a,x,i)=>a+x+(i<values.length?'$'+(i+1):''),''),values});
        q.query=(text,values=[])=>({text,values});
        q.transaction=async statements=>{const d=globalThis.__reportCapacityDb;await d.exec('BEGIN; SET LOCAL ROLE dis_app_safe;');
