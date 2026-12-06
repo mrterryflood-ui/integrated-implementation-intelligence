@@ -32,6 +32,17 @@ export default function WraparoundIntro(){
    <a href={consultationFocusHref("social-health")}><strong>Social, educational and economic support</strong><span>Explore housing, food, transportation, learning, work and household stability as interconnected conditions.</span></a>
    <a href="/showcase/wichita-wraparound"><strong>Walk through an illustrative case</strong><span>Follow the existing synthetic Wichita scenario from needs to accountable measures. Not client data or proof of delivered services.</span></a>
   </div>
+  <section aria-labelledby="specialty-health-heading" style={{marginTop:32}}>
+   <h3 id="specialty-health-heading">Explore specialist health and veteran services</h3>
+   <p>These destinations are identified in the existing Thriving Communities ecosystem registry. Opening a site is public discovery, not a verified referral, a shared login, or proof of service availability.</p>
+   <div className="home-tool-links">
+    <a href="https://herhealthmatters2.com" rel="noreferrer"><strong>HerHealth Matters</strong><span>Women's and maternal health navigation.</span></a>
+    <a href="https://malehealthmatters2.com" rel="noreferrer"><strong>MaleHealth Matters</strong><span>Men's health education and navigation.</span></a>
+    <a href="https://mentalwellnesssupport.net" rel="noreferrer"><strong>Whole-Person Health</strong><span>Mental and emotional well-being support.</span></a>
+    <a href="https://vetmissiontransition.com" rel="noreferrer"><strong>Mission Transition</strong><span>Military-to-civilian and veteran support.</span></a>
+    <a href="https://thrivingcommunitiesforall.com/ecosystem" rel="noreferrer"><strong>Explore the existing ecosystem directory</strong><span>Discover other specialist and community platforms through their existing directory.</span></a>
+   </div>
+  </section>
   <p>Public discovery is available without a participant record. Availability, eligibility, consent, receiving-provider acknowledgment and completed outcomes must be verified separately. This introduction does not diagnose, send referrals or promise services.</p>
  </section>
 }
