@@ -5,6 +5,8 @@ import {readHazardPublicLocation} from './hazard-public-adapter';
 import {readCensusBaseline} from './census-baseline-adapter';
 import {VETERAN_RESOURCE_SERVICE,MENTAL_HEALTH_RESOURCE_SERVICE,readVeteranResources,readMentalHealthResources} from './public-resource-adapters';
 import {COMMUNITY_SCORECARD_SERVICE,readCommunityScorecard} from './public-scorecard-adapter';
+import {CHILDCORE_DIRECTORY_SERVICE,readChildcoreDirectory} from './childcore-public-directory-adapter';
+import {FINLIT_CURRICULUM_SERVICE,FINLIT_MANIFEST_SERVICE,readFinlitCurriculum,readFinlitManifest} from './finlit-public-curriculum-adapter';
 const CENSUS='https://api.census.gov',THRIVE='https://thrivingcommunitiesforall.com';
 const item=(id:string,title:string,summary:string,url:string,source:string,referencePeriod:string|null,geography:string,data:Record<string,unknown>):EvidenceItem=>({id,title,summary,url,source,retrievedAt:new Date().toISOString(),referencePeriod,geography,status:'SOURCE_REPORTED_NOT_CLAIM_VERIFIED',data});
 function failStatus(status:number){if(status!==200)throw new ContractError(status===401?'AUTHENTICATION_REQUIRED':status===403?'SCOPE_DENIED':'UPSTREAM_HTTP_'+status,'Public source returned HTTP '+status+'.');}
@@ -49,6 +51,9 @@ async function countyHistory(cap:Capability,input:EngagementInput,budget:Network
  return{...result,state:items.length?'RETURNED':'EMPTY_SOURCE_RESULT',finishedAt:new Date().toISOString(),requestCount:budget.requests-before,httpStatus:wire.status,sourceUrl:url.href,responseSha256:wire.sha256,items,reason:items.length?'The owning platform returned public county-level Census history using its own integration.':'No usable source observations were returned; missing data is not zero.',limitations:['No provider credential was received or copied by DIS.','County results cannot substitute for city or Census-ZCTA estimates.','The endpoint omits sampling margins of error; precise significance claims are unavailable.','Model projections, counterfactuals and suggested effect magnitudes were excluded.']};
 }
 export async function runPublicAdapter(cap:Capability,input:EngagementInput,budget:NetworkBudget){
+ if(cap.id===CHILDCORE_DIRECTORY_SERVICE.capabilityId)return readChildcoreDirectory(cap,input,budget);
+ if(cap.id===FINLIT_CURRICULUM_SERVICE.capabilityId)return readFinlitCurriculum(cap,input,budget);
+ if(cap.id===FINLIT_MANIFEST_SERVICE.capabilityId)return readFinlitManifest(cap,input,budget);
  if(cap.id==='census-community-baseline')return readCensusBaseline(cap,input,budget);
  if(cap.id===VETERAN_RESOURCE_SERVICE.capabilityId)return readVeteranResources(cap,input,budget);
  if(cap.id===MENTAL_HEALTH_RESOURCE_SERVICE.capabilityId)return readMentalHealthResources(cap,input,budget);

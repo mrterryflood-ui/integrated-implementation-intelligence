@@ -15,15 +15,29 @@ const entry=`import React from 'react';import {createRoot} from 'react-dom/clien
 createRoot(document.getElementById('root')).render(location.search.includes('council')?<Council privateReady={true} authenticated={true}/>:<><Ecosystem privateReady={true} problem={${JSON.stringify(problem)}} audience="Synthetic operators" onResult={(pkg,intel,context,ref)=>window.__retained={pkg,intel,context,ref}}/><Assessment privateReady={true} onRetain={body=>window.__assessment=body}/></>);`;
 const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,outfile:join(out,'fixture.js'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
 const js=built.outputFiles.find(f=>f.path.endsWith('.js')).text,css=built.outputFiles.find(f=>f.path.endsWith('.css'))?.text||'';
-const files=['app/ecosystem-engagement-panel.tsx','app/implementation-assessment-panel.tsx','app/council-lab.tsx','lib/ecosystem/continuation.ts','lib/ecosystem/continuation-store.ts','lib/ecosystem/catalog.ts','lib/ecosystem/public-adapters.ts','lib/ecosystem/public-resource-adapters.ts','lib/ecosystem/public-scorecard-adapter.ts'];
+const files=['app/ecosystem-engagement-panel.tsx','app/implementation-assessment-panel.tsx','app/council-lab.tsx','lib/ecosystem/continuation.ts','lib/ecosystem/continuation-store.ts','lib/ecosystem/catalog.ts','lib/ecosystem/public-adapters.ts','lib/ecosystem/public-resource-adapters.ts','lib/ecosystem/public-scorecard-adapter.ts','lib/ecosystem/childcore-public-directory-adapter.ts','lib/ecosystem/finlit-public-curriculum-adapter.ts'];
 const sourceHashes=Object.fromEntries(files.map(f=>[f,createHash('sha256').update(readFileSync(f)).digest('hex')]));
 const checks=[],failures=[],unexpected=[],errors=[];
 const browser=await chromium.launch({headless:true,...(process.env.DIS_E2E_CHROMIUM_PATH?{executablePath:process.env.DIS_E2E_CHROMIUM_PATH}:{})});
 const publicReads=[];
 const fetcher=async(raw,init)=>{
  const url=new URL(String(raw));
+ if(url.hostname==='finlitspark.com'){
+  assert.equal(init.credentials,'omit');assert.equal(init.redirect,'error');assert.equal(new Headers(init.headers).has('authorization'),false);publicReads.push(url.href);
+  if(url.pathname==='/api/fn/query'){
+   assert.equal(init.method,'POST');assert.equal(init.body,JSON.stringify({name:'curriculum:listModules',args:{}}));
+   return Response.json({status:'success',value:[{_id:'synthetic-module',_creationTime:Date.parse('2026-01-01T00:00:00Z'),topicId:'synthetic_topic',level:'middle',title:'Synthetic financial-literacy module',description:'Wholly invented public curriculum FINLIT-BROWSER-END',estimatedMinutes:20,lessonCount:4,quizCount:1,order:1}]});
+  }
+  assert.equal(url.pathname,'/api/knowledge/manifest');assert.equal(init.method,'GET');assert.equal(init.body,undefined);
+  return Response.json({platform:'finlitspark',schema:'iss-knowledge-manifest/1',corpus_version:createHash('sha256').update('').digest('hex'),generated_at:new Date().toISOString(),truncated:false,documents:[]});
+ }
  if(['vetmissiontransition.com','mentalwellnesssupport.net','thecommunityvioleneceregister.org'].includes(url.hostname)){
   assert.equal(init.method,'GET');assert.equal(init.body,undefined);assert.equal(init.credentials,'omit');assert.equal(new Headers(init.headers).has('authorization'),false);publicReads.push(url.href);
+ }
+ if(url.href==='https://acoustic-gull-63.convex.cloud/api/query'){
+  assert.equal(init.method,'POST');assert.equal(init.credentials,'omit');assert.equal(new Headers(init.headers).has('authorization'),false);
+  assert.deepEqual(JSON.parse(init.body),{path:'public:browseProviders',args:{limit:100},format:'json'});publicReads.push(url.href);
+  return Response.json({status:'success',value:[{_id:'syntheticChildcore',name:'Synthetic ChildCORE public lead',providerType:'childcare',address:'Excluded street address',city:'Synthetic city',state:'TX',zipCode:'78701',agesServed:'Source-reported preschool ages',fundingSources:[],source:'Synthetic directory source CHILDCORE-BROWSER-END'}]});
  }
  if(url.href==='https://vetmissiontransition.com/api/resources')return Response.json([{id:1,title:'Synthetic veteran resource lead',description:'Complete public directory test description RESOURCE-BROWSER-END',category:'Transition',url:'https://synthetic-public-resource.example/guide',isFeatured:false}]);
  if(url.origin==='https://mentalwellnesssupport.net'&&url.pathname==='/api/resources/search')return Response.json({total:0,resources:[],searchExpanded:false,expansionNote:null});
@@ -82,9 +96,17 @@ try{
    assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='veteran-public-resource-directory')?.state,'RETURNED');
    assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='mental-health-public-resource-directory')?.state,'EMPTY_SOURCE_RESULT');
    assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='community-firearm-count-comparison')?.state,'EMPTY_SOURCE_RESULT');
+   assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='childcore-public-provider-directory')?.state,'RETURNED');
+   assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='finlit-public-curriculum')?.state,'RETURNED');
+   assert.equal(state.saved.body.receipts.find(r=>r.capabilityId==='finlit-public-knowledge-manifest')?.state,'EMPTY_SOURCE_RESULT');
    assert.ok(await page.evaluate(()=>window.__retained.pkg.documents.some(d=>d.body.includes('RESOURCE-BROWSER-END'))));
+   assert.ok(await page.evaluate(()=>window.__retained.pkg.documents.some(d=>d.body.includes('CHILDCORE-BROWSER-END'))));
+   assert.ok(await page.evaluate(()=>window.__retained.pkg.documents.some(d=>d.body.includes('FINLIT-BROWSER-END')&&d.body.includes('learning outcomes have not been verified'))));
    await panel.getByText('See which contributions worked and which still need attention').click();
    await panel.getByText('Public veteran resource directory',{exact:true}).last().waitFor({state:'visible'});
+   await panel.getByText('Public ChildCORE provider directory',{exact:true}).last().waitFor({state:'visible'});
+   await panel.getByText('Public financial-literacy curriculum catalog',{exact:true}).last().waitFor({state:'visible'});
+   assert.match(await panel.innerText(),/The public knowledge manifest returned no documents; corpus coverage remains unknown/);
    assert.match(await panel.innerText(),/No directory records were returned; service need and service availability remain unknown/);
    assert.ok(await panel.getByRole('link',{name:'Download the complete evidence and attempt record'}).getAttribute('href'));
    // A full page reload reopens server-retained work and requires fresh consent.

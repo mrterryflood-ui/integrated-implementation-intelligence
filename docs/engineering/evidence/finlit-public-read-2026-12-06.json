@@ -1,0 +1,51 @@
+[
+  {
+    "capabilityId": "finlit-public-curriculum",
+    "platformId": "education",
+    "state": "EMPTY_SOURCE_RESULT",
+    "startedAt": "2026-12-06T22:44:53.426Z",
+    "finishedAt": "2026-12-06T22:44:59.808Z",
+    "requestCount": 1,
+    "httpStatus": 200,
+    "sourceUrl": "https://finlitspark.com/api/fn/query",
+    "responseSha256": "3620af34c6e7adc06eaac7745e8ea5bf48ea3c9fa65922af0eaeadde1a6e06c8",
+    "items": [],
+    "limitations": [
+      "FinLitSpark first-party curriculum metadata; educational quality, local suitability, independent scientific support and learning outcomes have not been verified.",
+      "Curriculum and manifest entries share one first-party publisher. Multiple records, URLs and hashes are not independent scientific confirmations.",
+      "The source revision was reviewed; the revision currently serving this origin is not attested. Response and corpus hashes establish byte consistency only, not a signature or content validity.",
+      "No question, geography, learner identity, progress, answers, private note, credential or model request was sent. No seed, enrollment, inference, assessment or other mutation was invoked.",
+      "All admitted records are retained without shortening text; the shared 256 KiB response budget rejects oversized responses. Council excerpts have their own disclosed record and character limits.",
+      "The fixed query returns the entire source module collection, capped by DIS at 250 records. Larger responses fail explicitly. No stable snapshot or content update date is supplied.",
+      "Source estimates, lesson counts and assigned quiz-set counts are catalog metadata, not measurements or verified completion."
+    ],
+    "reason": "The public curriculum query returned no modules; learning resources and learner activity remain unknown.",
+    "claimVerification": "NOT_PERFORMED",
+    "privateDataTransferred": false
+  },
+  {
+    "capabilityId": "finlit-public-knowledge-manifest",
+    "platformId": "education",
+    "state": "EMPTY_SOURCE_RESULT",
+    "startedAt": "2026-12-06T22:44:59.809Z",
+    "finishedAt": "2026-12-06T22:45:03.261Z",
+    "requestCount": 1,
+    "httpStatus": 200,
+    "sourceUrl": "https://finlitspark.com/api/knowledge/manifest",
+    "responseSha256": "eef32f0546c2f838ee72f24744d3729fbaf93aebfd2aa5cc7a53605e7d8feb37",
+    "items": [],
+    "limitations": [
+      "FinLitSpark first-party curriculum metadata; educational quality, local suitability, independent scientific support and learning outcomes have not been verified.",
+      "Curriculum and manifest entries share one first-party publisher. Multiple records, URLs and hashes are not independent scientific confirmations.",
+      "The source revision was reviewed; the revision currently serving this origin is not attested. Response and corpus hashes establish byte consistency only, not a signature or content validity.",
+      "No question, geography, learner identity, progress, answers, private note, credential or model request was sent. No seed, enrollment, inference, assessment or other mutation was invoked.",
+      "All admitted records are retained without shortening text; the shared 256 KiB response budget rejects oversized responses. Council excerpts have their own disclosed record and character limits.",
+      "The source reports no truncation; completeness is not independently established.",
+      "The source caps its corpus at 2,000 knowledge nodes and 3,000 lesson chunks. Private notes and past answers are outside this interface. Metadata generation time is not a content update, retrieval, scientific validation or deployment timestamp.",
+      "Corpus metadata digest: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855; generated at 2026-12-06T22:45:03.185Z. The digest was recomputed over the supplied document IDs and hashes. Original document contents and external citations were not retrieved or verified."
+    ],
+    "reason": "The public knowledge manifest returned no documents; corpus coverage remains unknown. The source reports no truncation; completeness is not independently established.",
+    "claimVerification": "NOT_PERFORMED",
+    "privateDataTransferred": false
+  }
+]
