@@ -1,5 +1,27 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {safeCouncilSources,councilEvidenceBundle} from '../lib/council-source-register';
 import {sanitizeIntake} from '../lib/consultation';import {buildPackage,renderPackageMarkdown} from '../lib/consultation-package';
+import {withCouncilEvidenceSnapshot} from '../lib/council-evidence-snapshot';
+import {normalizeExportIntelligence} from '../lib/consultation-export-sources';
+import {reviewCouncilInquiry} from '../lib/council-inquiry-bridge';
+import {exportDocx} from '../lib/consultation-export';
+import JSZip from 'jszip';
 test('refinement source IDs are separately addressable; unsafe links are removed',()=>{const a=safeCouncilSources([{id:'S1',title:'Specific study',url:'https://example.org/study',abstract:'No effect observed',year:2024},{id:'S2',title:'Unsafe',url:'javascript:alert(1)'}]);assert.equal(a.length,1);assert.equal(a[0].url,'https://example.org/study');});
 test('generated package retains the exact source register behind the synthesis',()=>{const bundle=councilEvidenceBundle('Improve a learning method',[{id:'S1',title:'Study with contrary results',url:'https://example.org/study',abstract:'No effect observed',year:2024}]);const pkg=buildPackage(sanitizeIntake({mission:'Improve learning without claiming effectiveness'}),'general',bundle,{deliberation:{synthesis:'Evidence remains uncertain [S1].'}});const text=renderPackageMarkdown(pkg);assert.match(text,/Study with contrary results/);assert.match(text,/https:\/\/example.org\/study/);assert.match(text,/No effect observed/);assert.ok(pkg.documents.every(d=>d.validation==='DRAFT'));});
+test('the full admitted Research register survives Council snapshot, method review, package and Word export',async()=>{
+ const sources=Array.from({length:72},(_,i)=>({id:i<24?'S'+(i+1):'E'+(i-23),title:'Synthetic retained source '+(i+1),url:'https://example.org/retained/'+(i+1),doi:null,year:2026,abstract:i===71?'Synthetic limited excerpt. '.repeat(240)+'FINAL-EXCERPT-MARKER':'Synthetic source excerpt '+(i+1),evidenceKind:i<24?'SCHOLARLY_ABSTRACT' as const:'PLATFORM_PUBLIC_EXCERPT' as const}));
+ const question='Synthetic question requiring source-preserving review.';
+ const snapshot=withCouncilEvidenceSnapshot({sources,deliberation:{synthesis:'Review the first and last source with uncertainty [S1] [E48].'}},question);
+ assert.deepEqual(snapshot.intelligence.records.map(s=>s.id),sources.map(s=>s.id));
+ assert.deepEqual(snapshot.evidenceHandoff.sourceIds,sources.map(s=>s.id));
+ const review=reviewCouncilInquiry(question,sources,'2026-12-06T00:00:00Z');
+ assert.deepEqual(review.sourceLeadIds,sources.map(s=>s.id));assert.equal(review.sourceLeads.length,72);
+ const normalized=normalizeExportIntelligence(snapshot.intelligence)!;
+ assert.equal(normalized.records.at(-1)?.summary,sources.at(-1)?.abstract);
+ const pkg=buildPackage(sanitizeIntake({mission:question}),'general',normalized,snapshot);
+ const text=renderPackageMarkdown(pkg);assert.match(text,/\[E48\] Synthetic retained source 72/);assert.match(text,/FINAL-EXCERPT-MARKER/);
+ const docx=await JSZip.loadAsync(await exportDocx(pkg));const document=await docx.file('word/document.xml')!.async('string');
+ assert.ok(document.includes('[E48] Synthetic retained source 72'));assert.ok(document.includes('FINAL-EXCERPT-MARKER'));
+ assert.throws(()=>safeCouncilSources([...sources,{...sources[0],id:'S25'}]),/nothing was truncated/);
+ assert.throws(()=>normalizeExportIntelligence({records:[{...normalized.records[0],summary:'x'.repeat(16001)}]}),/nothing was truncated/);
+});

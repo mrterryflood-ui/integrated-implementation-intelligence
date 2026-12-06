@@ -10,6 +10,6 @@ export function businessGeography(input:EngagementInput):{country:'US';stateCode
 export function describeBusinessGeography(value:unknown):string{
  if(!value||typeof value!=='object'||Array.isArray(value))throw new ContractError('INVALID_SERVICE_RESPONSE','Business evidence is missing its geographic scope.');
  const v=value as Record<string,unknown>;
- if(v.country!=='US'||Object.keys(v).some(k=>!['country','stateCode'].includes(k))||v.stateCode!==undefined&&!Object.values(STATES).includes(String(v.stateCode)))throw new ContractError('INVALID_SERVICE_RESPONSE','Business evidence geography does not match the reviewed contract.');
+ if(v.country!=='US'||Object.keys(v).some(k=>!['country','stateCode','level'].includes(k))||v.stateCode!==undefined&&!Object.values(STATES).includes(String(v.stateCode))||v.level!==undefined&&v.level!==(v.stateCode?'state':'national'))throw new ContractError('INVALID_SERVICE_RESPONSE','Business evidence geography does not match the reviewed contract.');
  return v.stateCode?'United States / '+v.stateCode+' (state-level source; not a city estimate)':'United States (national source coverage; not a local estimate)';
 }

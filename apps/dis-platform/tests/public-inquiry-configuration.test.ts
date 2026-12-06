@@ -8,11 +8,11 @@ import {createRequire} from "node:module";
 import {build} from "esbuild";
 import CouncilLab from "../app/council-lab";
 import CouncilPage from "../app/council/page";
-import {NEON_AI_GATEWAY_ORIGIN} from "../lib/ai-gateway-neon";
+import {APPROVED_AI_ORIGIN} from "../lib/approved-inference";
 import {publicInquiryConfiguration,privateCouncilConfiguration} from "../lib/public-inquiry-configuration";
 import {readPublicInquiryConfiguration,type PublicInquiryConfiguration} from "../lib/public-review-providers";
 
-const neonFixture={DIS_AI_TRANSPORT:"neon",AI_GATEWAY_MODEL:"openai/fixture-model",NEON_AI_GATEWAY_BASE_URL:NEON_AI_GATEWAY_ORIGIN,NEON_AI_GATEWAY_TOKEN:"synthetic-neon-token-only"};
+const routerFixture={DIS_AI_TRANSPORT:"openrouter",AI_GATEWAY_MODEL:"openai/fixture-model",OPENROUTER_API_KEY:"synthetic-router-token-only"};
 const peerFixture={DIS_PUBLIC_RESEARCH_TOKEN:"p".repeat(43),DIS_PUBLIC_RESEARCH_PROVIDERS:"Gemini,OpenAI"};
 const empty:PublicInquiryConfiguration={defaultProvider:null,reviewProviders:[],peerReviewConfigured:false,availability:"NOT_CHECKED"};
 const render=(publicInquiry?:PublicInquiryConfiguration,privateReady=false)=>renderToStaticMarkup(React.createElement(CouncilLab,{publicInquiry,privateReady,authenticated:privateReady}));
@@ -45,17 +45,17 @@ test("an unconfigured public inquiry offers scholarly sources without advertisin
 
 test("configuration requires the existing selected transport, model and gateway validators, not leftover variable names",()=>{
  assert.deepEqual(publicInquiryConfiguration({}),empty);
- assert.deepEqual(publicInquiryConfiguration({...neonFixture,DIS_AI_TRANSPORT:"disabled"}),empty);
+ assert.deepEqual(publicInquiryConfiguration({...routerFixture,DIS_AI_TRANSPORT:"disabled"}),empty);
  assert.deepEqual(publicInquiryConfiguration({AI_GATEWAY_API_KEY:"private-only",OPENAI_API_KEY:"organization-only",...peerFixture,DIS_PUBLIC_RESEARCH_TOKEN:undefined}),empty);
- const configured=publicInquiryConfiguration(neonFixture);
- assert.equal(configured.defaultProvider,"Neon");
+ const configured=publicInquiryConfiguration(routerFixture);
+ assert.equal(configured.defaultProvider,"OpenRouter");
  assert.equal(configured.availability,"NOT_CHECKED","no quota ledger or provider availability was inspected");
  for(const patch of [
-  {DIS_AI_TRANSPORT:"Neon"},{AI_GATEWAY_MODEL:""},{AI_GATEWAY_MODEL:"private/path/model"},
-  {AI_GATEWAY_MODEL:"https://private.example/secret"},{NEON_AI_GATEWAY_BASE_URL:"https://unapproved.example"},
-  {NEON_AI_GATEWAY_BASE_URL:NEON_AI_GATEWAY_ORIGIN+"/v1"},{NEON_AI_GATEWAY_TOKEN:"short"},
-  {NEON_AI_GATEWAY_TOKEN:"synthetic token containing spaces"},{NEON_AI_GATEWAY_TOKEN:"x".repeat(4097)},
- ])assert.deepEqual(publicInquiryConfiguration({...neonFixture,...patch}),empty);
+  {DIS_AI_TRANSPORT:"OpenRouter"},{AI_GATEWAY_MODEL:""},{AI_GATEWAY_MODEL:"private/path/model"},
+  {AI_GATEWAY_MODEL:"https://private.example/secret"},{DIS_AI_TRANSPORT:"neon"},
+  {AI_GATEWAY_MODEL:"openrouter/auto"},{OPENROUTER_API_KEY:"short"},
+  {OPENROUTER_API_KEY:"synthetic token containing spaces"},{OPENROUTER_API_KEY:"x".repeat(4097)},
+ ])assert.deepEqual(publicInquiryConfiguration({...routerFixture,...patch}),empty);
 });
 
 test("the existing peer token and provider allowlist define explicit alternatives without silently choosing one",()=>{
@@ -64,8 +64,8 @@ test("the existing peer token and provider allowlist define explicit alternative
  for(const token of [undefined,"", "x".repeat(42),"x".repeat(129),"x".repeat(42)+"!", "a b".repeat(20)])
   assert.deepEqual(publicInquiryConfiguration({...peerFixture,DIS_PUBLIC_RESEARCH_TOKEN:token}),empty);
  assert.deepEqual(publicInquiryConfiguration({...peerFixture,DIS_PUBLIC_RESEARCH_PROVIDERS:"OpenAi,unapproved"}),{...empty,peerReviewConfigured:true});
- const json=JSON.stringify(publicInquiryConfiguration({...neonFixture,...peerFixture}));
- for(const value of [neonFixture.AI_GATEWAY_MODEL,neonFixture.NEON_AI_GATEWAY_BASE_URL,neonFixture.NEON_AI_GATEWAY_TOKEN,peerFixture.DIS_PUBLIC_RESEARCH_TOKEN])assert.ok(!json.includes(value));
+ const json=JSON.stringify(publicInquiryConfiguration({...routerFixture,...peerFixture}));
+ for(const value of [routerFixture.AI_GATEWAY_MODEL,routerFixture.OPENROUTER_API_KEY,peerFixture.DIS_PUBLIC_RESEARCH_TOKEN])assert.ok(!json.includes(value));
 });
 
 test("public configuration readback rejects invented availability and unauthorized alternatives",()=>{
@@ -78,12 +78,12 @@ test("public configuration readback rejects invented availability and unauthoriz
 });
 
 test("rendered configured/default, alternate-only, unknown and private states retain distinct consent and authority",()=>{
- const configured=render(publicInquiryConfiguration({...neonFixture,...peerFixture}));
+ const configured=render(publicInquiryConfiguration({...routerFixture,...peerFixture}));
  assert.equal(providerSelectCount(configured),2);
- assert.ok(configured.includes("Neon is configured as the default AI route. Provider availability has not been checked."));
- assert.ok(configured.includes('value="" selected="">Neon (configured default)</option>'));
- assert.ok(configured.includes("The shared daily allowance, provider availability and credits can limit AI requests"));
- assert.ok(configured.includes("If Neon reports a credit block"));
+ assert.ok(configured.includes("OpenRouter is configured as the default AI route. Provider availability and zero pricing have not been checked."));
+ assert.ok(configured.includes('value="" selected="">OpenRouter (configured default)</option>'));
+ assert.ok(configured.includes("Your daily allowance, shared server limits and provider availability can limit AI requests"));
+ assert.ok(configured.includes("If OpenRouter is unavailable"));
  uncheckedPrivacyConsents(configured,2);
 
  const alternatives=render(publicInquiryConfiguration(peerFixture));
@@ -92,7 +92,7 @@ test("rendered configured/default, alternate-only, unknown and private states re
  assert.ok(alternatives.includes('value="" selected="">Default route (no AI configured)</option>'));
  assert.ok(alternatives.includes('<option value="OpenAI">OpenAI</option>'));
  assert.ok(alternatives.includes('<option value="Gemini">Gemini</option>'));
- assert.ok(!alternatives.includes("If Neon reports"),"a nonexistent default route cannot offer Neon recovery");
+ assert.ok(!alternatives.includes("If OpenRouter is"),"a nonexistent default route cannot offer OpenRouter recovery");
  assert.ok(!alternatives.includes("Backup research provider"),"backup is offered after an explicit provider selection");
  uncheckedPrivacyConsents(alternatives,1);
  assert.ok(alternatives.includes("Allow DIS to send this question to external scholarly search and AI model providers."));
@@ -110,21 +110,21 @@ test("rendered configured/default, alternate-only, unknown and private states re
 });
 
 test("provider labels identify their rendered selectors without incorporating option text",()=>{
- const configured=render(publicInquiryConfiguration({...neonFixture,...peerFixture}));
+ const configured=render(publicInquiryConfiguration({...routerFixture,...peerFixture}));
  explicitSelectForLabel(configured,"Research provider");
  explicitSelectForLabel(configured,"Backup research provider");
  explicitSelectForLabel(render(publicInquiryConfiguration(peerFixture)),"Research provider");
 });
 
 test("private compatibility fields identify only the selected explicit transport and never publish arbitrary model configuration",()=>{
- assert.deepEqual(privateCouncilConfiguration(neonFixture),{model:null,gatewayConfigured:true,transport:"neon",availability:"NOT_CHECKED"});
- assert.equal(privateCouncilConfiguration({...neonFixture,NEON_AI_GATEWAY_TOKEN:undefined,AI_GATEWAY_API_KEY:"unused"}).gatewayConfigured,false);
- assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:true,transport:"vercel",availability:"NOT_CHECKED"});
+ assert.deepEqual(privateCouncilConfiguration(routerFixture),{model:null,gatewayConfigured:true,transport:"openrouter",availability:"NOT_CHECKED"});
+ assert.equal(privateCouncilConfiguration({...routerFixture,OPENROUTER_API_KEY:undefined,AI_GATEWAY_API_KEY:"unused"}).gatewayConfigured,false);
+ assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:false,transport:"disabled",availability:"NOT_CHECKED"});
  assert.equal(privateCouncilConfiguration({}).gatewayConfigured,false);
 });
 
 test("actual GET and standalone page read the same pure projection without identity, provider or database calls",async()=>{
- const keys=[...new Set([...Object.keys(neonFixture),...Object.keys(peerFixture),"AI_GATEWAY_API_KEY","VERCEL_OIDC_TOKEN","DIS_DATABASE_URL"])];
+ const keys=[...new Set([...Object.keys(routerFixture),...Object.keys(peerFixture),"AI_GATEWAY_API_KEY","VERCEL_OIDC_TOKEN","DIS_DATABASE_URL"])];
  const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
  const originalFetch=globalThis.fetch;
  const globals=globalThis as typeof globalThis&{__publicConfigUnexpectedCalls?:string[]};
@@ -145,7 +145,7 @@ test("actual GET and standalone page read the same pure projection without ident
   }]});
   const api=createRequire(import.meta.url)(outfile) as {GET:()=>Promise<Response>};
   globalThis.fetch=async()=>{globals.__publicConfigUnexpectedCalls!.push("network");throw Error("Unexpected network request")};
-  for(const fixture of [{},{...neonFixture},{...peerFixture},{...neonFixture,...peerFixture},{...neonFixture,AI_GATEWAY_MODEL:"https://private.example/credential",AI_GATEWAY_API_KEY:"never-publish-this"}]){
+  for(const fixture of [{},{...routerFixture},{...peerFixture},{...routerFixture,...peerFixture},{...routerFixture,AI_GATEWAY_MODEL:"https://private.example/credential",AI_GATEWAY_API_KEY:"never-publish-this"}]){
    for(const key of keys)delete process.env[key];
    Object.assign(process.env,fixture);
    const response=await api.GET();assert.equal(response.status,200);
@@ -157,10 +157,10 @@ test("actual GET and standalone page read the same pure projection without ident
    assert.ok(Array.isArray(data.defaultRed)&&data.defaultRed.length>0);
    assert.ok(data.operatingContract);
    const serialized=JSON.stringify(data);
-   for(const value of ["https://private.example/credential","never-publish-this",neonFixture.NEON_AI_GATEWAY_TOKEN,NEON_AI_GATEWAY_ORIGIN,peerFixture.DIS_PUBLIC_RESEARCH_TOKEN])assert.ok(!serialized.includes(value));
+   for(const value of ["https://private.example/credential","never-publish-this",routerFixture.OPENROUTER_API_KEY,APPROVED_AI_ORIGIN,peerFixture.DIS_PUBLIC_RESEARCH_TOKEN])assert.ok(!serialized.includes(value));
    const standalone=renderToStaticMarkup(React.createElement(CouncilPage));
    const expected=publicInquiryConfiguration(fixture);
-   assert.ok(standalone.includes(expected.defaultProvider?"Neon is configured":expected.reviewProviders.length?"No default AI provider is configured":"No AI provider is configured"));
+   assert.ok(standalone.includes(expected.defaultProvider?"OpenRouter is configured":expected.reviewProviders.length?"No default AI provider is configured":"No AI provider is configured"));
   }
   assert.deepEqual(globals.__publicConfigUnexpectedCalls,[],"metadata retrieval must not discover credentials, probe providers, or call a model/database");
  }finally{

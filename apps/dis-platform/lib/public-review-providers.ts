@@ -13,7 +13,7 @@ export function allowedPublicReviews(config: string | undefined, token: string |
 
 /** Public labels only. Configuration is not a live provider or quota check. */
 export type PublicInquiryConfiguration = {
-  defaultProvider: "Neon" | null;
+  defaultProvider: "OpenRouter" | null;
   reviewProviders: PublicReviewProvider[];
   peerReviewConfigured: boolean;
   availability: "NOT_CHECKED";
@@ -23,7 +23,7 @@ export type PublicInquiryConfiguration = {
 export function readPublicInquiryConfiguration(value: unknown): PublicInquiryConfiguration | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const data = value as Record<string, unknown>;
-  if ((data.defaultProvider !== null && data.defaultProvider !== "Neon") ||
+  if ((data.defaultProvider !== null && data.defaultProvider !== "OpenRouter") ||
       data.availability !== "NOT_CHECKED" || typeof data.peerReviewConfigured !== "boolean" ||
       !Array.isArray(data.reviewProviders) || data.reviewProviders.length > publicReviewProviders.length ||
       data.reviewProviders.some(provider => !publicReviewProviders.includes(provider)) ||

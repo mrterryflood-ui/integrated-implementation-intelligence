@@ -1,0 +1,94 @@
+/** Synthetic provider responses only. No credentials, catalog or inference calls leave this process. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {approvedModel,preflightApprovedModel,requestApprovedInference,ApprovedInferenceError} from '../lib/approved-inference';
+import {research,infer} from '../lib/council-runtime';
+const env={DIS_AI_TRANSPORT:'openrouter',OPENROUTER_API_KEY:'synthetic-openrouter-key-only',AI_GATEWAY_MODEL:'openai/synthetic:free'};
+const wire=(data:unknown,status=200)=>Response.json(data,{status});
+const catalog=(pricing:unknown={prompt:'0',completion:'0',request:'0'},patch:Record<string,unknown>={})=>({data:[{id:env.AI_GATEWAY_MODEL,context_length:131072,pricing,...patch}]});
+const completion=(patch:Record<string,unknown>={})=>({id:'synthetic-response',model:'openai/synthetic',choices:[{finish_reason:'stop',message:{content:'A cautious cited preliminary response [S1].'}}],usage:{cost:0},...patch});
+
+test('missing, disabled or retired transports cause zero network calls and no implicit paid model selection',async()=>{
+ let calls=0;const fetcher=(async()=>{calls++;throw Error('unexpected network')}) as typeof fetch;
+ for(const changed of [{},{...env,DIS_AI_TRANSPORT:'disabled'},{...env,DIS_AI_TRANSPORT:'neon'},{...env,DIS_AI_TRANSPORT:'vercel'},{...env,OPENROUTER_API_KEY:''},{...env,AI_GATEWAY_MODEL:'openrouter/auto'},{...env,AI_GATEWAY_MODEL:'openai/synthetic:online'}]){
+  assert.equal(approvedModel(changed),null);assert.deepEqual(await preflightApprovedModel(changed,undefined,fetcher),{ok:false,reason:'NOT_CONFIGURED'});
+ }
+ assert.equal(approvedModel(env,'google/not-explicitly-selected'),null);assert.equal(calls,0);
+ assert.equal(approvedModel({...env,AI_GATEWAY_MODEL:undefined,AI_GATEWAY_PRIMARY_A_MODEL:'openai/leftover'},'openai/leftover'),null,'a role-specific key cannot activate a model behind an unconfigured preview');
+});
+test('catalog zero pricing must be complete and literal, never unknown, negative, dynamic or paid',async()=>{
+ for(const pricing of [undefined,null,[],{}, {prompt:'0'}, {prompt:'0',completion:'1'}, {prompt:'-1',completion:'-1'}, {prompt:'0',completion:'0',request:'0.01'}, {prompt:'',completion:'0'}, {prompt:false,completion:'0'}]){
+  const result=await preflightApprovedModel(env,undefined,(async()=>wire(catalog(undefined,{pricing}))) as typeof fetch);
+  assert.equal(result.ok,false);if(!result.ok)assert.equal(result.reason,'ZERO_PRICE_NOT_VERIFIED');
+ }
+ for(const data of [{data:[]},{data:[...catalog().data,...catalog().data]},catalog({prompt:'0',completion:'0'},{context_length:null})])assert.equal((await preflightApprovedModel(env,undefined,(async()=>wire(data)) as typeof fetch)).ok,false);
+});
+test('one selected model POST applies zero price ceiling, no fallback/web search, and reports observed rather than invented costs',async()=>{
+ const preflight=await preflightApprovedModel(env,undefined,(async()=>wire(catalog())) as typeof fetch);assert.ok(preflight.ok);
+ let calls=0;
+ const invoke=(cost:unknown)=>requestApprovedInference(preflight,[{role:'user',content:'Synthetic public question'}],6000,(async(url,init)=>{
+  calls++;assert.equal(String(url),'https://openrouter.ai/api/v1/chat/completions');assert.equal(init?.redirect,'error');assert.equal(init?.credentials,'omit');
+  const body=JSON.parse(String(init?.body));assert.equal(body.model,env.AI_GATEWAY_MODEL);assert.equal(body.max_tokens,6000);
+  assert.deepEqual(body.provider.max_price,{prompt:0,completion:0,request:0,image:0});assert.equal(body.provider.allow_fallbacks,false);assert.equal(body.provider.data_collection,'deny');assert.deepEqual(body.plugins,[{id:'web',enabled:false}]);
+  return wire(completion({usage:cost===undefined?{}:{cost}}));
+ }) as typeof fetch,{dataCollection:'deny'});
+ assert.equal((await invoke(0)).cost.state,'PROVIDER_REPORTED_ZERO');
+ const unknown=await invoke(undefined);assert.equal(unknown.cost.state,'USAGE_COST_UNKNOWN');assert.equal(unknown.cost.reportedUsd,null);
+ await assert.rejects(invoke(0.01),error=>error instanceof ApprovedInferenceError&&error.code==='ZERO_PRICE_VIOLATION'&&error.reportedCostUsd===0.01);
+ assert.equal(calls,3);
+});
+test('pre-send context overflow does not emit; rejected versus unknown dispatch never retries',async()=>{
+ const preflight=await preflightApprovedModel(env,undefined,(async()=>wire(catalog())) as typeof fetch);assert.ok(preflight.ok);
+ let calls=0;const never=(async()=>{calls++;return wire(completion());}) as typeof fetch;
+ await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'x'.repeat(131072)}],6000,never),error=>error instanceof ApprovedInferenceError&&error.disposition==='NOT_SENT');
+ await assert.rejects(requestApprovedInference({...preflight,checkedAt:Date.now()-60001},[],1000,never),error=>error instanceof ApprovedInferenceError&&error.disposition==='NOT_SENT');assert.equal(calls,0);
+ for(const status of [429,503]){
+  await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'question'}],1000,(async()=>{calls++;return wire({},status);}) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.disposition===(status===429?'REJECTED':'UNCONFIRMED'));
+ }
+ await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'question'}],1000,(async()=>{calls++;throw Error('socket lost');}) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.disposition==='UNCONFIRMED');assert.equal(calls,3);
+ await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'question'}],1000,(async()=>wire(completion({model:'other/wrong'}))) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.code==='MODEL_RECEIPT_INVALID');
+});
+test('Council retired-provider failure makes no discovery or inference request; configured Council denies data collection',async()=>{
+ const keys=[...Object.keys(env),'NEON_AI_GATEWAY_TOKEN','AI_GATEWAY_API_KEY'];const saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ try{
+  Object.assign(process.env,env,{DIS_AI_TRANSPORT:'neon',NEON_AI_GATEWAY_TOKEN:'synthetic-retired-key',AI_GATEWAY_API_KEY:'synthetic-retired-key'});
+  let calls=0;const fetcher=(async(_url,init)=>{calls++;if(!init?.body)return wire(catalog());const body=JSON.parse(String(init.body));assert.equal(body.provider.data_collection,'deny');assert.equal(body.max_tokens,4000);return wire(completion());}) as typeof fetch;
+  const blocked=await infer('system','question',undefined,fetcher);assert.equal(blocked.ok,false);assert.equal(blocked.unavailableReason,'NOT_CONFIGURED');assert.equal(calls,0);
+  process.env.DIS_AI_TRANSPORT='openrouter';const ready=await infer('system','question',undefined,fetcher,4000);assert.equal(ready.ok,true);assert.equal(ready.model,'openai/synthetic');assert.equal(ready.fallbackUsed,false);assert.equal(calls,2);
+ }finally{for(const[key,value]of Object.entries(saved))if(value===undefined)delete process.env[key];else process.env[key]=value;}
+});
+test('scholarly source count is depth-capable and clamps hostile limits without fabricated records',async()=>{
+ for(const [requested,expected] of [[undefined,6],[12,12],[24,24],[999,24],[0,1]] as const){
+  const findings=await research('synthetic public question',(async(url)=>{assert.equal(new URL(String(url)).searchParams.get('per-page'),String(expected));return wire({results:Array.from({length:30},(_,i)=>({id:'https://openalex.org/W'+i,title:'Synthetic work '+i,abstract_inverted_index:{Synthetic:[0],evidence:[1]}}))});}) as typeof fetch,{limit:requested});
+  assert.equal(findings.sources.length,expected);assert.equal(findings.sources[0].abstract,'Synthetic evidence');
+ }
+});
+
+test('OpenRouter organization answers preserve exact quotes, completeness and no-fallback guards for GPT and Gemini',async()=>{
+ const {askKnowledgeProvider,knowledgeProviderStatus}=await import('../lib/organizations/knowledge-provider');
+ const {recordPassages}=await import('../lib/organizations/knowledge-passages');
+ const {NetworkBudget}=await import('../lib/ecosystem/transport');
+ const passages=recordPassages({id:'00000000-0000-4000-8000-000000000001',version:1,digest:'a'.repeat(64),title:'Synthetic source',kind:'evidence',body:{bundle:{records:[{title:'Synthetic source',summary:'The proposed pilot requires verified local delivery capacity before implementation.'}]}}});
+ const valid={claims:[{text:'The supplied passage describes a proposed prerequisite.',citations:[{id:passages[0].id,quote:passages[0].text}]}],questions:[],unknowns:[]};
+ for(const provider of ['gpt','gemini'] as const){
+  const model=provider==='gpt'?'openai/synthetic:free':'google/synthetic:free';
+  const configured={...env,DIS_ORG_ASK_ENABLED:'true',DIS_ORG_ASK_OPENAI_MODEL:'openai/synthetic:free',DIS_ORG_ASK_GEMINI_MODEL:'google/synthetic:free'};
+  assert.equal(knowledgeProviderStatus(provider,configured).canExecute,false,'configuration alone is not a live catalog receipt');
+  for(const variant of ['valid','incomplete','bad-quote','invalid-json','wrong-model','oversize']){
+   let calls=0;
+   const fetcher=(async(_url,init)=>{
+    calls++;if(!init?.body)return wire({data:[{id:model,context_length:131072,pricing:{prompt:'0',completion:'0'}}]});
+    assert.equal(JSON.parse(String(init.body)).provider.data_collection,'deny');
+    if(variant==='oversize')return new Response('x'.repeat(524289),{headers:{'Content-Type':'application/json'}});
+    const content=variant==='invalid-json'?'not JSON':JSON.stringify(variant==='bad-quote'?{...valid,claims:[{text:'Unsupported',citations:[{id:passages[0].id,quote:'This text is not present in the source passage.'}]}]}:valid);
+    return wire({id:'synthetic-org-response',model:variant==='wrong-model'?'other/not-selected':model,usage:{cost:0},choices:[{finish_reason:variant==='incomplete'?'length':'stop',message:{content}}]});
+   }) as typeof fetch;
+   const pending=askKnowledgeProvider(provider,'{"question":"Synthetic source review"}',passages,configured,new NetworkBudget(2,15000,524288,fetcher));
+   if(variant==='valid'){const result=await pending;assert.equal(result.state,'DRAFT_WITH_CITATIONS');assert.equal(result.approvalGranted,false);}else await assert.rejects(pending);
+   assert.equal(calls,2,'one metadata read and one exact selected inference; no retry or substitution');
+  }
+  let calls=0;const boundary=new NetworkBudget(2,15000,524288,(async()=>{calls++;throw Error('unexpected');}) as typeof fetch);
+  assert.equal((await askKnowledgeProvider(provider,'{}',[],configured,boundary)).state,'ABSTAIN');
+  await assert.rejects(askKnowledgeProvider(provider,'x'.repeat(40001),passages,configured,boundary),/transfer boundary/);assert.equal(calls,0);
+ }
+});

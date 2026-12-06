@@ -4,10 +4,10 @@ import {organizationCouncilContext} from './council';
 import {digest,getRecord,lockOrganization,OrganizationError,storeCouncilReceipt} from './service';
 import {retrieveKnowledge,emptyKnowledgeAnswer,type KnowledgeAnswer} from './knowledge-passages';
 import {knowledgeProviderStatus,type KnowledgeProvider} from './knowledge-provider';
-import type {NeonModelCatalog} from '../ai-gateway-neon';
+import type {KnowledgeProviderCatalog} from './knowledge-provider';
 
 function provider(value:unknown):KnowledgeProvider{if(value!=='gpt'&&value!=='gemini')throw new OrganizationError('Choose GPT or Gemini.');return value;}
-async function context(db:Queryable,actor:string,org:string,targetId:string,version:number,query:unknown,chosen:KnowledgeProvider,env:Record<string,string|undefined>,catalog?:NeonModelCatalog){
+async function context(db:Queryable,actor:string,org:string,targetId:string,version:number,query:unknown,chosen:KnowledgeProvider,env:Record<string,string|undefined>,catalog?:KnowledgeProviderCatalog){
  if(typeof query!=='string'||query.trim().length<3||query.length>1200)throw new OrganizationError('Ask a question of 3–1,200 characters.');
  const authorized=await organizationCouncilContext(db,actor,org,targetId,version,'all',[]),records=[];
  for(const ref of authorized.sourceManifest)records.push(await getRecord(db,org,ref.id));
@@ -16,7 +16,7 @@ async function context(db:Queryable,actor:string,org:string,targetId:string,vers
  const transfer=JSON.stringify(payload,null,2);if(Buffer.byteLength(transfer)>40000)throw new OrganizationError('Choose a smaller source selection.',413);
  return{authorized,retrieval,status,payload,transfer,transferHash:digest(payload)};
 }
-export async function prepareOrganizationAsk(db:Queryable,actor:string,org:string,targetId:string,version:number,query:unknown,selectedProvider:unknown,env:Record<string,string|undefined>=process.env,catalog?:NeonModelCatalog){
+export async function prepareOrganizationAsk(db:Queryable,actor:string,org:string,targetId:string,version:number,query:unknown,selectedProvider:unknown,env:Record<string,string|undefined>=process.env,catalog?:KnowledgeProviderCatalog){
  await lockOrganization(db,org,actor);const chosen=provider(selectedProvider),c=await context(db,actor,org,targetId,version,query,chosen,env,catalog),id=randomUUID();
  const pending=(await db.query("SELECT count(*)::int AS n FROM dis_organization_review_jobs WHERE organization_id=$1 AND owner_subject=$2 AND created_at>now()-interval '1 hour'",[org,actor])).rows[0]?.n||0;
  if(pending>=60)throw new OrganizationError('The source-review preparation limit has been reached. Please try again later.',429);
@@ -24,7 +24,7 @@ export async function prepareOrganizationAsk(db:Queryable,actor:string,org:strin
  await db.query("INSERT INTO dis_organization_review_jobs(id,organization_id,owner_subject,target_id,target_version,transfer_hash,request,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,now()+interval '15 minutes')",[id,org,actor,targetId,version,c.transferHash,JSON.stringify(request)]);
  return{id,transferHash:c.transferHash,transfer:c.transfer,retrieval:c.retrieval,provider:c.status,missingConsents:c.authorized.missingConsents,canExecute:c.status.canExecute&&c.retrieval.layer==='PASSAGES'&&!c.authorized.missingConsents.length,notice:'Source inspection runs within DIS. Asking the selected provider sends the previewed question and excerpts to '+c.status.recipient+', and saves the answer for this organization. No chat or private draft is included.'};
 }
-export async function claimOrganizationAsk(db:Queryable,actor:string,org:string,id:string,confirmedHash:unknown,env:Record<string,string|undefined>=process.env,catalog?:NeonModelCatalog){
+export async function claimOrganizationAsk(db:Queryable,actor:string,org:string,id:string,confirmedHash:unknown,env:Record<string,string|undefined>=process.env,catalog?:KnowledgeProviderCatalog){
  await lockOrganization(db,org,actor);
  const job=(await db.query('SELECT * FROM dis_organization_review_jobs WHERE id=$1 AND organization_id=$2 AND owner_subject=$3 FOR UPDATE',[id,org,actor])).rows[0];
  if(!job||job.request?.mode!=='organization_ask'||job.state!=='PREPARED'||new Date(job.expires_at).getTime()<=Date.now())throw new OrganizationError('This question preview expired or was already used. Find sources again.',409);

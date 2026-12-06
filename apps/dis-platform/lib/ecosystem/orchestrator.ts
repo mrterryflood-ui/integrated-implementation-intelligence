@@ -4,10 +4,12 @@ import {getVercelOidcToken} from '@vercel/oidc';
 import {invokeOwnedCapabilities} from '../owned-capability-fabric';
 import {planEngagement} from './planner';
 import {runPublicAdapter} from './public-adapters';
+import {readCivicContext} from './civic-context-adapter';
+import {readFundingPublicOpportunities} from './funding-opportunities-adapter';
 import {NetworkBudget,asRecord,boundedText,publicHttps,callMcpRead} from './transport';
 import {ContractError,emptyReceipt,type Capability,type CapabilityReceipt,type EngagementInput,type EvidenceItem,type Plan,type ReceiptState} from './contracts';
 export type ExecutionContext={kind:'PUBLIC_ONLY'}|{kind:'AUTHENTICATED_AGGREGATE';subjectId:string};
-export type EngagementResult={schemaVersion:'dis-engagement-result-v1';id:string;plan:Plan;state:'NEEDS_CONTEXT'|'CONSENT_REQUIRED'|'PARTIAL_EVIDENCE'|'EVIDENCE_RETRIEVED_REVIEW_REQUIRED'|'NO_EVIDENCE_RETURNED';receipts:CapabilityReceipt[];items:EvidenceItem[];sourceCount:number;evidenceRecordCount:number;networkRequests:number;durationMs:number;startedAt:string;finishedAt:string;councilState:'NOT_RUN';implementationState:'NOT_EXECUTED';outcomeState:'NOT_MEASURED';receiptHash:string;};
+export type EngagementResult={schemaVersion:'dis-engagement-result-v1';id:string;plan:Plan;state:'NEEDS_CONTEXT'|'CONSENT_REQUIRED'|'PARTIAL_EVIDENCE'|'EVIDENCE_RETRIEVED_REVIEW_REQUIRED'|'NO_EVIDENCE_RETURNED';receipts:CapabilityReceipt[];items:EvidenceItem[];sourceCount:number;evidenceRecordCount:number;networkRequests:number;networkRequestAccounting?:'RECORDED'|'INTERRUPTED_ATTEMPTS_UNKNOWN';durationMs:number;startedAt:string;finishedAt:string;councilState:'NOT_RUN';implementationState:'NOT_EXECUTED';outcomeState:'NOT_MEASURED';receiptHash:string;};
 export type RuntimeOptions={env?:Record<string,string|undefined>;fetcher?:typeof fetch;workloadToken?:(audience:string)=>Promise<string>;};
 const TRUSTED_ORIGINS:Record<string,readonly string[]>={community:['https://thrivingcommunitiesforall.com'],business:['https://govbizorchestrator.com'],funding:['https://fundingpathpro.net'],research:['https://www.bettersciencelab.com','https://bettersciencelab.com']};
 type ServiceBinding={capabilityId:string;platformId:string;endpoint:string;sourceRevision:string;schemaVersion:'dis-evidence-v1'};
@@ -40,25 +42,31 @@ async function invoke(cap:Capability,input:EngagementInput,budget:NetworkBudget,
  const start=new Date().toISOString(),before=budget.requests;
  try{
   if(cap.transport==='PUBLIC_JSON')return await runPublicAdapter(cap,input,budget);
+  if(cap.id==='civic-geographic-context')return await readCivicContext(cap,input,budget,context,options);
+  if(cap.id==='funding-public-opportunities')return await readFundingPublicOpportunities(cap,input,budget,context,options);
   const binding=context.kind==='AUTHENTICATED_AGGREGATE'?serviceBindings(options.env||process.env).find(b=>b.capabilityId===cap.id&&b.platformId===cap.platformId):undefined;
   if(cap.transport==='NOT_BOUND'&&!binding)return emptyReceipt(cap,'NOT_CONNECTED','Integration is owner-approved. A reviewed serving capability binding is still required; no legacy or migration candidate is substituted.');
   if(context.kind==='PUBLIC_ONLY')return emptyReceipt(cap,'AUTHENTICATION_REQUIRED','This platform is approved for integration; only its public endpoint-free planning is available in this session. Signed-in, scoped service access is separate.');
   if(!context.subjectId)throw new ContractError('AUTHENTICATION_REQUIRED','Authenticated execution requires a verified subject.');
-  if(binding)return await invokeInternal(cap,input,budget,binding,options);
+  // The existing public MCP contract works on Railway without a Vercel identity.
+  // Keep a reviewed legacy bridge only on its matching host; never forge workload identity.
+  if(binding&&(options.env||process.env).VERCEL_ENV==='production'&&(options.env||process.env).VERCEL_PROJECT_ID==='prj_LVFxxat2yPL4kKgzB2xDNqaVlXAT'&&!(options.env||process.env).DIS_HOST_PRODUCTION)return await invokeInternal(cap,input,budget,binding,options);
   if(cap.transport==='EXISTING_READER'&&cap.legacyId){
    const allowed=new Set(['https://thrivingcommunitiesforall.com','https://www.bettersciencelab.com','https://bettersciencelab.com']);
    const fetcher:typeof fetch=async(url,init)=>{const value=typeof url==='string'?url:url instanceof URL?url.href:url.url;const origin=new URL(value).origin;if(!allowed.has(origin))throw new ContractError('ENDPOINT_DENIED','Reader origin is not approved.');const r=await budget.request(value,init,origin);return new Response(r.text,{status:r.status,headers:{'content-type':r.contentType}});};
    const results=await invokeOwnedCapabilities([cap.legacyId],options.env||process.env,fetcher);const source=results[0];
    if(!source||source.state!=='RETURNED_UNVERIFIED'||source.value===null)return {...emptyReceipt(cap,'NOT_CONNECTED',source?.reason||'The existing owning-platform reader has no established scoped connection.'),requestCount:budget.requests-before};
    const summary=JSON.stringify(source.value);if(summary.length>262144)throw new ContractError('RESPONSE_TOO_LARGE','The projected source response is too large.');
-   return {...emptyReceipt(cap,'RETURNED','The existing bounded platform reader returned an unverified contribution.'),startedAt:start,finishedAt:new Date().toISOString(),requestCount:budget.requests-before,responseSha256:createHash('sha256').update(summary).digest('hex'),items:[{id:cap.id,title:cap.label,summary:summary.slice(0,6000),url:cap.platformId==='research'?'https://www.bettersciencelab.com/api/v1/public/frameworks':'https://thrivingcommunitiesforall.com',source:cap.platformId,retrievedAt:new Date().toISOString(),referencePeriod:null,geography:'Existing reader’s source-reported scope',status:'SOURCE_REPORTED_NOT_CLAIM_VERIFIED',data:{projectionTruncated:summary.length>6000}}],limitations:['Existing reader scope and projection remain in force.','No raw user question, identity or client record was transferred.']};
+   return {...emptyReceipt(cap,'RETURNED','The existing bounded platform reader returned an unverified contribution.'),startedAt:start,finishedAt:new Date().toISOString(),requestCount:budget.requests-before,responseSha256:createHash('sha256').update(summary).digest('hex'),items:[{id:cap.id,title:cap.label,summary,url:cap.platformId==='research'?'https://www.bettersciencelab.com/api/v1/public/frameworks':'https://thrivingcommunitiesforall.com',source:cap.platformId,retrievedAt:new Date().toISOString(),referencePeriod:null,geography:'Existing reader’s source-reported scope',status:'SOURCE_REPORTED_NOT_CLAIM_VERIFIED',data:{projectionTruncated:false}}],limitations:['Existing reader scope and projection remain in force.','No raw user question, identity or client record was transferred.']};
   }
   if(cap.transport==='MCP_HTTP'&&cap.toolName){
    // Optional existing RESOURCE-specific service identity, never a provider key or browser-supplied token.
    const resourceToken=(options.env||process.env).DIS_BUSINESS_MCP_RESOURCE_TOKEN;
-   if(!resourceToken)return emptyReceipt(cap,'NOT_CONNECTED','Native MCP transport is implemented; its resource-specific service identity or reviewed internal workload bridge is not bound. No new upstream provider key is required.');
+   // The inspected receiver exposes these fixed read-only tools without a key
+   // when its operator permits public MCP. If it requires a key, preserve 401/403.
+   // No provider token, account credential or private tool is substituted.
    const response=await callMcpRead(cap.endpoint!,cap.toolName,{},budget,resourceToken);const content=asRecord(response.result.structuredContent);if(!Array.isArray(content.admitted)||content.admitted.length>24)throw new ContractError('INVALID_MCP_EVIDENCE','MCP output is missing its bounded evidence contract.');
-   const items:EvidenceItem[]=content.admitted.map((raw,i)=>{const r=asRecord(raw),url=publicHttps(r.url);if(!url||typeof r.quote!=='string'||typeof r.retrievedOn!=='string')throw new ContractError('INVALID_MCP_EVIDENCE','MCP evidence provenance is missing.');return{id:'business-'+i,title:boundedText(r.title,240),summary:boundedText(r.quote,4000),url,source:'Business Orchestrator / '+boundedText(r.serverId,80),retrievedAt:r.retrievedOn,referencePeriod:null,geography:'As described by the source',status:'SOURCE_REPORTED_NOT_CLAIM_VERIFIED',data:{tier:r.tier,limitations:boundedText(r.limit,1200)}};});
+   const items:EvidenceItem[]=content.admitted.map((raw,i)=>{const r=asRecord(raw),url=publicHttps(r.url);if(!url||typeof r.quote!=='string'||typeof r.retrievedOn!=='string')throw new ContractError('INVALID_MCP_EVIDENCE','MCP evidence provenance is missing.');return{id:'business-'+i,title:boundedText(r.title,240),summary:r.quote,url,source:'Business Orchestrator / '+boundedText(r.serverId,80),retrievedAt:r.retrievedOn,referencePeriod:null,geography:'As described by the source',status:'SOURCE_REPORTED_NOT_CLAIM_VERIFIED',data:{tier:r.tier,limitations:boundedText(r.limit,1200)}};});
    return{...emptyReceipt(cap,items.length?'RETURNED':'EMPTY_SOURCE_RESULT','MCP initialize, tool discovery and the allowlisted read completed.'),startedAt:start,finishedAt:new Date().toISOString(),requestCount:budget.requests-before,httpStatus:response.wire.status,sourceUrl:cap.endpoint,responseSha256:response.wire.sha256,items,limitations:[boundedText(content.note,2000)||'No source note supplied.','MCP protocol exchange is not independent claim validation.']};
   }
   return emptyReceipt(cap,'NOT_CONNECTED','Owner integration approval is established; the deployed capability binding is not yet verified. No arbitrary endpoint, private credential or data is substituted.');
@@ -80,7 +88,12 @@ export function engagementCoverage(result:EngagementResult):EngagementCoverageRo
 }
 /** Execute distinct contributions concurrently, respecting one shared hard network budget. */
 export async function executeEngagement(value:unknown,context:ExecutionContext={kind:'PUBLIC_ONLY'},options:RuntimeOptions={}):Promise<EngagementResult>{
- const start=Date.now(),plan=planEngagement(value),id=randomUUID(),startedAt=new Date(start).toISOString();
+ return executeEngagementPlan(planEngagement(value),context,options);
+}
+
+/** Internal server-owned plan for one persisted batch. Never accept a plan from HTTP. */
+export async function executeEngagementPlan(plan:Plan,context:ExecutionContext,options:RuntimeOptions={}):Promise<EngagementResult>{
+ const start=Date.now(),id=randomUUID(),startedAt=new Date(start).toISOString();
  const budget=new NetworkBudget(plan.budgets.maxNetworkRequests,plan.budgets.maxMilliseconds,plan.budgets.maxResponseBytes,options.fetcher||fetch,start);
  let receipts:CapabilityReceipt[]=[];
  if(plan.question)receipts=plan.selected.map(c=>emptyReceipt(c,'NEEDS_CONTEXT','Clarify the stated boundary once before data retrieval.'));

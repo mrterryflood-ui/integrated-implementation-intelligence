@@ -53,23 +53,13 @@ test("turning off challenge council does not invoke adversarial model",async()=>
  assert.equal(calls.filter(x=>x.includes("Independent challenge strand")).length,0);
 });
 
-test("AI inference fallback uses an allowed model and records actual response provider",async()=>{
- const key=process.env.AI_GATEWAY_API_KEY,defaultModel=process.env.AI_GATEWAY_MODEL;
- process.env.AI_GATEWAY_API_KEY="test-only";process.env.AI_GATEWAY_MODEL="nvidia/nemotron-3.5-lightning-free";
- const attempts:string[]=[];
+test("retired fallback keys do not activate a provider or substitute a model",async()=>{
+ const keys=['DIS_AI_TRANSPORT','AI_GATEWAY_API_KEY','AI_GATEWAY_MODEL'];const saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
  try{
-  const fetcher=async(_url:RequestInfo|URL,opts?:RequestInit)=>{
-   const model=JSON.parse(String(opts?.body||"{}")).model;
-   attempts.push(model);
-   if(attempts.length===1)return new Response(JSON.stringify({error:{code:"no_providers_available"}}),{status:403});
-   return new Response(JSON.stringify({model:"nvidia/nemotron-3.5-lightning-free",choices:[{finish_reason:"stop",message:{content:"A cautious preliminary answer."}}]}),{status:200});
-  };
-  const result=await infer("Test evidence","A short question", "google/gemini-3.5-flash-lite",fetcher as typeof fetch);
-  assert.equal(result.ok,true);
-  assert.equal(result.fallbackUsed,true);
-  assert.deepEqual(attempts,["google/gemini-3.5-flash-lite","nvidia/nemotron-3.5-lightning-free"]);
-  assert.equal(result.model,"nvidia/nemotron-3.5-lightning-free");
- }finally{if(key===undefined)delete process.env.AI_GATEWAY_API_KEY;else process.env.AI_GATEWAY_API_KEY=key;if(defaultModel===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=defaultModel}
+  Object.assign(process.env,{DIS_AI_TRANSPORT:'vercel',AI_GATEWAY_API_KEY:'synthetic-old-key',AI_GATEWAY_MODEL:'synthetic/free-model'});
+  let calls=0;const result=await infer('Test evidence','A short question','google/selected',async()=>{calls++;throw Error('unexpected egress')});
+  assert.equal(result.ok,false);assert.equal(result.unavailableReason,'NOT_CONFIGURED');assert.equal(result.fallbackUsed,false);assert.equal(calls,0);
+ }finally{for(const[key,value]of Object.entries(saved))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
 
 test("free-model beta is explicitly non-independent and uses one real model call",async()=>{

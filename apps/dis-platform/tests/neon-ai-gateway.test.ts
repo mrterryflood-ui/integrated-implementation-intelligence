@@ -70,24 +70,6 @@ test('Neon configuration pins the reviewed HTTPS origin and rejects unsafe or in
  }
 });
 
-test('catalog-only status separates configured credentials from observed credits-required availability',async()=>{
- const t=transport([()=>wire(catalog(false))]);
- const status=await observedKnowledgeProviders(env,t.budget);
- assert.equal(t.calls.length,1);assert.equal(t.calls[0].url,origin+'/v1/models');
- assert.equal(t.calls[0].init.method,'GET');assert.equal(t.calls[0].init.body,undefined);
- assert.equal(new Headers(t.calls[0].init.headers).get('authorization'),'Bearer '+env.NEON_AI_GATEWAY_TOKEN);
- for(const provider of status.providers){
-  assert.equal(provider.configured,true);assert.equal(provider.available,false);assert.equal(provider.canExecute,false);
-  assert.equal(provider.availability,'UNAVAILABLE');assert.equal(provider.unavailableReason,'credits_required');
-  assert.equal(provider.transport,'neon');assert.equal(provider.recipient,NEON_AI_RECIPIENT);assert.match(provider.message,/credits_required/);
-  assert.ok(provider.modelIdentity?.startsWith(provider.provider==='gpt'?'openai/':'google/'));
- }
- assert.equal(JSON.stringify(status).includes(env.NEON_AI_GATEWAY_TOKEN),false);
- const unchecked=knowledgeProviderStatus('gpt',env);
- assert.equal(unchecked.configured,true);assert.equal(unchecked.available,null);assert.equal(unchecked.canExecute,false);
- assert.equal(unchecked.availability,'NOT_CHECKED');
-});
-
 test('catalog provenance and freshness reject absent, duplicate, wrong-owner and stale model identities',async()=>{
  const valid=observed();
  assert.equal(neonModelAvailability('openai/gpt-5-4-mini',valid).model?.identity,'openai/gpt-5-4-mini');
@@ -128,105 +110,6 @@ test('catalog failures, malicious reasons and redirect bodies are safe and never
   assert.equal(result.state,'UNAVAILABLE');assert.equal(result.reason,fixture.reason);assert.deepEqual(result.models,[]);
   assert.equal(JSON.stringify(result).includes(env.NEON_AI_GATEWAY_TOKEN),false);assert.equal(t.calls.length,1);
  }
- const malicious=transport([()=>wire({data:[{...rows()[0],unavailable_reason:env.NEON_AI_GATEWAY_TOKEN}]})]);
- const status=knowledgeProviderStatus('gpt',env,await readNeonModelCatalog(env,malicious.budget));
- assert.equal(status.canExecute,false);assert.equal(status.unavailableReason,'model_unavailable');
- assert.equal(JSON.stringify(status).includes(env.NEON_AI_GATEWAY_TOKEN),false);
-});
-
-test('GPT and Gemini use only the selected Neon dialect and bearer credential, with exact cited source outputs',async()=>{
- for(const provider of ['gpt','gemini'] as const){
-  const t=transport([()=>wire(catalog()),()=>wire(answer(provider))]);
-  const result=await askKnowledgeProvider(provider,'{"question":"Which delivery capacity should be confirmed?"}',passages,env,t.budget);
-  assert.equal(result.state,'DRAFT_WITH_CITATIONS');assert.equal(result.approvalGranted,false);assert.equal(t.calls.length,2);
-  const post=t.calls[1],body=JSON.parse(String(post.init.body)),headers=new Headers(post.init.headers);
-  assert.equal(post.url,origin+(provider==='gpt'?'/openai/v1/responses':'/gemini/v1beta/models/gemini-3-5-flash-lite:generateContent'));
-  assert.equal(post.init.method,'POST');assert.equal(post.init.redirect,'error');assert.equal(post.init.cache,'no-store');
-  assert.equal(headers.get('authorization'),'Bearer '+env.NEON_AI_GATEWAY_TOKEN);assert.equal(headers.get('x-goog-api-key'),null);
-  if(provider==='gpt'){assert.equal(body.model,'gpt-5-4-mini');assert.equal(body.store,false);}
-  else{assert.equal(body.model,undefined);assert.equal(body.generationConfig.candidateCount,1);}
-  for(const secret of [env.DIS_ORG_ASK_OPENAI_API_KEY,env.DIS_ORG_ASK_GEMINI_API_KEY,env.AI_GATEWAY_API_KEY,env.VERCEL_OIDC_TOKEN]){
-   assert.equal(JSON.stringify(t.calls).includes(secret),false);assert.equal(JSON.stringify(result).includes(secret),false);
-  }
-  assert.equal(String(post.init.body).includes(env.NEON_AI_GATEWAY_TOKEN),false);
- }
-});
-
-test('disabled, absent or owner-mismatched models stop before any inference despite configured legacy keys',async()=>{
- for(const data of [catalog(false),{data:[]},{data:[{...rows()[0],owned_by:'google'}]},{data:[{...rows()[0],enabled:undefined}]}]){
-  const t=transport([()=>wire(data)]);
-  await assert.rejects(askKnowledgeProvider('gpt','{}',passages,env,t.budget),e=>safe(e));
-  assert.equal(t.calls.length,1);assert.equal(t.calls[0].init.method,'GET');
- }
- const t=transport([()=>wire(catalog(false))]);
- await assert.rejects(requestNeonInference('chat','openai/gpt-5-4-mini',{messages:[]},env,t.budget),e=>safe(e,'credits_required'));
- assert.equal(t.calls.length,1);
-});
-
-test('inference rechecks availability and preserves safe credits/rate reasons without fallback or raw upstream errors',async()=>{
- // A prior enabled snapshot does not authorize a call after credits disappear.
- assert.equal(knowledgeProviderStatus('gpt',env,observed()).canExecute,true);
- const disabled=transport([()=>wire(catalog(false))]);
- await assert.rejects(askKnowledgeProvider('gpt','{}',passages,env,disabled.budget),e=>safe(e,'credits_required'));
- assert.equal(disabled.calls.length,1);
- for(const [status,reason]of [[402,'credits_required'],[401,'authentication_required'],[403,'scope_denied'],[429,'rate_limited'],[500,'gateway_unavailable']] as const){
-  const t=transport([()=>wire(catalog()),()=>wire({unavailable_reason:status===402?'credits_required':undefined,error:{message:env.NEON_AI_GATEWAY_TOKEN},recovery_url:'https://untrusted.test'},status)]);
-  await assert.rejects(requestNeonInference('responses','gpt-5-4-mini',{},env,t.budget),e=>safe(e,reason));
-  assert.equal(t.calls.length,2);
- }
-});
-
-test('actual returned model must match an enabled catalog identity; no requested-name or alias inference is accepted',async()=>{
- for(const model of [undefined,'gpt-5.4-mini-alias','gpt-another','google/gpt-5-4-mini',env.NEON_AI_GATEWAY_TOKEN]){
-  const t=transport([()=>wire(catalog()),()=>wire({...answer('gpt'),model})]);
-  await assert.rejects(askKnowledgeProvider('gpt','{}',passages,env,t.budget),e=>safe(e,'response_model_unverified'));
-  assert.equal(t.calls.length,2);
- }
- const t=transport([()=>wire(catalog()),()=>wire({...answer('gemini'),modelVersion:'gemini-alias'})]);
- await assert.rejects(askKnowledgeProvider('gemini','{}',passages,env,t.budget),e=>safe(e,'response_model_unverified'));
- const good=transport([()=>wire(catalog()),()=>wire({model:'claude-haiku-4-5',choices:[]})]);
- const result=await requestNeonInference('chat','anthropic/claude-haiku-4-5',{},env,good.budget);
- assert.equal(result.modelIdentity,'anthropic/claude-haiku-4-5');assert.equal(result.modelOwner,'anthropic');
-});
-
-test('Neon responses retain completeness, exact quotation and bounded transfer gates with no automatic retry',async()=>{
- const invalidCitation={...rawAnswer(),claims:[{text:'Unsupported claim',citations:[{id:passages[0].id,quote:'This quotation was never supplied in the source.'}]}]};
- const responses:Array<[KnowledgeProvider,()=>Response]>=[
-  ['gpt',()=>wire({...answer('gpt'),status:'incomplete'})],
-  ['gpt',()=>wire(answer('gpt',invalidCitation))],
-  ['gpt',()=>wire({...answer('gpt'),output:[{type:'message',content:[{type:'output_text',text:'not JSON'}]}]})],
-  ['gemini',()=>wire({...answer('gemini'),candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:JSON.stringify(rawAnswer())}]}}]})],
-  ['gemini',()=>wire({...answer('gemini'),promptFeedback:{blockReason:'SAFETY'}})],
-  ['gemini',()=>wire({...answer('gemini'),candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(rawAnswer()),thought:true}]}}]})],
-  ['gpt',()=>new Response('x'.repeat(524289),{headers:{'Content-Type':'application/json'}})],
- ];
- for(const [provider,response]of responses){
-  const t=transport([()=>wire(catalog()),response]);
-  await assert.rejects(askKnowledgeProvider(provider,'{}',passages,env,t.budget),error=>{
-   assert.equal(String(error).includes(env.NEON_AI_GATEWAY_TOKEN),false);return true;
-  });assert.equal(t.calls.length,2);
- }
- const noCalls=transport([]);
- assert.equal((await askKnowledgeProvider('gpt','{}',[],env,noCalls.budget)).state,'ABSTAIN');
- await assert.rejects(askKnowledgeProvider('gpt','x'.repeat(40001),passages,env,noCalls.budget),/transfer boundary/);
- assert.equal(noCalls.calls.length,0);
-});
-
-test('Council Neon inference binds actual owner/id and never enters legacy fallback or OIDC routes',async()=>{
- await withEnvironment(env,async()=>{
-  const t=transport([()=>wire(catalog()),()=>wire({model:'gpt-5-4-mini',choices:[{finish_reason:'stop',message:{content:'A cautious synthetic analysis with a proposed validation step.'}}]})]);
-  const result=await infer('Synthetic analysis role','Synthetic question','openai/gpt-5-4-mini',t.fetcher);
-  assert.equal(result.ok,true);assert.equal(result.model,'openai/gpt-5-4-mini');assert.equal(result.modelOwner,'openai');
-  assert.equal(result.modelVerified,true);assert.equal(result.transport,'neon');assert.equal(result.recipient,NEON_AI_RECIPIENT);assert.equal(result.fallbackUsed,false);
-  assert.equal(t.calls[1].url,origin+'/v1/chat/completions');
-  const body=JSON.parse(String(t.calls[1].init.body));assert.equal(body.model,'gpt-5-4-mini');assert.equal(body.max_tokens,2400);
-  assert.match(body.messages[0].content,/do not imitate/i);assert.equal(body.tools,undefined);
-  for(const secret of [env.AI_GATEWAY_API_KEY,env.VERCEL_OIDC_TOKEN])assert.equal(JSON.stringify(t.calls).includes(secret),false);
-  const disabled=transport([()=>wire(catalog(false))]);
-  const failed=await infer('Synthetic role','Synthetic prompt',undefined,disabled.fetcher);
-  assert.equal(failed.ok,false);assert.equal(failed.unavailableReason,'credits_required');assert.match(failed.error||'',/credits_required/);
-  assert.equal(failed.fallbackUsed,false);assert.equal(disabled.calls.length,1);
- });
 });
 
 test('Council distinguishes model variety from independently identified providers',async()=>{
@@ -246,4 +129,14 @@ test('Council distinguishes model variety from independently identified provider
    assert.equal(result.modelProvenance?.independentSystemsVerified,expected===3);assert.equal(calls,5);
   }
  });
+});
+
+// The transport helper remains a historical standalone adapter. No application
+// entrypoint may reactivate it or use direct legacy keys as an implicit fallback.
+test('retired Neon organization and Council paths reject without any egress',async()=>{
+ const t=transport([]);const status=await observedKnowledgeProviders(env,t.budget);
+ assert.equal(t.calls.length,0);assert.ok(status.providers.every(provider=>!provider.configured&&!provider.canExecute&&provider.availability==='NOT_CONFIGURED'));
+ for(const provider of ['gpt','gemini'] as const)await assert.rejects(askKnowledgeProvider(provider,'{}',passages,env,t.budget),/not configured/);
+ await withEnvironment(env,async()=>{const result=await infer('synthetic','question',undefined,t.fetcher);assert.equal(result.ok,false);assert.equal(result.unavailableReason,'NOT_CONFIGURED');});
+ assert.equal(t.calls.length,0);
 });

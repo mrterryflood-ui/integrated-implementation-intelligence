@@ -3,15 +3,17 @@
  * The production HTTP boundary is witnessed separately after deployment.
  */
 import assert from "node:assert/strict";
-import {chromium,webkit,devices} from "playwright";
+import {createRequire} from "node:module";
+const {chromium,webkit,devices}=createRequire(import.meta.url)("playwright");
 import {mkdirSync} from "node:fs";
 import {join} from "node:path";
 const base=(process.env.DIS_E2E_BASE_URL||"http://127.0.0.1:3000").replace(/\/$/,"");
 const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-candidate-browser";
 mkdirSync(out,{recursive:true});
-for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
+const mobileChromium=process.env.DIS_E2E_MOBILE_ENGINE==="chromium";
+for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webkit,mobileChromium?"mobile-chromium":"iphone"]]){
  const browser=await engine.launch({headless:true});
- const context=await browser.newContext(label==="iphone"?devices["iPhone 13"]:{viewport:{width:1280,height:800}});
+ const context=await browser.newContext(label==="iphone"?devices["iPhone 13"]:label==="mobile-chromium"?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:800}});
  const page=await context.newPage(),captured=[],errors=[];
  page.on("pageerror",e=>errors.push(e.message));
  try{
@@ -60,8 +62,15 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   assert.equal(await reviewTip.count(),0);
   await section.getByLabel("Answer depth").selectOption("Research");
   await reviewTip.waitFor({state:"visible"});
+  assert.equal(await questionInput.getAttribute("maxlength"),"10000");
+  assert.match(await section.getByLabel("Public inquiry capacity").innerText(),/12 retrieved abstracts/);
   assert.equal(captured.length,0,"a review suggestion must not start a provider call");
-  await section.getByRole("textbox",{name:/What are you trying to understand/}).fill("How can a fictional community improve program adoption?");
+  const longQuestion="How can a fictional community improve program adoption? "+"Public context should remain intact across the request. ".repeat(80);
+  await questionInput.fill(longQuestion);
+  await section.getByLabel("Answer depth").selectOption("Quick");
+  assert.equal(await button.isDisabled(),true,"changing to a smaller depth must reject, never trim, the longer question");
+  assert.equal(await questionInput.inputValue(),longQuestion);
+  await section.getByLabel("Answer depth").selectOption("Research");
   await button.click();
   await section.getByRole("alert").filter({hasText:/Explicit consent/}).waitFor({state:"visible"});
   assert.equal(captured.length,1);assert.equal(captured[0].allowExternalResearch,false);
@@ -69,6 +78,8 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   await button.click();
   await section.getByText("SYNTHETIC UI ONLY [S1]").first().waitFor({state:"visible"});
   assert.equal(captured.length,2);assert.equal(captured[1].allowExternalResearch,true);
+  assert.equal(captured[1].prompt,longQuestion);assert.equal(captured[1].depth,"Research");
+  assert.match(captured[1].requestId,/^[a-f0-9-]{36}$/);
   assert.equal(await section.getByRole("button",{name:"Save plan and checkpoints"}).count(),0,"private persistence must stay gated");
   const citations=section.getByRole("region",{name:"End citations"});
   assert.equal(await citations.getByRole("link").count(),1);
@@ -106,14 +117,14 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
 
   // Synthetic metadata exercises configured and alternative routes. No real
   // credential, catalog, receiving-platform request or model is involved.
-  let publicInquiry={defaultProvider:"Neon",reviewProviders:["OpenAI","Gemini"],peerReviewConfigured:true,availability:"NOT_CHECKED"};
+  let publicInquiry={defaultProvider:"OpenRouter",reviewProviders:["OpenAI","Gemini"],peerReviewConfigured:true,availability:"NOT_CHECKED"};
   await context.route("**/api/council",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({...registry,publicInquiry})}));
   await page.reload({waitUntil:"domcontentloaded"});
-  await publicStatus.filter({hasText:"Neon is configured as the default AI route."}).waitFor({state:"visible"});
-  assert.match(await publicStatus.innerText(),/Provider availability has not been checked\./);
-  assert.match(await publicStatus.innerText(),/shared daily allowance/);
+  await publicStatus.filter({hasText:"OpenRouter is configured as the default AI route."}).waitFor({state:"visible"});
+  assert.match(await publicStatus.innerText(),/Provider availability and zero pricing have not been checked\./);
+  assert.match(await publicStatus.innerText(),/shared server limits/);
   assert.equal(await section.getByLabel("Research provider",{exact:true}).inputValue(),"");
-  assert.equal(await section.getByLabel("Research provider",{exact:true}).locator("option:checked").innerText(),"Neon (configured default)");
+  assert.equal(await section.getByLabel("Research provider",{exact:true}).locator("option:checked").innerText(),"OpenRouter (configured default)");
   assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
   assert.equal(captured.length,2,"a configured provider is not invoked by discovery");
 
@@ -139,7 +150,7 @@ for(const [engine,label] of [[chromium,"desktop"],[webkit,"iphone"]]){
   assert.equal(captured[2].fallbackProvider,"OpenAI");assert.equal(captured[2].backupProvider,undefined);
   assert.equal(captured[2].allowExternalResearch,true);assert.equal(captured[2].allowRpliceReview,true);
 
-  publicInquiry={...publicInquiry,defaultProvider:"Neon",availability:"AVAILABLE"};
+  publicInquiry={...publicInquiry,defaultProvider:"OpenRouter",availability:"AVAILABLE"};
   await page.reload({waitUntil:"domcontentloaded"});
   await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
   assert.equal(await section.getByLabel("Research provider",{exact:true}).count(),0,"malformed metadata cannot advertise provider choices");

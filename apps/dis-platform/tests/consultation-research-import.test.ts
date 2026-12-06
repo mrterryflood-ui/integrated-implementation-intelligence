@@ -49,15 +49,15 @@ test('existing ambiguous source IDs are rejected instead of silently renumbered'
  assert.equal(JSON.stringify(ambiguous),before);
 });
 
-test('imports preserve the 70-source export boundary and reject excess without data loss',()=>{
+test('imports preserve the 72-source export boundary and reject excess without data loss',()=>{
  const sixty=append(Array.from({length:60},(_,i)=>lead('Source '+i))).bundle;
- const seventy=append(Array.from({length:10},(_,i)=>lead('Source '+(i+60))),sixty).bundle;
- assert.equal(seventy.records.length,70);
- assert.equal(new Set(seventy.records.map(r=>r.id)).size,70);
- const before=JSON.stringify(seventy);
- assert.throws(()=>append([lead('Source 71')],seventy),/exceed the 70-source limit/);
- assert.equal(JSON.stringify(seventy),before);
- assert.deepEqual(seventy.records.slice(0,60),sixty.records);
+ const retained=append(Array.from({length:12},(_,i)=>lead('Source '+(i+60))),sixty).bundle;
+ assert.equal(retained.records.length,72);
+ assert.equal(new Set(retained.records.map(r=>r.id)).size,72);
+ const before=JSON.stringify(retained);
+ assert.throws(()=>append([lead('Source 73')],retained),/exceed the 72-source limit/);
+ assert.equal(JSON.stringify(retained),before);
+ assert.deepEqual(retained.records.slice(0,60),sixty.records);
 });
 
 test('invalid entries cannot consume a source identity or become imported evidence',()=>{

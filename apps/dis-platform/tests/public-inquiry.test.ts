@@ -1,23 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,PUBLIC_AI_DAILY_LIMIT} from "../lib/public-inquiry";
+import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,publicInquiryCapacity} from "../lib/public-inquiry";
 
 test("anonymous public question accepts valid nonsensitive text without requiring an account",()=>{
  const q=publicQuestion("How does evidence change an implementation decision?");
  assert.equal(q.ok,true);if(q.ok)assert.equal(q.question,"How does evidence change an implementation decision?");
 });
 test("public question rejects empty/oversize/identifying private information",()=>{
- for(const item of ["", "short","a".repeat(501),"What about John@example.org?", "My MRN: A912302 diagnosis", "Patient DOB: 01/01/2000 and medicine"]){
+ for(const item of ["", "short","a".repeat(3001),"What about John@example.org?", "My MRN: A912302 diagnosis", "Patient DOB: 01/01/2000 and medicine"]){
   const result=publicQuestion(item);
   assert.equal(result.ok,false,"must reject "+item.slice(0,25));
  }
 });
-test("public provider selection never implicitly selects a fallback or non-Neon vendor",()=>{
- assert.equal(publicAiModel({DIS_AI_TRANSPORT:"neon",AI_GATEWAY_MODEL:"openai/gpt-5-4-mini"}),"openai/gpt-5-4-mini");
- assert.equal(publicAiModel({DIS_AI_TRANSPORT:"neon",AI_GATEWAY_MODEL:""}),null);
+test("public provider selection never implicitly selects a fallback or retired or implicit vendor",()=>{
+ assert.equal(publicAiModel({DIS_AI_TRANSPORT:"openrouter",AI_GATEWAY_MODEL:"openai/gpt-5-4-mini"}),"openai/gpt-5-4-mini");
+ assert.equal(publicAiModel({DIS_AI_TRANSPORT:"openrouter",AI_GATEWAY_MODEL:""}),null);
  assert.equal(publicAiModel({DIS_AI_TRANSPORT:"direct",AI_GATEWAY_MODEL:"openai/gpt-5-4-mini"}),null);
- assert.equal(publicAiModel({DIS_AI_TRANSPORT:"neon",AI_GATEWAY_MODEL:"evil/path/other"}),null);
+ assert.equal(publicAiModel({DIS_AI_TRANSPORT:"openrouter",AI_GATEWAY_MODEL:"evil/path/other"}),null);
 });
 test("only nonempty public HTTPS scholarly passages are passed to a public model",()=>{
  const records=[
@@ -30,22 +30,20 @@ test("only nonempty public HTTPS scholarly passages are passed to a public model
  assert.deepEqual(leads.map(x=>x.id),["S1"]);
  assert.equal(leads[0].abstract,records[0].abstract);
 });
-test("shared public inference has hard server-side single-call daily cap in initial owner-authorized canary",()=>{
- assert.equal(PUBLIC_AI_DAILY_LIMIT,1);
- const src=readFileSync("app/api/public-inquiry/route.ts","utf8");
- assert.match(src,/ON CONFLICT\(subject_id,usage_day\)/);
- assert.match(src,/dis_council_usage\.calls<\$\{PUBLIC_AI_DAILY_LIMIT\}/);
- assert.match(src,/readNeonModelCatalog/);
- assert.match(src,/reserveSingleDailyCall\(\)/);
- assert.match(src,/requestNeonInference\("chat"/);
- assert.doesNotMatch(src,/getVercelOidcToken|ai-gateway\.vercel\.sh/);
+test("public depth budgets increase meaningfully and remain bounded",()=>{
+ assert.deepEqual(["Quick","Standard","Deep","Research"].map(depth=>publicInquiryCapacity(depth).maxOutputTokens),[1000,2000,4000,6000]);
+ assert.deepEqual(["Quick","Standard","Deep","Research"].map(depth=>publicInquiryCapacity(depth).questionCharacters),[1000,3000,6000,10000]);
+ assert.equal(publicQuestion("a".repeat(10000),"Research").ok,true);
+ assert.equal(publicQuestion("a".repeat(10001),"Research").ok,false);
+ assert.equal(publicQuestion("a".repeat(1001),"Quick").ok,false);
 });
-test("public API enforces same-origin explicit consent and avoids Clerk auth",()=>{
+test("public API enforces same-origin consent and optional identity cannot authorize private records",()=>{
  const src=readFileSync("app/api/public-inquiry/route.ts","utf8");
  assert.match(src,/sameOriginRequestFailure\(req\)/);
  assert.match(src,/allowExternalResearch!==true/);
- assert.match(src,/publicQuestion\(data\?\.prompt\)/);
- assert.doesNotMatch(src,/auth\(\)|ClerkProvider|userId/);
+ assert.match(src,/publicQuestion\(data\?\.prompt,capacity.depth\)/);
+ assert.match(src,/publicCaller\(req,secret,verifiedSubject\)/);
+ assert.doesNotMatch(src,/requestNeonInference|getVercelOidcToken|ai-gateway\.vercel\.sh/);
 });
 test("existing public Council UI uses new public endpoint and protects deeper saves",()=>{
  const src=readFileSync("app/council-lab.tsx","utf8");
@@ -77,8 +75,8 @@ test("public API performs no more than two scientific searches before model avai
  const source=readFileSync("app/api/public-inquiry/route.ts","utf8");
  assert.match(source,/publicResearchQueries\(question\)/);
  assert.match(source,/for\(const query of queries\)/);
- assert.match(source,/sources=publicSourceLeads\(findings\.sources\)/);
- assert.match(source,/if\(sources\.length\)break/);
+ assert.match(source,/sources=publicSourceLeads\(unique,capacity.depth\)/);
+ assert.match(source,/sources.length>=capacity.maxSources/);
  assert.match(source,/scholarlyQueries:attempted/);
  assert.doesNotMatch(source,/research\(question\)/);
 });

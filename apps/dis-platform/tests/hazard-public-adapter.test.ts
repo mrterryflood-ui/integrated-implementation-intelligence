@@ -22,7 +22,7 @@ function wire(kind:'point'|'county',overrides:Record<string,unknown>={}){
 
 test('point execution preserves source, geographic, temporal and decision boundaries',async()=>{
  const calls:string[]=[];
- const fetcher:typeof fetch=async(raw,options)=>{const u=new URL(String(raw));calls.push(u.href);assert.equal(u.origin,'https://hazardaware.vercel.app');assert.equal(u.pathname,'/api/dis/hazards/location');assert.equal(u.searchParams.get('lat'),'34.1');assert.equal(u.searchParams.get('lon'),'-78.2');assert.equal(new Headers(options?.headers).has('authorization'),false);return response(wire('point'));};
+ const fetcher:typeof fetch=async(raw,options)=>{const u=new URL(String(raw));calls.push(u.href);assert.equal(u.origin,'https://earthdetectionreporting.com');assert.equal(u.pathname,'/api/dis/hazards/location');assert.equal(u.searchParams.get('lat'),'34.1');assert.equal(u.searchParams.get('lon'),'-78.2');assert.equal(new Headers(options?.headers).has('authorization'),false);return response(wire('point'));};
  const r=await readHazardPublicLocation(cap,parseEngagement(point),new NetworkBudget(1,1000,100000,fetcher));
  assert.equal(calls.length,1);assert.equal(r.state,'RETURNED');assert.equal(r.requestCount,1);assert.equal(r.privateDataTransferred,false);
  assert.equal(r.items.find(i=>i.id==='hazard-nws-wind')?.url,'https://api.weather.gov/');

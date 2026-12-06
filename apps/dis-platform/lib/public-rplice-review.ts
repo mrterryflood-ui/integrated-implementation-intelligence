@@ -12,7 +12,7 @@ export function peerReviewPermitted(consent: unknown, reason: string | null, tok
   const creditBlock = ["credits_required", "paid_plan_required", "insufficient_credits"].includes(reason || "");
   // This is called only on a catalog GET, before the first inference or usage reservation.
   // Existing clients consented specifically to a credit-block handoff.
-  const catalogBlock = Boolean(namedBackup) && ["rate_limited", "gateway_unavailable", "catalog_unavailable", "model_disabled", "model_unavailable"].includes(reason || "");
+  const catalogBlock = Boolean(namedBackup) && ["rate_limited", "gateway_unavailable", "catalog_unavailable", "model_disabled", "model_unavailable", "ZERO_PRICE_NOT_VERIFIED", "CONTEXT_LIMIT_UNVERIFIED"].includes(reason || "");
   return consent === true && (creditBlock || catalogBlock) &&
     typeof token === "string" && /^[A-Za-z0-9_-]{43,128}$/.test(token);
 }

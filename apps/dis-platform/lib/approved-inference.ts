@@ -1,0 +1,81 @@
+import {NetworkBudget} from "./ecosystem/transport";
+import {readBoundedJsonRequest} from "./bounded-json-request";
+
+type Environment = Record<string, string | undefined>;
+export const APPROVED_AI_ORIGIN = "https://openrouter.ai";
+export type ApprovedModel = {provider:"OpenRouter";transport:"openrouter";model:string;token:string};
+export type ModelPreflight = {ok:true;configuration:ApprovedModel;contextLength:number;catalogSha256:string;checkedAt:number} | {ok:false;reason:string};
+export class ApprovedInferenceError extends Error {
+  constructor(readonly code:string, readonly disposition:"NOT_SENT"|"REJECTED"|"UNCONFIRMED", message:string,readonly reportedCostUsd:number|null=null) {super(message);this.name="ApprovedInferenceError";}
+}
+const modelPattern=/^[a-z][a-z0-9_-]{0,49}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}(?::free)?$/;
+/** Configuration is explicit. Retired transport credentials never activate a fallback. */
+export function approvedModel(env:Environment=process.env, override?:string):ApprovedModel|null {
+  if(env.DIS_AI_TRANSPORT!=="openrouter")return null;
+  const base=(env.AI_GATEWAY_MODEL||"").trim();
+  // The metadata/consent projection is rooted in a valid default. A leftover
+  // role-specific selection cannot activate inference behind a disabled preview.
+  if(!modelPattern.test(base)||base.startsWith("openrouter/"))return null;
+  const model=(override??base).trim();
+  const allowed=[env.AI_GATEWAY_MODEL,env.AI_GATEWAY_PRIMARY_A_MODEL,env.AI_GATEWAY_PRIMARY_B_MODEL,env.AI_GATEWAY_RED_MODEL,env.AI_GATEWAY_SYNTHESIS_MODEL,env.AI_GATEWAY_PLAN_MODEL].filter(Boolean);
+  const token=env.OPENROUTER_API_KEY||"";
+  if(!modelPattern.test(model)||model.startsWith("openrouter/")||!allowed.includes(model)||!/^[A-Za-z0-9._-]{20,4096}$/.test(token))return null;
+  return {provider:"OpenRouter",transport:"openrouter",model,token};
+}
+function zero(value:unknown):boolean {
+  return (typeof value==="number"&&Number.isFinite(value)&&value===0)||
+    (typeof value==="string"&&/^0(?:\.0+)?$/.test(value));
+}
+/** Metadata GET only. Unknown, negative/dynamic or paid pricing is ineligible. */
+export async function preflightApprovedModel(env:Environment=process.env, override?:string, fetcher:typeof fetch=fetch):Promise<ModelPreflight> {
+  const configuration=approvedModel(env,override);
+  if(!configuration)return {ok:false,reason:"NOT_CONFIGURED"};
+  try {
+    const wire=await new NetworkBudget(1,7000,2097152,fetcher).request(APPROVED_AI_ORIGIN+"/api/v1/models",{headers:{Accept:"application/json"}},APPROVED_AI_ORIGIN);
+    if(wire.status!==200)return {ok:false,reason:wire.status===429?"rate_limited":"catalog_unavailable"};
+    const rows=(wire.data as {data?:unknown})?.data;
+    if(!Array.isArray(rows))return {ok:false,reason:"catalog_unavailable"};
+    const matches=rows.filter(row=>row&&typeof row==="object"&&row.id===configuration.model);
+    if(matches.length!==1)return {ok:false,reason:"model_unavailable"};
+    const record=matches[0],pricing=record.pricing;
+    if(!pricing||typeof pricing!=="object"||Array.isArray(pricing)||!zero(pricing.prompt)||!zero(pricing.completion)||!Object.values(pricing).every(zero))return {ok:false,reason:"ZERO_PRICE_NOT_VERIFIED"};
+    if(!Number.isInteger(record.context_length)||record.context_length<4096)return {ok:false,reason:"CONTEXT_LIMIT_UNVERIFIED"};
+    return {ok:true,configuration,contextLength:record.context_length,catalogSha256:wire.sha256,checkedAt:Date.now()};
+  }catch{return {ok:false,reason:"catalog_unavailable"};}
+}
+type Message={role:"system"|"user"|"assistant";content:string};
+/** Exactly one bounded OpenAI-compatible POST; no SDK, model substitution or retry.
+ * Catalog zero pricing and the provider-side price ceiling are separate controls.
+ * A missing usage cost is UNKNOWN, never a fabricated zero-dollar receipt.
+ */
+export async function requestApprovedInference(preflight:Extract<ModelPreflight,{ok:true}>, messages:Message[],maxTokens:number,fetcher:typeof fetch=fetch,privacy:{dataCollection?:"allow"|"deny"}={}) {
+  if(Date.now()-preflight.checkedAt>60000)throw new ApprovedInferenceError("PREFLIGHT_EXPIRED","NOT_SENT","Provider eligibility must be checked again.");
+  const inputBytes=Buffer.byteLength(JSON.stringify(messages),"utf8");
+  if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>8192||inputBytes>131072||inputBytes+maxTokens>preflight.contextLength)
+    throw new ApprovedInferenceError("CONTEXT_BUDGET","NOT_SENT","The complete input and output reserve exceed the verified model context budget. No text was silently omitted.");
+  let response:Response;
+  try {
+    response=await fetcher(APPROVED_AI_ORIGIN+"/api/v1/chat/completions",{
+      method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Authorization:"Bearer "+preflight.configuration.token},
+      cache:"no-store",redirect:"error",credentials:"omit",signal:AbortSignal.timeout(45000),
+      body:JSON.stringify({model:preflight.configuration.model,max_tokens:maxTokens,stream:false,messages,
+        provider:{allow_fallbacks:false,require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:0,completion:0,request:0,image:0}},
+        plugins:[{id:"web",enabled:false}],usage:{include:true}}),
+    });
+  }catch{throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
+  if(!response.ok){await response.body?.cancel();throw new ApprovedInferenceError("PROVIDER_HTTP_"+response.status,[400,401,402,403,404,413,422,429].includes(response.status)?"REJECTED":"UNCONFIRMED","The provider rejected or could not confirm this request.");}
+  let data:any;
+  try{
+    if(response.redirected||(response.url&&new URL(response.url).origin!==APPROVED_AI_ORIGIN)||!response.headers.get("content-type")?.includes("application/json"))throw Error("Invalid response origin or type");
+    data=await readBoundedJsonRequest(response,524288);
+  }catch{await response.body?.cancel().catch(()=>{});throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The complete provider response could not be validated. No automatic retry is allowed.");}
+  // A free variant may report the underlying canonical model without :free.
+  const expected=preflight.configuration.model;
+  if(typeof data?.id!=="string"||!/^[A-Za-z0-9_./:-]{1,200}$/.test(data.id)||typeof data.model!=="string"||![expected,expected.replace(/:free$/,"")].includes(data.model))
+    throw new ApprovedInferenceError("MODEL_RECEIPT_INVALID","UNCONFIRMED","The response did not identify the exact selected model.");
+  const observedCost=typeof data?.usage?.cost==="number"&&Number.isFinite(data.usage.cost)&&data.usage.cost>=0?data.usage.cost:null;
+  if(observedCost!==null&&observedCost>0)throw new ApprovedInferenceError("ZERO_PRICE_VIOLATION","UNCONFIRMED","The provider reported a nonzero cost despite the enforced zero-price request. Further public dispatch must be held for review.",observedCost);
+  return {data,modelIdentity:data.model as string,modelOwner:data.model.split("/")[0] as string,modelVerified:true,
+    transport:"openrouter",recipient:"OpenRouter",endpoint:APPROVED_AI_ORIGIN+"/api/v1/chat/completions",responseId:data.id as string,
+    cost:{catalogZeroPriceVerified:true,providerMaximumUsd:0,reportedUsd:observedCost,state:observedCost===0?"PROVIDER_REPORTED_ZERO":"USAGE_COST_UNKNOWN",catalogSha256:preflight.catalogSha256}};
+}

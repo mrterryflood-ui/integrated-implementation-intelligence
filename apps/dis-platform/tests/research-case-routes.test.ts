@@ -96,6 +96,14 @@ test("research case handlers retain complete inputs, enforce boundaries and reco
    assert.equal((await call(owner,api.cases.POST,"/api/cases","POST",{...createBody,researchWorkflow:{...workflow,publicAggregateConfirmed:false}})).status,400);
    assert.equal(await caseCount(),0);
   });
+  await t.test("ordinary case saves and plan edits also require the exact application origin",async()=>{
+   const ordinary={workspaceId,title:'Synthetic ordinary case',question:'Review this synthetic public question',report:{state:'NOT_RUN'}};
+   for(const requestOrigin of [null,'https://foreign.test']){
+    assert.equal((await call(owner,api.cases.POST,'/api/cases','POST',ordinary,requestOrigin)).status,403);
+    assert.equal((await call(owner,api.cases.PATCH,'/api/cases','PATCH',{id:workspaceId,version:1,playbook:{}},requestOrigin)).status,403);
+   }
+   assert.equal(await caseCount(),0);
+  });
   await t.test("the registered create path cannot write into another subject's workspace",async()=>{
    const denied=await call(other,api.cases.POST,"/api/cases","POST",createBody);
    assert.ok([404,503].includes(denied.status));
@@ -351,6 +359,16 @@ test("research case handlers retain complete inputs, enforce boundaries and reco
    const unchanged=(await db.query<{version:number;playbook:unknown}>("SELECT version,playbook FROM dis_casework WHERE id=$1",[id])).rows[0];
    assert.equal(unchanged.version,3);assert.deepEqual(unchanged.playbook,hugeLegacy);
    assert.equal((await db.query<{n:number}>("SELECT count(*)::int AS n FROM dis_case_events WHERE case_id=$1",[id])).rows[0].n,eventCount);
+  });
+  await t.test("a full Research-depth question remains complete through case creation, editing and reopening",async()=>{
+   const question='SYNTHETIC research question: '+ 'x'.repeat(10000-'SYNTHETIC research question: '.length);
+   const created=await call(owner,api.cases.POST,'/api/cases','POST',{workspaceId,title:'Synthetic long research question',question,report:{state:'DRAFT_REVIEW_REQUIRED'}});
+   assert.equal(created.status,201);assert.equal(created.body.case.question,question);assert.equal(created.body.case.playbook.objective,question);
+   const playbook={...created.body.case.playbook,progressNotes:['Synthetic local follow-through note']};
+   const patched=await call(owner,api.cases.PATCH,'/api/cases','PATCH',{id:created.body.case.id,version:1,playbook});assert.equal(patched.status,200);
+   const loaded=await call(owner,api.cases.GET,'/api/cases?id='+created.body.case.id,'GET');assert.equal(loaded.status,200);assert.equal(loaded.body.case.question,question);assert.equal(loaded.body.case.playbook.objective,question);
+   assert.equal((await call(other,api.cases.GET,'/api/cases?id='+created.body.case.id,'GET')).status,404);
+   assert.equal((await call(owner,api.cases.POST,'/api/cases','POST',{workspaceId,question:question+'x'})).status,400);
   });
   await t.test("committed research inputs and history remain available after closing and reopening the database",async()=>{
    await db.close();db=new PGlite(databaseDirectory);await db.waitReady;fixture.__disResearchRouteDb=db;

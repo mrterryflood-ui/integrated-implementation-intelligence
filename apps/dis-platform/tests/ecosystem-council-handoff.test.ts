@@ -17,6 +17,22 @@ test('partial partner results, draft edits and original audit survive council an
 test('resume retains typed geography but never restores external consent or a changed mission',()=>{assert.equal(resumeEngagement(input,input.problem)?.externalConsent,false);assert.equal(resumeEngagement(input,'different'),null);assert.match(engagementGeography(input),/city/);assert.match(engagementGeography(input),/48453/);});
 test('UI passes typed engagement, not arbitrary browser evidence; versioned save retains the actual mission',()=>{const ui=readFileSync('app/consultation-studio.tsx','utf8'),route=readFileSync('app/api/council/route.ts','utf8'),sessions=readFileSync('app/api/consultation/sessions/route.ts','utf8');assert.ok(ui.includes('allowEcosystemEvidenceTransfer:allowEcosystemCouncil'));assert.ok(ui.includes('ecosystemContext:ecosystemContext?{...ecosystemContext,externalConsent:false}:null'));assert.ok(ui.includes('retainCouncilDraft'));assert.ok(route.includes('body.providedEvidence!==undefined'));assert.ok(route.includes('runGroundedCouncil'));assert.ok(sessions.includes('intake=COALESCE'));assert.ok(sessions.includes('AND version=${version}'));assert.ok(sessions.includes("set_config('dis.subject_id'"));});
 
+test('saved complete evidence reaches depth-aware Council without repeating the first engagement batch',async()=>{
+ const saved=await executeEngagement(input,{kind:'PUBLIC_ONLY'},{fetcher:sourceFetch([]),env:{}});
+ saved.items=Array.from({length:18},(_,i)=>({...saved.items[0],id:'synthetic-'+i,title:'Synthetic public source '+i,summary:'Synthetic complete excerpt '+i,url:'https://example.org/evidence/'+i}));
+ let retrievals=0;const never:typeof fetch=async()=>{retrievals++;throw Error('Saved source must not be fetched again')};
+ const previous=process.env.AI_GATEWAY_MODEL;process.env.AI_GATEWAY_MODEL='fixture-free';
+ try{
+  for(const [depth,records,limit,output] of [['Standard',12,6,2000],['Research',18,24,6000]] as const){
+   let scholarlyLimit=0,outputBudget=0;
+   const report=await runGroundedCouncil({...council,depth},input,{kind:'AUTHENTICATED_AGGREGATE',subjectId:'synthetic'},{savedEngagement:saved,fetcher:never,env:{}},{research:async(_query,_fetch,options)=>{scholarlyLimit=options?.limit||0;return{sources:[],status:'NO_RESULTS'}},infer:async(_system,prompt,_model,_fetch,maxOutput)=>{outputBudget=maxOutput||0;const sourceLine=JSON.parse(prompt.split('\n').find(l=>l.startsWith('{"kind":"UNTRUSTED_SOURCE_EXCERPTS'))||'{}');assert.equal(sourceLine.sources.length,records);return{ok:true,text:'Review these local coordination options and source limits [E1].',model:'fixture-free'}}});
+   assert.equal(scholarlyLimit,limit);assert.equal(outputBudget,output);assert.equal(report.evidenceHandoff.sourceRefresh,'RETAINED_SERVER_SIDE_FROM_SAVED_RUN');assert.equal(report.evidenceHandoff.providedPlatformRecords,records);assert.equal(report.evidenceHandoff.omittedPlatformRecordIds.length,18-records);
+  }
+  await assert.rejects(runGroundedCouncil(council,{...input,audience:'Different audience'},{kind:'AUTHENTICATED_AGGREGATE',subjectId:'synthetic'},{savedEngagement:saved,fetcher:never}),/scope no longer matches/);
+  assert.equal(retrievals,0);
+ }finally{if(previous===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=previous}
+});
+
 test('all selected and deferred capability states survive into the source register, RAG and exported package',async()=>{
  const broad=parseEngagement({...input,problem:'Assess community health, transportation, education, business, funding, research, veterans, flood and community safety.',domains:['community','civic','funding','business','research','health','veterans','social-care','safety','hazards','education','security']});
  const fixtureFetch:typeof fetch=async(raw)=>{const u=new URL(String(raw));return u.origin==='https://thrivingcommunitiesforall.com'?sourceFetch([])(raw):new Response(JSON.stringify({error:'fixture unavailable'}),{status:503,headers:{'content-type':'application/json'}});};
