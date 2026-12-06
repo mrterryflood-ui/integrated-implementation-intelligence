@@ -12,10 +12,14 @@ export function clarifyGeography(input:EngagementInput):string|null{
 }
 export function planEngagement(value:unknown):Plan{
  const input=parseEngagement(value),domains=new Set(input.domains);
- for(const [domain,re]of Object.entries(WORDS))if(re.test(input.problem))domains.add(domain as Domain);
+ // Shared words (military, emergency, continuity, atlas) do not establish a
+ // defense purpose. That portfolio requires an explicit typed domain choice.
+ for(const [domain,re]of Object.entries(WORDS))if(domain!=='defense'&&re.test(input.problem))domains.add(domain as Domain);
  if(/community impact|ceds|cdbg|economic development/i.test(input.problem)){domains.add('community');domains.add('civic');domains.add('funding');domains.add('business');domains.add('research');}
  const words=' '+input.problem.toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ';
- const ranked=ECOSYSTEM_CAPABILITIES.map(cap=>({cap,score:cap.domains.filter(d=>domains.has(d)).length*3+cap.terms.filter(t=>words.includes(' '+t.toLowerCase()+' ')).length*2+(cap.technicalState==='BOUND_READ_CONTRACT'?1:0)})).filter(x=>x.score>=3).sort((a,b)=>b.score-a.score||a.cap.id.localeCompare(b.cap.id));
+ // Filter before ranking: a shared hazards tag must not reintroduce defense.
+ const eligible=ECOSYSTEM_CAPABILITIES.filter(cap=>input.domains.includes('defense')||(cap.platformId!=='defense'&&!cap.domains.includes('defense')));
+ const ranked=eligible.map(cap=>({cap,score:cap.domains.filter(d=>domains.has(d)).length*3+cap.terms.filter(t=>words.includes(' '+t.toLowerCase()+' ')).length*2+(cap.technicalState==='BOUND_READ_CONTRACT'?1:0)})).filter(x=>x.score>=3).sort((a,b)=>b.score-a.score||a.cap.id.localeCompare(b.cap.id));
  // Keep broad capability discovery, but limit execution to a bounded chosen set.
  const chosen:typeof ranked=[];
  // Preserve explicitly requested disciplinary coverage rather than filling the

@@ -9,8 +9,8 @@
 import {NetworkBudget,asRecord} from './transport';
 import {ContractError,emptyReceipt,type Capability,type CapabilityReceipt,type EvidenceItem} from './contracts';
 
-export const ATLAS_PUBLIC_ORIGIN='https://secureassure.app';
-export const ATLAS_PUBLIC_COMPOSITION_URL=ATLAS_PUBLIC_ORIGIN+'/api/integration/composition/v1?goal=hazard-awareness';
+export const ATLAS_PUBLIC_ORIGIN='https://www.shieldatlas.app';
+export const ATLAS_PUBLIC_COMPOSITION_URL=ATLAS_PUBLIC_ORIGIN+'/api/integration/public/composition/v1?goal=hazard-awareness';
 const EXPECTED=['HAZARD_CONTEXT','WEATHER_OBSERVATION'] as const;
 const SAFE_ID=/^[a-zA-Z0-9_.:-]{1,80}$/;
 type GapSummary={required:string;declaredSourceCount:number;codePresentCandidateCount:number;providerReportedLiveSources:number;providerReportedGap:string|null};
