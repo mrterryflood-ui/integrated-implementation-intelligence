@@ -325,3 +325,12 @@ Local verification: locked dependency installation, TypeScript and production bu
 | `platform-doctrine/references/audit.md` | `3634ec16c0bdc97d769a4cfee1abebeece1799da2845c96b552396783985e86d` |
 | `platform-doctrine/references/adis-constitution-v2.json` | `b2c784a67629cb77950b6a93ac2b212d3186ee4b2c13bbb23d2b1ac34be56cf7` |
 | `platform-doctrine/references/OPEN-ITEMS.md` | `5dfbb3c49d5b6b8d83046e6f7132d6026fea269a24fc7b238a2aac1ca2d61748` |
+
+
+### Hosted browser label correction — December 6, 2026
+
+Candidate `1dfb01ac1c3cf8d985f3b58e49f76ac4c218851f` was not merged: [hosted run 47665287632 / job 146131745628](https://github.com/mrterryflood-ui/integrated-implementation-intelligence/actions/runs/47665287632/job/146131745628) failed at `public-inquiry-ui.mjs:115`, waiting for exact `Research provider` label lookup after the configured-state assertion passed. Independent Playwright-helper reproduction found that a wrapping DOM label included its select's option text. The computed role accessible names were already correct; this is not evidence of a screen-reader naming failure or a provider-configuration failure.
+
+Minimal correction: separate the existing Research provider and both mutually exclusive Backup research provider labels from their selectors, using explicit `htmlFor` / `id` associations. Options, conditionals, handlers, consent, provider routing, private behavior and every hosted exact-label assertion remain unchanged. The actual-SSR regression failed before repair (1 test, 1 failure: exact label count 0 versus expected 1), then passed with the corrected markup. SSR absence checks now count the actual provider selector IDs rather than relying on an obsolete wrapping-label string.
+
+Builder correction proof: 62 focused tests passed; full current suite **1,031 passed, zero failures/skips/cancelled**; zero-error typecheck and production Next build passed; synchronization checks and unchanged evaluation-authorization guard passed. Governing-file digests remain unchanged from the preflight above. The independent verifier is rechecking exact Playwright label behavior; a new hosted candidate-browser run is still required before merge. The prior failed run remains historical evidence and is not relabeled as success. Root owns the revised candidate publication, exact-head browser receipt and live follow-through. No model or external provider call was made for this correction.

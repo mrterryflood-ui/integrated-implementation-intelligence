@@ -21,6 +21,16 @@ function uncheckedPrivacyConsents(html:string,expectedCount:number){
  assert.equal(labels.length,expectedCount);
  for(const label of labels){assert.ok(label.includes('type="checkbox"'));assert.ok(!label.includes('checked=""'),"external transfer consent starts unchecked");}
 }
+function explicitSelectForLabel(html:string,text:string){
+ const labels=[...html.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/g)];
+ const matching=labels.filter(label=>label[2].replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim()===text);
+ assert.equal(matching.length,1,"the visible label must remain exactly "+text+" independent of its options");
+ const id=matching[0][1].match(/\bfor="([^"]+)"/)?.[1];
+ assert.ok(id,"the stable label must identify its select");
+ const selects=[...html.matchAll(/<select\b([^>]*)>/g)].filter(select=>select[1].includes('id="'+id+'"'));
+ assert.equal(selects.length,1,"the label must reference exactly one actual selector");
+}
+const providerSelectCount=(html:string)=>[...html.matchAll(/<select\b[^>]*\bid="(?:public-research-provider|public-backup-research-provider)"/g)].length;
 
 test("an unconfigured public inquiry offers scholarly sources without advertising a default AI provider",()=>{
  const html=render(empty);
@@ -28,7 +38,7 @@ test("an unconfigured public inquiry offers scholarly sources without advertisin
  assert.ok(html.includes("You can still search public scholarly sources with your consent."));
  assert.ok(!html.includes("Neon is the default"),"an absent AI route must not be advertised as the default");
  assert.ok(html.includes("Convene the council"),"source discovery must remain actionable");
- assert.ok(!html.includes("Research provider <select"));
+ assert.equal(providerSelectCount(html),0);
  uncheckedPrivacyConsents(html,1);
  assert.ok(!html.includes("Save plan and checkpoints"),"source-only mode does not release private persistence");
 });
@@ -69,6 +79,7 @@ test("public configuration readback rejects invented availability and unauthoriz
 
 test("rendered configured/default, alternate-only, unknown and private states retain distinct consent and authority",()=>{
  const configured=render(publicInquiryConfiguration({...neonFixture,...peerFixture}));
+ assert.equal(providerSelectCount(configured),2);
  assert.ok(configured.includes("Neon is configured as the default AI route. Provider availability has not been checked."));
  assert.ok(configured.includes('value="" selected="">Neon (configured default)</option>'));
  assert.ok(configured.includes("The shared daily allowance, provider availability and credits can limit AI requests"));
@@ -76,6 +87,7 @@ test("rendered configured/default, alternate-only, unknown and private states re
  uncheckedPrivacyConsents(configured,2);
 
  const alternatives=render(publicInquiryConfiguration(peerFixture));
+ assert.equal(providerSelectCount(alternatives),1);
  assert.ok(alternatives.includes("No default AI provider is configured."));
  assert.ok(alternatives.includes('value="" selected="">Default route (no AI configured)</option>'));
  assert.ok(alternatives.includes('<option value="OpenAI">OpenAI</option>'));
@@ -86,14 +98,22 @@ test("rendered configured/default, alternate-only, unknown and private states re
  assert.ok(alternatives.includes("Allow DIS to send this question to external scholarly search and AI model providers."));
 
  const unknown=render();
+ assert.equal(providerSelectCount(unknown),0);
  assert.ok(unknown.includes("Provider configuration has not been confirmed."));
  assert.ok(!unknown.includes("Neon is"));
  const malformed=render({...empty,availability:"AVAILABLE"} as unknown as PublicInquiryConfiguration);
  assert.ok(malformed.includes("Provider configuration has not been confirmed."));
  const privateHtml=render(publicInquiryConfiguration(peerFixture),true);
  assert.ok(!privateHtml.includes('aria-label="Public inquiry configuration"'));
- assert.ok(!privateHtml.includes("Research provider <select"));
+ assert.equal(providerSelectCount(privateHtml),0);
  assert.ok(privateHtml.includes("external scholarly search and AI model providers"));
+});
+
+test("provider labels identify their rendered selectors without incorporating option text",()=>{
+ const configured=render(publicInquiryConfiguration({...neonFixture,...peerFixture}));
+ explicitSelectForLabel(configured,"Research provider");
+ explicitSelectForLabel(configured,"Backup research provider");
+ explicitSelectForLabel(render(publicInquiryConfiguration(peerFixture)),"Research provider");
 });
 
 test("private compatibility fields identify only the selected explicit transport and never publish arbitrary model configuration",()=>{
