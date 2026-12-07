@@ -126,7 +126,8 @@ try{
    await privatePage.locator('#mission').fill(question);assert.equal(await privatePage.locator('#mission').getAttribute('maxlength'),'10000');
    const consent=privatePage.getByRole('checkbox',{name:/Allow DIS to send this question/});await consent.check();
    privateState.hold=true;await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
-   await privatePage.waitForFunction(()=>document.querySelector('button.primary-cta')?.textContent.includes('Assembling'));
+   const pendingCouncil=privatePage.getByRole('button',{name:'Reviewing your question…',exact:true});
+   await pendingCouncil.waitFor();assert.equal(await pendingCouncil.isDisabled(),true);
    for(let poll=0;privateState.posts.length===0&&poll<250;poll++)await privatePage.waitForTimeout(20);assert.ok(privateState.posts.length>0,'The private inquiry request must reach its declared boundary');
    await privatePage.locator('#mission').fill(updated);assert.equal(await consent.isChecked(),false);
    privateState.hold=false;privateState.release();await privatePage.waitForTimeout(100);
