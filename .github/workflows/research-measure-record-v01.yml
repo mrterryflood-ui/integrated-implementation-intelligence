@@ -28,3 +28,10 @@ jobs:
         run: node research/fragmentation-harm/validate_measure_record_v02.cjs --self-test
       - name: Check the shipped v0.2 measure record and fail when a v0.2 record is refused
         run: node research/fragmentation-harm/validate_measure_record_v02.cjs
+      - name: Prove the v0.2 gate fails on a refused record that is not the v0.1 specimen
+        run: |
+          node -e 'const fs=require("fs");const p="research/fragmentation-harm/measure-record.v0.2.json";const d=JSON.parse(fs.readFileSync(p,"utf8"));const t=d.records.filter(function(r){return r.print_mode==="UNMEASURED";})[0];const b=JSON.parse(JSON.stringify(t));b.record_id="FIX-refused-non-specimen";b.print_mode="";d.records.push(b);fs.writeFileSync("/tmp/negative.json",JSON.stringify(d,null,2));'
+          code=0
+          node research/fragmentation-harm/validate_measure_record_v02.cjs /tmp/negative.json || code=$?
+          echo "negative-case exit=$code"
+          if [ "$code" -ne 3 ]; then echo "EXPECTED exit 3 on a refused non-specimen record, got $code"; exit 1; fi
