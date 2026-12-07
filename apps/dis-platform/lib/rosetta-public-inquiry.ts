@@ -4,6 +4,7 @@
  * source verification, causal estimate, or automatic action occurs here.
  * The public workbench only organizes and explains operator-supplied material.
  */
+import {IMPLEMENTATION_TERMS} from './implementation-science';
 export const FRASI=["Feasible","Reasonable","Acceptable","Sustainable","Implementable"] as const;
 export type FrasiGate=typeof FRASI[number];
 export type GateState="unassessed"|"concern"|"user-supported";
@@ -84,7 +85,9 @@ export function createBrief(q:Inquiry):string{
   "Standing terrain: "+(q.terrain.trim()||"Not supplied"),
   "Changing atmosphere: "+(q.atmosphere.trim()||"Not supplied"),
   "Condition under examination: "+(q.activeIngredient.trim()||"Not specified"),
-  "Hypothetical absence or alternative: "+(q.withoutIngredient.trim()||"Not specified"),
+  "Alternative strategy or condition (hypothesis): "+(q.withoutIngredient.trim()||"Not specified"),
+  "Counterfactual meaning: "+IMPLEMENTATION_TERMS[0].definition,
+  "Comparison boundary: "+IMPLEMENTATION_TERMS[0].boundary,
   "",
   "NESTED GROUPS AND DENOMINATORS",
   ...(q.strata.filter(s=>s.name.trim()).length?q.strata.filter(s=>s.name.trim()).map(s=>"- "+s.name+": "+(validRate(s)===null?"No valid comparable rate":validRate(s)+"% of the user-entered eligible denominator")+"; "+(s.finding.trim()||"no accompanying interpretation")+"; source: "+(s.source.trim()||"not provided")):["No nested data supplied."]),

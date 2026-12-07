@@ -4,6 +4,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {applyExecutionSchema,executionSchemaBundle,executionSchemaMode,verifyExecutionSchema,verifyExecutionSchemaAsApplication} from '../scripts/execution-schema';
 import type {Queryable} from '../lib/organizations/database';
 import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 
 test('schema CLI defaults to no-op planning and rejects ambiguous or unsupported modes',()=>{
  assert.equal(executionSchemaMode([],{}),'plan');
@@ -12,6 +13,25 @@ test('schema CLI defaults to no-op planning and rejects ambiguous or unsupported
  assert.throws(()=>executionSchemaMode(['plan'],{DIS_EXECUTION_SCHEMA_MODE:'apply'}),/SCHEMA_MODE_CONFLICT/);
  assert.throws(()=>executionSchemaMode(['verify','--force'],{}),/SCHEMA_ARGUMENTS_INVALID/);
  assert.throws(()=>executionSchemaMode(['--force'],{}),/SCHEMA_MODE_INVALID/);
+});
+
+test('an existing reviewed 006+007 installation upgrades additively and retains its receipt and data',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  const legacy=executionSchemaBundle(undefined,false),current=executionSchemaBundle(),source='a'.repeat(40);
+  await applyExecutionSchema(q,legacy,legacy.sha256,source);
+  const before=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[legacy.sha256])).rows[0];
+  const control=(await db.query('SELECT * FROM dis_public_inquiry_control')).rows;
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,true);
+  assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[legacy.sha256])).rows[0],before);
+  assert.deepEqual((await db.query('SELECT * FROM dis_public_inquiry_control')).rows,control);
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
+  await db.exec('BEGIN;SET LOCAL ROLE dis_app_safe');assert.equal((await verifyExecutionSchemaAsApplication(q,current)).schemaReady,true);await db.exec('COMMIT');
+  await db.exec("ALTER POLICY dis_federation_grant_owner ON dis_federation_grants USING(owner_subject=current_setting('dis.subject_id',true) OR 1=1)");
+  await assert.rejects(verifyExecutionSchema(q,current),/POLICY_FINGERPRINT/);
+ }finally{await db.close();}
 });
 test('the actual verify/apply entry cannot silently run plan or connect without existing authority',()=>{
  const env={...process.env};for(const key of ['DIS_EXECUTION_SCHEMA_MODE','DIS_DATABASE_URL','DIS_MIGRATION_DATABASE_URL'])delete env[key];
@@ -31,6 +51,7 @@ test('reviewed additive migration is transactional, digest-pinned, idempotent, a
   assert.equal((await db.query<{receipt:string|null}>("SELECT to_regclass('public.dis_execution_schema_migrations') AS receipt")).rows[0].receipt,null);
   assert.equal((await db.query<{continuation:string|null}>("SELECT to_regclass('public.dis_ecosystem_runs') AS continuation")).rows[0].continuation,null);
   await db.exec('CREATE ROLE dis_app_safe NOLOGIN');
+  await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
   const first=await applyExecutionSchema(q,bundle,bundle.sha256,source);assert.equal(first.schemaReady,true);assert.equal(first.applied,true);
   const second=await applyExecutionSchema(q,bundle,bundle.sha256,source);assert.equal(second.applied,false);
   await assert.rejects(verifyExecutionSchemaAsApplication(q,bundle),/RESTRICTED_APPLICATION_CONNECTION_REQUIRED/);

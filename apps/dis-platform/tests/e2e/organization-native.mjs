@@ -16,7 +16,7 @@ import {build} from 'esbuild';
 import {chromium,devices} from 'playwright';
 import {PGlite} from '@electric-sql/pglite';
 import JSZip from 'jszip';
-import {actOnOrganization,getRecord,listOrganizations,membership,organizationSnapshot,recordHistory,OrganizationError} from '../../lib/organizations/service.ts';
+import {actOnOrganization,getRecord,listOrganizations,membership,organizationSnapshot,recordHistory,OrganizationError,taskEvidenceStatus} from '../../lib/organizations/service.ts';
 import {prepareOrganizationAsk} from '../../lib/organizations/knowledge.ts';
 import {knowledgeProviderStatus} from '../../lib/organizations/knowledge-provider.ts';
 import {buildOrganizationPresentation} from '../../lib/organizations/presentation.ts';
@@ -31,7 +31,7 @@ const authBoundary='FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE';
 const sha256=value=>createHash('sha256').update(value).digest('hex');
 const sourceFiles=[
   'app/planning/terminal.tsx','app/planning/meeting-workspace.tsx','app/planning/implementation-editor.tsx',
-  'app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx',
+  'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx',
   'lib/organizations/service.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
   'lib/organizations/knowledge-passages.ts','lib/organizations/knowledge-provider.ts','lib/organizations/presentation.ts',
   'lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
@@ -57,6 +57,7 @@ const as=async(subject,work)=>serialized(async()=>{
 });
 await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');
 await db.exec(readFileSync(join(appRoot,'db/003_organization_workflow.sql'),'utf8'));
+await db.exec(readFileSync(join(appRoot,'db/008_federation_accountability.sql'),'utf8'));
 const sessions=new Map(),requests=[],receipts=[],unexpected=[],serverErrors=[];
 const noProviders={};
 function session(subject,displayName){const token=randomBytes(24).toString('hex');sessions.set(token,{subject,displayName});return token;}
@@ -93,13 +94,13 @@ const server=createServer(async(req,res)=>{
       if(req.method==='GET')return send(await as(actor,async d=>{
         if(!org)return{organizations:await listOrganizations(d)};
         await membership(d,org,actor);
-        if(url.searchParams.has('recordId'))return{record:await getRecord(d,org,url.searchParams.get('recordId'))};
+        if(url.searchParams.has('recordId')){const record=await getRecord(d,org,url.searchParams.get('recordId'));return{record:record.kind==='task'?{...record,taskEvidenceStatus:await taskEvidenceStatus(d,org,record)}:record};}
         if(url.searchParams.has('historyId'))return{history:await recordHistory(d,org,url.searchParams.get('historyId'),url.searchParams.has('version')?Number(url.searchParams.get('version')):undefined)};
         return organizationSnapshot(d,org,actor,{kind:url.searchParams.get('kind')||undefined,q:url.searchParams.get('q')||undefined,after:url.searchParams.get('after')||undefined});
       }));
       if(req.method==='POST'){
         const event={subject:actor,action:input.action,org:input.organizationId};requests.push(event);
-        try{const result=await as(actor,d=>actOnOrganization(d,actor,input));event.status=200;event.recordId=result.id;return send({result});}
+        try{const result=await as(actor,async d=>{const record=await actOnOrganization(d,actor,input);return record?.kind==='task'?{...record,taskEvidenceStatus:await taskEvidenceStatus(d,input.organizationId,record)}:record;});event.status=200;event.recordId=result.id;return send({result});}
         catch(error){event.status=error.status||500;throw error;}
       }
     }
@@ -273,31 +274,46 @@ try{
       const baselineImage='native-'+label+'-baseline.png';await page.screenshot({path:join(out,baselineImage),fullPage:false});screenshots.push(baselineImage);
       await workspace.getByRole('button',{name:'Open work and measures',exact:true}).click();
       await page.getByRole('heading',{name:'Create a work item',exact:true}).waitFor();
-      await page.getByText('Connected planning sources',{exact:true}).waitFor();
+      await page.getByText('Connect the exact planning and evidence sources',{exact:true}).waitFor();
       const workTitle='Synthetic '+label+' — instructor rehearsal';
       await page.getByLabel('Work item',{exact:true}).fill(workTitle);
       await page.getByLabel('Line of effort',{exact:true}).last().fill('Instructor adoption and delivery');
       await page.getByLabel('Line of operation',{exact:true}).last().fill('Rehearsal before session one');
-      await page.getByLabel('Success measure and data source',{exact:true}).fill('Coordinator records whether instructors rehearse the agreed workflow.');
+      await page.getByLabel('Success measure, data source and denominator',{exact:true}).fill('Coordinator records whether instructors rehearse the agreed workflow.');
       await page.getByLabel('Measured baseline or UNKNOWN',{exact:true}).fill('UNKNOWN');
-      await page.getByLabel('Proposed target',{exact:true}).fill('Both proposed instructors complete a supported rehearsal.');
+      await page.getByLabel('Proposed target and observation period',{exact:true}).fill('Both proposed instructors complete a supported rehearsal.');
       await page.getByLabel('Review / due date',{exact:true}).fill('2027-01-08');
       await page.getByRole('combobox',{name:/^Responsible member/}).selectOption(fixture.owner);
-      const work=await organizationAction(page,'save-task',200,()=>page.getByRole('button',{name:'Save work item',exact:true}).click());
+      await page.getByRole('combobox',{name:'Owner after delivery',exact:true}).selectOption(fixture.owner);
+      await page.getByLabel('Where the work happens and who it serves',{exact:true}).fill('Synthetic instructor rehearsal in the community learning room.');
+      await page.getByLabel('Method, sequence and measurement plan',{exact:true}).fill('Measure the baseline, rehearse the workflow, then check documented completion.');
+      await page.getByLabel('People, time, capacity and funded resources',{exact:true}).fill('One coordinator and two instructors; synthetic fixture only, no real commitment.');
+      const work=await organizationAction(page,'save-task',200,()=>page.getByRole('button',{name:'Save work agreement',exact:true}).click());
       assert.equal(work.kind,'task');assert.deepEqual(work.body.sourceIds,[baseline.id]);assert.equal(work.body.baseline,'UNKNOWN');assert.equal(work.body.status,'planned');
       await page.reload({waitUntil:'domcontentloaded'});
       await page.getByRole('navigation',{name:'Organization views'}).getByRole('button',{name:'Operations & measures',exact:true}).click();
       await page.locator('.org-table-wrap').getByRole('button',{name:workTitle,exact:true}).click();
       await page.locator('.org-detail').getByRole('button',{name:'Edit task',exact:true}).click();
-      await page.getByText('Connected planning sources',{exact:true}).waitFor();
+      await page.getByText('Connect the exact planning and evidence sources',{exact:true}).waitFor();
       assert.equal(await page.getByLabel('Measured baseline or UNKNOWN',{exact:true}).inputValue(),'UNKNOWN');
       assert.equal(await page.getByRole('combobox',{name:/^Responsible member/}).inputValue(),fixture.owner);
-      await page.getByLabel('Progress, barriers and receipts',{exact:true}).fill('Instructor rehearsal scheduled; no completion or benefit established.');
-      const changedWork=await organizationAction(page,'save-task',200,()=>page.getByRole('button',{name:'Save work item',exact:true}).click());
+      await page.getByLabel('Progress and barriers',{exact:true}).fill('Instructor rehearsal scheduled; no completion or benefit established.');
+      const changedWork=await organizationAction(page,'save-task',200,()=>page.getByRole('button',{name:'Save work agreement',exact:true}).click());
       assert.equal(changedWork.version,2);assert.deepEqual(changedWork.body.sourceIds,[baseline.id]);
       assert.deepEqual((await as(fixture.owner,d=>getRecord(d,fixture.org.id,work.id))).body.sourceIds,[baseline.id]);
       dimensions.push(await overflow(page,label+' linked work'));
       checks.push('baseline_handoff_creates_work_linked_to_immutable_source','reload_and_edit_preserve_work_source_and_unknown_baseline');
+      const acceptedWork=await organizationAction(page,'accept-task',200,()=>page.getByRole('button',{name:'Accept this saved work agreement',exact:true}).click());
+      assert.equal(acceptedWork.body.accountability.acceptance.actor,fixture.owner);assert.equal(acceptedWork.body.status,'active');
+      const accountability=page.getByRole('region',{name:'Accountability receipts'});
+      await accountability.getByLabel('What was delivered, or what does the outcome evidence support?',{exact:true}).fill('Synthetic rehearsal delivery report linked to its exact planning source; benefit remains unverified.');
+      await accountability.getByRole('button',{name:'Choose exact evidence',exact:true}).click();
+      await accountability.getByRole('checkbox',{name:baseline.title+' · v'+baseline.version,exact:true}).check();
+      const deliveredWork=await organizationAction(page,'report-task-delivery',200,()=>accountability.getByRole('button',{name:'Record delivery with evidence',exact:true}).click());
+      assert.equal(deliveredWork.body.accountability.delivery.evidence[0].digest,baseline.digest);assert.equal(deliveredWork.body.accountability.outcomeReview,null);
+      await accountability.getByText('Not independently reviewed',{exact:true}).waitFor();
+      dimensions.push(await overflow(page,label+' accountable delivery'));
+      checks.push('assigned_member_explicitly_accepts_complete_saved_agreement','delivery_binds_exact_evidence_without_fabricating_independent_outcome');
       await page.getByRole('navigation',{name:'Organization views'}).getByRole('button',{name:'Ask our knowledge',exact:true}).click();
       await page.getByRole('combobox',{name:/^Shared plan or decision/}).selectOption(baseline.id);
       await page.getByLabel('Your question',{exact:true}).fill('What digital skills adoption and delivery barriers should we review?');
@@ -334,7 +350,7 @@ try{
   writeFileSync(join(out,'organization-native-receipt.json'),JSON.stringify({
     authBoundary,sourceRevision,workingTreeInputs:inputs,iron:{version:'1.0.0',sha256:ironHash},bundleSha256:sha256(bundle),
     observedAt:new Date().toISOString(),clerkAcceptance:false,productionDeploymentAcceptance:false,liveDatabase:false,
-    database:'Persistent synthetic PGlite with schema003 and SET LOCAL ROLE dis_app_safe',providerCalls:0,
+    database:'Persistent synthetic PGlite with schema003+008 and SET LOCAL ROLE dis_app_safe',providerCalls:0,
     outsideRequests,unexpected,serverErrors,requests,receipts,
   },null,2));
   await browser.close();await new Promise(resolve=>server.close(resolve));await queue;await db.close();rmSync(dbPath,{recursive:true,force:true});

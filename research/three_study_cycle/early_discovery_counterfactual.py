@@ -143,6 +143,14 @@ def rehearsal() -> dict:
     fixed = {k: v for k, v in base.items() if k not in ('actionable_fraction', 'stage_change_given_timely_action')}
     return {'schema': 'dis-early-discovery-rehearsal-v1',
             'status': 'SYNTHETIC_EXPERIMENT_NOT_OBSERVED_EFFECT',
+            'comparison_definition': {
+                'counterfactual': 'Outcome for the same defined target population under an alternative intervention or implementation strategy over a stated period.',
+                'this_analysis': 'Assumption-based scenario contrast; no observed causal effect is identified.',
+                'comparator': 'Baseline pathway under the explicitly supplied assumptions; competent existing care must be measured before an empirical comparison.',
+                'outcome': 'Expected change in recorded stage; not mortality, function or patient benefit.',
+                'time_horizon': 'One synthetic incident episode; empirical time horizon not established.',
+                'identification_requirements': ['Well-defined and versioned strategies', 'Context and time-varying determinants', 'Comparable target population and measurement', 'Exchangeability or a defensible design', 'Positivity and consistency', 'Interference and spillover assessment', 'Missing outcomes and harms', 'External validation'],
+            },
             'scenarios': {name: evaluate({**base, **change}) for name, change in variants.items()},
             'threshold': shift_threshold(.6),
             'unidentified_mechanism_sensitivity': sensitivity_envelope(fixed, {

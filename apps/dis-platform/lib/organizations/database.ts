@@ -1,9 +1,10 @@
 import {Pool} from 'pg';
+import {approvedDatabaseUrl} from '../database-policy';
 export interface Queryable {query(sql:string,params?:any[]):Promise<{rows:any[]}>}
 export async function inOrganizationTransaction<T>(actor:string,work:(db:Queryable)=>Promise<T>):Promise<T>{
  if(!actor||actor.length>200)throw Error('Authenticated identity required');
  if(!process.env.DIS_DATABASE_URL)throw Error('Organization database unavailable');
- const pool=new Pool({connectionString:process.env.DIS_DATABASE_URL,max:1,connectionTimeoutMillis:8000,idleTimeoutMillis:1000});
+ const pool=new Pool({connectionString:approvedDatabaseUrl(process.env.DIS_DATABASE_URL),max:1,connectionTimeoutMillis:8000,idleTimeoutMillis:1000});
  let client;try{client=await pool.connect();}catch(error){await pool.end();throw error;}
  try{
   await client.query('BEGIN');
