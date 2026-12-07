@@ -109,3 +109,25 @@ test("dated partner payloads normalise the observed time on both catalog lanes",
  assert.equal(health.observedAt,"2026-10-30T18:00:00.000Z");
  assert.equal(social.observedAt,"2026-10-30T17:30:00.000Z");
 });
+
+test("undated partner payloads fail closed on both catalog lanes",async()=>{
+ const undatedHealth={sourceStatus:"live_catalog_read",platforms:[{name:"Public MS organizational resource",visibility:"public",domain:"health",role:"information",healthFreshness:"recent"}]};
+ const undatedSocial={count:1,programs:[{title:"Housing resource information",status:"published",geographicFocus:"Texas"}]};
+ const mockFor=(body:unknown)=>(async()=>new Response(JSON.stringify(body),{status:200})) as typeof fetch;
+ for(const c of [{lane:"health-ms-public-organizations" as const,body:undatedHealth},{lane:"social-benefits-programs" as const,body:undatedSocial}]){
+  const reading=await readHealthSocialCatalog(c.lane,approved,mockFor(c.body));
+  assert.equal(reading.ok,false,"undated partner metadata must not be accepted as a verified reading");
+  assert.equal(reading.data,null);
+  assert.equal(reading.observedAt,null);
+ }
+ const badHealth=await readHealthSocialCatalog("health-ms-public-organizations",approved,mockFor({...undatedHealth,generatedAt:"not-a-date"}));
+ const badSocial=await readHealthSocialCatalog("social-benefits-programs",approved,mockFor({...undatedSocial,exportedAt:""}));
+ assert.equal(badHealth.ok,false,"unparseable generatedAt must fail closed");
+ assert.equal(badSocial.ok,false,"empty exportedAt must fail closed");
+ const datedHealth=await readHealthSocialCatalog("health-ms-public-organizations",approved,mockFor({...undatedHealth,generatedAt:"2026-10-30T18:00:00Z"}));
+ const datedSocial=await readHealthSocialCatalog("social-benefits-programs",approved,mockFor({...undatedSocial,exportedAt:"2026-10-30T17:30:00Z"}));
+ assert.equal(datedHealth.ok,true,"dated control must still pass");
+ assert.equal(datedSocial.ok,true,"dated control must still pass");
+ assert.equal(datedHealth.observedAt,"2026-10-30T18:00:00.000Z");
+ assert.equal(datedSocial.observedAt,"2026-10-30T17:30:00.000Z");
+});
