@@ -31,7 +31,7 @@ const authBoundary='FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE';
 const sha256=value=>createHash('sha256').update(value).digest('hex');
 const sourceFiles=[
   'app/planning/terminal.tsx','app/planning/meeting-workspace.tsx','app/planning/implementation-editor.tsx',
-  'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx',
+  'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','db/009_federation_retention.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx',
   'lib/organizations/service.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
   'lib/organizations/knowledge-passages.ts','lib/organizations/knowledge-provider.ts','lib/organizations/presentation.ts',
   'lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
@@ -58,6 +58,7 @@ const as=async(subject,work)=>serialized(async()=>{
 await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');
 await db.exec(readFileSync(join(appRoot,'db/003_organization_workflow.sql'),'utf8'));
 await db.exec(readFileSync(join(appRoot,'db/008_federation_accountability.sql'),'utf8'));
+await db.exec(readFileSync(join(appRoot,'db/009_federation_retention.sql'),'utf8'));
 const sessions=new Map(),requests=[],receipts=[],unexpected=[],serverErrors=[];
 const noProviders={};
 function session(subject,displayName){const token=randomBytes(24).toString('hex');sessions.set(token,{subject,displayName});return token;}
@@ -350,7 +351,7 @@ try{
   writeFileSync(join(out,'organization-native-receipt.json'),JSON.stringify({
     authBoundary,sourceRevision,workingTreeInputs:inputs,iron:{version:'1.0.0',sha256:ironHash},bundleSha256:sha256(bundle),
     observedAt:new Date().toISOString(),clerkAcceptance:false,productionDeploymentAcceptance:false,liveDatabase:false,
-    database:'Persistent synthetic PGlite with schema003+008 and SET LOCAL ROLE dis_app_safe',providerCalls:0,
+    database:'Persistent synthetic PGlite with schema003+008+009 and SET LOCAL ROLE dis_app_safe',providerCalls:0,
     outsideRequests,unexpected,serverErrors,requests,receipts,
   },null,2));
   await browser.close();await new Promise(resolve=>server.close(resolve));await queue;await db.close();rmSync(dbPath,{recursive:true,force:true});

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {approvedDatabaseUrl, DatabasePolicyError} from '../lib/database-policy';
 import {postgres} from '../lib/postgres';
+import {parse as parsePostgresConnection} from 'pg-connection-string';
 
 test('retired endpoints and libpq overrides cannot reach a runtime pool', () => {
   for (const host of ['neon.tech', 'ep-retired.neon.tech', 'EP-RETIRED.NEON.TECH.', 'auth.neon.build', 'neon.com']) {
@@ -9,7 +10,7 @@ test('retired endpoints and libpq overrides cannot reach a runtime pool', () => 
       e instanceof DatabasePolicyError && e.code === 'RETIRED_DATABASE_PROVIDER' && !e.message.includes('private-secret'));
     assert.throws(() => postgres(`postgresql://user:private-secret@${host}/db`), DatabasePolicyError);
   }
-  for (const query of ['host=ep-retired.neon.tech','hostaddr=127.0.0.1','HOST=elsewhere.test','service=retired','password=other'])
+  for (const query of ['host=ep-retired.neon.tech','hostaddr=127.0.0.1','HOST=elsewhere.test','service=retired','password=other','database=another_tenant'])
     assert.throws(() => approvedDatabaseUrl('postgresql://user:secret@approved.test/db?' + query, {}), /DESTINATION_NOT_APPROVED/);
 });
 
@@ -21,4 +22,15 @@ test('production pins the reviewed destination and never logs its credential', (
   assert.throws(() => approvedDatabaseUrl(url, {DIS_DATABASE_APPROVED_HOST:'different.test'}), /DESTINATION_NOT_APPROVED/);
   for (const value of ['', undefined, 'https://approved.test', 'not-a-connection']) assert.throws(() => approvedDatabaseUrl(value, {}), DatabasePolicyError);
   assert.equal(approvedDatabaseUrl('postgresql://localhost/test', {}), 'postgresql://localhost/test');
+});
+
+test('provider refusal follows the actual PostgreSQL driver authority decoding',()=>{
+ const encoded='postgresql://user:private-secret@retired%2eneon%2etech/records';
+ assert.equal(parsePostgresConnection(encoded).host,'retired.neon.tech');
+ for(const url of [encoded,'postgresql://user@retired.%6Eeon.tech/records','postgresql://user@retired.ｎｅｏｎ.tech/records','postgresql://user@retired.neon.tech../records']){
+  assert.throws(()=>approvedDatabaseUrl(url,{}),e=>e instanceof DatabasePolicyError&&e.code==='RETIRED_DATABASE_PROVIDER');
+  assert.throws(()=>postgres(url),DatabasePolicyError);
+ }
+ const approved='postgresql://user@postgres%2erailway%2einternal/records';
+ assert.equal(approvedDatabaseUrl(approved,{NODE_ENV:'production',DIS_DATABASE_APPROVED_HOST:'postgres.railway.internal'}),approved);
 });

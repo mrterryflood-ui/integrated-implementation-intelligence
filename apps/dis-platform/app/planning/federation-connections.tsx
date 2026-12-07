@@ -6,6 +6,7 @@ export default function FederationConnections({organizationId,subject,onInspect}
  const [snapshot,setSnapshot]=useState<any>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[sources,setSources]=useState<any[]>([]),[sourceId,setSourceId]=useState(''),[linkId,setLinkId]=useState(''),[programId,setProgramId]=useState(''),[summary,setSummary]=useState(''),[reviewDate,setReviewDate]=useState(''),[consentDate,setConsentDate]=useState(''),[confirmed,setConfirmed]=useState(false),[requestId,setRequestId]=useState('');
  const [preview,setPreview]=useState<any>(null),[clock,setClock]=useState(Date.now());
  useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(timer);},[]);
+ useEffect(()=>{if(!preview)return;const delay=Date.parse(preview.expiresAt)-Date.now();if(!Number.isFinite(delay)||delay<=0){setPreview(null);return;}const timer=setTimeout(()=>setPreview(null),Math.min(delay,30000));return()=>clearTimeout(timer);},[preview]);
  const source=sources.find(s=>s.id===sourceId),links=(snapshot?.links||[]).filter((l:any)=>l.sender_app==='dis'&&l.state==='VERIFIED'&&Date.parse(l.expires_at)>clock);
  const reload=async()=>setSnapshot(await request(organizationId));
  async function execute(work:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await work();}catch(e){setError(e instanceof Error?e.message:'Connection action failed');}finally{setBusy(false);}}

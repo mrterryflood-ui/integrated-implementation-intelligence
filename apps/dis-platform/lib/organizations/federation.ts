@@ -205,7 +205,7 @@ async function authorizePendingReport(db:Queryable,row:any,runtime:FederationRun
 }
 export async function previewReferralReport(db:Queryable,org:string,actor:string,id:string,version:number,runtime:FederationRuntime){
  await lockOrganization(db,org,actor);const row=await transferRow(db,org,actor,id);requireValue(row.version===version,'Refresh the received report before previewing');
- const {check}=await authorizePendingReport(db,row,runtime);return{transferId:row.id,payload:row.payload,payloadSha256:row.envelope.payloadSha256,expiresAt:check.result.expiresAt,claimValidation:'SOURCE_REPORTED_NOT_INDEPENDENTLY_VERIFIED'};
+ const {link,check}=await authorizePendingReport(db,row,runtime);const expiresAt=iso(Math.min(Date.parse(check.result.expiresAt),Date.parse(check.result.grant!.expiresAt),new Date(link.expires_at).getTime(),new Date(row.payload_retention_until).getTime()));return{transferId:row.id,payload:row.payload,payloadSha256:row.envelope.payloadSha256,expiresAt,claimValidation:'SOURCE_REPORTED_NOT_INDEPENDENTLY_VERIFIED'};
 }
 export async function applyReferralReport(db:Queryable,org:string,actor:string,id:string,version:number,runtime:FederationRuntime,reviewedPayloadSha256:string){
  await lockOrganization(db,org,actor);const row=await transferRow(db,org,actor,id),e=row.envelope as TransferEnvelope;

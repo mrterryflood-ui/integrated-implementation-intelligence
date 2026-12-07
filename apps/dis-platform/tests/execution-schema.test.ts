@@ -40,6 +40,20 @@ test('the actual verify/apply entry cannot silently run plan or connect without 
  for(const mode of ['verify','apply']){const result=run(mode);assert.equal(result.status,1);assert.equal(result.stdout,'');assert.equal(JSON.parse(result.stderr).code,'EXISTING_DATABASE_AUTHORITY_REQUIRED');}
 });
 
+test('an exact reviewed 006+007+008 installation gains only the additive retention migration',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  const prior=executionSchemaBundle(undefined,true,false),current=executionSchemaBundle(),source='a'.repeat(40);
+  await applyExecutionSchema(q,prior,prior.sha256,source);
+  const retained=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0];
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,true);
+  assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0],retained);
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
+ }finally{await db.close();}
+});
+
 test('reviewed additive migration is transactional, digest-pinned, idempotent, and verifies restricted policies',async()=>{
  const db=new PGlite();await db.waitReady;
  const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};

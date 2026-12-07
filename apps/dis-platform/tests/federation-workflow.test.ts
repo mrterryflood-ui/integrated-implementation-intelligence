@@ -93,6 +93,10 @@ test('actual private handoff: source consent, peer signatures, retained receipts
   const records=await transaction('alice',q=>q.query("SELECT * FROM dis_organization_records WHERE kind='evidence'"));assert.equal(records.rows.length,0);
   const list=await transaction('alice',q=>federationSnapshot(q,org.id,'alice'));assert.equal(list.transfers.find(x=>x.id===incoming.transferId)!.payload,null);
   const preview=await transaction('alice',q=>previewReferralReport(q,org.id,'alice',incoming.transferId,2,runtime));assert.equal(preview.payloadSha256,incoming.payloadSha256);
+  // Fixture operator shortens local body custody independently of source consent.
+  await db.query('UPDATE dis_federation_transfers SET payload_retention_until=$1 WHERE id=$2',[iso(now+5000),incoming.transferId]);
+  assert.equal((await transaction('alice',q=>previewReferralReport(q,org.id,'alice',incoming.transferId,2,runtime))).expiresAt,iso(now+5000));
+  await db.query('UPDATE dis_federation_transfers SET payload_retention_until=$1 WHERE id=$2',[incoming.consent.expiresAt,incoming.transferId]);
   const beforeExpiry=now;now=Date.parse(incoming.consent.expiresAt)+1;await assert.rejects(transaction('alice',q=>previewReferralReport(q,org.id,'alice',incoming.transferId,2,runtime)),/no longer retained/);now=beforeExpiry;
   allowIncoming=false;await assert.rejects(transaction('alice',q=>previewReferralReport(q,org.id,'alice',incoming.transferId,2,runtime)),/no longer permits/);allowIncoming=true;
   const unknown={...payload,referralId:'someone-elses-referral'};const env={...incoming,transferId:randomUUID(),idempotencyKey:randomUUID(),payloadSha256:federationDigest(unknown)};
