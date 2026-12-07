@@ -4,7 +4,7 @@ name: Source evidence provenance
 # no deployment, production-secret, package-publication or code-write authority.
 on:
   push:
-    branches: [fix/council-multimodel-stakeholder-20261207]
+    branches: [fix/council-multimodel-stakeholder-20261207, fix/council-live-witness-20261207]
   workflow_dispatch:
 
 permissions: {}
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   source-evidence:
     name: Signed source evidence (not production acceptance)
-    if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207'
+    if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && (github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207' || github.ref == 'refs/heads/fix/council-live-witness-20261207')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Collect exact-source and successful configured-check evidence
@@ -50,7 +51,10 @@ jobs:
           def write(name, value):
               (out / name).write_text(json.dumps(value, indent=2) + '\n')
           assert repo == 'mrterryflood-ui/integrated-implementation-intelligence'
-          assert ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207'
+          original_ref = 'refs/heads/fix/council-multimodel-stakeholder-20261207'
+          observer_ref = 'refs/heads/fix/council-live-witness-20261207'
+          assert ref in (original_ref, observer_ref)
+          observer_correction = ref == observer_ref
           assert re.fullmatch(r'[0-9a-f]{40}', sha)
           assert os.environ['GITHUB_WORKFLOW_SHA'] == sha
           assert os.environ['GITHUB_WORKFLOW_REF'] == repo + '/' + workflow + '@' + ref
@@ -59,14 +63,31 @@ jobs:
           required = {
               'typecheck', 'candidate-browser', 'engineering-receipt-validator-tests',
               'Fail-closed schema and evidence boundaries',
-              'Synthetic component behavior (not production acceptance)',
-              'contract', 'public-read-only-witness', 'source-reproduction',
-              'grade-four-core', 'SPOC synthetic extraction and retirement',
           }
-          # IRON-ENG-001 section3 applicability: the unchanged public monitor
-          # targets current dynamicintel.io, never this checkout. Its harness
-          # head is not the deployed app revision. Preserve its real outcome as
-          # required operational evidence; a failure still blocks live acceptance.
+          scope = {'policy': 'ORIGINAL_COUNCIL_SOURCE', 'baseRevision': None, 'changedPaths': None}
+          if observer_correction:
+              base = 'a3fa236ead17451b0b357078b44c16fcf1d381e2'
+              allowed = {
+                  '.github/workflows/source-evidence-attestation.yml',
+                  'apps/dis-platform/tests/browser-fault-observer.test.ts',
+                  'apps/dis-platform/tests/e2e/browser-fault-contract.mjs',
+                  'apps/dis-platform/tests/e2e/browser-fault-observer.mjs',
+              }
+              assert subprocess.run(['git', 'merge-base', '--is-ancestor', base, sha]).returncode == 0
+              changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
+              assert changed == allowed, 'Observer branch changed unreviewed scope or omitted a required instrument file'
+              scope = {'policy': 'OBSERVER_CORRECTION_REQUIRES_LIVE_MONITOR_PASS',
+                       'baseRevision': base, 'changedPaths': sorted(changed)}
+          else:
+              required |= {
+                  'Synthetic component behavior (not production acceptance)',
+                  'contract', 'public-read-only-witness', 'source-reproduction',
+                  'grade-four-core', 'SPOC synthetic extraction and retirement',
+              }
+          # The monitor runs against current dynamicintel.io, not this checkout.
+          # The original source policy records its terminal operational result.
+          # This observer repair additionally requires a fresh monitor SUCCESS;
+          # its narrower scope is checked against the exact base above.
           operational_required = {'public-mobile-e2e'}
           deadline = time.monotonic() + 20 * 60
           while True:
@@ -83,17 +104,21 @@ jobs:
                           for item in checks if item['name'] in required]
               operational = [{key: item.get(key) for key in fields}
                              for item in checks if item['name'] in operational_required]
-              write('configured-checks.json', {'revision': sha, 'requiredSourceNames': sorted(required),
+              write('configured-checks.json', {'revision': sha, 'scope': scope, 'requiredSourceNames': sorted(required),
                     'sourceChecks': selected, 'requiredOperationalRecords': sorted(operational_required),
                     'operationalChecks': operational})
               assert all(item['head_sha'] == sha for item in selected + operational), 'Check/harness-source mismatch'
               assert not any(item['status'] == 'completed' and item['conclusion'] != 'success'
                              for item in selected), 'A configured check completed without success'
+              if observer_correction:
+                  assert not any(item['status'] == 'completed' and item['conclusion'] != 'success'
+                                 for item in operational), 'The observer correction requires a successful fresh live monitor'
               source_passed = required == {item['name'] for item in selected} and all(
                       item['status'] == 'completed' and item['conclusion'] == 'success' for item in selected)
               operational_recorded = operational_required == {item['name'] for item in operational} and all(
                       item['status'] == 'completed' for item in operational)
-              if source_passed and operational_recorded:
+              operational_passed = operational_recorded and all(item['conclusion'] == 'success' for item in operational)
+              if source_passed and operational_recorded and (not observer_correction or operational_passed):
                   break
               if time.monotonic() >= deadline:
                   raise RuntimeError('Required source checks or terminal operational records remained missing or pending')
@@ -130,6 +155,7 @@ jobs:
               'producerRun': f'https://github.com/{repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
               'producerAttempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
               'signerWorkflow': workflow,
+              'scope': scope,
               'configuredCheckNames': sorted(required), 'configuredChecks': selected,
               'operationalEvidence': {
                   'targetUrl': 'https://dynamicintel.io', 'identityMode': 'live-production',
@@ -137,8 +163,8 @@ jobs:
                   'requiredRecordNames': sorted(operational_required), 'checks': operational,
                   'state': 'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE' if all(
                       item['conclusion'] == 'success' for item in operational) else 'HOLD',
-                  'scopeRationale': 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.',
-                  'openIssue': 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.',
+                  'scopeRationale': ('This branch changes only the observer, its controls and this signer; the application and public user-journey assertions are unchanged. A fresh successful live monitor is required to close the observed transition-diagnostic issue. Its harness SHA does not identify the deployed application, and database/model/human acceptance remain separate.' if observer_correction else 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.'),
+                  'openIssue': ('Preserved-data recovery, exact deployed-source reconciliation, real model/provider and representative human acceptance remain unresolved; a passing observer correction does not close them.' if observer_correction else 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.'),
                   'failureWaived': False},
               'configuredChecksSha256': hashlib.sha256((out / 'configured-checks.json').read_bytes()).hexdigest(),
               'trackedFiles': inventory,

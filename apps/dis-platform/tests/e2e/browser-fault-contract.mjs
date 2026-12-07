@@ -5,14 +5,16 @@ import {installBrowserFaultObserver,finalizeBrowserFaultObservation} from "./bro
 // URLs never reach DIS or Clerk; an unrecognized request is aborted and fails.
 const origin="https://www.dynamicintel.io";
 const probe="https://1-synthetic-p.client.protect.clerk.com:8443/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/probe";
+const challengeProbe="https://1-synthetic-request-p.client.protect.clerk.com/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/c/1-synthetic-request/probe";
 
 export async function verifyBrowserFaultObservation(browserType, launchOptions={}){
  const receipt={kind:"SYNTHETIC_BROWSER_OBSERVER_CONTROLS",engine:browserType.name(),realNetworkRequests:0,
-  observedAt:new Date().toISOString(),positiveControls:null,finalOperationControl:null,navigationControl:null,failure:null};
+  observedAt:new Date().toISOString(),positiveControls:null,finalOperationControl:null,navigationControl:null,
+  fetchNavigationControl:null,stationaryFetchFailureControl:null,failure:null};
  let browser,release;
  try{
   browser=await browserType.launch({headless:true,...launchOptions});
-  async function fixture(){
+  async function fixture(probeUrl=probe,{rejectProbe=false}={}){
    const context=await browser.newContext(),page=await context.newPage();
    const faults=await installBrowserFaultObserver(context,page,{engine:browserType.name()});
    const unexpected=[];let probeRequests=0,signal;
@@ -26,8 +28,9 @@ export async function verifyBrowserFaultObservation(browserType, launchOptions={
      const allowed=new Promise(resolve=>{release=resolve});signal();await allowed;
      return route.fulfill({status:200,contentType:"text/html",body:"<h1>Replacement synthetic observation</h1>"});
     }
-    if(request.method()==="GET"&&url===probe){
+    if(request.method()==="GET"&&url===probeUrl){
      probeRequests++;
+     if(rejectProbe)return route.abort("accessdenied");
      return route.fulfill({status:200,headers:{"access-control-allow-origin":origin,"content-type":"application/json"},body:'{"fixture":true}'});
     }
     unexpected.push({method:request.method(),origin:new URL(url).origin});await route.abort();
@@ -93,6 +96,47 @@ export async function verifyBrowserFaultObservation(browserType, launchOptions={
     assert.equal(report.diagnosticCount,1,"only the fully observed native cancellation is classified separately");
     assert.deepEqual(report.fatalErrors,[]);assert.deepEqual(cell.unexpected,[]);
    }finally{release?.();release=undefined;await cell.context.close()}
+
+   const fetchCell=await fixture(challengeProbe);
+   try{
+    const oldDocument=await fetchCell.page.evaluateHandle(url=>({async request(){
+     try{const response=await fetch(url);return {status:response.status,events:["loaded"]}}
+     catch{return {status:0,events:["handled-network-error"]}}
+    }}),challengeProbe);
+    const control=await oldDocument.evaluate(handle=>handle.request());
+    assert.deepEqual(control,{status:200,events:["loaded"]});assert.equal(fetchCell.probeRequests,1);
+    assert.deepEqual(fetchCell.faults.report().fatalErrors,[]);
+    const moving=fetchCell.faults.navigate(origin+"/__fault-fixture/replacement",{waitUntil:"domcontentloaded"});
+    await fetchCell.replacementRequested;
+    let cancelled;
+    try{cancelled=await oldDocument.evaluate(handle=>handle.request())}finally{release();release=undefined}
+    await moving;
+    const report=await finalizeBrowserFaultObservation(fetchCell.context,fetchCell.faults);
+    receipt.fetchNavigationControl={control,cancelled,probeRequests:fetchCell.probeRequests,report};
+    assert.deepEqual(cancelled,{status:0,events:["handled-network-error"]});
+    assert.equal(fetchCell.probeRequests,1,"the replacement-phase Fetch refusal must happen before the fixture receiver");
+    assert.equal(report.pageErrors.length,1);assert.equal(report.domFaults.length,0);
+    assert.equal(report.pageErrors[0].name,"Fetch API cannot load https");
+    assert.equal(report.diagnosticCount,1);assert.deepEqual(report.fatalErrors,[]);assert.deepEqual(fetchCell.unexpected,[]);
+   }finally{release?.();release=undefined;await fetchCell.context.close()}
+
+   // An intercepted access-denied transport failure in a stationary document
+   // must remain fatal even when the application's Fetch rejection is handled.
+   // route.fulfill is not a valid CORS-negative fixture in WebKit interception.
+   const stationary=await fixture(challengeProbe,{rejectProbe:true});
+   try{
+    const result=await stationary.page.evaluate(async url=>{
+     try{const response=await fetch(url);return {status:response.status,events:["loaded"]}}
+     catch{return {status:0,events:["handled-network-error"]}}
+    },challengeProbe);
+    const report=await finalizeBrowserFaultObservation(stationary.context,stationary.faults);
+    receipt.stationaryFetchFailureControl={fault:"INTERCEPTED_ACCESS_DENIED",result,probeRequests:stationary.probeRequests,report};
+    assert.deepEqual(result,{status:0,events:["handled-network-error"]});assert.equal(stationary.probeRequests,1);
+    assert.ok(report.pageErrors.length>0,"a stationary transport failure must be observed by the native instrument");
+    assert.equal(report.domFaults.length,0,"the handled rejection is distinct from an uncaught application failure");
+    assert.ok(report.pageErrors.some(error=>error.name==="Fetch API cannot load https"&&error.navigationId===null));
+    assert.equal(report.diagnosticCount,0);assert.ok(report.fatalErrors.length>0);assert.deepEqual(stationary.unexpected,[]);
+   }finally{await stationary.context.close()}
   }
  }catch(error){receipt.failure={name:error.name,message:error.message,stack:error.stack}}
  finally{release?.();await browser?.close()}

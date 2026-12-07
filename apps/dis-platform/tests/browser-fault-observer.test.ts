@@ -4,6 +4,7 @@ import {createBrowserFaultLedger,finalizeBrowserFaultObservation} from "./e2e/br
 
 const origin="https://www.dynamicintel.io";
 const probe="https://1-synthetic-p.client.protect.clerk.com:8443/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/probe";
+const challengeProbe="https://1-synthetic-request-p.client.protect.clerk.com/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/c/1-synthetic-request/probe";
 const client="https://clerk.dynamicintel.io/v1/client?__clerk_api_version=2026-11-18&_clerk_js_version=6.50.1&_clerk_retry_attempt=1";
 function native(url=probe,kind="XMLHttpRequest"){
  const name=kind+" cannot load https";
@@ -38,6 +39,50 @@ test("exact observed WebKit diagnostics retain full evidence while DOM faults re
    assert.equal(report.pageErrors[0].stack,error.stack);
    assert.equal(report.navigations[0].completed,true);
   }
+ }
+});
+
+test("challenge-specific Fetch probes require the exact host-bound path and default HTTPS port",()=>{
+ const report=withError(native(challengeProbe,"Fetch API"));
+ assert.equal(report.diagnosticCount,1);assert.deepEqual(report.fatalErrors,[]);
+ assert.equal(report.pageErrors[0].stack,native(challengeProbe,"Fetch API").stack);
+ assert.equal(withError(native(challengeProbe,"XMLHttpRequest")).diagnosticCount,0,"the new observation was Fetch, not an unobserved XHR contract");
+ for(const url of [
+  challengeProbe.replace("/c/1-synthetic-request/","/c/different-request/"),
+  challengeProbe.replace("/c/1-synthetic-request/","/c/1-synthetic-request/extra/"),
+  challengeProbe.replace("/c/1-synthetic-request/","/c//"),
+  challengeProbe.replace("/c/1-synthetic-request/","/c/1-synthetic%2Drequest/"),
+  challengeProbe.replace("/c/1-synthetic-request/","/c/1-synthetic-request%2Fextra/"),
+  challengeProbe.replace(".com/",".com:8443/"),
+  challengeProbe.replace("-p.client.","-q.client."),
+  challengeProbe.replace(".clerk.com/",".clerk.com.attacker.invalid/"),
+  challengeProbe.replace("ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj","ins_anotherPublicInstance"),
+  challengeProbe.replace("/probe","/sign_in"),challengeProbe+"?token=private",challengeProbe+"#fragment",
+  challengeProbe.replace("https://","http://"),challengeProbe.replace("https://","https://user:secret@"),
+ ]){
+  const rejected=withError(native(url,"Fetch API"));
+  assert.equal(rejected.diagnosticCount,0,url);assert.equal(rejected.fatalErrors.length,1,url);
+ }
+});
+
+test("challenge probe classification never suppresses stationary, failed-navigation, auth or application faults",()=>{
+ const error=native(challengeProbe,"Fetch API");
+ for(const engine of ["chromium","firefox","unknown"])assert.equal(withError(error,engine).fatalErrors.length,1);
+ const idle=createBrowserFaultLedger({engine:"webkit"});
+ idle.observeDocument({kind:"document",documentId:"first",origin});idle.observePageError(error);
+ assert.equal(idle.report().diagnosticCount,0);assert.equal(idle.report().fatalErrors.length,1);
+ for(const kind of ["no-beforeunload","wrong-document","after-pagehide","failed-navigation","dom-rejection"]){
+  const {ledger,navigation}=setup();
+  if(kind!=="no-beforeunload")ledger.observeDocument({kind:"beforeunload",documentId:kind==="wrong-document"?"foreign":"first",origin});
+  if(kind==="after-pagehide")ledger.observeDocument({kind:"pagehide",documentId:"first",origin});
+  ledger.observePageError(error);
+  if(kind==="dom-rejection")ledger.observeDocument({kind:"unhandledrejection",documentId:"first",origin,message:"Actual provider promise rejection"});
+  const report=finish(ledger,navigation,kind==="failed-navigation"?{status:503}:{});
+  assert.ok(report.fatalErrors.length>0,kind);
+  assert.equal(report.diagnosticCount,kind==="dom-rejection"?1:0,kind);
+ }
+ for(const url of ["https://clerk.dynamicintel.io/v1/client/sign_ins","https://www.dynamicintel.io/api/council","https://openrouter.ai/api/v1/chat/completions"]){
+  const report=withError(native(url,"Fetch API"));assert.equal(report.diagnosticCount,0);assert.equal(report.fatalErrors.length,1);
  }
 });
 

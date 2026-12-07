@@ -6,12 +6,20 @@ const PUBLIC_ORIGIN = "https://www.dynamicintel.io";
 const PROTECT_INSTANCE = "ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj";
 const PROBE_PORTS = new Set(["8443", "18443", "2082", "992"]);
 
-function reviewedClerkDestination(raw) {
+function reviewedClerkDestination(raw, transport) {
   let url;
   try { url = new URL(raw); } catch { return false; }
   if (url.protocol !== "https:" || url.username || url.password || url.hash) return false;
   if (/^[a-z0-9-]{1,63}\.client\.protect\.clerk\.com$/.test(url.hostname)) {
-    return PROBE_PORTS.has(url.port) && url.pathname === `/${PROTECT_INSTANCE}/probe` && !url.search;
+    if (url.search) return false;
+    if (PROBE_PORTS.has(url.port) && url.pathname === `/${PROTECT_INSTANCE}/probe`) return true;
+    // The final 06aa257f live ledger also observed a native Fetch cancellation
+    // for Clerk's challenge-specific probe. Require its default HTTPS port and
+    // bind the path identifier to the exact host label; no other Clerk traffic
+    // (or request failure outside the observed replacement lifecycle) qualifies.
+    const challenge = /^([a-z0-9-]{1,61})-p\.client\.protect\.clerk\.com$/.exec(url.hostname);
+    return transport === "Fetch API" && !url.port && Boolean(challenge) &&
+      url.pathname === `/${PROTECT_INSTANCE}/c/${challenge?.[1]}/probe`;
   }
   if (url.origin !== "https://clerk.dynamicintel.io" || url.pathname !== "/v1/client") return false;
   const rules = {
@@ -41,7 +49,7 @@ function isObservedNavigationDiagnostic(engine, error, navigation, documents) {
   const native = /^(XMLHttpRequest|Fetch API) cannot load (https:\/\/\S+) due to access control checks\.$/.exec(firstLine);
   if (!native || error.name !== `${native[1]} cannot load https` ||
       firstLine !== `${error.name}:/${error.message}`) return false;
-  return reviewedClerkDestination(native[2]);
+  return reviewedClerkDestination(native[2], native[1]);
 }
 
 export function createBrowserFaultLedger({ engine }) {
