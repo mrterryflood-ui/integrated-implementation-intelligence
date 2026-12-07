@@ -3,7 +3,8 @@ import {normalizeReport,reconciliationInput,planDigest,approvalStatus,type Plann
 import {buildResearchPlanningSnapshot,researchPlanningReport,validateResearchPlanningSnapshot,ResearchPlanningError} from '../research-planning-handoff';
 import {buildConsultationPlanningSnapshot,consultationPlanningReport,validateConsultationPlanningSnapshot,ConsultationPlanningError} from '../consultation-planning-handoff';
 import {buildPanoramaInquirySnapshot,panoramaInquiryPlanningReport,validatePanoramaInquirySnapshot,PanoramaInquiryError} from '../panorama-inquiry-transfer';
-import {IMPLEMENTATION_SCIENCE_SCHEMA,IMPLEMENTATION_FIELDS,implementationEvidenceReferences} from '../implementation-science';
+import {IMPLEMENTATION_SCIENCE_SCHEMA,IMPLEMENTATION_FIELDS,implementationEvidenceReferences,normalizeImplementationSourceReference} from '../implementation-science';
+import {acceptTask,reportTaskDelivery,reviewTaskOutcome,retainedTaskAccountability,taskContractDigest} from '../task-accountability';
 import type {Queryable} from './database';
 export class OrganizationError extends Error {constructor(message:string,public status=400){super(message)}}
 export const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -35,7 +36,23 @@ async function requireAuthority(db:Queryable,orgId:string,actor:string,scope:str
  if(!row)throw new OrganizationError('The organization’s verified delegation is required. Technical administration does not confer this decision authority.',403);return row;
 }
 async function checkedSources(db:Queryable,orgId:string,ids:unknown){const selected=strings(ids??[],50);for(const id of selected){uuid(id);const r=await getRecord(db,orgId,id);if(!['submission','baseline','evidence'].includes(r.kind)||r.visibility!=='organization')throw new OrganizationError('Select shared, source-bound reports or evidence');}return selected;}
-async function checkedImplementationReferences(db:Queryable,orgId:string,report:PlanningReport){for(const ref of implementationEvidenceReferences(report.implementationScience)){const row=await getRecord(db,orgId,ref.recordId);if(row.visibility!=='organization'||!['submission','baseline','evidence'].includes(row.kind))throw new OrganizationError('Implementation references must identify shared reports or evidence.');if(row.version!==ref.version||row.digest!==ref.digest)throw new OrganizationError('An implementation source changed. Review the current source version before saving its reference.',409);}}
+async function checkedTaskEvidence(db:Queryable,orgId:string,input:unknown){
+ if(!Array.isArray(input)||input.length<1||input.length>30)throw new OrganizationError('Select 1–30 exact shared evidence references');
+ const refs=input.map(normalizeImplementationSourceReference);
+ if(refs.some(ref=>ref.passage))throw new OrganizationError('Passage-level evidence has no verified text-coordinate contract. Select the exact whole record instead.');
+ if(new Set(refs.map(r=>r.recordId)).size!==refs.length)throw new OrganizationError('Duplicate evidence reference');
+ for(const ref of refs){const row=await getRecord(db,orgId,ref.recordId);if(!['submission','baseline','evidence'].includes(row.kind)||row.visibility!=='organization'||row.version!==ref.version||row.digest!==ref.digest)throw new OrganizationError('An evidence source is unavailable or changed; inspect its current version',409);}
+ return refs;
+}
+export async function taskEvidenceStatus(db:Queryable,orgId:string,row:any){
+ const status:Record<string,string>={checkedAt:new Date().toISOString()};
+ for(const [key,refs] of Object.entries({agreement:row.body.sourceReferences,delivery:row.body.accountability?.delivery?.evidence,outcomeReview:row.body.accountability?.outcomeReview?.evidence})){
+  if(!Array.isArray(refs)||!refs.length){status[key]='NOT_RECORDED';continue;}
+  try{await checkedTaskEvidence(db,orgId,refs);status[key]='EXACT_CURRENT_REFERENCES';}catch{status[key]='CHANGED_OR_UNAVAILABLE';}
+ }
+ return status;
+}
+async function checkedImplementationReferences(db:Queryable,orgId:string,report:PlanningReport){for(const ref of implementationEvidenceReferences(report.implementationScience)){if(ref.passage)throw new OrganizationError('Passage-level evidence has no verified text-coordinate contract. Select the exact whole record instead.');const row=await getRecord(db,orgId,ref.recordId);if(row.visibility!=='organization'||!['submission','baseline','evidence'].includes(row.kind))throw new OrganizationError('Implementation references must identify shared reports or evidence.');if(row.version!==ref.version||row.digest!==ref.digest)throw new OrganizationError('An implementation source changed. Review the current source version before saving its reference.',409);}}
 async function baselineId(db:Queryable,orgId:string){return (await db.query("SELECT id FROM dis_organization_records WHERE organization_id=$1 AND kind='baseline' ORDER BY created_at DESC,id DESC LIMIT 1",[orgId])).rows[0]?.id||null;}
 export async function listOrganizations(db:Queryable){return(await db.query('SELECT o.id,o.name,o.created_at,m.role FROM dis_organizations o JOIN dis_organization_members m ON m.organization_id=o.id AND m.subject_id=current_setting(\'dis.subject_id\',true) AND m.active ORDER BY o.created_at DESC LIMIT 100')).rows;}
 export async function createOrganization(db:Queryable,actor:string,name:unknown,displayName:unknown){
@@ -220,11 +237,44 @@ export async function actOnOrganization(db:Queryable,actor:string,input:any){
   const row=await getRecord(db,orgId,uuid(input.id));if(row.kind!=='capability'||row.owner_subject!==actor)throw new OrganizationError('Only the profile owner can edit sharing',403);expectVersion(row,input.version);return replaceRecord(db,row,actor,body,input.title,visibility);
  }
  if(input.action==='save-task'){
-  const assignee=text(input.assignee||'',200);if(assignee)await membership(db,orgId,assignee);
+  const prior=input.id?await getRecord(db,orgId,uuid(input.id)):null;
+  if(prior){if(prior.kind!=='task')throw new OrganizationError('Task required');expectVersion(prior,input.version);}
+  const assignee=text(input.assignee||'',200);if(assignee)await membership(db,orgId,assignee,true);
   const status=input.status||'planned';if(!['planned','active','blocked','complete'].includes(status))throw new OrganizationError('Invalid task status');
   const dependencies=strings(input.dependencies||[],30);for(const id of dependencies){const task=await getRecord(db,orgId,uuid(id));if(task.kind!=='task')throw new OrganizationError('Task dependency required');if(id===input.id)throw new OrganizationError('A task cannot depend on itself');}
-  const body={assignee,status,loe:text(input.loe||'',200),loo:text(input.loo||'',200),successMeasure:text(input.successMeasure||'',2000),baseline:text(input.baseline||'',500),target:text(input.target||'',500),dueDate:text(input.dueDate||'',40),progress:text(input.progress||'',5000),dependencies,sourceIds:await checkedSources(db,orgId,input.sourceIds)};
-  if(!input.id)return insertRecord(db,orgId,actor,'task',input.title,body,'organization');const row=await getRecord(db,orgId,uuid(input.id));if(row.kind!=='task')throw new OrganizationError('Task required');expectVersion(row,input.version);return replaceRecord(db,row,actor,body,input.title,'organization');
+  if(prior&&dependencies.length){
+   const cycle=(await db.query(`WITH RECURSIVE chain(id) AS (SELECT unnest($2::uuid[]) UNION SELECT d.value::uuid FROM chain c JOIN dis_organization_records r ON r.id=c.id AND r.organization_id=$1 CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(r.body->'dependencies','[]'::jsonb)) d(value)) SELECT id FROM chain WHERE id=$3::uuid LIMIT 1`,[orgId,dependencies,prior.id])).rows;
+   if(cycle.length)throw new OrganizationError('Task dependencies would create a cycle');
+  }
+  const body:Record<string,any>={taskTitle:text(input.title,180,true),assignee,status,loe:text(input.loe||'',200),loo:text(input.loo||'',200),successMeasure:text(input.successMeasure||'',2000),baseline:text(input.baseline||'',500),target:text(input.target||'',500),dueDate:text(input.dueDate||'',40),progress:text(input.progress||'',5000),dependencies,sourceIds:await checkedSources(db,orgId,input.sourceIds)};
+  body.sourceReferences=[];for(const id of body.sourceIds){const source=await getRecord(db,orgId,id);body.sourceReferences.push({recordId:source.id,version:source.version,digest:source.digest});}
+  for(const field of ['setting','method','resources','maintenanceOwner','rootCause','correctiveAction','validationPlan'])body[field]=text(input[field]??prior?.body?.[field]??'',2000);
+  if(body.maintenanceOwner)await membership(db,orgId,body.maintenanceOwner,true);
+  body.accountability=retainedTaskAccountability(prior?.body??null,body);
+  if(status==='active'&&!body.accountability.acceptance)throw new OrganizationError('The assigned member must accept the current work agreement before it becomes active');
+  if(status==='complete'&&!body.accountability.delivery)throw new OrganizationError('Report delivery with exact evidence instead of setting an unsupported completion label');
+  if(!prior)return insertRecord(db,orgId,actor,'task',input.title,body,'organization');
+  return replaceRecord(db,prior,actor,body,input.title,'organization');
+ }
+ if(['accept-task','report-task-delivery','review-task-outcome'].includes(input.action)){
+  const row=await getRecord(db,orgId,uuid(input.id));if(row.kind!=='task')throw new OrganizationError('Task required');expectVersion(row,input.version);
+  const at=new Date().toISOString();let accountability,status=row.body.status;
+  try{
+   await checkedTaskEvidence(db,orgId,row.body.sourceReferences);
+   if(input.action==='accept-task'){accountability=acceptTask(row.body,actor,row.version,at);status='active';}
+   else{
+    const evidence=await checkedTaskEvidence(db,orgId,input.evidence),statement=text(input.statement,5000,true);
+    if(input.action==='report-task-delivery'){
+     for(const id of row.body.dependencies||[]){const dep=await getRecord(db,orgId,id);if(!dep.body.accountability?.delivery||dep.body.accountability.delivery.contractSha256!==taskContractDigest(dep.body))throw new OrganizationError('A dependency has no current delivery receipt',409);await checkedTaskEvidence(db,orgId,dep.body.sourceReferences);await checkedTaskEvidence(db,orgId,dep.body.accountability.delivery.evidence);}
+     accountability=reportTaskDelivery(row.body,actor,row.version,at,statement,evidence);status='complete';
+    }else{
+     const authority=await requireAuthority(db,orgId,actor,'verify_outcome');
+     await checkedTaskEvidence(db,orgId,row.body.accountability?.delivery?.evidence);
+     accountability=reviewTaskOutcome(row.body,actor,row.version,at,statement,evidence,authority.authority_reference,input.classification);
+    }
+   }
+  }catch(error){if(error instanceof OrganizationError)throw error;throw new OrganizationError(error instanceof Error?error.message:'Accountability transition rejected');}
+  return replaceRecord(db,row,actor,{...row.body,status,accountability},row.title,'organization');
  }
  if(input.action==='save-preferences'){
   const body={views:strings(input.views||[],20),loe:text(input.loe||'',200),loo:text(input.loo||'',200),search:text(input.search||'',200)};

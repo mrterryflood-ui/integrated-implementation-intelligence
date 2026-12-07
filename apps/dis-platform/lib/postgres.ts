@@ -1,4 +1,5 @@
 import {Pool, type PoolClient} from "pg";
+import {approvedDatabaseUrl} from "./database-policy";
 
 type Rows = Record<string, any>[];
 
@@ -33,9 +34,7 @@ export interface PostgresSql {
  * does not select a provider, migrate data, change roles or retry writes.
  */
 export function postgres(connectionString: string): PostgresSql {
-  if (typeof connectionString !== "string" || !connectionString.trim()) {
-    throw new Error("Database unavailable");
-  }
+  connectionString = approvedDatabaseUrl(connectionString);
 
   const owner = Symbol("postgres-query-owner");
 

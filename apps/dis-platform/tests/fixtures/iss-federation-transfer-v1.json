@@ -1,0 +1,40 @@
+{
+  "fixtureClassification": "SYNTHETIC_NOT_CLINICAL_EVIDENCE",
+  "now": "2026-12-07T12:00:00.000Z",
+  "envelope": {
+    "schemaVersion": "iss-federation/1",
+    "transferId": "447d1e23-9d4d-4dd4-998d-20ee4411ce31",
+    "correlationId": "a3449db5-54ab-4ea0-8764-81cbd6d78eba",
+    "idempotencyKey": "synthetic-transfer-001",
+    "senderAppId": "panorama",
+    "senderTenantId": "synthetic-community-a",
+    "recipientAppId": "thriveup",
+    "recipientTenantId": "synthetic-community-b",
+    "subjectLinkId": "synthetic-verified-link-001",
+    "purpose": "care_coordination",
+    "dataCategories": [
+      "referral"
+    ],
+    "consent": {
+      "grantId": "synthetic-consent-001",
+      "revision": 2,
+      "expiresAt": "2026-12-07T13:00:00.000Z"
+    },
+    "issuedAt": "2026-12-07T12:00:00.000Z",
+    "expiresAt": "2026-12-07T12:02:00.000Z",
+    "payloadSha256": "932a28f4e94d4c6590cfee3dd57778e23e4bb16332dc3200274210365bcf3ca3",
+    "sourceRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "provenance": {
+      "evidenceClass": "SYNTHETIC",
+      "sourceRecordIds": [
+        "synthetic-source-001"
+      ],
+      "capturedAt": "2026-12-07T11:59:59.000Z"
+    }
+  },
+  "payload": {
+    "synthetic": true,
+    "action": "review participant-requested referral",
+    "source": "synthetic-fixture"
+  }
+}

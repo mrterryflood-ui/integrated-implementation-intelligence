@@ -26,11 +26,24 @@ class CounterfactualTests(unittest.TestCase):
             self.assertFalse(r['clinical_use_authorized'])
             self.assertGreaterEqual(p['uncompleted_referrals'], 0)
 
-    def test_synchronizing_mechanisms_changes_the_synthetic_counterfactual(self):
+    def test_synchronizing_mechanisms_changes_the_synthetic_scenario_comparison(self):
         p = {k: v['projection'] for k, v in self.scenarios.items()}
         self.assertFalse(p['instrument_only']['early_exceeds_late'])
         self.assertTrue(p['synchronized_pathway']['early_exceeds_late'])
         self.assertLess(p['synchronized_pathway']['late_cases'], p['instrument_only']['late_cases'])
+
+    def test_rehearsal_carries_the_comparison_definition_and_causal_limits(self):
+        result = rehearsal()
+        meaning = result['comparison_definition']
+        self.assertEqual(result['status'], 'SYNTHETIC_EXPERIMENT_NOT_OBSERVED_EFFECT')
+        self.assertIn('same defined target population', meaning['counterfactual'])
+        self.assertIn('alternative intervention or implementation strategy', meaning['counterfactual'])
+        self.assertIn('no observed causal effect is identified', meaning['this_analysis'])
+        self.assertIn('competent existing care must be measured', meaning['comparator'])
+        self.assertIn('not mortality, function or patient benefit', meaning['outcome'])
+        self.assertIn('empirical time horizon not established', meaning['time_horizon'])
+        self.assertIn('Context and time-varying determinants', meaning['identification_requirements'])
+        self.assertIn('Interference and spillover assessment', meaning['identification_requirements'])
 
     def test_capacity_and_specificity_can_defeat_the_stage_shift(self):
         for key in ('synchronized_but_capacity_constrained', 'synchronized_but_low_specificity'):

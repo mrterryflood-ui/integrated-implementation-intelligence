@@ -1,0 +1,657 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:iss:federation:v1",
+  "title": "ISS bounded transfer and receipt contract",
+  "description": "Structural schema only. Runtime validation additionally checks time windows, signature identity, active custodian consent, verified subject linkage, content binding, replay and transition policy. No schema result authorizes clinical use.",
+  "$ref": "#/$defs/transferEnvelope",
+  "$defs": {
+    "transferEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": "iss-federation/1"
+        },
+        "senderAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "senderTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "recipientAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "recipientTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "subjectLinkId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "transferId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "correlationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "minLength": 16
+        },
+        "purpose": {
+          "enum": [
+            "care_coordination",
+            "patient_record_transfer",
+            "patient_requested_access",
+            "research"
+          ]
+        },
+        "dataCategories": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "clinical_records",
+              "clinical_summary",
+              "care_plan",
+              "referral",
+              "referral_status",
+              "social_needs",
+              "service_outcome",
+              "research_evidence"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "consent": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "grantId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            }
+          },
+          "required": [
+            "grantId",
+            "revision",
+            "expiresAt"
+          ]
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "payloadSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "sourceRevision": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "evidenceClass": {
+              "enum": [
+                "OBSERVED",
+                "SOURCE_REPORTED",
+                "SYNTHETIC",
+                "RESEARCH"
+              ]
+            },
+            "sourceRecordIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true
+            },
+            "capturedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            }
+          },
+          "required": [
+            "evidenceClass",
+            "sourceRecordIds",
+            "capturedAt"
+          ]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "senderAppId",
+        "senderTenantId",
+        "recipientAppId",
+        "recipientTenantId",
+        "subjectLinkId",
+        "transferId",
+        "correlationId",
+        "idempotencyKey",
+        "purpose",
+        "dataCategories",
+        "consent",
+        "issuedAt",
+        "expiresAt",
+        "payloadSha256",
+        "sourceRevision",
+        "provenance"
+      ]
+    },
+    "transferReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": "iss-federation/1"
+        },
+        "senderAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "senderTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "recipientAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "recipientTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "subjectLinkId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "receiptId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "transferId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "correlationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "payloadSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "grantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "grantRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "issuerAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "issuerTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "actorRef": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "status": {
+          "enum": [
+            "RECEIVED",
+            "ACCEPTED",
+            "APPLIED",
+            "OUTCOME_REPORTED",
+            "OUTCOME_VERIFIED",
+            "REJECTED",
+            "REVOKED"
+          ]
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "previousReceiptSha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "DELIVERY",
+                "RESPONSIBILITY",
+                "APPLICATION",
+                "OUTCOME_REPORT",
+                "QUALIFIED_OUTCOME_REVIEW",
+                "REJECTION",
+                "REVOCATION"
+              ]
+            },
+            "recordId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "observedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            }
+          },
+          "required": [
+            "kind",
+            "recordId",
+            "sha256",
+            "observedAt"
+          ]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "senderAppId",
+        "senderTenantId",
+        "recipientAppId",
+        "recipientTenantId",
+        "subjectLinkId",
+        "receiptId",
+        "transferId",
+        "correlationId",
+        "payloadSha256",
+        "grantId",
+        "grantRevision",
+        "issuerAppId",
+        "issuerTenantId",
+        "actorRef",
+        "status",
+        "issuedAt",
+        "previousReceiptSha256",
+        "evidence"
+      ]
+    },
+    "consentCheckRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": "iss-federation/1"
+        },
+        "senderAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "senderTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "recipientAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "recipientTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "subjectLinkId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "transferId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "envelopeSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "grantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "phase": {
+          "enum": [
+            "ADMISSION",
+            "APPLY"
+          ]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "senderAppId",
+        "senderTenantId",
+        "recipientAppId",
+        "recipientTenantId",
+        "subjectLinkId",
+        "transferId",
+        "envelopeSha256",
+        "grantId",
+        "revision",
+        "nonce",
+        "issuedAt",
+        "expiresAt",
+        "phase"
+      ]
+    },
+    "consentCheckResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": "iss-federation/1"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "currentRevision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evaluatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "requestDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "grant": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "senderAppId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,63}$"
+            },
+            "senderTenantId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "recipientAppId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,63}$"
+            },
+            "recipientTenantId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "subjectLinkId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "grantId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "enum": [
+                "ACTIVE",
+                "REVOKED",
+                "EXPIRED"
+              ]
+            },
+            "purpose": {
+              "enum": [
+                "care_coordination",
+                "patient_record_transfer",
+                "patient_requested_access",
+                "research"
+              ]
+            },
+            "dataCategories": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "clinical_records",
+                  "clinical_summary",
+                  "care_plan",
+                  "referral",
+                  "referral_status",
+                  "social_needs",
+                  "service_outcome",
+                  "research_evidence"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+            }
+          },
+          "required": [
+            "senderAppId",
+            "senderTenantId",
+            "recipientAppId",
+            "recipientTenantId",
+            "subjectLinkId",
+            "grantId",
+            "revision",
+            "status",
+            "purpose",
+            "dataCategories",
+            "expiresAt"
+          ]
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "active",
+        "currentRevision",
+        "evaluatedAt",
+        "expiresAt",
+        "requestDigest"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "active": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "grant"
+            ],
+            "properties": {
+              "currentRevision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "grant"
+              ]
+            },
+            "properties": {
+              "currentRevision": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "activeConsentGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "senderAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "senderTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "recipientAppId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,63}$"
+        },
+        "recipientTenantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "subjectLinkId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "grantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "enum": [
+            "ACTIVE",
+            "REVOKED",
+            "EXPIRED"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "care_coordination",
+            "patient_record_transfer",
+            "patient_requested_access",
+            "research"
+          ]
+        },
+        "dataCategories": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "clinical_records",
+              "clinical_summary",
+              "care_plan",
+              "referral",
+              "referral_status",
+              "social_needs",
+              "service_outcome",
+              "research_evidence"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        }
+      },
+      "required": [
+        "senderAppId",
+        "senderTenantId",
+        "recipientAppId",
+        "recipientTenantId",
+        "subjectLinkId",
+        "grantId",
+        "revision",
+        "status",
+        "purpose",
+        "dataCategories",
+        "expiresAt"
+      ]
+    }
+  }
+}

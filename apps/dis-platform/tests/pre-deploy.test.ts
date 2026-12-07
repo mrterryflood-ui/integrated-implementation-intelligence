@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 
 const revision='a'.repeat(40), bundle='b'.repeat(64);
 const storage={schemaVersion:'dis.storage.canary.v1',synthetic:true,status:'PASS',commitSha:revision,failure:null,cleanup:{state:'REMOVED'},runId:'synthetic-test'};
-const schema={schema:'dis-execution-schema-v1',schemaReady:true,sha256:bundle,dataRewritten:false,providerActivated:false,migrations:[{name:'006_ecosystem_runs.sql'},{name:'007_public_inquiry_quota.sql'}]};
+const schema={schema:'dis-execution-schema-v1',schemaReady:true,sha256:bundle,dataRewritten:false,providerActivated:false,migrations:[{name:'006_ecosystem_runs.sql'},{name:'007_public_inquiry_quota.sql'},{name:'008_federation_accountability.sql'},{name:'009_federation_retention.sql'}]};
 function fixture(storageProgram:string,schemaProgram:string,args:string[]=[],env:Record<string,string>={RAILWAY_GIT_COMMIT_SHA:revision},nearDeadline=false){
   const directory=mkdtempSync(join(tmpdir(),'dis-predeploy-'));
   try{
@@ -37,7 +37,7 @@ test('zero exit without a real receipt, storage failure, or wrong source identit
   }
 });
 test('schema failure, a silent plan, mutation or malformed receipt cannot produce release success',()=>{
-  for(const program of ['process.exit(8);','',output({schema:'dis-execution-schema-plan-v1',executed:false}),output({...schema,schemaReady:false}),output({...schema,dataRewritten:true}),output({...schema,migrations:[]})]){
+  for(const program of ['process.exit(8);','',output({schema:'dis-execution-schema-plan-v1',executed:false}),output({...schema,schemaReady:false}),output({...schema,dataRewritten:true}),output({...schema,migrations:[]}),output({...schema,migrations:schema.migrations.slice(0,3)})]){
     const result=fixture(output(storage),program);assert.equal(result.status,1);assert.equal(result.calls,'storage\nschema\n');assert.equal(JSON.parse(result.stderr).status,'FAIL');
   }
 });

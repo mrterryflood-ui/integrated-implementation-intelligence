@@ -8,6 +8,7 @@ const privateRoutes = createRouteMatcher([
   "/workspace(.*)",
   "/api/workspaces(.*)",
   "/api/organizations(.*)",
+  "/api/federation(.*)",
   "/api/documents(.*)",
   "/api/cases(.*)",
   "/api/consultation/sessions(.*)",

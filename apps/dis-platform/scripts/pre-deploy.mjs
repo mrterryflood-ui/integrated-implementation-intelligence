@@ -39,7 +39,7 @@ try{
   const schema=check('build/execution-schema.mjs',['verify'],r=>
     r.schema==='dis-execution-schema-v1'&&r.schemaReady===true&&/^[a-f0-9]{64}$/.test(r.sha256)&&
     r.dataRewritten===false&&r.providerActivated===false&&Array.isArray(r.migrations)&&
-    r.migrations.length===2&&r.migrations[0]?.name==='006_ecosystem_runs.sql'&&r.migrations[1]?.name==='007_public_inquiry_quota.sql');
+    r.migrations.length===4&&r.migrations[0]?.name==='006_ecosystem_runs.sql'&&r.migrations[1]?.name==='007_public_inquiry_quota.sql'&&r.migrations[2]?.name==='008_federation_accountability.sql'&&r.migrations[3]?.name==='009_federation_retention.sql');
   console.log(JSON.stringify({schema:'dis-predeploy-v1',status:'PASS',sourceRevision:revision.toLowerCase(),
     storageRunId:storage.runId,executionSchemaSha256:schema.sha256,checks:['storage','execution-schema-read-only']}));
 }catch(error){
