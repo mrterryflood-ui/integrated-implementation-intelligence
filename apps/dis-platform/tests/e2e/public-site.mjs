@@ -107,7 +107,7 @@ async function journey(browserType,label){
      assert.deepEqual(outgoing,[],"unchecked research consent must block all requests");
     }
     await clickAndObserve(page,page.getByRole("tab",{name:"3. Council review"}),"Council tab");
-    const councilControl=page.getByRole("button",{name:"Convene the multi-model Council",exact:true});
+    const councilControl=page.getByRole("button",{name:"Run multi-model Council review",exact:true});
     assert.equal(await councilControl.isDisabled(),publicOnly,"council control must match configured release state");
     if(!publicOnly){
      assert.equal(await page.getByRole("checkbox",{name:/^I authorize external AI and scholarly discovery/}).isChecked(),false,"council consent starts unchecked");
