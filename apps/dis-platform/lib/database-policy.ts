@@ -8,8 +8,9 @@ export class DatabasePolicyError extends Error {
 
 export function approvedDatabaseUrl(value: unknown, env: Record<string, string | undefined> = process.env): string {
   if (typeof value !== 'string' || !value.trim()) throw new DatabasePolicyError('DATABASE_UNAVAILABLE');
+  const connectionString = value.trim();
   let url: URL;
-  try { url = new URL(value); } catch { throw new DatabasePolicyError('DATABASE_UNAVAILABLE'); }
+  try { url = new URL(connectionString); } catch { throw new DatabasePolicyError('DATABASE_UNAVAILABLE'); }
   if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || url.hash)
     throw new DatabasePolicyError('DATABASE_UNAVAILABLE');
   // pg-connection-string decodes the authority once; a raw URL hostname alone
@@ -26,5 +27,7 @@ export function approvedDatabaseUrl(value: unknown, env: Record<string, string |
   const production=['1','true'].includes(env.DIS_HOST_PRODUCTION||'')||env.NODE_ENV==='production'||env.VERCEL_ENV==='production';
   if ((production && !approvedHost) || (approvedHost && host !== approvedHost))
     throw new DatabasePolicyError('DATABASE_DESTINATION_NOT_APPROVED');
-  return value;
+  // pg parses raw surrounding spaces differently from WHATWG URL. Hand the
+  // driver the exact string whose destination was checked above.
+  return connectionString;
 }

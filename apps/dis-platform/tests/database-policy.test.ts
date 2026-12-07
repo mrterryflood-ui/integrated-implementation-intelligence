@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import {approvedDatabaseUrl, DatabasePolicyError} from '../lib/database-policy';
 import {postgres} from '../lib/postgres';
 import {parse as parsePostgresConnection} from 'pg-connection-string';
+import pg from 'pg';
+
+test('the validated target and actual driver receive the same trimmed connection string', () => {
+  const target = 'postgresql://dis_app_safe:synthetic-secret@approved.test/records?sslmode=verify-full';
+  const checked = approvedDatabaseUrl(` \t${target}\r\n `, {NODE_ENV:'production',DIS_DATABASE_APPROVED_HOST:'approved.test'});
+  const client = new pg.Client({connectionString:checked}); // constructor only; no connection
+  assert.equal(checked, target);
+  assert.equal(client.host, 'approved.test');
+  assert.equal(client.database, 'records');
+  assert.equal(client.user, 'dis_app_safe');
+  assert.equal(client.password, 'synthetic-secret');
+  assert.notEqual(client.ssl, false);
+});
 
 test('retired endpoints and libpq overrides cannot reach a runtime pool', () => {
   for (const host of ['neon.tech', 'ep-retired.neon.tech', 'EP-RETIRED.NEON.TECH.', 'auth.neon.build', 'neon.com']) {
