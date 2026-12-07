@@ -21,7 +21,7 @@ export function approvedDatabaseUrl(value: unknown, env: Record<string, string |
     throw new DatabasePolicyError('RETIRED_DATABASE_PROVIDER');
   // libpq host query parameters can override the authority in a connection URL.
   // A reviewed destination must not be bypassed through an alternate socket/host.
-  if ([...url.searchParams.keys()].some(key => /^(host|hostaddr|port|dbname|database|user|password|service|servicefile)$/i.test(key)))
+  if ([...url.searchParams.keys()].some(key => /^(host|hostaddr|port|dbname|database|user|password|service|servicefile|connectionstring)$/i.test(key)))
     throw new DatabasePolicyError('DATABASE_DESTINATION_NOT_APPROVED');
   const approvedHost = env.DIS_DATABASE_APPROVED_HOST?normalizeHost(env.DIS_DATABASE_APPROVED_HOST):undefined;
   const production=['1','true'].includes(env.DIS_HOST_PRODUCTION||'')||env.NODE_ENV==='production'||env.VERCEL_ENV==='production';
