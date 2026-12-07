@@ -59,7 +59,7 @@ class ResearchWorkflowShapeTest(unittest.TestCase):
         self.assertIn("        if: always()", readiness)
         self.assertIn("        if: always()", archive)
         self.assertIn("run: python research/three_study_cycle/readiness.py research-results", readiness)
-        self.assertIn("uses: actions/upload-artifact@v4", archive)
+        self.assertRegex(archive, r"(?m)^\s+uses: actions/upload-artifact@[0-9a-f]{40}(?:\s+#.*)?$")
 
     def test_actual_escaped_newline_regression_is_rejected(self):
         broken = "      - name: Test evidence-readiness classification\\n        run: python -m unittest\\n      - name: Acquire original public data"

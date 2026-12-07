@@ -57,14 +57,28 @@ async function journey(browserType,name){
   const file=await dl; const text=readFileSync(await file.path(),"utf8");
   assert.match(text,/Municipal engineer and community learner/);
   assert.match(text,/Unobserved and observed pilots/);
+  assert.match(text,/observed=3; eligible=12; 25%/);
   assert.match(text,/No route is authorized or scientifically validated/);
   assert.match(text,/not automatically an econometric difference-in-differences estimate/);
   assert.ok(!text.includes("ROOT CAUSE VERIFIED"));
+  await page.getByText('Keep the full inquiry together in a private plan',{exact:true}).click();
+  const inquiryDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download full inquiry for planning',exact:true}).click();
+  const inquiryFile=await inquiryDownload,exported=JSON.parse(readFileSync(await inquiryFile.path(),'utf8'));
+  assert.equal(exported.schema,'panorama-inquiry-transfer/v1');
+  const retained=JSON.parse(exported.records[0].payloadJson);
+  assert.equal(retained.inquiry.speaker,'Municipal engineer and community learner');
+  assert.equal(retained.inquiry.audience,'A neighbor, a technical council, and a first-time visitor');
+  assert.equal(retained.inquiry.strata[0].observed,'3');assert.equal(retained.inquiry.strata[0].eligible,'12');
+  assert.equal(retained.inquiry.observations[1].source,'Synthetic interviews S02');
+  assert.equal(retained.view.selectedFactor,'without');assert.equal(retained.providerConsent,false);
+  assert.deepEqual(posts,[],'Local inquiry export must not import, share or call a provider.');
+  await page.getByRole('status').filter({hasText:'Nothing was sent, shared or approved.'}).waitFor();
   assert.deepEqual(errors,[]);
   const width=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
   assert.ok(width.scroll<=width.viewport+2,"workbench must not overflow the device viewport: "+JSON.stringify(width));
   await page.screenshot({path:join(out,"rosetta-"+name+".png"),fullPage:false});
-  console.log("PASS "+name+": free role/audience, deep method, evidence, condition toggle, nested denominator, FRASI guard, source-faithful export, no API posts");
+  console.log("PASS "+name+": free role/audience, deep method, evidence, condition toggle, nested denominator, FRASI guard, full text and inquiry exports, no API posts");
  }finally{await context.close();await browser.close()}
 }
 for(const [engine,name] of [[chromium,"desktop-chromium"],[webkit,"iphone-webkit"]])await journey(engine,name);

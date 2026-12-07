@@ -1,3 +1,4 @@
+import {installCouncilModelFixture,syntheticReceipt,syntheticPlan} from './helpers/council-runtime-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -51,8 +52,7 @@ test('decision time requires explicit timezone and no default historical revisio
   assert.equal(r.assessment.state,'METHOD_REVIEW_REQUIRED');
 });
 test('the actual Council adds instrument-fit and causal-discrimination questions to each of its existing inference strands',async()=>{
-  const old=process.env.AI_GATEWAY_MODEL;
-  process.env.AI_GATEWAY_MODEL='synthetic-no-cost';
+  const restore=installCouncilModelFixture();
   const prompts:string[]=[];
   try{
     const report=await convene({
@@ -60,11 +60,10 @@ test('the actual Council adds instrument-fit and causal-discrimination questions
       count:4,redCount:2,selected:[],redSelected:[],depth:'Standard'
     },{
       research:async()=>({sources:[src('S1')],status:'ABSTRACT_AND_METADATA'}),
-      infer:async(system,prompt)=>{
+      infer:async(system,prompt,model)=>{
         prompts.push(prompt);
-        return {ok:true,text:system.includes('Return ONLY a JSON object')?
-          JSON.stringify({tasks:[{title:'Investigate original measurements',success:'Evidence gap recorded'}],metrics:[]}):
-          'This claim remains a research lead and independent validation is needed [S1].',model:'synthetic-no-cost'};
+        return syntheticReceipt(model,system.includes('Return ONLY a JSON object')?syntheticPlan:
+          'This claim remains a research lead and independent validation is needed [S1].');
       }
     });
     assert.equal(prompts.length,5);
@@ -78,7 +77,7 @@ test('the actual Council adds instrument-fit and causal-discrimination questions
     assert.equal(report.operatingContract.inferenceInvocationCount,5);
     assert.equal(report.operatingContract.behaviorVerified,false);
   }finally{
-    if(old===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=old;
+    restore();
   }
 });
 test('Council assurance and draft export actually include the inquiry methodology and its limitations',()=>{

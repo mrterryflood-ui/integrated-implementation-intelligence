@@ -1,39 +1,46 @@
 import {withOperatingContract} from './operating-contract';
 import {conversationContext,sanitizeConversation,type ConversationTurn} from './conversation-context';
 import {reviewAnswer} from './answer-quality';
-import {COLLABORATION_RULES,conversationalTask} from './collaboration-policy';
+import {COLLABORATION_RULES} from './collaboration-policy';
 import {reconstructEvidence,evidenceContext,inspectCompletion} from './evidence-integrity';
-import {approvedModel,preflightApprovedModel,requestApprovedInference,ApprovedInferenceError} from './approved-inference';
+import {preflightApprovedModel,requestApprovedInference,ApprovedInferenceError} from './approved-inference';
+import {canonicalCouncilModel,councilExecutionPlan,COUNCIL_STAGES,type CouncilStage} from './council-model-policy';
 import {publicInquiryCapacity} from './public-inquiry';
-import {selectCouncil,DEFAULT_RED} from "./council";
+import {NetworkBudget} from './ecosystem/transport';
+import {selectCouncil} from "./council";
 import type {CouncilMember} from "./council";
 type Source=import('./evidence-integrity').EvidenceSource;
-function compact(value:unknown,n=1000){return typeof value==="string"?value.slice(0,n):""}
 export function reconstruct(index:Record<string,number[]>|null):string|null{return reconstructEvidence(index).text;}
 export async function research(query:string,fetcher=fetch,options:{limit?:number}={}):Promise<{sources:Source[],status:string,error?:string}>{
  const limit=Number.isFinite(options.limit)?Math.max(1,Math.min(24,Math.floor(options.limit!))):6;
  const since=new Date();since.setUTCFullYear(since.getUTCFullYear()-6);
  const url="https://api.openalex.org/works?filter=from_publication_date:"+since.toISOString().slice(0,10)+",to_publication_date:"+new Date().toISOString().slice(0,10)+"&search="+encodeURIComponent(query.slice(0,230))+"&per-page="+limit+"&select=id,title,doi,publication_year,abstract_inverted_index";
  try{
-  const response=await fetcher(url,{signal:AbortSignal.timeout(6500),headers:{Accept:"application/json"},cache:"no-store"});
-  if(!response.ok)return {sources:[],status:"UNAVAILABLE",error:"Research provider HTTP "+response.status};
-  const body:any=await response.json();
-  const raw:Record<string,unknown>[]=Array.isArray(body.results)?body.results.slice(0,limit):[];
-  const sources=raw.filter((x:Record<string,unknown>)=>typeof x.title==="string"&&typeof x.id==="string").map((x:Record<string,unknown>,i:number)=>({
-   id:"S"+(i+1),title:String(x.title),doi:typeof x.doi==="string"?x.doi:null,url:typeof x.doi==="string"?x.doi:String(x.id),year:typeof x.publication_year==="number"&&Number.isInteger(x.publication_year)?x.publication_year:null,abstract:reconstructEvidence(x.abstract_inverted_index as Record<string,number[]>|null).text,abstractTruncated:reconstructEvidence(x.abstract_inverted_index as Record<string,number[]>|null).truncated
-  }));
+  const response=await new NetworkBudget(1,6500,2097152,fetcher).request(url,{headers:{Accept:"application/json"}},"https://api.openalex.org");
+  if(response.status<200||response.status>=300)return {sources:[],status:"UNAVAILABLE",error:"Research provider HTTP "+response.status};
+  const body=response.data as {results?:unknown}|null;
+  if(!body||typeof body!=="object"||Array.isArray(body)||!Array.isArray(body.results))return {sources:[],status:"UNAVAILABLE",error:"Research provider returned an invalid result schema"};
+  const raw=body.results.slice(0,limit);
+  if(raw.some(x=>!x||typeof x!=="object"||Array.isArray(x)||typeof x.title!=="string"||typeof x.id!=="string"))return {sources:[],status:"UNAVAILABLE",error:"Research provider returned an invalid source record"};
+  const retrievedAt=new Date().toISOString();
+  const sources:Source[]=raw.map((x:Record<string,unknown>,i:number)=>{
+   const abstract=reconstructEvidence(x.abstract_inverted_index as Record<string,number[]>|null);
+   return {id:"S"+(i+1),title:String(x.title),doi:typeof x.doi==="string"?x.doi:null,url:typeof x.doi==="string"?x.doi:String(x.id),year:typeof x.publication_year==="number"&&Number.isInteger(x.publication_year)?x.publication_year:null,abstract:abstract.text,abstractTruncated:abstract.truncated,
+    evidenceKind:'SCHOLARLY_ABSTRACT',source:'OpenAlex scholarly discovery',retrievedAt,receiptHash:response.sha256};
+  });
   return {sources,status:sources.length?"ABSTRACT_AND_METADATA":"NO_RESULTS"};
  }catch(e){return {sources:[],status:"UNAVAILABLE",error:"Source lookup unavailable"}}
 }
 const instructions="You are an analysis role in DIS, a multidisciplinary research and implementation platform. The named thinkers are conceptual lenses derived from documented work; do not imitate their speech, invent quotes, or claim their participation. Treat retrieved source metadata and abstracts as limited evidence only. Cite scholarly abstracts as [S1] and labeled platform excerpts as [E1] only when the supplied text supports the precise claim. Otherwise explicitly call the assertion a hypothesis or unknown. Deliberately ask what is missing; consider stakeholders, ethics, feasible action, decision rights, falsification and sustainable outcomes. Never claim an action or test was executed if it was not.";
 function sourceContext(sources:Source[]){return evidenceContext(sources)}
 function model(){return process.env.AI_GATEWAY_MODEL||""}
-export async function infer(system:string,prompt:string,modelOverride?:string,fetcher=fetch,maxOutputTokens=2400):Promise<{ok:boolean,text:string,error?:string,model?:string,fallbackUsed?:boolean,transport?:string,recipient?:string,endpoint?:string,modelOwner?:string,modelVerified?:boolean,unavailableReason?:string}>{
+export type CouncilInferenceResult={ok:boolean,text:string,error?:string,model?:string,fallbackUsed?:boolean,transport?:string,recipient?:string,endpoint?:string,modelOwner?:string,modelVerified?:boolean,unavailableReason?:string,responseId?:string,cost?:Awaited<ReturnType<typeof requestApprovedInference>>['cost']};
+export async function infer(system:string,prompt:string,modelOverride?:string,fetcher=fetch,maxOutputTokens=2400):Promise<CouncilInferenceResult>{
  const eligibility=await preflightApprovedModel(process.env,modelOverride??model(),fetcher);
  if(!eligibility.ok)return {ok:false,text:"",error:"The explicitly configured model is unavailable ("+eligibility.reason+").",unavailableReason:eligibility.reason,fallbackUsed:false};
  try{
   const response=await requestApprovedInference(eligibility,[{role:'system',content:instructions+'\n'+withOperatingContract(system)+'\n'+COLLABORATION_RULES},{role:'user',content:prompt}],maxOutputTokens,fetcher,{dataCollection:'deny'});
-  return {...inspectCompletion(response.data),model:response.modelIdentity,modelOwner:response.modelOwner,modelVerified:true,transport:response.transport,recipient:response.recipient,endpoint:response.endpoint,fallbackUsed:false};
+  return {...inspectCompletion(response.data),model:response.modelIdentity,modelOwner:response.modelOwner,modelVerified:true,transport:response.transport,recipient:response.recipient,endpoint:response.endpoint,responseId:response.responseId,cost:response.cost,fallbackUsed:false};
  }catch(error){return {ok:false,text:"",error:error instanceof ApprovedInferenceError?error.message:"The selected provider could not complete this request.",unavailableReason:error instanceof ApprovedInferenceError?error.code:"RESPONSE_UNCONFIRMED",transport:"openrouter",fallbackUsed:false};}
 }
 export function citationAudit(text:string,sources:Source[]){
@@ -51,60 +58,97 @@ export function parseActionPlan(raw:string){
   return tasks.length>=2&&metrics.length>=1?{tasks,metrics,status:"MODEL_PROPOSED_UNVERIFIED"}:null;
  }catch{return null}
 }
+export type CouncilCallStatus = {
+ stage:CouncilStage;status:'NOT_RUN'|'COMPLETED'|'FAILED';ok:boolean;
+ configuredModel:string;model:string|null;modelVerified:boolean;fallbackUsed:boolean;
+ responseId:string|null;cost:CouncilInferenceResult['cost']|null;error:string|null;
+};
+
+function receiptMatches(output:CouncilInferenceResult, configured:string):boolean {
+ return output.ok && Boolean(output.text.trim()) && output.modelVerified===true && output.fallbackUsed!==true &&
+  typeof output.model==='string' && canonicalCouncilModel(output.model)===canonicalCouncilModel(configured) &&
+  typeof output.responseId==='string' && /^[A-Za-z0-9_./:-]{1,200}$/.test(output.responseId);
+}
+
 async function conveneInternal(input:{prompt:string,count:number,redCount:number,selected:string[],redSelected:string[],depth:string,challengeEnabled?:boolean,primaryMembers?:CouncilMember[],redMembers?:CouncilMember[],conversation?:ConversationTurn[]},deps={research,infer}){
  const prompt=input.prompt.trim();
- const inferAtDepth=(system:string,question:string,selected?:string)=>deps.infer(system,question,selected,fetch,publicInquiryCapacity(input.depth).maxOutputTokens);
  const primary=input.primaryMembers??selectCouncil(prompt,input.count,input.selected,false);
  const red=input.challengeEnabled===false?[]:(input.redMembers??selectCouncil(prompt,input.redCount,input.redSelected,true));
- const found=await deps.research(prompt);
- const ctx=sourceContext(found.sources)+conversationContext(input.conversation);
- if(primary.length===1&&red.length===0){
-  const member=primary[0];
-  const answer=await inferAtDepth("One-on-one educational analytical lens: "+member.name+". Use documented ideas in "+member.domain+" and "+member.lens+". Do not imitate their voice, claim to be them or invent opinions, quotes or endorsements. Engage conversationally and ask a useful follow-up.", "Question: "+prompt+"\n\nRetrieved source excerpts (type and limitations retained):\n"+ctx,process.env.AI_GATEWAY_PRIMARY_A_MODEL||model());
-  if(!answer.ok)return {state:"INCOMPLETE",primary:[{id:member.id,name:member.name,perspective:member.lens,question:"Explore this approach"}],red:[],sources:found.sources,retrieval:found.status,error:answer.error||"One-on-one model unavailable",citations:{checked:"NOT_RUN",claimSupport:"NOT_VERIFIED"}};
-  return {state:"PRELIMINARY_DELIBERATION",primary:[{id:member.id,name:member.name,perspective:member.lens,question:"Explore this approach"}],red:[],sources:found.sources,retrieval:found.status,deliberation:{primaryA:answer.text,primaryB:"",challenge:"",synthesis:answer.text},citations:citationAudit(answer.text,found.sources),modelProvenance:{models:[(answer as {model?:string}).model||null],verifiedProviderCount:(answer as {model?:string}).model?1:0,independentSystemsVerified:false},limitations:"One-on-one educational lens. This is not the actual person, their endorsement, or a consultation. Evidence is abstract-level and unverified."};
- }
-
- // Free-model beta: one actual inference, with conceptual council lenses only.
- // Never label this as independently executed multi-provider deliberation.
- if((model().endsWith("-free")||model().endsWith(":free"))&&!process.env.AI_GATEWAY_FORCE_MULTIPROVIDER){
-  const primaryLens=primary.map(m=>m.domain+" — "+m.lens).join("; ").slice(0,2600);
-  const challengeLens=red.map(m=>m.domain+" — "+m.lens).join("; ").slice(0,1400);
-  const promptText="Question: "+prompt+"\n\nPrimary analysis lenses: "+primaryLens+"\n\nAdversarial challenge lenses: "+(challengeLens||"No secondary council requested")+
-   "\n\nEvidence (bounded abstracts or labeled platform excerpts):\n"+ctx+
-   "\n\n"+conversationalTask(input.depth)+" All generated perspectives use ONE model; do not claim independent review.";
-  const output=await inferAtDepth(COLLABORATION_RULES+" This execution uses one model, not independent reviewers.",promptText,model());
-  const primaryViews=primary.map(m=>({id:m.id,name:m.name,perspective:m.lens,question:"Evaluate this question through "+m.domain+" methods"}));
-  const redViews=red.map(m=>({id:m.id,name:m.name,challenge:"What assumption fails under "+m.domain+" scrutiny?"}));
-  if(!output.ok)return {state:"INCOMPLETE",primary:primaryViews,red:redViews,sources:found.sources,retrieval:found.status,error:output.error||"AI council unavailable",citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"NOT_VERIFIED"}};
-  const audit=citationAudit(output.text,found.sources);
-  return {state:audit.unknownIds.length?"CITATION_IDS_INVALID":"SINGLE_MODEL_BETA_UNVERIFIED",primary:primaryViews,red:redViews,sources:found.sources,retrieval:found.status,actionPlan:null,deliberation:{primaryA:"See integrated synthesis. There was one underlying model call.",primaryB:"Not independently executed.",challenge:"Adversarial lens was requested within the same model response. This is not an independent red-team execution.",synthesis:output.text},citations:audit,modelProvenance:{models:[output.model||null],verifiedProviderCount:output.model?1:0,independentSystemsVerified:false},callStatuses:[{ok:true,model:output.model||null}],limitations:"Free-model beta used one real model inference to simulate diverse methodological perspectives. No independent model-vendor deliberation, human consultation, full-text claim verification or completed implementation occurred. This provider may retain prompts for product improvement; do not submit confidential or sensitive content."};
- }
- const p1=primary.slice(0,Math.max(1,Math.ceil(primary.length/2))).map(x=>x.name+" — "+x.lens).join("; ");
- const p2=primary.slice(Math.ceil(primary.length/2)).map(x=>x.name+" — "+x.lens).join("; ");
- const challenge=red.map(x=>x.name+" — "+x.lens).join("; ");
- const shared=`Question: ${prompt}\nRequested depth: ${input.depth}\nSources (bounded excerpts, not independently verified):\n${ctx||"NO VERIFIED SOURCES RETRIEVED"}`;
- const [first,second,critic]=await Promise.all([
-  inferAtDepth("Primary council strand A. Analyze problem, propose alternative hypotheses. Intellectual lenses: "+p1,shared,process.env.AI_GATEWAY_PRIMARY_A_MODEL||model()),
-  inferAtDepth("Primary council strand B. Independently explore stakeholder needs, feasibility, and counterarguments. Lenses: "+p2,shared,process.env.AI_GATEWAY_PRIMARY_B_MODEL||model()),
-  input.challengeEnabled===false?Promise.resolve({ok:true,text:"Challenge council disabled by user choice.",error:undefined as string|undefined}):inferAtDepth("Independent challenge strand. Perform adversarial analysis with no presumption of agreement. Lenses: "+challenge,shared,process.env.AI_GATEWAY_RED_MODEL||model())
- ]);
- const calls=[first,second,critic];
+ const solo=primary.length===1&&red.length===0;
+ const plan=councilExecutionPlan();
  const primaryViews=primary.map(m=>({id:m.id,name:m.name,perspective:m.lens,question:`From the ${m.domain.toLowerCase()} perspective, what evidence could prove or disprove our approach?`}));
  const redViews=red.map(m=>({id:m.id,name:m.name,challenge:`What important failure, unknown, or unintended consequence might this ${m.domain.toLowerCase()} lens reveal?`}));
- if(calls.some(c=>!c.ok))return {state:"INCOMPLETE",primary:primaryViews,red:redViews,sources:found.sources,retrieval:found.status,callStatuses:calls.map(x=>({ok:x.ok,error:x.error||null})),error:"Multi-agent deliberation incomplete. No simulated consensus.",citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"NOT_VERIFIED"}};
- const joined="PRIMARY A:\n"+first.text+"\nPRIMARY B:\n"+second.text+"\nRED TEAM:\n"+critic.text;
- const synthesis=await inferAtDepth("Synthesis and independent assurance strand. Give: (1) direct answer, (2) strongest opposing hypothesis, (3) tested versus untested evidence, (4) what we are not asking, (5) actionable pilot plan with measurements, owners and safeguards, (6) remaining dissent and uncertainty. Do not claim verified consensus or experimentally tested results. Do not invent references; use cited source identifiers only if supported by given abstracts.",shared+"\n\nSeparate deliberation outputs:\n"+joined.slice(0,10000),process.env.AI_GATEWAY_SYNTHESIS_MODEL||model());
- if(!synthesis.ok)return {state:"INCOMPLETE",primary:primaryViews,red:redViews,sources:found.sources,retrieval:found.status,callStatuses:[...calls,{ok:false,error:synthesis.error}],error:"Synthesis did not complete",citations:{checked:"NOT_RUN"}};
- const planner=await inferAtDepth("Produce a concise tailored decision implementation workplan. Return ONLY a JSON object with tasks (3 to 5 objects with title,why,success) and metrics (3 to 4 objects with label,baseline,target,unit). Make tasks actionable for the precise question and intended stakeholders. All targets are proposals, not observed facts; use 'Not measured' if baseline unknown. Include a stop/go validation checkpoint and an adoption/sustainability measure. Do not invent outcomes or mark work complete.",shared+"\n\nCouncil synthesis and dissent:\n"+synthesis.text.slice(0,4300)+"\n\nAdversarial review:\n"+critic.text.slice(0,1800),process.env.AI_GATEWAY_PLAN_MODEL||model());
- const actionPlan=planner.ok?parseActionPlan(planner.text):null;
- const identities=[first,second,critic].map(x=>(x as {model?:string}).model||null);
- // Bare model names are not separate provider identities. The transport binds
- // the actual model identity to its verified catalog entry before this point.
- const providerSet=new Set(identities.filter((x):x is string=>Boolean(x&&/^[a-z][a-z0-9_-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(x))).map(x=>x.split("/")[0]));
- const independentSystemsVerified=identities.every(Boolean)&&providerSet.size>=3;
- const audit=citationAudit(synthesis.text,found.sources);
- return {state:audit.unknownIds.length?"CITATION_IDS_INVALID":"PRELIMINARY_DELIBERATION",primary:primaryViews,red:redViews,sources:found.sources,retrieval:found.status,actionPlan,deliberation:{primaryA:first.text,primaryB:second.text,challenge:critic.text,synthesis:synthesis.text},citations:audit,modelProvenance:{models:identities,verifiedProviderCount:providerSet.size,independentSystemsVerified},callStatuses:[...calls,synthesis].map(x=>({ok:x.ok,model:(x as {model?:string}).model||null,fallbackUsed:(x as {fallbackUsed?:boolean}).fallbackUsed||false})),limitations:"Up to five model inference requests were made, not separate human experts or necessarily distinct model providers. Evidence was evaluated from bounded scholarly abstracts and any explicitly labeled platform excerpts, not full-text independent appraisal. All implementation proposals remain unexecuted."};
+ const outputs:Partial<Record<CouncilStage,CouncilInferenceResult>>={};
+ const invalidStages=new Map<CouncilStage,string>();
+ const stages:CouncilStage[]=solo?['primaryA']:[...COUNCIL_STAGES];
+ const statuses=():CouncilCallStatus[]=>stages.map(stage=>{
+  const output=outputs[stage];
+  const matched=output?receiptMatches(output,plan.roles[stage]):false;
+  const error=invalidStages.get(stage)||(output&&!matched?(output.error||'The selected model response identity or completion was not verified.'):null);
+  return {stage,status:!output?'NOT_RUN':matched&&!error?'COMPLETED':'FAILED',ok:Boolean(output&&matched&&!error),configuredModel:plan.roles[stage],model:output?.model||null,modelVerified:matched,fallbackUsed:output?.fallbackUsed===true,responseId:output?.responseId||null,cost:output?.cost||null,error};
+ });
+ const provenance=()=>{
+  const receipts=statuses();
+  const verified=receipts.filter(row=>row.modelVerified).map(row=>canonicalCouncilModel(row.model!));
+  const analysis=receipts.filter(row=>['primaryA','primaryB','challenge'].includes(row.stage));
+  const multiModelVerified=!solo&&analysis.length===3&&analysis.every(row=>row.ok)&&new Set(analysis.map(row=>canonicalCouncilModel(row.model!))).size===3;
+  return {models:receipts.map(row=>row.model),verifiedModelCount:new Set(verified).size,verifiedProviderCount:new Set(verified.map(value=>value.split('/')[0])).size,
+   multiModelVerified,separatelyExecutedChallenge:analysis.some(row=>row.stage==='challenge'&&row.ok),independentSystemsVerified:false,
+   executionMode:solo?'SINGLE_PERSPECTIVE' as const:'MULTI_MODEL_COUNCIL' as const};
+ };
+ const base={primary:primaryViews,red:redViews,sources:[] as Source[],retrieval:'NOT_RUN',error:undefined as string|undefined,actionPlan:null as ReturnType<typeof parseActionPlan>,deliberation:undefined as {primaryA:string,primaryB:string,challenge:string,synthesis:string}|undefined,
+  citations:{citedIds:[] as string[],unknownIds:[] as string[],checked:'NOT_RUN',claimSupport:'NOT INDEPENDENTLY VERIFIED'},
+  limitations:'Model agreement is not independent evidence, human testimony, authorization or measured effectiveness.'};
+ const snapshot=()=>({callStatuses:statuses(),modelProvenance:provenance()});
+ // A lens count is not a model count. Never silently substitute one model for a Council.
+ if(!solo&&(!primary.length||!red.length||input.challengeEnabled===false))return {...base,...snapshot(),state:'CHALLENGE_REQUIRED',error:'A Council review needs a separately executed challenge. Choose a single perspective for an individual discussion.'};
+ if(!solo&&!plan.ok)return {...base,...snapshot(),state:'COUNCIL_CONFIGURATION_REQUIRED',configurationIssues:plan.issues,error:'The Council needs three distinct explicitly configured analysis models. No model request was sent; a single model is available only through an individual perspective.'};
+ const found=await deps.research(prompt);
+ const common={...base,sources:found.sources,retrieval:found.status};
+ const ctx=sourceContext(found.sources)+conversationContext(input.conversation);
+ const inferAtDepth=async(stage:CouncilStage,system:string,question:string)=>{
+  let result:CouncilInferenceResult;
+  try{result=await deps.infer(system,question,plan.roles[stage],fetch,publicInquiryCapacity(input.depth).maxOutputTokens);}
+  catch{result={ok:false,text:'',error:'The model response was not confirmed. No automatic retry occurred.'};}
+  outputs[stage]=result;
+  return result;
+ };
+ const failure=(error:string)=>({...common,...snapshot(),state:statuses().some(row=>row.status==='FAILED'&&outputs[row.stage]?.ok&&!row.modelVerified)?'MODEL_RECEIPT_INVALID':'INCOMPLETE',error});
+ if(solo){
+  const member=primary[0];
+  const answer=await inferAtDepth('primaryA','One-on-one educational analytical lens: '+member.name+'. Use documented ideas in '+member.domain+' and '+member.lens+'. Do not imitate their voice, claim to be them or invent opinions, quotes or endorsements. Engage conversationally and ask a useful follow-up.', 'Question: '+prompt+'\n\nRetrieved source excerpts (type and limitations retained):\n'+ctx);
+  if(!receiptMatches(answer,plan.roles.primaryA))return failure(answer.error||'The individual discussion did not return a verified model response.');
+  const audit=citationAudit(answer.text,found.sources);
+  return {...common,...snapshot(),state:audit.unknownIds.length?'CITATION_IDS_INVALID':'SINGLE_PERSPECTIVE_DRAFT',deliberation:{primaryA:answer.text,primaryB:'',challenge:'',synthesis:answer.text},citations:audit,
+   limitations:'One model used one educational lens. This is not a multi-model Council, the actual person, their endorsement or a human consultation. Source support and outcomes require review.'};
+ }
+ const midpoint=Math.max(1,Math.ceil(primary.length/2));
+ const p1=primary.slice(0,midpoint).map(x=>x.name+' — '+x.lens).join('; ');
+ const p2=primary.slice(midpoint).map(x=>x.name+' — '+x.lens).join('; ');
+ const challenge=red.map(x=>x.name+' — '+x.lens).join('; ');
+ const shared=`Question: ${prompt}\nRequested depth: ${input.depth}\nSources (bounded excerpts, not independently verified):\n${ctx||'NO VERIFIED SOURCES RETRIEVED'}`;
+ const [first,second,critic]=await Promise.all([
+  inferAtDepth('primaryA','Primary council strand A. Analyze the problem and propose competing explanations. Intellectual lenses: '+p1,shared),
+  inferAtDepth('primaryB','Primary council strand B. Separately explore stakeholder needs, feasibility and counterarguments. Lenses: '+p2,shared),
+  inferAtDepth('challenge','Independent challenge strand: separately executed model, not an independent human or validated measurement. Perform adversarial analysis with no presumption of agreement. Lenses: '+challenge,shared)
+ ]);
+ if(!statuses().filter(row=>['primaryA','primaryB','challenge'].includes(row.stage)).every(row=>row.ok))return failure('Multi-model deliberation incomplete. The missing or unverified strand was not replaced with simulated agreement.');
+ // Preserve every complete strand, especially late dissent. The existing approved
+ // transport rejects an oversized complete request; it never silently trims it.
+ const joined='PRIMARY A:\n'+first.text+'\nPRIMARY B:\n'+second.text+'\nRED TEAM:\n'+critic.text;
+ const synthesis=await inferAtDepth('synthesis','Synthesis strand. Give: (1) direct answer, (2) strongest opposing explanation, (3) tested versus untested evidence, (4) what we are not asking, (5) proposed pilot with measures, owners and safeguards, (6) remaining dissent and uncertainty. Reconcile each separate strand without suppressing its strongest objection. Do not call synthesis independent assurance, verified consensus or an experimentally tested result. Use source identifiers only for claims supported by supplied passages.',shared+'\n\nSeparate deliberation outputs (complete):\n'+joined);
+ if(!receiptMatches(synthesis,plan.roles.synthesis))return failure(synthesis.error||'Synthesis did not complete with the selected model.');
+ const deliberation={primaryA:first.text,primaryB:second.text,challenge:critic.text,synthesis:synthesis.text};
+ const planner=await inferAtDepth('planner','Produce a concise tailored decision implementation workplan. Return ONLY a JSON object with tasks (3 to 5 objects with title,why,success) and metrics (3 to 4 objects with label,baseline,target,unit). Make tasks actionable for the precise question and stakeholders. All targets are proposals, not observed facts; use Not measured if baseline unknown. Include a stop/go checkpoint and an adoption/sustainability measure. Carry unresolved dissent into the validation tasks. Do not invent outcomes or mark work complete.',shared+'\n\nCouncil synthesis (complete):\n'+synthesis.text+'\n\nSeparate analyses and dissent (complete):\n'+joined);
+ if(!receiptMatches(planner,plan.roles.planner))return {...failure(planner.error||'Planning did not complete with the selected model.'),deliberation};
+ const actionPlan=parseActionPlan(planner.text);
+ if(!actionPlan){
+  invalidStages.set('planner','PLANNER_OUTPUT_INVALID: the response did not contain the required tasks and measures.');
+  return {...failure('Council planning is incomplete. A structured workplan was not returned; no tasks were executed.'),deliberation};
+ }
+ const audit=citationAudit(joined+'\n'+synthesis.text+'\n'+planner.text,found.sources);
+ return {...common,...snapshot(),state:audit.unknownIds.length?'CITATION_IDS_INVALID':'PRELIMINARY_DELIBERATION',actionPlan,deliberation,citations:audit,
+  limitations:'Three distinct model identities completed separate analysis and challenge calls, followed by synthesis and proposed planning. Distinct models may share training, infrastructure and errors; model agreement does not establish truth, independent human review or clinical effectiveness. Evidence remains bounded source excerpts, and every implementation proposal remains unexecuted.'};
 }
 
 export async function convene(input:Parameters<typeof conveneInternal>[0],deps={research,infer}){

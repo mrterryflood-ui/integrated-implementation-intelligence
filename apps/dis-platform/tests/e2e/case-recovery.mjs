@@ -14,11 +14,12 @@ const bundled=await build({stdin:{contents:`import React from 'react';import{cre
 const bundle=bundled.outputFiles[0].text,bundleSha256=createHash("sha256").update(bundle).digest("hex");
 const original={state:"REVIEW",deliberation:{synthesis:"Synthetic archived assessment retained exactly."}};
 const current={state:"REVIEW",deliberation:{synthesis:"Synthetic current assessment before recovery."}};
-const playbook={objective:"Fixture",decision:"Review",assumptions:[],alternatives:[],tasks:[{id:"t1",phase:"Review",title:"Review the source",why:"Retain evidence",success:"Complete report retained",owner:"Saved owner",due:null,done:false,evidence:"",review:null}],metrics:[],nextReview:"Next review",progressNotes:[],evidenceLevel:"SYNTHETIC",version:1};
+const playbook={objective:"Fixture",decision:"Review",assumptions:[],alternatives:[],tasks:[{id:"t1",phase:"Review",title:"Review the source",why:"Retain evidence",success:"Complete report retained",owner:"Saved owner",due:null,done:false,evidence:"",review:null}],metrics:[{id:"m1",label:"Synthetic measure",baseline:"8",target:"12",observed:"10",unit:"synthetic units",verified:false,source:"Synthetic source",observedAt:"2026-01-02"}],nextReview:"Next review",progressNotes:[],evidenceLevel:"SYNTHETIC",version:1};
 for(const[label,engine,device]of[["desktop",chromium,{viewport:{width:1280,height:850}}],["iphone",webkit,devices["iPhone 13"]]]){
  const browser=await engine.launch({headless:true}),context=await browser.newContext(device),page=await context.newPage();
  const errors=[],restoreRequests=[],checks=[];page.on("pageerror",e=>errors.push(e.message));
- let item,history,mode="success",gets=0,releaseRestore,restoreStarted;
+ let item,history,mode="success",gets=0,releaseRestore,restoreStarted,releaseWrite,writeStarted;
+ const recheckRequests=[];
  const otherCaseId="10000000-0000-4000-8000-000000000002";
  const reset=()=>{item={id:caseId,title:"Synthetic recovery case",question:"Can the earlier assessment be restored safely?",version:3,status:"REVIEW",playbook:structuredClone(playbook),report:structuredClone(current),updated_at:"2026-01-02T00:00:00Z"};history=[{id:eventId,event_type:"REASSESSMENT",created_at:"2026-01-02T00:00:00Z",payload:{previousVersion:1,newVersion:3,previousReport:original}}];gets=0;
   if(mode.startsWith("guidance")){
@@ -35,11 +36,21 @@ for(const[label,engine,device]of[["desktop",chromium,{viewport:{width:1280,heigh
   if(url.pathname==="/fixture.js")return route.fulfill({contentType:"text/javascript",body:bundle});
   if(url.pathname==="/api/cases"&&request.method()==="GET"){if(url.searchParams.get("id")===otherCaseId){const p=payload();return json({...p,case:{...p.case,id:otherCaseId,title:"Other synthetic case",version:1},history:[],historyPage:{...p.historyPage,caseVersion:1,returnedCount:0}});}gets++;return mode==="history-failure"&&gets>1?json({error:"Synthetic history unavailable"},503):json(payload());}
   if(url.pathname==="/api/cases"&&request.method()==="PATCH"){
-   assert.ok(mode.startsWith("guidance"));const body=request.postDataJSON();assert.equal(body.id,caseId);assert.equal(body.version,3);
+   assert.ok(mode.startsWith("guidance")||mode.startsWith("pending-save"));const body=request.postDataJSON();assert.equal(body.id,caseId);assert.equal(body.version,3);
+   if(mode.startsWith("pending-save")){writeStarted();await new Promise(resolve=>{releaseWrite=resolve});if(mode.endsWith("failure"))return json({error:"Synthetic save failed; local progress retained."},503);}
    if(mode==="guidance-conflict")return json({error:"Version conflict. Reload before retrying."},409);
    const previousPlaybook=item.playbook;item={...item,version:4,playbook:body.playbook};
    history.unshift({id:"20000000-0000-4000-8000-000000000003",event_type:"CHECKPOINT",created_at:"2026-01-03T00:00:00Z",payload:{previousVersion:3,caseVersion:4,previousPlaybook,playbook:item.playbook}});
    return json({case:item,historyRecorded:true});
+  }
+  if(url.pathname==="/api/cases/recheck"&&request.method()==="POST"){
+   assert.ok(mode.startsWith("pending-recheck"));const body=request.postDataJSON();recheckRequests.push(body);
+   assert.deepEqual(body,{id:caseId,version:3,externalTransferConsent:{allowed:true,caseId,caseVersion:3}});
+   writeStarted();await new Promise(resolve=>{releaseWrite=resolve});
+   if(mode.endsWith("failure"))return json({error:"Synthetic recheck incomplete; existing assessment retained."},503);
+   const previousReport=item.report;item={...item,version:4,report:{state:"PRELIMINARY_DELIBERATION",release:{state:"DRAFT_REVIEW_REQUIRED"},deliberation:{synthesis:"Synthetic reassessment for browser state testing only."}}};
+   history.unshift({id:"20000000-0000-4000-8000-000000000004",event_type:"REASSESSMENT",created_at:"2026-01-03T00:00:00Z",payload:{previousVersion:3,newVersion:4,previousReport}});
+   return json({case:item,historyRecorded:true,note:"Synthetic recheck and predecessor recorded; not a live Council result."});
   }
   if(url.pathname==="/api/cases/restore"&&request.method()==="POST"){
    const body=request.postDataJSON();restoreRequests.push(body);assert.deepEqual(body,{id:caseId,version:3,eventId});
@@ -94,6 +105,43 @@ for(const[label,engine,device]of[["desktop",chromium,{viewport:{width:1280,heigh
   await page.getByText("Review or edit task guidance",{exact:true}).click();await page.getByRole("textbox",{name:"Task title 1",exact:true}).fill("Synthetic deliberate local task adaptation");
   await page.getByRole("button",{name:"Save progress",exact:true}).click();await page.getByRole("status").filter({hasText:"Version conflict"}).waitFor();
   assert.equal(await page.getByRole("textbox",{name:"Task title 1",exact:true}).inputValue(),"Synthetic deliberate local task adaptation");assert.equal(item.version,3);checks.push("task_edit_conflict_preserves_unsaved_draft");
+  // Hold actual component requests open so each editable field is checked during
+  // the response window that previously allowed edits to be silently overwritten.
+  for(const action of ["save","recheck"]){for(const failure of [false,true]){
+   mode="pending-"+action+(failure?"-failure":"-success");reset();await page.reload();await page.getByRole("heading",{name:"Synthetic recovery case"}).waitFor();
+   const observed=page.getByLabel("Observed Synthetic measure",{exact:true});
+   const consent=page.getByRole("checkbox",{name:/I allow this exact saved revision/});
+   const recheck=page.getByRole("button",{name:"Recheck with council",exact:true});
+   assert.equal(await recheck.isDisabled(),true);
+   if(action==="save"){
+    await observed.fill("11");assert.equal(await consent.isDisabled(),true);assert.equal(await recheck.isDisabled(),true);
+   }else{
+    const before=recheckRequests.length;await consent.check();assert.equal(recheckRequests.length,before,"consent alone must not dispatch");
+   }
+   const started=new Promise(resolve=>{writeStarted=resolve});
+   await page.getByRole("button",{name:action==="save"?"Save progress":"Recheck with council",exact:true}).click();await started;
+   await page.getByRole("status").filter({hasText:"Editing is paused while this saved-case request finishes"}).waitFor();
+   for(const control of [
+    page.getByLabel("Responsible person"),page.getByLabel("Observation, source or test evidence"),
+    page.getByLabel("Target for Synthetic measure",{exact:true}),observed,
+    page.getByLabel("Source reviewed by you for Synthetic measure",{exact:true}),
+    page.getByLabel("Evidence source for Synthetic measure",{exact:true}),page.getByLabel("Observation date for Synthetic measure",{exact:true}),
+    page.getByLabel("What did the evidence teach us?",{exact:true}),
+    page.getByLabel("What capability was developed or still needs improvement?",{exact:true}),
+    page.getByLabel("Which strategy should we retain, revise, or stop—and why?",{exact:true}),
+    page.getByLabel("What should we test next, with what safeguards?",{exact:true}),
+    page.getByLabel("Next review date (or trigger)",{exact:true}),page.getByPlaceholder("Progress update or changed assumption"),
+    page.getByRole("button",{name:"Add progress note",exact:true}),consent,
+   ])assert.equal(await control.isDisabled(),true,"every mutable case control must stay locked while "+action+" is pending");
+   assert.equal(await page.getByRole("button",{name:"Save progress",exact:true}).isDisabled(),true);assert.equal(await recheck.isDisabled(),true);
+   const response=page.waitForResponse(r=>new URL(r.url()).pathname===(action==="save"?"/api/cases":"/api/cases/recheck")&&r.request().method()===(action==="save"?"PATCH":"POST"));releaseWrite();await (await response).finished();
+   await page.getByRole("status").filter({hasText:"Editing is paused while this saved-case request finishes"}).waitFor({state:"detached"});
+   assert.equal(await observed.isDisabled(),false);assert.equal(await observed.inputValue(),action==="save"?"11":"10");
+   assert.equal(item.version,failure?3:4);assert.equal(await consent.isChecked(),false);assert.equal(await recheck.isDisabled(),true,"a completed or failed request must not retain permission for another recheck");
+   if(failure)await page.getByRole("status").filter({hasText:action==="save"?"Synthetic save failed":"Synthetic recheck incomplete"}).waitFor();
+   checks.push(action+"_locks_all_edits_while_pending_"+(failure?"and_unlocks_without_losing_draft_on_failure":"and_unlocks_after_confirmed_response"));
+  }}
+  checks.push("recheck_requires_saved_revision_permission","consent_selection_does_not_dispatch","recheck_consent_resets_after_success_and_failure");
   assert.deepEqual(errors,[]);writeFileSync(join(out,"case-recovery-"+label+".json"),JSON.stringify({kind:"SYNTHETIC_COMPONENT_BROWSER_FIXTURE",revision:process.env.GITHUB_SHA||null,device:label,bundleSha256,checks,clientErrors:errors,clerkSignInVerified:false,productionDatabaseUsed:false},null,2));console.log("PASS case recovery "+label+": "+checks.length+" component behavior checks");
  }finally{await context.close();await browser.close();}
 }

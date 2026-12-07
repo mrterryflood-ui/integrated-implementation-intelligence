@@ -53,7 +53,7 @@ test("report boundary denies oversize and malformed reports with no silent trunc
 test("builder, create and reassessment share report capacity and preserve predecessor archive and authority checks",()=>{
  const create=readFileSync("app/api/cases/route.ts","utf8"),recheck=readFileSync("app/api/cases/recheck/route.ts","utf8"),builder=readFileSync("lib/evidence-action-case-handoff.ts","utf8");
  for(const text of [create,builder])assert.match(text,/serializeCaseReport\(report\)/);
- assert.match(recheck,/serializeCaseReport\(retainResearchForReassessment\(prior.report,report\)\)/);
+ assert.match(recheck,/serializeResearchReassessment\(prior.report,report,prior.research_report_text\)/);
  assert.match(recheck,/await auth\(\)/);assert.match(recheck,/set_config\('dis.subject_id'/);assert.match(recheck,/previousReport/);assert.match(recheck,/version=version\+1/);assert.match(recheck,/status:409/);
  assert.match(recheck,/e instanceof CasePayloadError/);assert.equal(CASE_REQUEST_MAX_BYTES,1048576);assert.equal(CASE_PLAYBOOK_MAX_CHARS,250000);
 });

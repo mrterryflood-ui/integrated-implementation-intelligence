@@ -1,15 +1,21 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
 import type {Queryable} from '../lib/organizations/database';
 import {PGlite} from '@electric-sql/pglite';
-import {actOnOrganization,organizationSnapshot,getRecord,recordHistory,channelMessages,storeEvidence,type OrganizationError} from '../lib/organizations/service';
+import {actOnOrganization,organizationSnapshot,getRecord,recordHistory,channelMessages,storeEvidence,OrganizationError} from '../lib/organizations/service';
 import {reserveOriginal,claimOriginalToken,completeOriginal} from '../lib/organizations/storage';
 import {normalizeReport,PLANNING_SECTIONS} from '../lib/planning-contract';
 import {organizationCouncilContext,prepareOrganizationCouncil,claimOrganizationCouncil,finishOrganizationCouncil} from '../lib/organizations/council';
+import {installCouncilModelFixture} from './helpers/council-runtime-fixture';
 const schema=readFileSync('db/003_organization_workflow.sql','utf8');
 const report=(title:string)=>normalizeReport({schemaVersion:'dis.planning.report.v1',title,sections:Object.fromEntries(PLANNING_SECTIONS.map(([key])=>[key,key==='question'?'How should the organization develop its next plan?':key==='recommendation'?'Compare capacity, participants and funding evidence.':'UNKNOWN']))});
 test('actual organization SQL and service workflow: tenancy, privacy, governance, revisions and originals',async t=>{
+ // Configuration fixture only; this SQL workflow never invokes a provider.
+ const restoreModels=installCouncilModelFixture();
+ const previousTransport=process.env.DIS_AI_TRANSPORT,previousToken=process.env.OPENROUTER_API_KEY;
+ process.env.DIS_AI_TRANSPORT='openrouter';process.env.OPENROUTER_API_KEY='synthetic-test-token-no-network';
+ t.after(()=>{restoreModels();if(previousTransport===undefined)delete process.env.DIS_AI_TRANSPORT;else process.env.DIS_AI_TRANSPORT=previousTransport;if(previousToken===undefined)delete process.env.OPENROUTER_API_KEY;else process.env.OPENROUTER_API_KEY=previousToken;});
  const directory=mkdtempSync(join(tmpdir(),'dis-org-'));let db=new PGlite(directory);await db.waitReady;
- await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');await db.exec(schema);await db.exec("CREATE TABLE dis_council_usage(subject_id text,usage_day date,calls int,last_called timestamptz DEFAULT now(),PRIMARY KEY(subject_id,usage_day)); GRANT SELECT,INSERT,UPDATE ON dis_council_usage TO dis_app_safe;");
+ await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');await db.exec(schema);await db.exec(readFileSync('db/010_council_usage.sql','utf8'));
  async function as<T>(actor:string,fn:(q:Queryable)=>Promise<T>):Promise<T>{await db.exec('BEGIN; SET LOCAL ROLE dis_app_safe;');try{await db.query("SELECT set_config('dis.subject_id',$1,true)",[actor]);const result=await fn(db as Queryable);await db.exec('COMMIT');return result}catch(e){await db.exec('ROLLBACK');throw e}}
  const act=(actor:string,body:any)=>as(actor,q=>actOnOrganization(q,actor,body));
  const a:any=await act('alice',{action:'create',name:'Austin synthetic planning test',displayName:'Alice'});
@@ -74,12 +80,12 @@ test('actual organization SQL and service workflow: tenancy, privacy, governance
  const execution:any=await as('alice',q=>claimOrganizationCouncil(q,'alice',a.id,prepared.id,prepared.transferHash));
  await t.test('Council claims are exact-hash and single-use; completed advice grants no authority',async()=>{
   await assert.rejects(as('alice',q=>claimOrganizationCouncil(q,'alice',a.id,prepared.id,prepared.transferHash)),/already used/);
-  const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',a.id,prepared.id,execution,{state:'TEST_FIXTURE',deliberation:{synthesis:'Synthetic advice, not actual inference'}}));
+  const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',a.id,prepared.id,execution,{state:'PRELIMINARY_DELIBERATION',release:{state:'DRAFT_REVIEW_REQUIRED',independentlyVerified:false},modelProvenance:{multiModelVerified:true},deliberation:{synthesis:'SYNTHETIC FIXTURE: Synthetic advice, not actual inference'}}));
   assert.equal(receipt.body.approvalGranted,false);assert.equal(receipt.body.stale,false);await assert.rejects(as('alice',q=>finishOrganizationCouncil(q,'alice',a.id,prepared.id,execution,{state:'REPLAY'})),/already finalized/);
   const next:any=await as('alice',q=>prepareOrganizationCouncil(q,'alice',a.id,evidenceProposal.id,evidenceProposal.version,'all',[receipt.id]));
   assert.match(next.transfer,/Synthetic advice/);
   await act('bob',{action:'consent',organizationId:a.id,id:submitted.id,version:submitted.version,allowed:false});
-  await assert.rejects(as('alice',q=>claimOrganizationCouncil(q,'alice',a.id,next.id,next.transferHash)),/contributing author/);
+  await assert.rejects(as('alice',q=>claimOrganizationCouncil(q,'alice',a.id,next.id,next.transferHash)),error=>error instanceof OrganizationError&&error.status===404&&error.message==='Record unavailable');
  });
  await act('alice',{action:'revoke-member',organizationId:a.id,subject:'bob'});
  await t.test('revoked membership immediately loses reads and writes',async()=>{await assert.rejects(as('bob',q=>organizationSnapshot(q,a.id,'bob')));await assert.rejects(act('bob',{action:'save-draft',organizationId:a.id,report:report('Denied')}));assert.equal((await as('bob',q=>q.query('SELECT * FROM dis_organization_records WHERE id=$1',[baseline.id]))).rows.length,0);});

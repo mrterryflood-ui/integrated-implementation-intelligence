@@ -40,7 +40,7 @@ test('the actual verify/apply entry cannot silently run plan or connect without 
  for(const mode of ['verify','apply']){const result=run(mode);assert.equal(result.status,1);assert.equal(result.stdout,'');assert.equal(JSON.parse(result.stderr).code,'EXISTING_DATABASE_AUTHORITY_REQUIRED');}
 });
 
-test('an exact reviewed 006+007+008 installation gains only the additive retention migration',async()=>{
+test('an exact reviewed 006+007+008 installation gains the additive retention and private quota migrations',async()=>{
  const db=new PGlite();await db.waitReady;
  const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
  try{
@@ -66,7 +66,7 @@ test('reviewed additive migration is transactional, digest-pinned, idempotent, a
   assert.equal((await db.query<{continuation:string|null}>("SELECT to_regclass('public.dis_ecosystem_runs') AS continuation")).rows[0].continuation,null);
   await db.exec('CREATE ROLE dis_app_safe NOLOGIN');
   await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
-  const first=await applyExecutionSchema(q,bundle,bundle.sha256,source);assert.equal(first.schemaReady,true);assert.equal(first.applied,true);
+  const first=await applyExecutionSchema(q,bundle,bundle.sha256,source);assert.equal(first.schemaReady,true);assert.equal(first.privateCouncilQuotaReady,true);assert.equal(first.applied,true);
   const second=await applyExecutionSchema(q,bundle,bundle.sha256,source);assert.equal(second.applied,false);
   await assert.rejects(verifyExecutionSchemaAsApplication(q,bundle),/RESTRICTED_APPLICATION_CONNECTION_REQUIRED/);
   await db.exec('BEGIN;SET LOCAL ROLE dis_app_safe');assert.equal((await verifyExecutionSchemaAsApplication(q,bundle)).schemaReady,true);await db.exec('COMMIT;SET ROLE dis_app_safe');

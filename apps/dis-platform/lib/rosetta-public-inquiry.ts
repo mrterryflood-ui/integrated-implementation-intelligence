@@ -5,6 +5,7 @@
  * The public workbench only organizes and explains operator-supplied material.
  */
 import {IMPLEMENTATION_TERMS} from './implementation-science';
+import {INQUIRY_TRANSFER_VERSION,inquiryDigest,validatePanoramaInquiryTransfer,type InquiryTransfer} from './panorama-inquiry-transfer';
 export const FRASI=["Feasible","Reasonable","Acceptable","Sustainable","Implementable"] as const;
 export type FrasiGate=typeof FRASI[number];
 export type GateState="unassessed"|"concern"|"user-supported";
@@ -50,7 +51,7 @@ export function auditInquiry(q:Inquiry):Audit{
  if(!q.speaker.trim()||!q.audience.trim())unresolved.push("Who is investigating, and who needs to understand the result?");
  if(!active.length)unresolved.push("Which measurements, perspectives, or documents should be examined?");
  if(active.length&&complete.length<active.length)unresolved.push("What do the selected but incomplete instruments actually report?");
- if(complete.length&&!sourced.length)unresolved.push("Which original sources support these reported readings?");
+ if(complete.some(o=>!o.source.trim()))unresolved.push("Which original sources support the readings that still have no source?");
  if(complete.length===1)unresolved.push("What independent instrument could challenge this single reading?");
  if(!q.atmosphere.trim())unresolved.push("What active pressures or changing conditions matter right now?");
  if(invalidCounts.length)unresolved.push("Correct or re-express these numerator/denominator pairs before interpreting nested rates: this worksheet reports one decimal place in percent, so a non-zero count below 50 per 100,000 is refused rather than shown as 0%.");
@@ -68,7 +69,6 @@ export function createBrief(q:Inquiry):string{
  const a=auditInquiry(q),audience=q.audience.trim()||"the intended audience";
  const investigator=q.speaker.trim()||"the person investigating";
  const field=q.discipline.trim()||"the selected setting";
- const active=q.observations.filter(o=>o.enabled&&o.name.trim()&&o.reading.trim());
  const intro=q.question.trim()?q.question.trim():"Question not yet supplied";
  const parts=[
   "PANORAMA — USER-SUPPLIED INQUIRY / NOT INDEPENDENTLY VERIFIED",
@@ -78,8 +78,9 @@ export function createBrief(q:Inquiry):string{
   "Purpose: "+(q.purpose.trim()||"Not yet stated"),
   "Explanation depth: "+q.depth,
   "",
-  "WHAT THE SELECTED INSTRUMENTS REPORT (not proof of a diagnosis or mechanism)",
-  ...(active.length?active.map(o=>"- "+o.name+": "+o.reading+" [Type: "+o.kind+"; Source supplied: "+(o.source.trim()||"none")+"; Measures: "+(o.detects.trim()||"unspecified")+"; Misses: "+(o.misses.trim()||"unspecified")+"]"):["No complete active readings entered."]),
+  "ALL ENTERED INSTRUMENTS (not proof of a diagnosis or mechanism)",
+  "Selection is an analytical choice. Excluded and incomplete readings remain in this record so a later reviewer can inspect what was left out.",
+  ...(q.observations.length?q.observations.map(o=>"- "+(o.name.trim()||"Unnamed instrument")+": "+(o.reading.trim()||"Reading not supplied")+" [Type: "+o.kind+"; Source supplied: "+(o.source.trim()||"none")+"; Measures: "+(o.detects.trim()||"unspecified")+"; Misses: "+(o.misses.trim()||"unspecified")+"; Scope: "+(o.scope.trim()||"unspecified")+"; Selection: "+(o.enabled?"Included":"Excluded")+"; Reading completeness: "+(o.name.trim()&&o.reading.trim()?"name and reading supplied":"incomplete")+"]"):["No instruments entered."]),
   "",
   "CONTEXT AND MOVING CONDITIONS",
   "Standing terrain: "+(q.terrain.trim()||"Not supplied"),
@@ -90,7 +91,7 @@ export function createBrief(q:Inquiry):string{
   "Comparison boundary: "+IMPLEMENTATION_TERMS[0].boundary,
   "",
   "NESTED GROUPS AND DENOMINATORS",
-  ...(q.strata.filter(s=>s.name.trim()).length?q.strata.filter(s=>s.name.trim()).map(s=>"- "+s.name+": "+(validRate(s)===null?"No valid comparable rate":validRate(s)+"% of the user-entered eligible denominator")+"; "+(s.finding.trim()||"no accompanying interpretation")+"; source: "+(s.source.trim()||"not provided")):["No nested data supplied."]),
+  ...(q.strata.length?q.strata.map(s=>"- "+(s.name.trim()||"Unnamed layer")+": observed="+(s.observed.trim()||"not supplied")+"; eligible="+(s.eligible.trim()||"not supplied")+"; "+(validRate(s)===null?"No valid comparable rate":validRate(s)+"% of the user-entered eligible denominator")+"; "+(s.finding.trim()||"no accompanying interpretation")+"; source: "+(s.source.trim()||"not provided")):["No nested data supplied."]),
   "",
   "CROSS-DOMAIN HYPOTHESIS — TRANSFER NOT PROVEN",
   "Candidate mechanism: "+(q.mechanism.trim()||"Not proposed"),
@@ -119,4 +120,65 @@ export function createBrief(q:Inquiry):string{
  if(q.depth==="Deep")parts.push("DEEPER INQUIRY: Examine construct comparability, selection bias, alternative mechanisms, temporal order, interacting pressures, balancing measures, and transfer limits.");
  if(q.depth==="Research")parts.push("RESEARCH CHECK: Define constructs, denominators, inclusion/exclusion, provenance, measurement error, causal identification assumptions, uncertainty intervals, falsification rules and independent replication before publication.");
  return parts.join("\n");
+}
+
+/** A user-chosen local file for the existing reviewed private-import boundary.
+ * The full entered inquiry remains one indivisible context record. Linked
+ * summaries make selected inputs reviewable without transferring original JSON;
+ * excluded readings stay in the originals but are omitted from those summaries.
+ * No data is placed in a URL, stored in the browser or sent by this adapter.
+ */
+export async function buildRosettaInquiryTransfer(q:Inquiry,options:{bundleId?:string;createdAt?:string;selectedFactor?:'with'|'without'}={}):Promise<InquiryTransfer>{
+ const snapshot=structuredClone(q);
+ const bundleId=options.bundleId??globalThis.crypto.randomUUID();
+ const createdAt=options.createdAt??new Date().toISOString();
+ const selectedFactor=options.selectedFactor??'with',actorReported=snapshot.speaker.trim()||'User-reported author not supplied';
+ const supplied=(value:string)=>value.trim()||'Not supplied';
+ const limits='User-entered observations and source names are not independently verified. User-assessed support, reported statements and proposed routes grant no approval or action authority. Private import, organizational sharing and external model transfer require separate review and consent; inspect the exact model-transfer preview before authorizing it.';
+ const record=async(id:string,kind:InquiryTransfer['records'][number]['kind'],title:string,summary:string,payload:unknown,inputIds:string[]=[],limitations=limits)=>{
+  const payloadJson=JSON.stringify(payload);
+  return{id,revision:1,at:createdAt,actorReported,kind,title,summary,limitations,sourceIds:[],inputIds,payloadJson,payloadSha256:await inquiryDigest(payloadJson)};
+ };
+ const supporting=await Promise.all([
+  ...snapshot.observations.map((o,index)=>record('rosetta-instrument-'+(index+1),'source','Instrument '+(index+1)+' — '+supplied(o.name),
+   o.enabled?[
+    'USER-ENTERED INSTRUMENT; INCLUDED IN CURRENT ANALYSIS. Source and reading are unverified.',
+    'Name: '+supplied(o.name),'Reality: '+o.kind,'Reading: '+supplied(o.reading),'Source supplied: '+supplied(o.source),
+    'Measures: '+supplied(o.detects),'Could miss: '+supplied(o.misses),'Scope: '+supplied(o.scope),
+   ].join('\n'):
+   'EXCLUDED FROM CURRENT ANALYSIS: '+supplied(o.name)+'. Its reading, source notes and limits remain in the retained original and are omitted from this external-review summary. Do not infer the missing reading or treat this as supporting evidence.',
+   o,[],o.enabled?limits:'This instrument was deselected by the user. The retained original preserves its complete content; the review summary does not transfer its reading. '+limits)),
+  ...snapshot.strata.map((s,index)=>record('rosetta-layer-'+(index+1),'context','Nested group '+(index+1)+' — '+supplied(s.name),[
+   'USER-ENTERED COUNTS; NOT INDEPENDENTLY VERIFIED.','Group: '+supplied(s.name),'Observed numerator: '+supplied(s.observed),
+   'Eligible denominator: '+supplied(s.eligible),'Displayed rate: '+(validRate(s)===null?'No valid comparable rate':validRate(s)+'%'),
+   'Source supplied: '+supplied(s.source),'Reported interpretation: '+supplied(s.finding),'Missing counts are not zero. These counts alone do not establish causation.',
+  ].join('\n'),s)),
+  record('rosetta-hypotheses','connection','Hypotheses, alternative conditions and transfer limits',[
+   'UNTESTED HYPOTHESES; NO CAUSAL RESULT.','Selected view: '+selectedFactor,'Condition present: '+supplied(snapshot.activeIngredient),
+   'Condition absent or changed: '+supplied(snapshot.withoutIngredient),'Candidate mechanism: '+supplied(snapshot.mechanism),
+   'Why transfer might fit: '+supplied(snapshot.transferReason),'Transfer limits: '+supplied(snapshot.transferLimit),
+  ].join('\n'),{selectedFactor,activeIngredient:snapshot.activeIngredient,withoutIngredient:snapshot.withoutIngredient,mechanism:snapshot.mechanism,transferReason:snapshot.transferReason,transferLimit:snapshot.transferLimit}),
+  record('rosetta-navigation','intervention','Proposed routes and user-assessed feasibility',[
+   'PROPOSALS ONLY; NO ROUTE IS AUTHORIZED.','Candidate route: '+supplied(snapshot.route),'Alternative route: '+supplied(snapshot.detour),
+   'User-assessed FRASI: '+FRASI.map(g=>g+'='+snapshot.gates[g]).join('; '),'Supported means user-reported, not independently verified or approved.',
+  ].join('\n'),{route:snapshot.route,detour:snapshot.detour,gates:snapshot.gates}),
+  record('rosetta-teachback','perspective','Reported communication and teach-back',[
+   'USER-REPORTED STATEMENTS; PARTICIPATION AND COMPREHENSION ARE UNVERIFIED.',
+   'Deliverer statement: '+supplied(snapshot.delivererWords),'Recipient statement: '+supplied(snapshot.recipientWords),
+   'Absence of a recipient statement means understanding has not been observed here.',
+  ].join('\n'),{delivererWords:snapshot.delivererWords,recipientWords:snapshot.recipientWords}),
+ ]);
+ const context=await record('rosetta-context','context','Rosetta inquiry — complete entered evidence and context',[
+  'USER-ENTERED CONTEXT; NOT INDEPENDENTLY VERIFIED.','Question: '+supplied(snapshot.question),'Investigator role: '+supplied(snapshot.speaker),
+  'Intended audience: '+supplied(snapshot.audience),'Discipline or setting: '+supplied(snapshot.discipline),'Purpose: '+supplied(snapshot.purpose),
+  'Explanation depth: '+snapshot.depth,'Standing terrain: '+supplied(snapshot.terrain),'Changing atmosphere: '+supplied(snapshot.atmosphere),
+  `Retained instruments: ${snapshot.observations.length}; included: ${snapshot.observations.filter(o=>o.enabled).length}; excluded: ${snapshot.observations.filter(o=>!o.enabled).length}; nested groups: ${snapshot.strata.length}.`,
+  'Linked summaries preserve selected readings, supplied source names, counts and explicit unknowns. Excluded readings and the complete original JSON are not part of the summary projection. Any external transfer requires its own exact-preview consent.',
+ ].join('\n'),{schema:'dis.rosetta-inquiry.v1',inquiry:snapshot,view:{selectedFactor},evidenceState:'USER_ENTERED_NOT_INDEPENDENTLY_VERIFIED',providerConsent:false,actionAuthorized:false},supporting.map(item=>item.id));
+ return validatePanoramaInquiryTransfer({
+  schema:INQUIRY_TRANSFER_VERSION,bundleId,createdAt,
+  origin:{application:'dis',caseId:'rosetta/'+bundleId,revision:1},
+  question:snapshot.question,purpose:snapshot.purpose.trim()||'Retain the complete user-entered Rosetta inquiry for a private planning review.',
+  records:[context,...supporting],
+ });
 }

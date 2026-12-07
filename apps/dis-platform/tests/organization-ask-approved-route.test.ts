@@ -38,7 +38,7 @@ test('registered Ask route checks membership before catalog, observes availabili
  try{
   for(const[key,value]of Object.entries(fixtureEnv))if(value===undefined)delete process.env[key];else process.env[key]=value;
   await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
-  await db.exec('CREATE TABLE dis_council_usage(subject_id text,usage_day date,calls int,last_called timestamptz DEFAULT now(),PRIMARY KEY(subject_id,usage_day)); GRANT SELECT,INSERT,UPDATE ON dis_council_usage TO dis_app_safe;');
+  await db.exec(readFileSync('db/010_council_usage.sql','utf8'));
   const org:any=await action({action:'create',name:'Synthetic Neon route pilot',displayName:'Alice'});
   await as('mallory',q=>actOnOrganization(q,'mallory',{action:'create',name:'Separate fixture tenant',displayName:'Mallory'}));
   const report=normalizeReport({schemaVersion:'dis.planning.report.v1',title:'Digital skills capacity',sections:Object.fromEntries(PLANNING_SECTIONS.map(([id])=>[id,id==='question'?'What digital skills capacity should we confirm?':id==='recommendation'?'Verify instructor capacity and local access before discussing a limited digital skills pilot.':id==='evidence'?'The proposed digital skills pilot requires available instructors and suitable local access.':'UNKNOWN']))});

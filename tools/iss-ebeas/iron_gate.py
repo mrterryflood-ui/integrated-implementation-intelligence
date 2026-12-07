@@ -149,8 +149,8 @@ def validate(manifest: Any, root: Path, expected_revision: str, stage: str = 'ca
                 errors.append('independent_review: distinct reviewer required')
             if c.get('criticalOpen') != 0 or isinstance(c.get('criticalOpen'), bool) or c.get('highOpen') != 0 or isinstance(c.get('highOpen'), bool):
                 errors.append('independent_review: unresolved or unknown critical/high findings')
-            if principal(c.get('provider')) in ('cursor', 'cursor bugbot', 'bugbot'):
-                errors.append('independent_review: retired provider cannot satisfy new audit contract')
+            # The December 4 ISS-EBEAS amendment permits/requires Bugbot evidence.
+            # A provider label does not replace any review or artifact requirement.
         if name == 'deployment':
             if c.get('mode') != 'live' or c.get('deployedRevision') != expected_revision:
                 errors.append('deployment: live exact-revision evidence required')

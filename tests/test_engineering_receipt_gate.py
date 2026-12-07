@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('gate',Path(__file__).resolve().parents[1]/'scripts/engineering_receipt_gate.py')
 gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+mirror_spec=importlib.util.spec_from_file_location('mirror_gate',Path(__file__).resolve().parents[1]/'tools/iss-ebeas/iron_gate.py')
+mirror_gate=importlib.util.module_from_spec(mirror_spec);mirror_spec.loader.exec_module(mirror_gate)
 SHA='a'*40
 class ReceiptGateTests(unittest.TestCase):
     def setUp(self):
@@ -41,9 +43,12 @@ class ReceiptGateTests(unittest.TestCase):
     def test_symlink_is_rejected(self):
         (self.root/'alias.txt').symlink_to(self.root/'proof.txt');self.m['checks']['resilience']['artifacts'][0]['path']='alias.txt';self.assertTrue(self.validate())
     def test_builder_is_not_independent_reviewer(self): self.m['checks']['independent_review']['reviewer']='fixture-builder';self.assertTrue(self.validate())
-    def test_retired_cursor_cannot_satisfy_new_contract(self):
-        for provider in ['Cursor','Cursor Bugbot','Bugbot']:
-            self.m['checks']['independent_review']['provider']=provider;self.assertTrue(self.validate())
+    def test_bugbot_fixture_is_allowed_by_both_validators_without_claiming_execution(self):
+        for validator in [gate,mirror_gate]:
+            for provider in ['Cursor','Cursor Bugbot','Bugbot','  Cursor Bugbot  ']:
+                with self.subTest(validator=validator.__name__,provider=provider):
+                    self.m['checks']['independent_review']['provider']=provider
+                    self.assertEqual(validator.validate(self.m,self.root,SHA),[])
     def test_findings_zero_must_be_explicit_numeric(self):
         for count in [None,False,1,-1,'0']:
             self.m['checks']['independent_review']['criticalOpen']=count;self.assertTrue(self.validate())
@@ -79,6 +84,27 @@ class ReceiptGateTests(unittest.TestCase):
         for value in ['2026-11-01T24:00:00Z','2026-11-01T23:60:00Z','2026-11-01T23:59:60Z','2026-11-01T23:00:00+24:00','2026-11-01T23:00:00+00:60']:
             self.assertIsNone(gate.timestamp(value),value)
         self.assertIsNotNone(gate.timestamp('2028-02-29T23:59:59+05:30'))
-    def test_provider_whitespace_cannot_revive_retired_provider(self):
-        self.m['checks']['independent_review']['provider']='  Cursor Bugbot  ';self.assertTrue(self.validate())
+    def test_bugbot_label_cannot_replace_valid_exact_independent_review_evidence(self):
+        invalid_reviews=[
+            ({'revision':'b'*40},'wrong revision'),
+            ({'reviewer':None},'distinct reviewer required'),
+            ({'reviewer':'  FIXTURE-BUILDER  '},'distinct reviewer required'),
+            ({'criticalOpen':1},'unresolved or unknown critical/high findings'),
+            ({'highOpen':None},'unresolved or unknown critical/high findings'),
+            ({'highOpen':False},'unresolved or unknown critical/high findings'),
+            ({'executedAt':None},'timezone-aware valid execution time required'),
+            ({'command':''},'execution/review method required'),
+            ({'mode':None},'evidence mode required'),
+            ({'artifacts':[]},'bounded artifact evidence required'),
+            ({'artifacts':[{'path':'proof.txt','sha256':'0'*64}]},'artifact hash mismatch'),
+        ]
+        invalid_reviews.extend(({'result':result},'check did not pass') for result in ['neutral','skipped','pending','failed','cancelled','timed_out','quota_limited',None])
+        for validator in [gate,mirror_gate]:
+            for patch,error in invalid_reviews:
+                with self.subTest(validator=validator.__name__,patch=patch):
+                    m=copy.deepcopy(self.m)
+                    m['checks']['independent_review'].update(provider='Cursor Bugbot',**patch)
+                    self.assertIn('independent_review: '+error,validator.validate(m,self.root,SHA))
+            m=copy.deepcopy(self.m);del m['checks']['independent_review']
+            self.assertIn('Missing check: independent_review',validator.validate(m,self.root,SHA))
 if __name__=='__main__':unittest.main()

@@ -42,7 +42,7 @@ jobs:
         run: npx tsx scripts/probe-atlas-public.ts
       - name: Preserve full-fidelity acceptance or failure receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dis-atlas-public-exchange-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/dis-platform/test-results/atlas-public-exchange/receipt.json

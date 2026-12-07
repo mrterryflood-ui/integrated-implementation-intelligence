@@ -25,19 +25,22 @@ const ids={orgA:'20000000-0000-4000-8000-000000000001',orgB:'20000000-0000-4000-
 const inquiry=JSON.parse(readFileSync('tests/fixtures/bsl-panorama-inquiry-v1.json','utf8'));
 let css=readFileSync('app/home.css','utf8')+'\n'+readFileSync('app/planning/planning.css','utf8');
 const entry=`import React from 'react';import {createRoot} from 'react-dom/client';
- import Terminal from './app/planning/terminal';import Studio from './app/consultation-studio';
+ import Terminal from './app/planning/terminal';import Studio from './app/consultation-studio';import Rosetta from './app/rosetta/page';
  import Handoff from './app/planning/saved-source-handoff';import Importer from './app/planning/inquiry-import';
  const root=createRoot(document.getElementById('root'));
  window.__renderHandoff=(id,version,disabled=false)=>root.render(<Handoff kind="consultation" sourceId={id} sourceVersion={version} sourceTitle="Synthetic saved investigation" disabled={disabled}/>);
  window.__renderImporter=(id,disabled=false)=>root.render(<Importer organizationId={id} organizationName={'Synthetic '+id} disabled={disabled} onImported={row=>window.__imported=row}/>);
- if(location.pathname==='/studio')root.render(<Studio privateReady={true}/>);
+ if(location.pathname==='/rosetta')root.render(<Rosetta/>);
+ else if(location.pathname==='/studio')root.render(<Studio privateReady={true}/>);
  else if(location.pathname==='/handoff')window.__renderHandoff('${ids.session}',1);
  else if(location.pathname==='/import')window.__renderImporter('${ids.orgA}');
  else root.render(<Terminal subject="synthetic-investigator" displayName="Synthetic investigator"/>);`;
-const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,outfile:join(out,'fixture.js'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
+// Next normally replaces these browser environment reads at build time. The
+// component fixture supplies no server environment or provider credentials.
+const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,outfile:join(out,'fixture.js'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"','process.env':'{}'}});
 const bundle=built.outputFiles.find(file=>file.path.endsWith('.js')).text;
 css+='\n'+(built.outputFiles.find(file=>file.path.endsWith('.css'))?.text||'');
-const files=['lib/consultation-planning-handoff.ts','lib/inquiry-example-consultation.ts','app/planning/saved-source-handoff.tsx','app/planning/inquiry-import.tsx','app/planning/retained-inquiry.tsx','app/consultation-studio.tsx','app/planning/terminal.tsx','app/api/organizations/export/route.ts'];
+const files=['lib/consultation-planning-handoff.ts','lib/inquiry-example-consultation.ts','lib/rosetta-public-inquiry.ts','lib/panorama-inquiry-transfer.ts','app/rosetta/page.tsx','app/planning/saved-source-handoff.tsx','app/planning/inquiry-import.tsx','app/planning/retained-inquiry.tsx','app/consultation-studio.tsx','app/planning/terminal.tsx','app/api/organizations/export/route.ts'];
 const sourceHashes=Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(file)).digest('hex')]));
 let browser;
 try{browser=await chromium.launch({headless:true,...(process.env.DIS_E2E_CHROMIUM_PATH?{executablePath:process.env.DIS_E2E_CHROMIUM_PATH}:{})});}
@@ -53,19 +56,27 @@ function draftRecord(id=ids.draftA,title='Synthetic investigation A',organizatio
  const report=consultationPlanningReport(consultationSnapshot);report.title=title;report.sections.recommendation='Synthetic proposal: discuss the source limits before any local investigation.';
  return {id,organization_id:organizationId,title,version:1,owner_subject:'synthetic-investigator',kind:'draft',visibility:'private',digest:'a'.repeat(64),body:{report,consultationSnapshot,sourceIds:[]}};
 }
-async function fixture(path='/planning?view=plans',viewport={width:1280,height:900}){
+async function fixture(path='/planning?view=plans',viewport={width:1280,height:900},options={}){
  const context=await browser.newContext({viewport,isMobile:viewport.width<600,hasTouch:viewport.width<600,reducedMotion:'reduce'}),page=await context.newPage();page.setDefaultTimeout(8000);
- const state={posts:[],gets:[],mode:'success',saved:savedRow(),sessionCreated:false,records:[draftRecord(),draftRecord(ids.draftB,'Synthetic investigation B')],imported:null,release:null,started:null};
+ const state={posts:[],gets:[],researchJobs:[],mode:'success',saved:savedRow(),sessionCreated:false,records:[draftRecord(),draftRecord(ids.draftB,'Synthetic investigation B')],imported:null,release:null,started:null};
+ // Simulate a response that crossed the cancellation boundary already. Actual
+ // fetch/HTTP/React handlers still run, so the revision guard must reject it.
+ if(options.ignoreResearchAbort)await page.addInitScript(()=>{const native=window.fetch;window.fetch=(input,init)=>String(input).includes('/api/consultation/research')?native(input,{...init,signal:undefined}):native(input,init);});
  page.on('pageerror',error=>clientErrors.push(error.message));page.on('dialog',dialog=>dialog.accept());
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(url.origin!==origin){unexpected.push(req.method()+' '+url.origin+url.pathname);return route.abort();}
   const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
-  if(['/planning','/studio','/handoff','/import'].includes(url.pathname))return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Synthetic inquiry continuity fixture</title><style>'+css+'</style></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>'});
+ if(['/planning','/studio','/handoff','/import','/rosetta'].includes(url.pathname))return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Synthetic inquiry continuity fixture</title><style>'+css+'</style></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>'});
   if(url.pathname==='/fixture.js')return route.fulfill({contentType:'text/javascript',body:bundle});
   if(url.pathname==='/api/workspaces')return json({workspaces:[{id:ids.workspace,title:'Synthetic personal workspace'}]});
   if(url.pathname==='/api/consultation/graph')return json({nodes:[],edges:[]});
   if(url.pathname==='/api/ecosystem-runs'&&req.method()==='GET')return json({runs:[]});
+  if(url.pathname==='/api/consultation/research'&&req.method()==='POST'){
+   const input=req.postDataJSON();state.posts.push({path:url.pathname,method:req.method(),input});
+   const job={input,release:null};state.researchJobs.push(job);
+   const result=await new Promise(resolve=>{job.release=resolve;});return json(result.body,result.status||200);
+  }
   if(url.pathname==='/api/consultation/sessions'){
    if(req.method()==='GET')return url.searchParams.has('id')?json({session:state.saved}):json({sessions:state.sessionCreated?[{id:state.saved.id,title:state.saved.title,version:state.saved.version,review_status:state.saved.review_status}]:[]});
    const input=req.postDataJSON();state.posts.push({path:url.pathname,method:req.method(),input});
@@ -124,8 +135,87 @@ async function chooseInquiry(page,data=inquiry,name='synthetic-inquiry.json'){
 }
 async function readyInquiry(page,data=inquiry,name='synthetic-inquiry.json'){await chooseInquiry(page,data,name);await importer(page).getByRole('status').filter({hasText:'File checked locally.'}).waitFor();}
 async function noPageOverflow(page){const width=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(width.scroll<=width.viewport+1,JSON.stringify(width));}
+const researchConsent=page=>page.getByRole('checkbox',{name:/I consent to sending this consultation question to external public research/});
+function syntheticResearch(question,title){return{query:question,retrievedAt:'2026-12-07T16:00:00Z',records:[{id:'S1',kind:'SCHOLARLY',title,summary:'Synthetic source for the submitted question; no observed benefit.',source:'Synthetic fixture',url:'https://example.invalid/'+encodeURIComponent(title),retrievedAt:'2026-12-07T16:00:00Z',sourceStatus:'DISCOVERY_ONLY'}],errors:[],coverage:{},researchStandard:'Synthetic response, not actual source retrieval.'};}
+async function finishResearch(page,job,body,status=200){const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/consultation/research');job.release({body,status});await(await response).finished();await settle(page);}
 
 try{
+ await run('late research cannot replace a changed question, a newer source result or its exported package',async()=>{
+  const {context,page,state}=await fixture('/studio',{width:1280,height:900},{ignoreResearchAbort:true});try{
+   const first='Synthetic first question about referral counts?',current='Synthetic current question about service receipt?';
+   await page.getByLabel('What problem or opportunity brought you here?',{exact:true}).fill(first);
+   await page.getByRole('tab',{name:'2. Investigate',exact:true}).click();await researchConsent(page).check();
+   const firstRequest=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/consultation/research');await page.getByRole('button',{name:'Search live public records',exact:true}).click();await firstRequest;await settle(page);
+   await page.getByRole('tab',{name:'1. Consult',exact:true}).click();await page.getByLabel('What problem or opportunity brought you here?',{exact:true}).fill(current);
+   await page.getByRole('tab',{name:'2. Investigate',exact:true}).click();assert.equal(await researchConsent(page).isChecked(),false,'A changed question must obtain fresh transfer consent.');
+   await researchConsent(page).check();const nextRequest=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/consultation/research');await page.getByRole('button',{name:'Search live public records',exact:true}).click();await nextRequest;await settle(page);
+   assert.equal(state.researchJobs.length,2);assert.equal(state.researchJobs[0].input.intake.mission,first);assert.equal(state.researchJobs[1].input.intake.mission,current);
+   await finishResearch(page,state.researchJobs[1],syntheticResearch(current,'CURRENT_SOURCE_B'));await page.getByRole('heading',{name:'CURRENT_SOURCE_B',exact:true}).waitFor();
+   await finishResearch(page,state.researchJobs[0],syntheticResearch(first,'STALE_SOURCE_A'));
+   assert.equal(await page.getByRole('heading',{name:'CURRENT_SOURCE_B',exact:true}).count(),1);assert.equal(await page.getByRole('heading',{name:'STALE_SOURCE_A',exact:true}).count(),0);
+   await page.getByRole('tab',{name:'4. Design & deliver',exact:true}).click();const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export Markdown',exact:true}).click();
+   const content=readFileSync(await(await download).path(),'utf8');assert.ok(content.includes(current));assert.ok(content.includes('CURRENT_SOURCE_B'));assert.ok(!content.includes('STALE_SOURCE_A'));
+  }finally{for(const job of state.researchJobs)job.release?.({body:{error:'Fixture teardown'},status:503});await context.close();}
+ });
+ await run('research consent withdrawal and same-question reset reject delayed responses without resurrecting old work',async()=>{
+  const {context,page,state}=await fixture('/studio',{width:390,height:844},{ignoreResearchAbort:true});try{
+   const question='Synthetic unchanged wording after a new consultation?';
+   await page.getByLabel('What problem or opportunity brought you here?',{exact:true}).fill(question);
+   await page.getByRole('tab',{name:'2. Investigate',exact:true}).click();await researchConsent(page).check();
+   const sent=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/consultation/research');await page.getByRole('button',{name:'Search live public records',exact:true}).click();await sent;await settle(page);
+   await researchConsent(page).uncheck();await finishResearch(page,state.researchJobs[0],{error:'REVOKED_REQUEST_ERROR'},503);
+   assert.equal(await page.getByRole('alert').filter({hasText:'REVOKED_REQUEST_ERROR'}).count(),0);assert.equal(await researchConsent(page).isChecked(),false);
+   await researchConsent(page).check();const second=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/consultation/research');await page.getByRole('button',{name:'Search live public records',exact:true}).click();await second;await settle(page);
+   await page.getByRole('button',{name:'New consultation',exact:true}).click();await page.getByLabel('What problem or opportunity brought you here?',{exact:true}).fill(question);
+   await page.getByRole('tab',{name:'2. Investigate',exact:true}).click();await researchConsent(page).check();
+   await finishResearch(page,state.researchJobs[1],syntheticResearch(question,'OLD_SAME_QUESTION_SOURCE'));
+   assert.equal(await page.getByRole('heading',{name:'OLD_SAME_QUESTION_SOURCE',exact:true}).count(),0);
+   await page.getByRole('tab',{name:'4. Design & deliver',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Export Markdown',exact:true}).count(),0);
+   assert.ok((await page.getByRole('tabpanel').innerText()).includes('Start a consultation or run research'));
+  }finally{for(const job of state.researchJobs)job.release?.({body:{error:'Fixture teardown'},status:503});await context.close();}
+ });
+ for(const viewport of [{width:1280,height:900},{width:390,height:844}])await run('Rosetta full inquiry → local review → consented private import at width '+viewport.width,async()=>{
+  const {context,page,state}=await fixture('/rosetta',viewport);try{
+   await page.waitForFunction(()=>document.querySelector('[data-rosetta-hydrated]')?.getAttribute('data-rosetta-hydrated')==='true');
+   await page.getByRole('textbox',{name:'Your question',exact:true}).fill('Why do reported handoffs and experienced service access differ?');
+   await page.getByRole('textbox',{name:'Your role or experience',exact:true}).fill('Synthetic community investigator');
+   await page.getByRole('textbox',{name:'Intended audience',exact:true}).fill('Families and service planners');
+   await page.getByRole('textbox',{name:'Desired outcome',exact:true}).fill('Preserve the full evidence and missing voices before planning.');
+   await page.getByRole('textbox',{name:'Instrument 1 name',exact:true}).fill('Synthetic operations ledger');
+   await page.getByRole('textbox',{name:'Instrument 1 reading',exact:true}).fill('Three referrals recorded; no service outcome measured.');
+   await page.getByRole('textbox',{name:'Instrument 1 source',exact:true}).fill('Synthetic source one');
+   await page.getByRole('textbox',{name:'Instrument 2 name',exact:true}).fill('Excluded synthetic account');
+   await page.getByRole('textbox',{name:'Instrument 2 reading',exact:true}).fill('A different catchment must not disappear from review.');
+   await page.getByRole('checkbox',{name:'Include',exact:true}).nth(1).uncheck();
+   await page.getByRole('button',{name:'Explore deeper methods and decisions',exact:true}).click();
+   await page.getByRole('button',{name:'Peel a layer',exact:true}).click();
+   await page.getByRole('textbox',{name:'Layer 1 name',exact:true}).fill('Synthetic unserved group');
+   await page.getByRole('textbox',{name:'Layer 1 observed',exact:true}).fill('0');
+   await page.getByRole('textbox',{name:'Layer 1 eligible',exact:true}).fill('12');
+   await page.getByRole('textbox',{name:'Condition absent',exact:true}).fill('No coordination support — hypothetical');
+   await page.getByRole('button',{name:'Without / altered factor',exact:true}).click();
+   await page.getByText('Keep the full inquiry together in a private plan',{exact:true}).click();
+   const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download full inquiry for planning',exact:true}).click();
+   const file=await download,exported=JSON.parse(readFileSync(await file.path(),'utf8')),payload=JSON.parse(exported.records[0].payloadJson);
+   assert.equal(payload.inquiry.audience,'Families and service planners');assert.equal(payload.inquiry.observations[1].enabled,false);
+   assert.equal(payload.inquiry.observations[1].reading,'A different catchment must not disappear from review.');
+   assert.equal(payload.inquiry.strata[0].observed,'0');assert.equal(payload.inquiry.strata[0].eligible,'12');
+   assert.equal(payload.view.selectedFactor,'without');assert.equal(payload.providerConsent,false);assert.equal(payload.actionAuthorized,false);
+   assert.equal(state.posts.length,0,'Export must remain entirely local.');
+   await noPageOverflow(page);await page.screenshot({path:join(out,'rosetta-full-inquiry-'+viewport.width+'.png'),fullPage:false});
+   await page.evaluate(id=>window.__renderImporter(id),ids.orgA);await readyInquiry(page,exported,'panorama-rosetta-inquiry.json');
+   assert.equal(await importConsent(page).isChecked(),false);assert.equal(await importButton(page).isDisabled(),true);assert.equal(state.posts.length,0);
+   await importer(page).getByText('Review included records and limitations',{exact:true}).click();
+   await importer(page).getByText('Full original record',{exact:true}).first().click();
+   assert.deepEqual(JSON.parse(await importer(page).locator('pre').first().textContent()),payload);
+   await importConsent(page).check();await importButton(page).click();await page.waitForFunction(()=>Boolean(window.__imported));
+   const retained=(await page.evaluate(()=>window.__imported)).body.panoramaInquiry;
+   assert.deepEqual(retained.bundle,exported);assert.equal(retained.externalCommunicationAuthorized,false);assert.equal(retained.interventionAuthorized,false);
+   assert.equal(state.posts.length,1);assert.equal(state.posts[0].input.action,'import-panorama-inquiry');
+   assert.equal(state.posts.some(row=>row.input.action==='submit'||/council|research|parallax/.test(row.path)),false);
+   await noPageOverflow(page);
+  }finally{await context.close();}
+ });
  await run('planning consent resets after changing source A → B → A',async()=>{
   const {context,page}=await fixture();try{
    await editSaved(page,'Synthetic investigation A');await shareConsent(page).check();assert.equal(await page.getByRole('button',{name:'Submit this version',exact:true}).isEnabled(),true);

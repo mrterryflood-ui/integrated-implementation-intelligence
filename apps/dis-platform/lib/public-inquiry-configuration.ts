@@ -1,4 +1,5 @@
 import {approvedModel} from "./approved-inference";
+import {councilExecutionPlan} from "./council-model-policy";
 import {allowedPublicReviews,publicPeerReviewConfigured,type PublicInquiryConfiguration} from "./public-review-providers";
 
 type Environment = Record<string, string | undefined>;
@@ -18,11 +19,19 @@ export function publicInquiryConfiguration(env: Environment = process.env): Publ
  */
 export function privateCouncilConfiguration(env: Environment = process.env) {
   const configuration=approvedModel(env);
+  const plan=councilExecutionPlan(env);
+  const selectedModelsApproved=Boolean(configuration)&&Object.values(plan.roles).every(model=>Boolean(approvedModel(env,model)));
+  const multiModelConfigured=selectedModelsApproved&&plan.ok;
   const transport = configuration ? "openrouter" : "disabled";
   return {
     model: null,
     gatewayConfigured: Boolean(configuration),
     transport,
     availability: "NOT_CHECKED" as const,
+    executionMode: !configuration ? "NOT_CONFIGURED" : multiModelConfigured ? "MULTI_MODEL_COUNCIL" : "COUNCIL_CONFIGURATION_REQUIRED",
+    multiModelConfigured,
+    configuredModelCount: configuration ? plan.configuredModelCount : 0,
+    configuredModelOwnerCount: configuration ? plan.configuredModelOwnerCount : 0,
+    configurationIssues: !configuration ? ["APPROVED_TRANSPORT_NOT_CONFIGURED"] : [...plan.issues,...(!selectedModelsApproved?["ROLE_MODEL_NOT_APPROVED"]:[])],
   };
 }

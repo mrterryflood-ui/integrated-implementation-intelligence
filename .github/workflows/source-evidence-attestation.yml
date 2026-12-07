@@ -1,0 +1,263 @@
+name: Source evidence provenance
+
+# This candidate-only workflow collects and signs source/check evidence. It has
+# no deployment, production-secret, package-publication or code-write authority.
+on:
+  push:
+    branches: [fix/council-multimodel-stakeholder-20261207]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: source-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-evidence:
+    name: Signed source evidence (not production acceptance)
+    if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      checks: read
+      id-token: write
+      attestations: write
+    env:
+      SOURCE_WORKFLOW: .github/workflows/source-evidence-attestation.yml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Collect exact-source and successful configured-check evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, hashlib, json, os, pathlib, re, subprocess, time
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'source-evidence'
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write('EVIDENCE_DIR=' + str(out) + '\n')
+          out.mkdir(parents=True, exist_ok=True)
+          repo, sha, ref = (os.environ[k] for k in ('GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_REF'))
+          workflow = os.environ['SOURCE_WORKFLOW']
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          def write(name, value):
+              (out / name).write_text(json.dumps(value, indent=2) + '\n')
+          assert repo == 'mrterryflood-ui/integrated-implementation-intelligence'
+          assert ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207'
+          assert re.fullmatch(r'[0-9a-f]{40}', sha)
+          assert os.environ['GITHUB_WORKFLOW_SHA'] == sha
+          assert os.environ['GITHUB_WORKFLOW_REF'] == repo + '/' + workflow + '@' + ref
+          assert git('rev-parse', 'HEAD').decode().strip() == sha
+          assert not git('status', '--porcelain', '--untracked-files=no').strip()
+          required = {
+              'typecheck', 'candidate-browser', 'engineering-receipt-validator-tests',
+              'Fail-closed schema and evidence boundaries',
+              'Synthetic component behavior (not production acceptance)',
+              'contract', 'public-read-only-witness', 'source-reproduction',
+              'grade-four-core', 'SPOC synthetic extraction and retirement',
+          }
+          # IRON-ENG-001 section3 applicability: the unchanged public monitor
+          # targets current dynamicintel.io, never this checkout. Its harness
+          # head is not the deployed app revision. Preserve its real outcome as
+          # required operational evidence; a failure still blocks live acceptance.
+          operational_required = {'public-mobile-e2e'}
+          deadline = time.monotonic() + 20 * 60
+          while True:
+              response = subprocess.run(
+                  ['gh', 'api', '--paginate', '--slurp',
+                   f'repos/{repo}/commits/{sha}/check-runs?filter=latest&per_page=100'],
+                  check=True, capture_output=True, text=True, timeout=60)
+              pages = json.loads(response.stdout)
+              assert isinstance(pages, list) and 0 < len(pages) <= 10
+              checks = [item for page in pages for item in page['check_runs']
+                        if item.get('app', {}).get('slug') == 'github-actions']
+              fields = ('id', 'name', 'head_sha', 'status', 'conclusion', 'started_at', 'completed_at', 'details_url')
+              selected = [{key: item.get(key) for key in fields}
+                          for item in checks if item['name'] in required]
+              operational = [{key: item.get(key) for key in fields}
+                             for item in checks if item['name'] in operational_required]
+              write('configured-checks.json', {'revision': sha, 'requiredSourceNames': sorted(required),
+                    'sourceChecks': selected, 'requiredOperationalRecords': sorted(operational_required),
+                    'operationalChecks': operational})
+              assert all(item['head_sha'] == sha for item in selected + operational), 'Check/harness-source mismatch'
+              assert not any(item['status'] == 'completed' and item['conclusion'] != 'success'
+                             for item in selected), 'A configured check completed without success'
+              source_passed = required == {item['name'] for item in selected} and all(
+                      item['status'] == 'completed' and item['conclusion'] == 'success' for item in selected)
+              operational_recorded = operational_required == {item['name'] for item in operational} and all(
+                      item['status'] == 'completed' for item in operational)
+              if source_passed and operational_recorded:
+                  break
+              if time.monotonic() >= deadline:
+                  raise RuntimeError('Required source checks or terminal operational records remained missing or pending')
+              time.sleep(15)
+          # Hash Git object bytes, never follow a source-tree symlink or execute
+          # application code in this signing job. Include every tracked blob.
+          inventory = []
+          entries = git('ls-tree', '-r', '-z', '--full-tree', sha).split(b'\0')
+          with subprocess.Popen(['git', 'cat-file', '--batch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as blobs:
+              for entry in filter(None, entries):
+                  metadata, path = entry.split(b'\t', 1)
+                  mode, kind, blob = metadata.split()
+                  assert kind == b'blob', 'Unreviewed submodule in source inventory'
+                  blobs.stdin.write(blob + b'\n'); blobs.stdin.flush()
+                  returned, returned_kind, size = blobs.stdout.readline().split()
+                  assert returned == blob and returned_kind == b'blob'
+                  remaining = int(size); digest = hashlib.sha256()
+                  while remaining:
+                      chunk = blobs.stdout.read(min(remaining, 1024 * 1024))
+                      assert chunk, 'Truncated Git object'
+                      digest.update(chunk); remaining -= len(chunk)
+                  assert blobs.stdout.read(1) == b'\n'
+                  inventory.append({'path': path.decode('utf-8'), 'mode': mode.decode(),
+                                    'gitBlob': blob.decode(), 'bytes': int(size), 'sha256': digest.hexdigest()})
+              blobs.stdin.close()
+              assert blobs.wait(timeout=10) == 0
+          assert inventory
+          assert not git('status', '--porcelain', '--untracked-files=no').strip()
+          manifest = {
+              'kind': 'SOURCE_VERIFICATION_EVIDENCE',
+              'createdAt': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'repository': repo, 'revision': sha, 'ref': ref,
+              'tree': git('rev-parse', sha + '^{tree}').decode().strip(),
+              'producerRun': f'https://github.com/{repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
+              'producerAttempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'signerWorkflow': workflow,
+              'configuredCheckNames': sorted(required), 'configuredChecks': selected,
+              'operationalEvidence': {
+                  'targetUrl': 'https://dynamicintel.io', 'identityMode': 'live-production',
+                  'monitorCodeRevision': sha, 'deployedApplicationRevision': 'UNKNOWN',
+                  'requiredRecordNames': sorted(operational_required), 'checks': operational,
+                  'state': 'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE' if all(
+                      item['conclusion'] == 'success' for item in operational) else 'HOLD',
+                  'scopeRationale': 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.',
+                  'openIssue': 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.',
+                  'failureWaived': False},
+              'configuredChecksSha256': hashlib.sha256((out / 'configured-checks.json').read_bytes()).hexdigest(),
+              'trackedFiles': inventory,
+              'priorEvidenceReference': {
+                  'revision': '091098055fe3f9d7b1cbd32a1fbf9e218643f0c0',
+                  'filename': 'Council_Verification_09109805.zip',
+                  'sha256': '79536d51386ccd2efef943babf7293b1b0074c79f908af4661f374f16f5c1167',
+                  'scope': 'Previously reviewed local package reference only; not retrieved or reexecuted by this job.'},
+              'limits': [
+                  'This job collected source bytes and GitHub check metadata; it did not rerun the application tests.',
+                  'Configured candidate checks are not the complete normative security, review or release instrument set.',
+                  'A passing source-evidence job does not mean all repository checks passed; live monitor outcomes remain explicit operational evidence.',
+                  'A signature authenticates origin and integrity, not the truth of every evidence assertion.',
+                  'No owner signature, Bugbot execution, production acceptance, data cutover or deployment is asserted.'],
+              'productionAcceptance': False, 'deploymentAuthorized': False,
+          }
+          write('source-verification.json', manifest)
+          (out / 'gh-version.txt').write_text(subprocess.check_output(['gh', '--version'], text=True))
+          print('Collected', len(inventory), 'tracked blobs and', len(selected), 'successful candidate-source check records for', sha)
+          print('Operational monitor outcomes:', json.dumps(operational), flush=True)
+          PY
+
+      - name: Sign source evidence using GitHub runner identity
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ env.EVIDENCE_DIR }}/source-verification.json
+          push-to-registry: false
+          create-storage-record: false
+
+      - name: Verify the real signature and reject wrong source, signer and content
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          ATTESTATION_URL: ${{ steps.attest.outputs.attestation-url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, shutil, subprocess
+          out = pathlib.Path(os.environ['EVIDENCE_DIR'])
+          subject = out / 'source-verification.json'
+          bundle = out / 'source-verification.sigstore.json'
+          shutil.copyfile(os.environ['ATTESTATION_BUNDLE'], bundle)
+          repo, sha, ref = (os.environ[k] for k in ('GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_REF'))
+          signer = repo + '/' + os.environ['SOURCE_WORKFLOW']
+          subject_hash = hashlib.sha256(subject.read_bytes()).hexdigest()
+          controls = []
+          def verify(name, artifact=subject, source=sha, signer_workflow=signer, use_bundle=True, expect_success=True):
+              command = ['gh', 'attestation', 'verify', str(artifact), '--repo', repo,
+                         '--signer-workflow', signer_workflow, '--signer-digest', sha,
+                         '--source-digest', source, '--source-ref', ref,
+                         '--cert-oidc-issuer', 'https://token.actions.githubusercontent.com',
+                         '--deny-self-hosted-runners', '--format', 'json']
+              if use_bundle:
+                  command += ['--bundle', str(bundle)]
+              result = subprocess.run(command, capture_output=True, text=True, timeout=90)
+              (out / (name + '.stdout.json')).write_text(result.stdout)
+              (out / (name + '.stderr.txt')).write_text(result.stderr)
+              if expect_success:
+                  assert result.returncode == 0, name + ' failed signature verification'
+                  verified = json.loads(result.stdout)
+                  assert isinstance(verified, list) and verified, 'No verified attestations'
+                  assert any(any(item.get('digest', {}).get('sha256') == subject_hash
+                                 for item in row['verificationResult']['statement']['subject'])
+                             for row in verified), 'Verified subject digest missing'
+              else:
+                  assert result.returncode != 0, name + ' unexpectedly accepted'
+              controls.append({'name': name, 'expected': 'ACCEPT' if expect_success else 'REJECT',
+                               'exitCode': result.returncode, 'observed': 'ACCEPT' if result.returncode == 0 else 'REJECT'})
+          verify('positive-bundle')
+          # API lookup also binds the attestation to the repository currently
+          # holding this name, rather than relying only on historical certificate names.
+          verify('positive-github-api', use_bundle=False)
+          verify('negative-wrong-source', source='0' * 40, expect_success=False)
+          verify('negative-wrong-workflow', signer_workflow=repo + '/.github/workflows/not-the-signer.yml', expect_success=False)
+          tampered = out / 'tampered-source-verification.json'
+          tampered.write_bytes(subject.read_bytes() + b'\n')
+          verify('negative-tampered-content', artifact=tampered, expect_success=False)
+          # A final positive check distinguishes rejection controls from a
+          # generally unusable verifier. Retain all verifier output for review.
+          verify('positive-after-controls')
+          assert hashlib.sha256(subject.read_bytes()).hexdigest() == subject_hash
+          tampered.unlink()
+          receipt = {'kind': 'EXECUTED_SOURCE_SIGNATURE_VERIFICATION', 'revision': sha, 'ref': ref,
+                     'subjectSha256': subject_hash, 'bundleSha256': hashlib.sha256(bundle.read_bytes()).hexdigest(),
+                     'attestationUrl': os.environ['ATTESTATION_URL'], 'controls': controls,
+                     'ownerApproval': False, 'productionAcceptance': False}
+          (out / 'signature-verification.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          manifest = json.loads(subject.read_text())
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('## Signed source evidence\n\nRevision: `' + sha + '`\n\n'
+                            + 'Actual GitHub keyless signature verification and three rejection controls passed. '
+                            + 'This is source evidence provenance, not production acceptance or owner approval.\n\n'
+                            + '**Operational evidence: ' + manifest['operationalEvidence']['state'] + '**\n\n'
+                            + 'Target: https://dynamicintel.io; deployed application revision remains unknown to this monitor.\n\n'
+                            + 'Do not interpret this signing job as an all-checks-green or production-release certificate.\n')
+          # The connector can retrieve textual job logs but cannot retain binary
+          # artifact ZIP bytes. Export only these three verified public files,
+          # with bounded chunks and exact byte/hash markers for reconstruction.
+          for filename in ('source-verification.json', 'source-verification.sigstore.json', 'signature-verification.json'):
+              path = out / filename
+              assert path.is_file() and not path.is_symlink()
+              payload = path.read_bytes()
+              assert 0 < len(payload) <= 2 * 1024 * 1024, 'Public evidence log payload exceeds its bound'
+              digest = hashlib.sha256(payload).hexdigest()
+              encoded = base64.b64encode(payload).decode('ascii')
+              chunks = [encoded[offset:offset + 4096] for offset in range(0, len(encoded), 4096)]
+              print(f'PUBLIC_SOURCE_EVIDENCE_BEGIN {filename} {digest} {len(payload)} {len(chunks)}', flush=True)
+              for index, chunk in enumerate(chunks, 1):
+                  print(f'PUBLIC_SOURCE_EVIDENCE_DATA {filename} {index} {chunk}', flush=True)
+              print(f'PUBLIC_SOURCE_EVIDENCE_END {filename} {digest} {len(payload)} {len(chunks)}', flush=True)
+          PY
+
+      - name: Retain source, signature and verification receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: source-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.EVIDENCE_DIR }}/
+          if-no-files-found: error
+          retention-days: 30

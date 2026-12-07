@@ -107,7 +107,18 @@ async function journey(browserType,label){
      assert.deepEqual(outgoing,[],"unchecked research consent must block all requests");
     }
     await clickAndObserve(page,page.getByRole("tab",{name:"3. Council review"}),"Council tab");
-    const councilControl=page.getByRole("button",{name:/Run council review/});
+    // The public monitor exercises the deployed release, which may precede this
+    // candidate. The observed deployed label includes "(beta)". Accept only the
+    // two reviewed labels on that live surface; the
+    // isolated candidate must expose the new multi-model action. In both cases
+    // select the consultation's own control and keep the same consent/HTTP gates.
+    const councilControl=page.locator("#consult-workflow-panel").getByRole("button",{
+     name:publicOnly?"Run multi-model Council review":/^(?:Run multi-model Council review|Run council review \(beta\))$/,
+     exact:true
+    });
+    await councilControl.waitFor({state:"visible"});
+    assert.equal(await councilControl.count(),1,"one consultation Council action must be present");
+    console.log("OBSERVED "+label+" Council action: "+await councilControl.innerText());
     assert.equal(await councilControl.isDisabled(),publicOnly,"council control must match configured release state");
     if(!publicOnly){
      assert.equal(await page.getByRole("checkbox",{name:/^I authorize external AI and scholarly discovery/}).isChecked(),false,"council consent starts unchecked");
@@ -201,6 +212,7 @@ async function journey(browserType,label){
    writeFileSync(join(out,label+"-browser-faults.json"),JSON.stringify(browserFaults,null,2));
    console.log("BROWSER FAULT OBSERVATION "+label+" "+JSON.stringify({pageErrors:browserFaults.pageErrors.length,
     navigationLoaderDiagnostics:browserFaults.diagnosticCount,domFaults:browserFaults.domFaults.length,fatalErrors:browserFaults.fatalErrors.length}));
+   if(browserFaults.fatalErrors.length)console.error("FINAL BROWSER FAULT EVIDENCE "+label+" "+JSON.stringify(browserFaults));
    assert.deepEqual(browserFaults.fatalErrors,[],"no unhandled browser faults or unrecognized page errors");
    assert.deepEqual(outgoing,[],"completed journey must not send prompts to external AI/research services");
    assert.deepEqual(devIdentityRequests,[],"completed journey must not initialize a development Clerk tenant");
