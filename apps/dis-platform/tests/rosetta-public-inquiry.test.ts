@@ -50,6 +50,25 @@ test("a non-zero count below the one-decimal resolution is refused, never printe
  p.strata[0].observed="49";assert.equal(validRate(p.strata[0]),null);
  p.strata[0].observed="50";assert.equal(validRate(p.strata[0]),0.1);
 });
+test("each nested-rate refusal names the cause that was actually applied",()=>{
+ const p=base();
+ p.strata=[
+  {id:"a",name:"Decimal rate entry",observed:"12.5",eligible:"100",source:"User-reported",finding:""},
+  {id:"b",name:"Fractional denominator",observed:"60",eligible:"100000.5",source:"User-reported",finding:""},
+  {id:"c",name:"Numerator above denominator",observed:"8",eligible:"7",source:"User-reported",finding:""},
+  {id:"d",name:"Zero denominator",observed:"5",eligible:"0",source:"User-reported",finding:""},
+  {id:"e",name:"Below display resolution",observed:"46",eligible:"100000",source:"User-reported",finding:""}
+ ];
+ const a=auditInquiry(p);
+ assert.deepEqual(a.invalidCounts,["Decimal rate entry","Fractional denominator","Numerator above denominator","Zero denominator","Below display resolution"]);
+ assert.ok(a.unresolved.some(s=>s.includes("whole-number counts")&&s.includes("Decimal rate entry")));
+ assert.ok(a.unresolved.some(s=>s.includes("whole-number counts")&&s.includes("Fractional denominator")));
+ assert.ok(a.unresolved.some(s=>s.includes("exceed their own eligible denominators")&&s.includes("Numerator above denominator")));
+ assert.ok(a.unresolved.some(s=>s.includes("not positive whole numbers")&&s.includes("Zero denominator")));
+ assert.ok(a.unresolved.some(s=>s.includes("50 per 100,000")&&s.includes("Below display resolution")));
+ assert.equal(a.unresolved.filter(s=>s.includes("50 per 100,000")).length,1);
+ assert.equal(a.unresolved.filter(s=>s.startsWith("Correct or re-express")).length,0);
+});
 test("a true zero numerator remains a measured zero",()=>{
  const p=base();p.strata=[{id:"s",name:"Zero group",observed:"0",eligible:"5",source:"User-reported",finding:""}];
  assert.equal(validRate(p.strata[0]),0);

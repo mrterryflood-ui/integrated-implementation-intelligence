@@ -28,16 +28,27 @@ export type Audit={
  gateConcerns:FrasiGate[];gateUnassessed:FrasiGate[];
  status:"insufficient"|"inquiry-ready";
 };
-export function validRate(s:Stratum):number|null{
+export type RateRefusal="non-integer entry"|"denominator not positive"|"numerator exceeds denominator"|"below display resolution"|null;
+// The single refusal path has four distinct causes. Naming the cause that was
+// actually applied is part of the result: a reader told the wrong reason
+// corrects the wrong thing. A decimal entry such as 46.4 of 100,000 is refused
+// because it is not a whole-number count, not because its rate is small.
+export function rateRefusal(s:Stratum):RateRefusal{
  const a=s.observed.trim(),b=s.eligible.trim();
- if(!/^\d+$/.test(a)||!/^\d+$/.test(b))return null;
+ if(!/^\d+$/.test(a)||!/^\d+$/.test(b))return "non-integer entry";
  const n=Number(a),d=Number(b);
- if(!Number.isSafeInteger(n)||!Number.isSafeInteger(d)||d<=0||n>d)return null;
+ if(!Number.isSafeInteger(n)||!Number.isSafeInteger(d))return "non-integer entry";
+ if(d<=0)return "denominator not positive";
+ if(n>d)return "numerator exceeds denominator";
  const pct=Math.round((n/d)*1000)/10;
  // A non-zero count that rounds to 0.0 percent falls below the resolution of
  // this one-decimal formatter (below 0.05 percent, or 50 per 100,000). Refuse
  // it rather than print "0%", which a reader takes for a measured zero.
- return n>0&&pct===0?null:pct;
+ return n>0&&pct===0?"below display resolution":null;
+}
+export function validRate(s:Stratum):number|null{
+ if(rateRefusal(s)!==null)return null;
+ return Math.round((Number(s.observed.trim())/Number(s.eligible.trim()))*1000)/10;
 }
 export function auditInquiry(q:Inquiry):Audit{
  const active=q.observations.filter(o=>o.enabled);
@@ -54,7 +65,24 @@ export function auditInquiry(q:Inquiry):Audit{
  if(complete.some(o=>!o.source.trim()))unresolved.push("Which original sources support the readings that still have no source?");
  if(complete.length===1)unresolved.push("What independent instrument could challenge this single reading?");
  if(!q.atmosphere.trim())unresolved.push("What active pressures or changing conditions matter right now?");
- if(invalidCounts.length)unresolved.push("Correct or re-express these numerator/denominator pairs before interpreting nested rates: this worksheet reports one decimal place in percent, so a non-zero count below 50 per 100,000 is refused rather than shown as 0%.");
+ const refusalMessages:Record<NonNullable<RateRefusal>,string>={
+  "non-integer entry":"Enter these numerator/denominator pairs as whole-number counts before interpreting nested rates: this worksheet reports counts over an eligible denominator and does not convert a rate written as a decimal.",
+  "denominator not positive":"These eligible denominators are not positive whole numbers, so no rate can be computed from them.",
+  "numerator exceeds denominator":"These numerators exceed their own eligible denominators, so no rate can be computed from them.",
+  "below display resolution":"These non-zero counts round to 0.0 percent at this worksheet's one decimal place (below 0.05 percent, or 50 per 100,000), so they are refused rather than shown as 0%.",
+ };
+ const refusalNames:Partial<Record<NonNullable<RateRefusal>,string[]>>={};
+ for(const s of q.strata){
+  if(!(s.observed.trim()&&s.eligible.trim()))continue;
+  const cause=rateRefusal(s);
+  if(cause===null)continue;
+  const named=s.name.trim()||"Unnamed layer";
+  refusalNames[cause]=[...(refusalNames[cause]||[]),named];
+ }
+ for(const cause of Object.keys(refusalMessages) as NonNullable<RateRefusal>[]){
+  const named=refusalNames[cause];
+  if(named&&named.length)unresolved.push(refusalMessages[cause]+" Affected: "+named.join(", ")+".");
+ }
  if(missingDenominators.length)unresolved.push("Which eligible populations or observations are missing from nested comparisons?");
  if(q.mechanism.trim()&&!q.transferLimit.trim())unresolved.push("Why might this mechanism fail to transfer across disciplines?");
  if(q.delivererWords.trim()&&!q.recipientWords.trim())unresolved.push("What did the recipient actually understand, in their own words?");
@@ -71,7 +99,7 @@ export function createBrief(q:Inquiry):string{
  const field=q.discipline.trim()||"the selected setting";
  const intro=q.question.trim()?q.question.trim():"Question not yet supplied";
  const parts=[
-  "PANORAMA — USER-SUPPLIED INQUIRY / NOT INDEPENDENTLY VERIFIED",
+  "PANORAMA â USER-SUPPLIED INQUIRY / NOT INDEPENDENTLY VERIFIED",
   "Question: "+intro,
   "For: "+audience,
   "Investigator: "+investigator+" | Context: "+field,
@@ -93,7 +121,7 @@ export function createBrief(q:Inquiry):string{
   "NESTED GROUPS AND DENOMINATORS",
   ...(q.strata.length?q.strata.map(s=>"- "+(s.name.trim()||"Unnamed layer")+": observed="+(s.observed.trim()||"not supplied")+"; eligible="+(s.eligible.trim()||"not supplied")+"; "+(validRate(s)===null?"No valid comparable rate":validRate(s)+"% of the user-entered eligible denominator")+"; "+(s.finding.trim()||"no accompanying interpretation")+"; source: "+(s.source.trim()||"not provided")):["No nested data supplied."]),
   "",
-  "CROSS-DOMAIN HYPOTHESIS — TRANSFER NOT PROVEN",
+  "CROSS-DOMAIN HYPOTHESIS â TRANSFER NOT PROVEN",
   "Candidate mechanism: "+(q.mechanism.trim()||"Not proposed"),
   "Why it might apply here: "+(q.transferReason.trim()||"Not supplied"),
   "Limits and falsification: "+(q.transferLimit.trim()||"Not supplied"),
@@ -140,7 +168,7 @@ export async function buildRosettaInquiryTransfer(q:Inquiry,options:{bundleId?:s
   return{id,revision:1,at:createdAt,actorReported,kind,title,summary,limitations,sourceIds:[],inputIds,payloadJson,payloadSha256:await inquiryDigest(payloadJson)};
  };
  const supporting=await Promise.all([
-  ...snapshot.observations.map((o,index)=>record('rosetta-instrument-'+(index+1),'source','Instrument '+(index+1)+' — '+supplied(o.name),
+  ...snapshot.observations.map((o,index)=>record('rosetta-instrument-'+(index+1),'source','Instrument '+(index+1)+' â '+supplied(o.name),
    o.enabled?[
     'USER-ENTERED INSTRUMENT; INCLUDED IN CURRENT ANALYSIS. Source and reading are unverified.',
     'Name: '+supplied(o.name),'Reality: '+o.kind,'Reading: '+supplied(o.reading),'Source supplied: '+supplied(o.source),
@@ -148,7 +176,7 @@ export async function buildRosettaInquiryTransfer(q:Inquiry,options:{bundleId?:s
    ].join('\n'):
    'EXCLUDED FROM CURRENT ANALYSIS: '+supplied(o.name)+'. Its reading, source notes and limits remain in the retained original and are omitted from this external-review summary. Do not infer the missing reading or treat this as supporting evidence.',
    o,[],o.enabled?limits:'This instrument was deselected by the user. The retained original preserves its complete content; the review summary does not transfer its reading. '+limits)),
-  ...snapshot.strata.map((s,index)=>record('rosetta-layer-'+(index+1),'context','Nested group '+(index+1)+' — '+supplied(s.name),[
+  ...snapshot.strata.map((s,index)=>record('rosetta-layer-'+(index+1),'context','Nested group '+(index+1)+' â '+supplied(s.name),[
    'USER-ENTERED COUNTS; NOT INDEPENDENTLY VERIFIED.','Group: '+supplied(s.name),'Observed numerator: '+supplied(s.observed),
    'Eligible denominator: '+supplied(s.eligible),'Displayed rate: '+(validRate(s)===null?'No valid comparable rate':validRate(s)+'%'),
    'Source supplied: '+supplied(s.source),'Reported interpretation: '+supplied(s.finding),'Missing counts are not zero. These counts alone do not establish causation.',
@@ -168,7 +196,7 @@ export async function buildRosettaInquiryTransfer(q:Inquiry,options:{bundleId?:s
    'Absence of a recipient statement means understanding has not been observed here.',
   ].join('\n'),{delivererWords:snapshot.delivererWords,recipientWords:snapshot.recipientWords}),
  ]);
- const context=await record('rosetta-context','context','Rosetta inquiry — complete entered evidence and context',[
+ const context=await record('rosetta-context','context','Rosetta inquiry â complete entered evidence and context',[
   'USER-ENTERED CONTEXT; NOT INDEPENDENTLY VERIFIED.','Question: '+supplied(snapshot.question),'Investigator role: '+supplied(snapshot.speaker),
   'Intended audience: '+supplied(snapshot.audience),'Discipline or setting: '+supplied(snapshot.discipline),'Purpose: '+supplied(snapshot.purpose),
   'Explanation depth: '+snapshot.depth,'Standing terrain: '+supplied(snapshot.terrain),'Changing atmosphere: '+supplied(snapshot.atmosphere),
