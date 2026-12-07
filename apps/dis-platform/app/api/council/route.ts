@@ -26,6 +26,7 @@ export async function POST(req:Request){
  if(productionIdentityBlocked(process.env))return NextResponse.json({error:'Private identity not released'},{status:503});
  const originError=sameOriginRequestFailure(req,{allowMissingOrigin:true});if(originError)return originError;
  let body:any;try{body=await readBoundedOfficeRequest(req,128000)}catch{return NextResponse.json({error:'Invalid or oversized JSON'},{status:400})}
+ if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Council request must be a JSON object.'},{status:400});
  const depth=['Quick','Standard','Deep','Research'].includes(body.depth)?body.depth:'Standard';
  const capacity=publicInquiryCapacity(depth);
  const prompt=typeof body.prompt==='string'?body.prompt.trim():'';if(prompt.length<5||prompt.length>capacity.questionCharacters)return NextResponse.json({error:'Question must be 5–'+capacity.questionCharacters+' characters for '+depth+'. Choose a deeper level or shorten it; no content was truncated.'},{status:400});

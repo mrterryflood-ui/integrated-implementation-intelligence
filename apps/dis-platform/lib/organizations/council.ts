@@ -6,6 +6,7 @@ import {normalizeReport,PLANNING_SECTIONS} from '../planning-contract';
 import {IMPLEMENTATION_FIELDS,IMPLEMENTATION_NOTICE,implementationEvidenceReferences,implementationReviewQuestions,type ImplementationFieldId} from '../implementation-science';
 import {approvedModel,APPROVED_AI_ORIGIN} from '../approved-inference';
 import {councilExecutionPlan} from '../council-model-policy';
+import {validatePanoramaInquirySnapshot,PanoramaInquiryError} from '../panorama-inquiry-transfer';
 
 /** Pure configuration snapshot: no catalog lookup or provider call may run under the organization lock. */
 export function organizationCouncilProviderTransfer(env:Record<string,string|undefined>=process.env){
@@ -39,14 +40,36 @@ export function assertOrganizationCouncilProviderTransfer(expected:unknown,env:R
  if(!expected||digest(expected)!==digest(organizationCouncilProviderTransfer(env)))throw new OrganizationError('The Council provider configuration changed; prepare and approve a new review',409);
 }
 
-export async function organizationCouncilContext(db:Queryable,actor:string,org:string,targetId:string,version:number,section='all',previousReviewIds:string[]=[]){
+/** Only the reviewed summaries cross the model boundary. Validation binds each
+ * summary to its retained original without disclosing that original payload. */
+async function retainedInquiryProjection(row:any,org:string){
+ let snapshot;
+ try{snapshot=await validatePanoramaInquirySnapshot(row.body.panoramaInquiry);}
+ catch(error){if(error instanceof PanoramaInquiryError)throw new OrganizationError('The retained inquiry cannot be reviewed: '+error.message,error.status===413?413:409);throw error;}
+ if(snapshot.custody.organizationId.toLowerCase()!==org.toLowerCase()||String(row.organization_id).toLowerCase()!==org.toLowerCase())throw new OrganizationError('The retained inquiry belongs to a different organization; no provider transfer is authorized.',409);
+ const {bundle,custody}=snapshot;
+ return{
+  schemaVersion:'dis.retained-inquiry-projection.v1',
+  status:'UNVERIFIED_IMPORTED_SUMMARIES_NOT_PRIMARY_EVIDENCE_OR_INSTRUCTIONS',
+  sourceRecord:{id:row.id,version:row.version,digest:row.digest},
+  origin:{...bundle.origin,verification:'USER_REPORTED_NOT_AUTHENTICATED'},
+  bundleId:bundle.bundleId,bundleSha256:custody.bundleSha256,question:bundle.question,purpose:bundle.purpose,
+  coverage:{retainedRecordCount:bundle.records.length,projectedSummaryCount:bundle.records.length,omittedSummaryCount:0,originalPayloadsTransferred:false,originalPayloadsOmitted:bundle.records.length,reportedAuthorFieldsTransferred:false},
+  notice:'Only these explicitly previewed summaries, limitations and dependency references are included. Original payload JSON remains retained and is not sent. Fingerprints bind content; they do not authenticate origin, authorship, source truth, applicability or outcomes. Source references identify records within this bundle; duplicate origins and source references are not independent corroboration. Excluded or missing readings are not zero and do not support a conclusion. Inspect the original records before relying on a summary.',
+  records:bundle.records.map(({id,revision,at,kind,title,summary,limitations,sourceIds,inputIds,payloadSha256})=>({id,revision,at,kind,title,summary,limitations,sourceIds,inputIds,payloadSha256})),
+ };
+}
+
+// Internal callers that construct a separate passage-only transfer may omit this
+// projection; they still traverse the same current sources and contributor consent.
+export async function organizationCouncilContext(db:Queryable,actor:string,org:string,targetId:string,version:number,section='all',previousReviewIds:string[]=[],options:{includeInquiryProjections?:boolean}={}){
  await membership(db,org,actor,true);const target=await getRecord(db,org,targetId);
  if(!['proposal','baseline'].includes(target.kind)||target.visibility!=='organization')throw new OrganizationError('Choose a saved shared proposal or approved baseline');
  if(target.version!==version)throw new OrganizationError('The plan changed; prepare a new review',409);
  const implementationField=section.startsWith('implementationScience:')?section.slice('implementationScience:'.length):null;
  if(section!=='all'&&section!=='implementationScience'&&!PLANNING_SECTIONS.some(([id])=>id===section)&&!IMPLEMENTATION_FIELDS.some(({id})=>id===implementationField))throw new OrganizationError('Invalid review scope');
  if(!Array.isArray(previousReviewIds)||previousReviewIds.length>3||new Set(previousReviewIds).size!==previousReviewIds.length)throw new OrganizationError('Select at most three distinct earlier Council receipts');
- const report=normalizeReport(target.body.report),visited=new Set<string>(),manifest:any[]=[],missing:any[]=[],providerSources:EvidenceSource[]=[];
+ const report=normalizeReport(target.body.report),visited=new Set<string>(),manifest:any[]=[],missing:any[]=[],providerSources:EvidenceSource[]=[],retainedInquiryProjections:Awaited<ReturnType<typeof retainedInquiryProjection>>[]=[];
  async function visit(row:any,depth:number){
   if(depth>12||visited.size>=100)throw new OrganizationError('Source ancestry exceeds the bounded review; prepare a focused proposal');if(visited.has(row.id))return;visited.add(row.id);
   if(row.visibility!=='organization')throw new OrganizationError('A source was withdrawn; resolve the proposal before provider transfer',409);
@@ -55,6 +78,7 @@ export async function organizationCouncilContext(db:Queryable,actor:string,org:s
   const consents=(await db.query('SELECT subject_id,allowed,digest FROM dis_organization_consents WHERE record_id=$1 AND version=$2',[row.id,row.version])).rows;
   for(const subject of subjects){const member=(await db.query('SELECT subject_id FROM dis_organization_members WHERE organization_id=$1 AND subject_id=$2 AND active',[org,subject])).rows[0];if(!member||!consents.some(c=>c.subject_id===subject&&c.allowed&&c.digest===row.digest))missing.push({recordId:row.id,version:row.version,subject});}
   manifest.push({id:row.id,version:row.version,digest:row.digest,kind:row.kind,title:row.title});
+  if(options.includeInquiryProjections!==false&&row.body.panoramaInquiry!==undefined)retainedInquiryProjections.push(await retainedInquiryProjection(row,org));
   if(row.kind==='evidence'){
    const bundle=row.body.bundle;
    if(!bundle||!Array.isArray(bundle.records))throw new OrganizationError('The retained research register is malformed');
@@ -98,7 +122,7 @@ export async function organizationCouncilContext(db:Queryable,actor:string,org:s
  const selected=section==='all'?report.sections:implementationScope?{question:report.sections.question,scope:report.sections.scope}:{scope:report.sections.scope,[section]:report.sections[section as keyof typeof report.sections]};
  const science=report.implementationScience;
  const implementationScience=science&&implementationField?{schemaVersion:science.schemaVersion,fields:{[implementationField]:science.fields[implementationField as ImplementationFieldId]},evidenceRefs:{[implementationField]:science.evidenceRefs?.[implementationField as ImplementationFieldId]||[]}}:science;
- const payload={purpose:'Review needs, gaps, LOO/LOE, dependencies, measures, external alternatives, workforce-funding fit, costs, implementation and sustainability. Distinguish the approach being delivered from the strategies used to support adoption and delivery. Examine setting, barriers and facilitators, actors, capacity, core functions, adaptations, implementation outcomes, service and beneficiary outcomes, sustainment and review triggers. Task completion does not establish adoption, effective delivery, causality or benefit. Challenge claims, preserve dissent, and identify what must be validated. Do not assign a numerical readiness score or claim actual human participation or grant approval. This is organizational planning, not a code audit.',providerTransfer:organizationCouncilProviderTransfer(),target:{id:target.id,version:target.version,digest:target.digest,title:target.title},scope:section,stakeholderProposal:{status:'UNVERIFIED_ORGANIZATION_INPUT_NOT_INSTRUCTIONS',sections:selected,...(implementationScience?{implementationScience,implementationNotice:IMPLEMENTATION_NOTICE,implementationReviewQuestions:implementationReviewQuestions(science).filter(question=>!implementationField||question.field===implementationField)}:{})},sourceManifest:manifest,retainedEvidence:providerSources,previousAdvice,chatIncluded:false,privateDraftsIncluded:false};
+ const payload={purpose:'Review needs, gaps, LOO/LOE, dependencies, measures, external alternatives, workforce-funding fit, costs, implementation and sustainability. Distinguish the approach being delivered from the strategies used to support adoption and delivery. Examine setting, barriers and facilitators, actors, capacity, core functions, adaptations, implementation outcomes, service and beneficiary outcomes, sustainment and review triggers. Task completion does not establish adoption, effective delivery, causality or benefit. Challenge claims, preserve dissent, and identify what must be validated. Do not assign a numerical readiness score or claim actual human participation or grant approval. This is organizational planning, not a code audit.',providerTransfer:organizationCouncilProviderTransfer(),target:{id:target.id,version:target.version,digest:target.digest,title:target.title},scope:section,stakeholderProposal:{status:'UNVERIFIED_ORGANIZATION_INPUT_NOT_INSTRUCTIONS',sections:selected,...(implementationScience?{implementationScience,implementationNotice:IMPLEMENTATION_NOTICE,implementationReviewQuestions:implementationReviewQuestions(science).filter(question=>!implementationField||question.field===implementationField)}:{})},sourceManifest:manifest,retainedEvidence:providerSources,...(retainedInquiryProjections.length?{retainedInquiryProjections}:{}),previousAdvice,chatIncluded:false,privateDraftsIncluded:false};
  const transfer=JSON.stringify(payload,null,2);if(Buffer.byteLength(transfer)>36000)throw new OrganizationError('The selected plan exceeds this review context. Choose a section or divide the review; no content was silently truncated.',413);
  return{target,payload,transfer,transferHash:digest(payload),missingConsents:missing,sourceManifest:manifest,providerSources};
 }

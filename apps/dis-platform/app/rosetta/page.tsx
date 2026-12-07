@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {publicPanoramaHandoff} from "../../lib/public-inquiry";
 import {useEffect,useMemo,useState} from "react";
-import {auditInquiry,createBrief,FRASI,validRate,type Inquiry,type Observation,type Stratum,type GateState,type Depth} from "../../lib/rosetta-public-inquiry";
+import {auditInquiry,buildRosettaInquiryTransfer,createBrief,FRASI,validRate,type Inquiry,type Observation,type Stratum,type GateState,type Depth} from "../../lib/rosetta-public-inquiry";
 import "./rosetta.css";
 import {IMPLEMENTATION_TERMS,IMPLEMENTATION_TERM_SOURCES} from '../../lib/implementation-science';
 
@@ -13,6 +13,10 @@ const baseline:Inquiry={speaker:"",audience:"",discipline:"",question:"",purpose
 type TextKey=Exclude<keyof Inquiry,"observations"|"strata"|"gates">;
 const clip=(value:string,max=500)=>value.slice(0,max);
 const shorten=(value:string,max=75)=>value.length>max?value.slice(0,max-1)+"…":value;
+function downloadContent(content:string,filename:string,type:string){
+ const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');
+ a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 
 export default function RosettaPage(){
  const [q,setQ]=useState<Inquiry>(baseline);
@@ -21,6 +25,7 @@ export default function RosettaPage(){
  const [withCondition,setWithCondition]=useState(true);
  const [sequence,setSequence]=useState(2);
  const [notice,setNotice]=useState("");
+ const [exporting,setExporting]=useState(false),[transferError,setTransferError]=useState(""),[transferNotice,setTransferNotice]=useState("");
  const [showAdvanced,setShowAdvanced]=useState(false);
  const audit=useMemo(()=>auditInquiry(q),[q]);
  const report=useMemo(()=>createBrief(q),[q]);
@@ -31,7 +36,17 @@ export default function RosettaPage(){
  const editLayer=(id:string,change:Partial<Stratum>)=>setQ(p=>({...p,strata:p.strata.map(s=>s.id===id?{...s,...change}:s)}));
  const addInstrument=()=>{if(q.observations.length<8){const id=sequence+1;setSequence(id);setQ(p=>({...p,observations:[...p.observations,freshInstrument("i"+id)]}));}};
  const addLayer=()=>{if(q.strata.length<8){const id=sequence+1;setSequence(id);setQ(p=>({...p,strata:[...p.strata,freshLayer("s"+id)]}));}};
- const download=()=>{const blob=new Blob([report],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="panorama-inquiry-unverified.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice("Your unverified inquiry has been exported; no information was sent to a server.");};
+ const download=()=>{downloadContent(report,'panorama-inquiry-unverified.txt','text/plain;charset=utf-8');setNotice("Your unverified inquiry has been exported; no information was sent to a server.");};
+ const downloadInquiry=async()=>{
+  if(exporting||!hydrated)return;
+  setExporting(true);setTransferError('');setTransferNotice('');
+  try{
+   const bundle=await buildRosettaInquiryTransfer(q,{selectedFactor:withCondition?'with':'without'});
+   downloadContent(JSON.stringify(bundle,null,2)+'\n','panorama-rosetta-inquiry.json','application/json;charset=utf-8');
+   setTransferNotice('The full inquiry at the time you selected export is in your downloaded file. Review it in planning before choosing a private save. Nothing was sent, shared or approved.');
+  }catch(error){setTransferError(error instanceof Error?error.message:'The inquiry could not be exported. Your entries remain here.');}
+  finally{setExporting(false);}
+ };
  const explanation=q.depth==="Research"
   ?"The observations below were entered by the operator. Check construct validity, measurement error, selection, temporal ordering, competing hypotheses, and causal-identification assumptions before interpreting mechanisms."
   :q.depth==="Deep"
@@ -57,6 +72,14 @@ export default function RosettaPage(){
     <h2>Want a multidisciplinary investigation?</h2>
     <p>Keep this evidence workbench open. Carry only your public question and explanation level to the Council in a new tab. Your observations, source notes and other fields stay here. Do not use confidential or identifiable information. External research requires a separate choice on the next screen.</p>
     {councilHandoff.ok?<a className="rosetta-actionlink" href={councilHandoff.href} target="_blank" rel="noopener noreferrer">Continue with Council (opens new tab)</a>:<p className="rosetta-note">{q.question.trim()?councilHandoff.message:"Enter a nonsensitive question to continue."}</p>}
+    <details style={{marginTop:16}}><summary>Keep the full inquiry together in a private plan</summary>
+     <p>Download your complete inquiry, including source notes, excluded readings, denominators and unanswered questions. Open planning, choose Connections, and select this file under “Bring an investigation into the plan.” Review the copy and its destination before saving it privately.</p>
+     <p>Sharing and model review are separate choices. Review the exact transfer preview before allowing a model to receive any part of your inquiry; a retained original does not mean every field was sent.</p>
+     <button type="button" className="rosetta-download" disabled={!hydrated||exporting||!q.question.trim()} onClick={()=>void downloadInquiry()}>{exporting?'Preparing full inquiry…':'Download full inquiry for planning'}</button>
+     <Link className="rosetta-actionlink" href="/planning?view=connections" target="_blank" rel="noopener noreferrer">Open private planning (new tab)</Link>
+     {transferNotice&&<p role="status" className="rosetta-note">{transferNotice}</p>}
+     {transferError&&<p role="alert" className="rosetta-warning">{transferError}</p>}
+    </details>
    </div>
   </section>
   <div className="rosetta-columns">

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {publicPanoramaHandoff,readPublicPanoramaHandoff,PANORAMA_INQUIRY_PREFIX} from "../lib/public-inquiry";
-import {auditInquiry,createBrief,FRASI,validRate,type Inquiry,type Observation} from "../lib/rosetta-public-inquiry";
+import {auditInquiry,buildRosettaInquiryTransfer,createBrief,FRASI,validRate,type Inquiry,type Observation} from "../lib/rosetta-public-inquiry";
+import {buildPanoramaInquirySnapshot,panoramaInquiryPlanningReport,validatePanoramaInquiryTransfer,validatePanoramaInquirySnapshot} from '../lib/panorama-inquiry-transfer';
 const observation=(id:string,kind:Observation["kind"],name:string,reading:string,source:string):Observation=>({id,kind,name,reading,source,detects:"Specific recorded property",misses:"Unmeasured causes and selection",scope:"",enabled:true});
 const base=():Inquiry=>({
  speaker:"Independent craft professional",audience:"A local family and an elected committee",discipline:"A self-defined practice domain",
@@ -65,6 +66,64 @@ test("research mode adds methodological assurance but never invents a reference"
  const text=createBrief(p);assert.match(text,/Source supplied: none/);
  assert.match(text,/causal identification assumptions/);
  assert.equal(auditInquiry(p).withSource,1);
+ assert.ok(auditInquiry(p).unresolved.some(gap=>gap.includes('readings that still have no source')));
+});
+
+test('readable export preserves excluded and incomplete evidence and exact entered denominators',()=>{
+ const p=base();p.observations[1].enabled=false;p.observations[1].scope='A different catchment and time period';
+ p.observations.push({...observation('c','Operational','Missing instrument reading','',''),scope:'Unmeasured local service'});
+ p.strata=[{id:'s1',name:'Measured zero',observed:'0',eligible:'12',source:'Synthetic count',finding:'No observed events'},
+  {id:'s2',name:'Unknown result',observed:'',eligible:'12',source:'',finding:''},
+  {id:'s3',name:'',observed:'3',eligible:'0',source:'Invalid synthetic counts',finding:'Investigate the denominator'}];
+ const text=createBrief(p);
+ assert.match(text,/People's experience: Reported burden.*Scope: A different catchment and time period; Selection: Excluded/);
+ assert.match(text,/Missing instrument reading: Reading not supplied.*Reading completeness: incomplete/);
+ assert.match(text,/Measured zero: observed=0; eligible=12; 0%/);
+ assert.match(text,/Unknown result: observed=not supplied; eligible=12; No valid comparable rate/);
+ assert.match(text,/Unnamed layer: observed=3; eligible=0; No valid comparable rate/);
+ assert.match(text,/Selection is an analytical choice/);
+});
+
+test('full Rosetta export uses the existing private-import contract without losing any entered field or granting transfer consent',async()=>{
+ const p=base();p.observations[1].enabled=false;p.observations[1].scope='Original catchment and period';
+ p.observations.push({...observation('c','Other','Incomplete source','',''),scope:'Unknown'});
+ p.strata=[{id:'s1',name:'Group with a real zero',observed:'0',eligible:'12',source:'Synthetic local count',finding:'Not a causal estimate'},
+  {id:'s2',name:'Group with a missing count',observed:'',eligible:'12',source:'',finding:'Unmeasured'}];
+ p.recipientWords='User-reported experience, not verified testimony';p.gates.Acceptable='user-supported';
+ const before=structuredClone(p),createdAt='2026-12-07T16:00:00Z';
+ const exported=await buildRosettaInquiryTransfer(p,{bundleId:'b0000000-0000-4000-8000-000000000001',createdAt,selectedFactor:'without'});
+ assert.deepEqual(p,before,'Export must not change the live worksheet.');
+ assert.deepEqual(await validatePanoramaInquiryTransfer(JSON.parse(JSON.stringify(exported))),exported);
+ const payload=JSON.parse(exported.records[0].payloadJson);
+ assert.deepEqual(payload.inquiry,before);assert.equal(payload.view.selectedFactor,'without');
+ assert.equal(payload.evidenceState,'USER_ENTERED_NOT_INDEPENDENTLY_VERIFIED');
+ assert.equal(payload.providerConsent,false);assert.equal(payload.actionAuthorized,false);
+ assert.deepEqual(exported.records[0].sourceIds,[],'Entered source names must not become authenticated source records.');
+ const summaries=exported.records.map(record=>record.summary).join('\n');
+ assert.match(summaries,/Official plan[\s\S]*Reading: Target defined[\s\S]*Source supplied: Policy record/);
+ assert.match(summaries,/EXCLUDED FROM CURRENT ANALYSIS: People's experience/);
+ assert.ok(!summaries.includes(p.observations[1].reading),'Deselected readings remain in originals, outside the external-review summaries.');
+ assert.match(summaries,/Observed numerator: 0\nEligible denominator: 12/);
+ assert.match(summaries,/Observed numerator: Not supplied\nEligible denominator: 12/);
+ assert.equal(exported.records[0].inputIds.length,exported.records.length-1);
+ const snapshot=await buildPanoramaInquirySnapshot(exported,{requestId:'c0000000-0000-4000-8000-000000000001',organizationId:'d0000000-0000-4000-8000-000000000001',receivedBy:'synthetic-reviewer',receivedAt:createdAt});
+ assert.deepEqual((await validatePanoramaInquirySnapshot(snapshot)).bundle,exported);
+ assert.deepEqual(JSON.parse(snapshot.bundle.records[0].payloadJson).inquiry,before);
+ assert.equal(snapshot.interventionAuthorized,false);assert.equal(snapshot.externalCommunicationAuthorized,false);
+ assert.equal(panoramaInquiryPlanningReport(snapshot).sections.question,p.question);
+ assert.match(exported.records[0].limitations,/inspect the exact model-transfer preview/);
+ p.observations[0].reading='Later edit';assert.equal(JSON.parse(exported.records[0].payloadJson).inquiry.observations[0].reading,before.observations[0].reading);
+});
+
+test('full inquiry export visibly rejects missing questions, oversize records and altered payloads instead of shortening them',async()=>{
+ const p=base(),options={bundleId:'b0000000-0000-4000-8000-000000000002',createdAt:'2026-12-07T16:00:00Z'};
+ await assert.rejects(buildRosettaInquiryTransfer({...p,question:''},options),/Original question must be nonempty/);
+ await assert.rejects(buildRosettaInquiryTransfer({...p,terrain:'x'.repeat(128001)},options),(error:any)=>error.status===413&&/exceeds/.test(error.message));
+ const exported=await buildRosettaInquiryTransfer(p,options);
+ exported.records[0].payloadJson=exported.records[0].payloadJson.replace('Reported burden','Altered burden');
+ await assert.rejects(validatePanoramaInquiryTransfer(exported),/fingerprint does not match/);
+ const incomplete=await buildRosettaInquiryTransfer(p,options);incomplete.records.pop();
+ await assert.rejects(validatePanoramaInquiryTransfer(incomplete),/Every dependency must be included/);
 });
 
 test("public Rosetta handoff preserves the question and all four explanation levels",()=>{

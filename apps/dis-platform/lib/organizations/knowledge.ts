@@ -9,7 +9,7 @@ import type {KnowledgeProviderCatalog} from './knowledge-provider';
 function provider(value:unknown):KnowledgeProvider{if(value!=='gpt'&&value!=='gemini')throw new OrganizationError('Choose GPT or Gemini.');return value;}
 async function context(db:Queryable,actor:string,org:string,targetId:string,version:number,query:unknown,chosen:KnowledgeProvider,env:Record<string,string|undefined>,catalog?:KnowledgeProviderCatalog){
  if(typeof query!=='string'||query.trim().length<3||query.length>1200)throw new OrganizationError('Ask a question of 3–1,200 characters.');
- const authorized=await organizationCouncilContext(db,actor,org,targetId,version,'all',[]),records=[];
+ const authorized=await organizationCouncilContext(db,actor,org,targetId,version,'all',[],{includeInquiryProjections:false}),records=[];
  for(const ref of authorized.sourceManifest)records.push(await getRecord(db,org,ref.id));
  const retrieval=retrieveKnowledge(query,records),status=knowledgeProviderStatus(chosen,env,catalog);
  const payload={purpose:'SOURCE_GROUNDED_ORGANIZATION_QUESTION',provider:chosen,model:status.model,transport:status.transport,recipient:status.recipient,endpoint:status.endpoint,modelIdentity:status.modelIdentity,question:query.trim(),target:{id:authorized.target.id,version:authorized.target.version,digest:authorized.target.digest,title:authorized.target.title},sourceManifest:authorized.sourceManifest,passages:retrieval.passages,limitations:'Selected shared plan and attached source ancestry only. Organization text is reported input; retained excerpts are not the complete source documents. No structured claims graph, whole-drive search, or independent causal validation is implied.'};
@@ -43,7 +43,7 @@ export async function finishOrganizationAsk(db:Queryable,actor:string,org:string
  const job=(await db.query('SELECT * FROM dis_organization_review_jobs WHERE id=$1 AND organization_id=$2 AND owner_subject=$3 FOR UPDATE',[id,org,actor])).rows[0];
  if(!job||job.request?.mode!=='organization_ask'||job.state!=='CLAIMED'||job.transfer_hash!==execution.job.transfer_hash)throw new OrganizationError('The question execution cannot be finalized again.',409);
  let sourcesCurrent=false;
- try{const now=await organizationCouncilContext(db,actor,org,job.target_id,job.target_version,'all',[]);sourcesCurrent=now.target.digest===execution.context.authorized.target.digest&&digest(now.sourceManifest)===digest(execution.context.authorized.sourceManifest)&&now.missingConsents.length===0;}catch(error){if(!(error instanceof OrganizationError)||![403,404,409].includes(error.status))throw error;}
+ try{const now=await organizationCouncilContext(db,actor,org,job.target_id,job.target_version,'all',[],{includeInquiryProjections:false});sourcesCurrent=now.target.digest===execution.context.authorized.target.digest&&digest(now.sourceManifest)===digest(execution.context.authorized.sourceManifest)&&now.missingConsents.length===0;}catch(error){if(!(error instanceof OrganizationError)||![403,404,409].includes(error.status))throw error;}
  if(!sourcesCurrent)answer=emptyKnowledgeAnswer('FAILED','A source version, sharing permission, or contributor consent changed while the answer was being prepared. The answer and source excerpts were withheld. Find sources again.');
  const retrieval=sourcesCurrent?execution.context.retrieval:{...execution.context.retrieval,layer:'ABSTAIN',passages:[],reason:'Source access or versions changed; previously retrieved excerpts are withheld.'};
  const sourceManifest=sourcesCurrent?execution.context.authorized.sourceManifest:[];

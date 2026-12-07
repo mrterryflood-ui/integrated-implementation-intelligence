@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {POST} from '../app/api/council/route';
 
+test('actual Council handler rejects non-object JSON before accessing fields or requesting identity',async()=>{
+ const previous=process.env.VERCEL_ENV;process.env.VERCEL_ENV='preview';
+ try{
+  for(const body of [null,[],['synthetic request'],'synthetic request',7,true]){
+   const response=await POST(new Request('https://example.test/api/council',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}));
+   assert.equal(response.status,400);
+   assert.match((await response.json()).error,/JSON object/);
+  }
+ }finally{if(previous===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=previous;}
+});
+
 test('actual council handler rejects browser-supplied evidence and readiness before auth or inference',async()=>{
  const previous=process.env.VERCEL_ENV;process.env.VERCEL_ENV='preview';
  try{

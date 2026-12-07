@@ -6,6 +6,7 @@ import {reconstructEvidence,evidenceContext,inspectCompletion} from './evidence-
 import {preflightApprovedModel,requestApprovedInference,ApprovedInferenceError} from './approved-inference';
 import {canonicalCouncilModel,councilExecutionPlan,COUNCIL_STAGES,type CouncilStage} from './council-model-policy';
 import {publicInquiryCapacity} from './public-inquiry';
+import {NetworkBudget} from './ecosystem/transport';
 import {selectCouncil} from "./council";
 import type {CouncilMember} from "./council";
 type Source=import('./evidence-integrity').EvidenceSource;
@@ -15,13 +16,18 @@ export async function research(query:string,fetcher=fetch,options:{limit?:number
  const since=new Date();since.setUTCFullYear(since.getUTCFullYear()-6);
  const url="https://api.openalex.org/works?filter=from_publication_date:"+since.toISOString().slice(0,10)+",to_publication_date:"+new Date().toISOString().slice(0,10)+"&search="+encodeURIComponent(query.slice(0,230))+"&per-page="+limit+"&select=id,title,doi,publication_year,abstract_inverted_index";
  try{
-  const response=await fetcher(url,{signal:AbortSignal.timeout(6500),headers:{Accept:"application/json"},cache:"no-store"});
-  if(!response.ok)return {sources:[],status:"UNAVAILABLE",error:"Research provider HTTP "+response.status};
-  const body:any=await response.json();
-  const raw:Record<string,unknown>[]=Array.isArray(body.results)?body.results.slice(0,limit):[];
-  const sources=raw.filter((x:Record<string,unknown>)=>typeof x.title==="string"&&typeof x.id==="string").map((x:Record<string,unknown>,i:number)=>({
-   id:"S"+(i+1),title:String(x.title),doi:typeof x.doi==="string"?x.doi:null,url:typeof x.doi==="string"?x.doi:String(x.id),year:typeof x.publication_year==="number"&&Number.isInteger(x.publication_year)?x.publication_year:null,abstract:reconstructEvidence(x.abstract_inverted_index as Record<string,number[]>|null).text,abstractTruncated:reconstructEvidence(x.abstract_inverted_index as Record<string,number[]>|null).truncated
-  }));
+  const response=await new NetworkBudget(1,6500,2097152,fetcher).request(url,{headers:{Accept:"application/json"}},"https://api.openalex.org");
+  if(response.status<200||response.status>=300)return {sources:[],status:"UNAVAILABLE",error:"Research provider HTTP "+response.status};
+  const body=response.data as {results?:unknown}|null;
+  if(!body||typeof body!=="object"||Array.isArray(body)||!Array.isArray(body.results))return {sources:[],status:"UNAVAILABLE",error:"Research provider returned an invalid result schema"};
+  const raw=body.results.slice(0,limit);
+  if(raw.some(x=>!x||typeof x!=="object"||Array.isArray(x)||typeof x.title!=="string"||typeof x.id!=="string"))return {sources:[],status:"UNAVAILABLE",error:"Research provider returned an invalid source record"};
+  const retrievedAt=new Date().toISOString();
+  const sources:Source[]=raw.map((x:Record<string,unknown>,i:number)=>{
+   const abstract=reconstructEvidence(x.abstract_inverted_index as Record<string,number[]>|null);
+   return {id:"S"+(i+1),title:String(x.title),doi:typeof x.doi==="string"?x.doi:null,url:typeof x.doi==="string"?x.doi:String(x.id),year:typeof x.publication_year==="number"&&Number.isInteger(x.publication_year)?x.publication_year:null,abstract:abstract.text,abstractTruncated:abstract.truncated,
+    evidenceKind:'SCHOLARLY_ABSTRACT',source:'OpenAlex scholarly discovery',retrievedAt,receiptHash:response.sha256};
+  });
   return {sources,status:sources.length?"ABSTRACT_AND_METADATA":"NO_RESULTS"};
  }catch(e){return {sources:[],status:"UNAVAILABLE",error:"Source lookup unavailable"}}
 }

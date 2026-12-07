@@ -157,7 +157,7 @@ test('actual SQL Ask workflow enforces tenancy, current consent, exact versions,
   const directory=mkdtempSync(join(tmpdir(),'dis-knowledge-'));let db=new PGlite(directory);await db.waitReady;
   try{
     await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
-    await db.exec('CREATE TABLE dis_council_usage(subject_id text,usage_day date,calls int,last_called timestamptz DEFAULT now(),PRIMARY KEY(subject_id,usage_day)); GRANT SELECT,INSERT,UPDATE ON dis_council_usage TO dis_app_safe;');
+    await db.exec(readFileSync('db/010_council_usage.sql','utf8'));
     async function as<T>(actor:string,work:(q:Queryable)=>Promise<T>):Promise<T>{
       await db.exec('BEGIN; SET LOCAL ROLE dis_app_safe;');
       try{await db.query("SELECT set_config('dis.subject_id',$1,true)",[actor]);const result=await work(db as Queryable);await db.exec('COMMIT');return result;}

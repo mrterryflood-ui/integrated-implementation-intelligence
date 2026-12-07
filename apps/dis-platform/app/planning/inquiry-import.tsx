@@ -43,7 +43,7 @@ function ImportForOrganization({organizationId,organizationName,disabled=false,o
  }
  return <section className="org-card" aria-label="Continue a scientific inquiry">
   <h3>Bring an investigation into the plan</h3>
-  <p>Import the inquiry JSON exported by BetterScience. Review its question, selected evidence, perspectives, connections and limitations, then create a private draft in {organizationName}. The original investigation remains separate.</p>
+  <p>Import the inquiry JSON exported by BetterScience or Panorama Rosetta. Review its question, selected evidence, perspectives, connections and limitations, then create a private draft in {organizationName}. The original investigation remains separate.</p>
   <label>Inquiry JSON file<input type="file" accept=".json,application/json" disabled={disabled||busy} onChange={event=>void choose(event.target.files?.[0])}/></label>
   {bundle&&<div className="org-import-review">
    <h4>{bundle.question}</h4><p>{bundle.purpose}</p>

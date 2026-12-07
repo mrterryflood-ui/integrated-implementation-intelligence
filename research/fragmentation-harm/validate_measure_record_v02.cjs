@@ -5,7 +5,11 @@
   Not scientific acceptance, not clinical acceptance, no patient benefit claimed or measured.
   Deterministic: no clock, no randomness, no environment read, no filesystem write, no network.
   Reads one JSON file. Controls run before any result byte.
-  Exit 0 = controls passed, records judged, mutants refused where expected, summary printed.
+  Exit 0 = controls passed, records judged, mutants refused where expected, summary printed,
+  and NO record that carries print_mode was refused. The v0.1 migration specimen carries no
+  print_mode and is expected to be refused; that refusal does not fail the gate. Before
+  S1360 the gate exited 0 even when every v0.2 record was refused, so a green run was not
+  evidence that the shipped document conformed (C-S1360-1).
   Exit 3 = a control failed, a mutant survived, or a mutant was refused at the wrong code.
   Exit 7 = unreadable file or wrong schema version.
   Carried from validate_measure_record_v01.mjs: rules V01-V11 and 13 mutants, so a revision that
@@ -224,6 +228,12 @@ function goodRecord(template) {
   return r;
 }
 
+function refusedV02(judged) {
+  let n = 0;
+  for (let i = 0; i < judged.length; i++) { if (judged[i].print_mode !== null && judged[i].refused) { n++; } }
+  return n;
+}
+
 function main() {
   let doc;
   try { doc = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (err) { console.log('UNREADABLE ' + FILE + ' :: ' + err.message); process.exit(7); }
@@ -251,7 +261,8 @@ function main() {
     ['C10', checkRecord(P01).length === 0],
     ['C11', checkRecord(template).length === 0],
     ['C12', has(checkRecord(v01rec), 'V12')],
-    ['C13', checkRecord(TRUE_ZERO).length === 0]
+    ['C13', checkRecord(TRUE_ZERO).length === 0],
+    ['C14', refusedV02([{ print_mode: 'VALUE', refused: true }]) === 1 && refusedV02([{ print_mode: null, refused: true }]) === 0 && refusedV02([{ print_mode: 'UNMEASURED', refused: false }]) === 0]
   ];
   let ctrlFail = 0;
   for (let i = 0; i < CTRL.length; i++) { if (!CTRL[i][1]) { console.log('CONTROL FAILED ' + CTRL[i][0]); ctrlFail++; } }
@@ -314,8 +325,10 @@ function main() {
   }
   for (let i = 0; i < judged.length; i++) { console.log('RECORD ' + judged[i].index + ' ' + judged[i].record_id + ' print_mode=' + judged[i].print_mode + ' refused=' + judged[i].refused + (judged[i].refused ? ' ' + JSON.stringify(judged[i].errors) : '')); }
 
+  const v02Refused = refusedV02(judged);
   const out = {
     gate: 'measure-record conformance v2',
+    v02_records_refused: v02Refused,
     file: FILE,
     controls_passed: CTRL.length,
     mutants_refused: MUT.length,
@@ -325,6 +338,7 @@ function main() {
     judged: judged
   };
   console.log('SUMMARY ' + JSON.stringify(out));
+  if (v02Refused > 0) { console.log('GATE_FAILED a record carrying print_mode was refused: ' + v02Refused); process.exit(3); }
   process.exit(0);
 }
 main();

@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {colorectalEvidenceAction} from "../lib/evidence-action-colorectal";
 import {buildEvidenceActionCaseHandoff} from "../lib/evidence-action-case-handoff";
-import {inspectSavedResearchEvidence,retainResearchForReassessment,researchContextForReassessment,researchSourcesForReassessment} from "../lib/saved-research-evidence";
+import {inspectSavedResearchEvidence,retainResearchForReassessment,serializeResearchReassessment,researchContextForReassessment,researchSourcesForReassessment} from "../lib/saved-research-evidence";
+import {CASE_REPORT_MAX_CHARS,CASE_REPORT_MAX_DB_BYTES,CasePayloadError} from "../lib/case-payload-capacity";
 import {convene} from "../lib/council-engine";
 test("saved case reader exposes the exact stored evidence, decision and notes without using newer bundled values",()=>{
  const x=colorectalEvidenceAction();const h=buildEvidenceActionCaseHandoff(x.program,x.bridge);
@@ -54,6 +55,32 @@ test("legacy or invalid saved evidence never acquires a fresh snapshot or silent
  const broken=inspectSavedResearchEvidence({calibratedEvidence:{schema:"future-or-invalid",clinicalActionAuthorized:true}});
  assert.equal(broken.state,"SAVED_EVIDENCE_REQUIRES_REVIEW");assert.equal(broken.calibrated,undefined);assert.ok(broken.issues.length>0);
  assert.equal(inspectSavedResearchEvidence({state:"PRELIMINARY_DELIBERATION"}).present,false);
+});
+test("reassessment serialization preserves native numeric tokens and string content instead of serializing the parsed research",()=>{
+ const raw=' { "sourceIndicators" : [ { "value" : 9007199254740993 } ], "large" : 900719925474099312345, "notes" : "Retain   spacing and \\"quotes\\"", "unknown" : null, "zero" : 0 } ';
+ const prior=JSON.parse(raw),next={state:"PRELIMINARY_DELIBERATION",deliberation:{synthesis:"New unverified interpretation"}};
+ for(const report of [prior,{retainedResearch:prior,state:"OLD_INTERPRETATION"}]){
+  const serialized=serializeResearchReassessment(report,next,raw);
+  assert.match(serialized,/"value":9007199254740993/);assert.match(serialized,/"large":900719925474099312345/);
+  assert.match(serialized,/"unknown":null,"zero":0/);
+  const saved=JSON.parse(serialized);
+  assert.equal(saved.retainedResearch.notes,'Retain   spacing and "quotes"');
+  assert.equal(saved.retainedResearchState,"PRIOR_RECORD_PRESERVED_NOT_REVALIDATED");
+  assert.equal(saved.interventionAuthorized,false);assert.equal(saved.independentOutcomeVerified,false);
+  assert.equal(saved.retainedResearch.retainedResearch,undefined);
+ }
+ assert.equal(serializeResearchReassessment({state:"PRIOR_NON_RESEARCH"},next,undefined),JSON.stringify(next));
+});
+test("exact retained research and derived interpretation share the existing capacity with no numeric-size bypass",()=>{
+ const prior={sourceIndicators:[],notes:""},next={state:"PRELIMINARY_DELIBERATION"};
+ const overhead=serializeResearchReassessment(prior,next,JSON.stringify(prior)).length;
+ const raw=JSON.stringify({...prior,notes:"x".repeat(CASE_REPORT_MAX_CHARS-overhead)});
+ assert.equal(serializeResearchReassessment(prior,next,raw).length,CASE_REPORT_MAX_CHARS);
+ const over=(e:unknown)=>e instanceof CasePayloadError&&e.status===413;
+ assert.throws(()=>serializeResearchReassessment(prior,next,raw.replace('"notes":"','"notes":"x')),over);
+ assert.throws(()=>serializeResearchReassessment(prior,next,'{"sourceIndicators":[],"huge":'+"9".repeat(CASE_REPORT_MAX_CHARS)+'}'),over);
+ assert.throws(()=>serializeResearchReassessment(prior,next," ".repeat(CASE_REPORT_MAX_DB_BYTES+1)),over);
+ for(const invalid of [undefined,"null","[]","{bad-json}"])assert.throws(()=>serializeResearchReassessment(prior,next,invalid),(e:unknown)=>e instanceof CasePayloadError&&e.status===400);
 });
 test("the existing council consumes the retained scoped excerpts even when fresh literature lookup returns no source",async()=>{
  const x=colorectalEvidenceAction(),r=buildEvidenceActionCaseHandoff(x.program,x.bridge).report;

@@ -15,7 +15,7 @@ test('actual organization SQL and service workflow: tenancy, privacy, governance
  process.env.DIS_AI_TRANSPORT='openrouter';process.env.OPENROUTER_API_KEY='synthetic-test-token-no-network';
  t.after(()=>{restoreModels();if(previousTransport===undefined)delete process.env.DIS_AI_TRANSPORT;else process.env.DIS_AI_TRANSPORT=previousTransport;if(previousToken===undefined)delete process.env.OPENROUTER_API_KEY;else process.env.OPENROUTER_API_KEY=previousToken;});
  const directory=mkdtempSync(join(tmpdir(),'dis-org-'));let db=new PGlite(directory);await db.waitReady;
- await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');await db.exec(schema);await db.exec("CREATE TABLE dis_council_usage(subject_id text,usage_day date,calls int,last_called timestamptz DEFAULT now(),PRIMARY KEY(subject_id,usage_day)); GRANT SELECT,INSERT,UPDATE ON dis_council_usage TO dis_app_safe;");
+ await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');await db.exec(schema);await db.exec(readFileSync('db/010_council_usage.sql','utf8'));
  async function as<T>(actor:string,fn:(q:Queryable)=>Promise<T>):Promise<T>{await db.exec('BEGIN; SET LOCAL ROLE dis_app_safe;');try{await db.query("SELECT set_config('dis.subject_id',$1,true)",[actor]);const result=await fn(db as Queryable);await db.exec('COMMIT');return result}catch(e){await db.exec('ROLLBACK');throw e}}
  const act=(actor:string,body:any)=>as(actor,q=>actOnOrganization(q,actor,body));
  const a:any=await act('alice',{action:'create',name:'Austin synthetic planning test',displayName:'Alice'});

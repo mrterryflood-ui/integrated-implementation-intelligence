@@ -2,8 +2,8 @@ import {auth} from "@clerk/nextjs/server";
 import {postgres} from "../../../../lib/postgres";
 import {convene} from "../../../../lib/council-engine";
 import {readBoundedJsonRequest,jsonRequestStatus} from "../../../../lib/bounded-json-request";
-import {serializeCaseReport,CasePayloadError} from "../../../../lib/case-payload-capacity";
-import {retainResearchForReassessment,researchContextForReassessment,researchSourcesForReassessment} from "../../../../lib/saved-research-evidence";
+import {CasePayloadError} from "../../../../lib/case-payload-capacity";
+import {serializeResearchReassessment,researchContextForReassessment,researchSourcesForReassessment} from "../../../../lib/saved-research-evidence";
 import {sameOriginRequestFailure} from "../../../../lib/request-origin";
 import {productionIdentityBlocked} from "../../../../lib/release-gates";
 import {privateCouncilConfiguration} from "../../../../lib/public-inquiry-configuration";
@@ -30,7 +30,9 @@ export async function POST(request:Request){try{
  const sql=postgres(process.env.DIS_DATABASE_URL);
  const rows=await sql.transaction([
   sql`SELECT set_config('dis.subject_id',${userId},true)`,
-  sql`SELECT id,workspace_id,question,playbook,report,report::text AS report_text,version FROM dis_casework WHERE id=${id} AND version=${version} LIMIT 1`
+  sql`SELECT id,workspace_id,question,playbook,report,report::text AS report_text,
+    (CASE WHEN jsonb_typeof(report->'retainedResearch')='object' THEN report->'retainedResearch' ELSE report END)::text AS research_report_text,
+    version FROM dis_casework WHERE id=${id} AND version=${version} LIMIT 1`
  ]);
  if(!rows[1].length)return Response.json({error:"Case was updated or access denied; refresh before rechecking"},{status:409});
  const prior=rows[1][0],playbook=prior.playbook as Partial<Playbook>;
@@ -54,14 +56,15 @@ export async function POST(request:Request){try{
  if(!usage[1]?.length)return Response.json({error:"Daily council beta limit reached (20 investigations)"},{status:429});
  const report=await convene({prompt,count:6,redCount:4,selected:[],redSelected:[],depth:"Deep",providedEvidence});
  if(report.state!=="PRELIMINARY_DELIBERATION"||report.release?.state!=="DRAFT_REVIEW_REQUIRED"||report.modelProvenance?.multiModelVerified!==true)return Response.json({error:"New council research or inference was incomplete. Existing assessment preserved.",state:report.state},{status:503});
- const audit=serializeCaseReport(retainResearchForReassessment(prior.report,report));
+ const audit=serializeResearchReassessment(prior.report,report,prior.research_report_text);
  // Prior report is preserved as an append-only revision event. Case update uses optimistic concurrency.
  // A council reassessment must preserve its predecessor in the same
  // transaction as the new report. No best-effort archival success claims.
  // Archive the stored JSON text, not the driver-parsed object: JSON.parse turns every
  // numeric literal into an IEEE-754 double, so a 21-digit integer is re-serialised with
  // its low digits replaced by zeros and -0 becomes 0. report::text is the column's own text.
- const previous=typeof prior.report_text==="string"?prior.report_text:JSON.stringify(prior.report);
+ if(typeof prior.report_text!=="string")throw new Error("Stored assessment text unavailable");
+ const previous=prior.report_text;
  const updated=await sql.transaction([
   sql`SELECT set_config('dis.subject_id',${userId},true)`,
   sql`WITH revised AS (
@@ -75,10 +78,13 @@ export async function POST(request:Request){try{
       'newVersion',version,'evidenceState','PRELIMINARY_NOT_INDEPENDENTLY_VERIFIED')
     FROM revised RETURNING id
    )
-   SELECT revised.id,revised.workspace_id,revised.title,revised.question,
-     revised.report,revised.playbook,revised.version,revised.status,revised.updated_at,
-     archived.id AS reassessment_event_id FROM revised CROSS JOIN archived`
+   SELECT json_build_object('id',revised.id,'workspace_id',revised.workspace_id,'title',revised.title,
+     'question',revised.question,'report',revised.report,'playbook',revised.playbook,'version',revised.version,
+     'status',revised.status,'updated_at',revised.updated_at,'reassessment_event_id',archived.id)::text AS case_json
+     FROM revised CROSS JOIN archived`
  ]);
  if(!updated[1].length)return Response.json({error:"The case changed during recheck. New report was not applied."},{status:409});
- return Response.json({case:updated[1][0],note:"Preliminary council reassessment and prior report archived atomically; the new analysis is not independently verified.",historyRecorded:true},{headers:{"Cache-Control":"private, no-store"}});
+ if(typeof updated[1][0].case_json!=="string")throw new Error("Stored reassessment receipt unavailable");
+ const receipt=JSON.stringify({note:"Preliminary council reassessment and prior report archived atomically; the new analysis is not independently verified.",historyRecorded:true});
+ return new Response('{"case":'+updated[1][0].case_json+','+receipt.slice(1),{headers:{"Content-Type":"application/json","Cache-Control":"private, no-store"}});
 }catch(e){return e instanceof CasePayloadError?Response.json({error:e.message},{status:e.status}):Response.json({error:"Recheck unavailable"},{status:503})}}

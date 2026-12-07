@@ -53,7 +53,7 @@ test('alternate Council entry points preserve consent, quota, model identity and
   }]});
   const api=createRequire(import.meta.url)(output) as {recheck:{POST:(request:Request)=>Promise<Response>};health:{GET:()=>Promise<Response>}};
   await db.exec(readFileSync('tests/fixtures/casework-recovery-schema.sql','utf8'));
-  await db.exec("CREATE TABLE dis_council_usage(subject_id text,usage_day date,calls int,last_called timestamptz DEFAULT now(),PRIMARY KEY(subject_id,usage_day)); ALTER TABLE dis_council_usage ENABLE ROW LEVEL SECURITY; ALTER TABLE dis_council_usage FORCE ROW LEVEL SECURITY; CREATE POLICY synthetic_usage_owner ON dis_council_usage FOR ALL TO dis_app_safe USING(subject_id=current_setting('dis.subject_id',true)) WITH CHECK(subject_id=current_setting('dis.subject_id',true)); GRANT SELECT,INSERT,UPDATE ON dis_council_usage TO dis_app_safe;");
+  await db.exec(readFileSync('db/010_council_usage.sql','utf8'));
   await db.query('INSERT INTO dis_subjects VALUES($1),($2)',[owner,other]);
   const workspace=String((await db.query<{id:string}>('INSERT INTO dis_workspaces(owner_subject,title) VALUES($1,$2) RETURNING id',[owner,'Synthetic recheck boundary'])).rows[0].id);
   const createCase=async(patch:{question?:string;playbook?:unknown}={})=>{
@@ -65,7 +65,8 @@ test('alternate Council entry points preserve consent, quota, model identity and
   const call=async(body:unknown,actor:string|null=owner,requestOrigin:string|null=origin)=>{
    fixture.__alternateActor=actor;
    const response=await api.recheck.POST(new Request(origin+'/api/cases/recheck',{method:'POST',headers:{host:new URL(origin).host,'content-type':'application/json',...(requestOrigin?{origin:requestOrigin}:{})},body:JSON.stringify(body)}));
-   return {status:response.status,body:await response.json()};
+   const responseText=await response.text();
+   return {status:response.status,body:JSON.parse(responseText),responseText};
   };
   const resetCounts=()=>{fixture.__alternateCounts={identity:0,database:0,engine:0,research:0,inference:0,network:0};};
   const noDispatch=()=>{assert.equal(fixture.__alternateCounts!.engine,0);assert.equal(fixture.__alternateCounts!.research,0);assert.equal(fixture.__alternateCounts!.inference,0);assert.equal(fixture.__alternateCounts!.network,0);};
@@ -178,6 +179,25 @@ test('alternate Council entry points preserve consent, quota, model identity and
    assert.deepEqual(received.metrics[1],{...missing,baseline:null,unit:null,source:null,observedAt:null});
    assert.equal(received.metrics[1].observed,'');assert.equal(received.metrics[2].observed,'0','an actually recorded zero remains distinct from missing input');
    for(const prompt of inferencePayloads)assert.ok(prompt.includes(encoded),'complete definitions, provenance and uncertainty must reach each actual engine stage');
+  });
+
+  await t.test('recheck preserves native JSONB research values in the new report, archive and HTTP response',async()=>{
+   const researchJson='{"sourceIndicators":[{"id":"synthetic-precision","value":9007199254740993}],"exactLarge":900719925474099312345,"nested":{"zero":0,"unknown":null},"text":"Keep evidence whitespace   and escaped quote: \\""}';
+   const parsed=JSON.parse(researchJson);
+   assert.notEqual(JSON.stringify(parsed),researchJson,'the ordinary parsed-object path changes at least one original numeric token');
+   for(const wrapped of [false,true]){
+    resetCounts();const researchCase=await createCase();
+    await db.query("UPDATE dis_casework SET report=CASE WHEN $3::boolean THEN jsonb_build_object('state','SYNTHETIC_PRIOR_COUNCIL','retainedResearch',$2::jsonb) ELSE $2::jsonb END WHERE id=$1",[researchCase.id,researchJson,wrapped]);
+    const before=(await db.query<{body:string}>('SELECT report::text AS body FROM dis_casework WHERE id=$1',[researchCase.id])).rows[0].body;
+    const response=await call(payload(researchCase));assert.equal(response.status,200,JSON.stringify(response.body));
+    const retained=(await db.query<{equal:boolean;exact_large:string;exact_indicator:string}>("SELECT report->'retainedResearch'=$2::jsonb AS equal,report->'retainedResearch'->>'exactLarge' AS exact_large,report->'retainedResearch'->'sourceIndicators'->0->>'value' AS exact_indicator FROM dis_casework WHERE id=$1",[researchCase.id,researchJson])).rows[0];
+    assert.equal(retained.equal,true,'new assessment must retain the same JSONB research values');
+    assert.equal(retained.exact_large,'900719925474099312345');assert.equal(retained.exact_indicator,'9007199254740993');
+    assert.match(response.responseText,/900719925474099312345/);assert.match(response.responseText,/9007199254740993/);
+    const archive=(await db.query<{body:string}>("SELECT (payload->'previousReport')::text AS body FROM dis_case_events WHERE case_id=$1 AND event_type='REASSESSMENT'",[researchCase.id])).rows;
+    assert.equal(archive.length,1);assert.equal(archive[0].body,before);
+    assert.equal(response.body.case.report.independentOutcomeVerified,false);assert.equal(response.body.case.report.interventionAuthorized,false);
+   }
   });
 
   await t.test('newly retained measurement source fields receive the same private-content screening before quota',async()=>{

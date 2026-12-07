@@ -3,6 +3,7 @@
 import {validateCalibrationSupplement,matchesReproducedCalibrationReference,type CalibrationSupplement} from "./pilot-calibration-supplement";
 import {validateCrcMarginals,matchesReproducedMarginalReference,type CrcMarginalSupplement} from "./crc-marginal-supplement";
 import type {EvidenceSource} from "./evidence-integrity";
+import {CASE_REPORT_MAX_CHARS,CASE_REPORT_MAX_DB_BYTES,CasePayloadError,serializeCaseReport} from "./case-payload-capacity";
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const text=(x:unknown)=>typeof x==="string"?x:"";
 export function inspectSavedResearchEvidence(report:unknown){
@@ -38,6 +39,36 @@ export function retainResearchForReassessment(prior:unknown,next:Record<string,u
  const isResearch=["decisionBrief","sourceIndicators","calibratedEvidence","crcMarginalEvidence"].some(k=>Object.prototype.hasOwnProperty.call(source,k));
  if(!isResearch)return structuredClone(next);
  return {...structuredClone(next),retainedResearch:structuredClone(source),retainedResearchState:"PRIOR_RECORD_PRESERVED_NOT_REVALIDATED",interventionAuthorized:false,causalEffectEstablished:false,independentOutcomeVerified:false,externalCommunicationAuthorized:false};
+}
+/** Persist the database-selected original research without round-tripping its
+ * numbers through JavaScript. The text must come from the same saved revision
+ * as prior; provider output and browser input cannot supply this raw source. */
+export function serializeResearchReassessment(prior:unknown,next:Record<string,unknown>,researchText:unknown):string{
+ const retained=retainResearchForReassessment(prior,next);
+ if(!Object.prototype.hasOwnProperty.call(retained,"retainedResearch"))return serializeCaseReport(retained);
+ if(typeof researchText!=="string")throw new CasePayloadError("The original research record could not be preserved; nothing saved.",400);
+ if(new TextEncoder().encode(researchText).byteLength>CASE_REPORT_MAX_DB_BYTES)throw new CasePayloadError("The original research record exceeds bounded capacity; nothing saved or truncated.",413);
+ // Remove only JSON formatting outside strings. Numeric tokens, string spaces
+ // and escapes are retained exactly, including integers beyond Number precision.
+ let raw="",inString=false,escaped=false;
+ for(const char of researchText){
+  if(inString){
+   raw+=char;
+   if(escaped)escaped=false;
+   else if(char==="\\")escaped=true;
+   else if(char==='"')inString=false;
+  }else{
+   if(char==='"')inString=true;
+   if(char!==" "&&char!=="\t"&&char!=="\r"&&char!=="\n")raw+=char;
+  }
+  if(raw.length>CASE_REPORT_MAX_CHARS)throw new CasePayloadError("The original research record exceeds bounded capacity; nothing saved or truncated.",413);
+ }
+ try{if(!object(JSON.parse(raw)))throw new Error("object required");}
+ catch{throw new CasePayloadError("The original research record is invalid; nothing saved.",400);}
+ const {retainedResearch:_source,...derived}=retained;
+ const body=JSON.stringify(derived).slice(0,-1)+',"retainedResearch":'+raw+'}';
+ if(body.length>CASE_REPORT_MAX_CHARS)throw new CasePayloadError("Complete case report exceeds the bounded 128,000-character capacity; nothing saved or truncated. Split into linked review cases.",413);
+ return body;
 }
 /** Bounded public numerical context for the existing owner-initiated council.
  * Do not send arbitrary source notes, identifiers or URLs as verified facts. */
