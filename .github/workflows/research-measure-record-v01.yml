@@ -24,3 +24,7 @@ jobs:
         run: node research/fragmentation-harm/validate_measure_record_v01.mjs --self-test
       - name: Check the shipped measure record against the typed contract
         run: node research/fragmentation-harm/validate_measure_record_v01.mjs
+      - name: Prove the v0.2 record gate refuses known-bad records before trusting it
+        run: node research/fragmentation-harm/validate_measure_record_v02.cjs --self-test
+      - name: Check the shipped v0.2 measure record and fail when a v0.2 record is refused
+        run: node research/fragmentation-harm/validate_measure_record_v02.cjs
