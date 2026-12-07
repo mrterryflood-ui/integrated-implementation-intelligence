@@ -55,7 +55,9 @@ export async function readHealthSocialCatalog(
       status:"CATALOG_ENTRY_NOT_CLINICALLY_VERIFIED"};
     }).filter(p=>p.name);
    if(publicOrgs.length===0)return fail("No public organizational catalog entries returned.");
-   return {ok:true,observedAt:date(x.generatedAt),
+   const observedAt=date(x.generatedAt);
+   if(!observedAt)return fail("MS public-organization catalog carried no parseable generatedAt; undated metadata not accepted.");
+   return {ok:true,observedAt,
     reason:"Publicly visible organizational metadata only. Status is not proof of care availability, care quality, clinical accuracy or verified referral.",
     data:{publicOrganizations:publicOrgs,
      note:"No provider search, contact records, patient data, protected platform entries, research claims or private platform states imported."}};
@@ -67,7 +69,9 @@ export async function readHealthSocialCatalog(
     geography:short(v.geographicFocus,85)};
   }).filter(p=>p.title);
   if(!programs.length)return fail("No public program titles returned.");
-  return {ok:true,observedAt:date(x.exportedAt),
+  const observedAt=date(x.exportedAt);
+  if(!observedAt)return fail("Social-resource catalog carried no parseable exportedAt; undated metadata not accepted.");
+  return {ok:true,observedAt,
    reason:"Source-reported public program catalog only; current benefit availability, geography fit and personal eligibility are unverified.",
    data:{reportedProgramCount:x.count,programs,note:"No beneficiary records, private case notes, contact details, screening results or participant identity imported."}};
  }catch{return fail("Catalog service unavailable or response invalid; no substitute evidence invented.");}
