@@ -60,25 +60,32 @@ export default function CouncilStakeholderGuide({currentQuestion, onUseQuestion,
   useEffect(() => {setHydrated(true);}, []);
   const [journeyId, setJourneyId] = useState('marcus');
   const [stakeholderId, setStakeholderId] = useState('family');
-  const [replacePending, setReplacePending] = useState(false);
+  const [replacePending, setReplacePending] = useState<{currentQuestion: string; journeyId: string; stakeholderId: string} | null>(null);
   const [notice, setNotice] = useState('');
-  useEffect(() => {setReplacePending(false);}, [currentQuestion, journeyId, stakeholderId]);
+  useEffect(() => {setReplacePending(null);}, [currentQuestion, journeyId, stakeholderId]);
   const journey = findCouncilJourney(journeyId);
   const stakeholder = findCouncilStakeholder(stakeholderId);
+  // A new rendered context must never inherit an earlier overwrite confirmation.
+  const replacementIsCurrent = replacePending?.currentQuestion === currentQuestion
+    && replacePending.journeyId === journeyId && replacePending.stakeholderId === stakeholderId;
   function useQuestion() {
     if (disabled || !hydrated || !journey || !stakeholder) return;
     onUseQuestion(councilJourneyQuestion(journey.id, stakeholder.id));
-    setReplacePending(false);
+    setReplacePending(null);
     setNotice('Fictional question selected with its context and unknowns. Review it before choosing research or Council analysis. Nothing was sent.');
+  }
+  function confirmReplacement() {
+    if (!replacementIsCurrent) {setReplacePending(null); return;}
+    useQuestion();
   }
   return <section className="consult-panel" aria-labelledby={id + '-title'} data-testid="council-stakeholder-guide" data-hydrated={hydrated ? "true" : "false"} aria-busy={!hydrated}>
     <h3 id={id + '-title'}>What could the Council help you decide?</h3>
     <p>Follow one household, then change your viewpoint. The facts stay the same; the question, contribution and responsibility change.</p>
     <div style={gridStyle}>
-      <label htmlFor={id + '-story'}><strong>Follow a story</strong><select id={id + '-story'} style={choiceStyle} value={journeyId} disabled={disabled || !hydrated} onChange={e => {setJourneyId(e.currentTarget.value); setNotice('');}} data-testid="council-story-picker">
+      <label htmlFor={id + '-story'}><strong>Follow a story</strong><select id={id + '-story'} style={choiceStyle} value={journeyId} disabled={disabled || !hydrated} onChange={e => {setReplacePending(null); setJourneyId(e.currentTarget.value); setNotice('');}} data-testid="council-story-picker">
         {COUNCIL_JOURNEYS.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select></label>
-      <label htmlFor={id + '-stakeholder'}><strong>Choose your perspective</strong><select id={id + '-stakeholder'} style={choiceStyle} value={stakeholderId} disabled={disabled || !hydrated} onChange={e => {setStakeholderId(e.currentTarget.value); setNotice('');}} data-testid="council-stakeholder-picker">
+      <label htmlFor={id + '-stakeholder'}><strong>Choose your perspective</strong><select id={id + '-stakeholder'} style={choiceStyle} value={stakeholderId} disabled={disabled || !hydrated} onChange={e => {setReplacePending(null); setStakeholderId(e.currentTarget.value); setNotice('');}} data-testid="council-stakeholder-picker">
         {COUNCIL_STAKEHOLDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select></label>
     </div>
@@ -86,13 +93,13 @@ export default function CouncilStakeholderGuide({currentQuestion, onUseQuestion,
       <CouncilJourneyView journey={journey} stakeholder={stakeholder}/>
       <div className="consult-actions" style={{marginTop: 16}}>
         <button type="button" style={{minHeight: 44}} disabled={disabled || !hydrated} onClick={() => {
-          if (currentQuestion.trim() && currentQuestion !== councilJourneyQuestion(journey.id, stakeholder.id)) {setReplacePending(true); setNotice('');}
+          if (currentQuestion.trim() && currentQuestion !== councilJourneyQuestion(journey.id, stakeholder.id)) {setReplacePending({currentQuestion, journeyId, stakeholderId}); setNotice('');}
           else useQuestion();
         }}>Use this question</button>
       </div>
-      {replacePending && <div role="group" aria-label="Confirm question replacement" style={{...cardStyle, marginTop: 12}}>
+      {replacementIsCurrent && <div role="group" aria-label="Confirm question replacement" style={{...cardStyle, marginTop: 12}}>
         <p><strong>Replace the question you have started?</strong> This changes the question only. Your other notes and saved work remain; review their fit with this fictional example before continuing.</p>
-        <div className="consult-actions"><button type="button" disabled={disabled || !hydrated} onClick={useQuestion} style={{minHeight: 44}}>Replace my question</button><button type="button" onClick={() => {setReplacePending(false); setNotice('Your current question was kept.');}} style={{minHeight: 44}}>Keep my question</button></div>
+        <div className="consult-actions"><button type="button" disabled={disabled || !hydrated} onClick={confirmReplacement} style={{minHeight: 44}}>Replace my question</button><button type="button" onClick={() => {setReplacePending(null); setNotice('Your current question was kept.');}} style={{minHeight: 44}}>Keep my question</button></div>
       </div>}
       <p><small>These are discussion prompts, not patient records, stakeholder testimony or evidence of benefit. Selecting one does not run research, contact a service, share records or create a commitment.</small></p>
     </>}

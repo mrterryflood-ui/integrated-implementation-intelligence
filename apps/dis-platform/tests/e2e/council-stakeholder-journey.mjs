@@ -32,6 +32,54 @@ mkdirSync(destination,{recursive:true});
 const pressureDirectory=pressureEnabled?mkdtempSync(join(destination,'council-stakeholder-pressure-')):null;
 const receipts=[];
 
+// Observe the whole transition before synchronizing with React. Waiting only
+// for disappearance would conceal a confirmation surviving changed context.
+async function assertContextCancellation({page,guide,story,role,control,value,question,original,transitions,expectedPending=1}){
+ const expected={story:control===story?value:await story.inputValue(),role:control===role?value:await role.inputValue()};
+ expected.storyTitle=await story.locator('option').evaluateAll((options,value)=>options.find(option=>option.value===value)?.textContent,expected.story);
+ expected.roleLabel='Your perspective · '+await role.locator('option').evaluateAll((options,value)=>options.find(option=>option.value===value)?.textContent,expected.role);
+ const pending=guide.getByRole('button',{name:'Replace my question',exact:true});
+ if(expectedPending===1)await pending.waitFor({state:'visible',timeout:2000});
+ assert.equal(await pending.count(),expectedPending,'the cancellation transition must start with its declared confirmation state');
+ await guide.evaluate((node,{expected,original,expectedPending})=>{
+  const started=performance.now(),samples=[],staleContexts=[];let staleContextCount=0;
+  const sample=event=>{
+   const observed={event,elapsedMilliseconds:performance.now()-started,
+    selectedStory:node.querySelector('[data-testid="council-story-picker"]').value,selectedRole:node.querySelector('[data-testid="council-stakeholder-picker"]').value,
+    renderedStoryTitle:node.querySelector('[data-testid="council-story-context"] h4')?.textContent,
+    renderedRoleLabel:node.querySelector('[data-testid="council-stakeholder-decision"] .consult-focus-label')?.textContent,
+    confirmationCount:node.querySelectorAll('[aria-label="Confirm question replacement"]').length,originalQuestionPreserved:document.querySelector('#mission')?.value===original};
+   observed.renderedContextMatches=observed.selectedStory===expected.story&&observed.selectedRole===expected.role&&observed.renderedStoryTitle===expected.storyTitle&&observed.renderedRoleLabel===expected.roleLabel;
+   if(samples.length<40)samples.push(observed);
+   if(observed.renderedContextMatches&&observed.confirmationCount>0){staleContextCount++;if(staleContexts.length<20)staleContexts.push(observed);}
+   return observed;
+  };
+  const observer=new MutationObserver(()=>sample('mutation'));
+  observer.observe(node,{subtree:true,childList:true,characterData:true,attributes:true});
+  node.__councilCancellationObservation={finish(){const final=sample('completed');observer.disconnect();return {expected,expectedPendingBeforeChange:expectedPending,final,staleContextCount,staleContexts,samples};}};
+  sample('before-change');
+ },{expected,original,expectedPending});
+ let failure,observation;
+ try{
+  await control.selectOption(value);
+  // A native select value can change before its corresponding React render.
+  // Synchronize on the selected context, never on confirmation disappearance.
+  await page.waitForFunction(expected=>{
+   const node=document.querySelector('#council [data-testid="council-stakeholder-guide"]');
+   return node?.querySelector('[data-testid="council-story-picker"]').value===expected.story&&node?.querySelector('[data-testid="council-stakeholder-picker"]').value===expected.role&&
+    node?.querySelector('[data-testid="council-story-context"] h4')?.textContent===expected.storyTitle&&node?.querySelector('[data-testid="council-stakeholder-decision"] .consult-focus-label')?.textContent===expected.roleLabel;
+  },expected,{timeout:2000,polling:'raf'});
+ }catch(error){failure=error;}
+ try{observation=await guide.evaluate(node=>{const result=node.__councilCancellationObservation.finish();delete node.__councilCancellationObservation;return result;});}
+ catch(error){if(!failure)failure=error;observation={expected,observationFailure:String(error?.message||error).slice(0,1000)};}
+ transitions.push(observation);
+ if(failure)throw failure;
+ assert.equal(observation.final.renderedContextMatches,true,'the selected and rendered context must agree');
+ assert.equal(observation.staleContextCount,0,'changed rendered context must never retain the earlier replacement confirmation');
+ assert.equal(await guide.getByRole('button',{name:'Replace my question',exact:true}).count(),0);
+ assert.equal(await question.inputValue(),original,'changing context must preserve the complete original question');
+}
+
 async function pressureJourney({page,council,guide,story,role,question,consent,roles,label,errors,posts}){
  const runId=randomUUID(),attempts=[],batches=[];
  const ledger=join(pressureDirectory,label+'-attempts.jsonl');
@@ -41,7 +89,7 @@ async function pressureJourney({page,council,guide,story,role,question,consent,r
  for(const seed of pressureTools.COUNCIL_PRESSURE_SEEDS.slice(0,3)){
   const corpus=pressureTools.councilBrowserPressureCorpus(seed);
   for(const trial of corpus){
-   const row={id:trial.id,attemptId:runId+'/'+label+'/'+trial.id,seed,firstAttempt:1,scenario:trial.scenario,journey:trial.journeyId,stakeholder:trial.stakeholderId,depth:trial.depth,startedAt:new Date().toISOString(),passed:false};
+   const row={id:trial.id,attemptId:runId+'/'+label+'/'+trial.id,seed,firstAttempt:1,scenario:trial.scenario,journey:trial.journeyId,stakeholder:trial.stakeholderId,depth:trial.depth,startedAt:new Date().toISOString(),contextTransitions:[],passed:false};
    try{
     const original='Keep the prepared question for '+trial.id+' until explicit replacement.';
     await question.fill(original);await depth.selectOption(trial.depth);await consentIs(false);
@@ -66,15 +114,13 @@ async function pressureJourney({page,council,guide,story,role,question,consent,r
       await question.fill('');await consentIs(false);assert.equal(await replace.count(),0);await use.click();
      }else{
       if(trial.scenario==='role_change_cancels'||trial.scenario==='return_to_role_cancels'){
-       await role.selectOption(roles[(roles.indexOf(trial.stakeholderId)+1)%roles.length]);
-       assert.equal(await replace.count(),0);assert.equal(await question.inputValue(),original);
-       if(trial.scenario==='return_to_role_cancels'){await role.selectOption(trial.stakeholderId);assert.equal(await replace.count(),0);}
+       await assertContextCancellation({page,guide,story,role,control:role,value:roles[(roles.indexOf(trial.stakeholderId)+1)%roles.length],question,original,transitions:row.contextTransitions});
+       if(trial.scenario==='return_to_role_cancels')await assertContextCancellation({page,guide,story,role,control:role,value:trial.stakeholderId,question,original,transitions:row.contextTransitions,expectedPending:0});
        await use.click();
       }
       if(trial.scenario==='story_change_cancels'){
-       await story.selectOption(stories[(stories.indexOf(trial.journeyId)+1)%stories.length]);
-       assert.equal(await replace.count(),0);assert.equal(await question.inputValue(),original);
-       await story.selectOption(trial.journeyId);assert.equal(await replace.count(),0);await use.click();
+       await assertContextCancellation({page,guide,story,role,control:story,value:stories[(stories.indexOf(trial.journeyId)+1)%stories.length],question,original,transitions:row.contextTransitions});
+       await assertContextCancellation({page,guide,story,role,control:story,value:trial.journeyId,question,original,transitions:row.contextTransitions,expectedPending:0});await use.click();
       }
       if(trial.scenario==='depth_before_replacement'){
        await depth.selectOption(depths[(depths.indexOf(trial.depth)+1)%depths.length]);await consentIs(false);
@@ -100,7 +146,7 @@ async function pressureJourney({page,council,guide,story,role,question,consent,r
     assert.equal(posts.length,0);assert.deepEqual(errors,[]);
     const width=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
     assert.ok(width.scroll<=width.client+3,'no horizontal overflow');
-    row.actual={questionSha256:hash(await question.inputValue()),selectedStakeholder:await role.inputValue(),selectedDepth:await depth.inputValue(),externalConsent:await consent.isChecked(),postRequests:posts.length,pageErrors:errors.length,viewport:width};row.passed=true;
+    row.actual={questionSha256:hash(await question.inputValue()),selectedStory:await story.inputValue(),selectedStakeholder:await role.inputValue(),selectedDepth:await depth.inputValue(),externalConsent:await consent.isChecked(),postRequests:posts.length,pageErrors:errors.length,viewport:width};row.passed=true;
    }catch(error){row.failure=String(error?.message||error).slice(0,3000);}
    row.finishedAt=new Date().toISOString();attempts.push(row);appendFileSync(ledger,JSON.stringify(row)+'\n');
   }
