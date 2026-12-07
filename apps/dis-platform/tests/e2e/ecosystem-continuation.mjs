@@ -125,15 +125,15 @@ try{
    await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Research');
    await privatePage.locator('#mission').fill(question);assert.equal(await privatePage.locator('#mission').getAttribute('maxlength'),'10000');
    const consent=privatePage.getByRole('checkbox',{name:/Allow DIS to send this question/});await consent.check();
-   privateState.hold=true;await privatePage.getByRole('button',{name:/Convene the council/}).click();
+   privateState.hold=true;await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
    await privatePage.waitForFunction(()=>document.querySelector('button.primary-cta')?.textContent.includes('Assembling'));
    for(let poll=0;privateState.posts.length===0&&poll<250;poll++)await privatePage.waitForTimeout(20);assert.ok(privateState.posts.length>0,'The private inquiry request must reach its declared boundary');
    await privatePage.locator('#mission').fill(updated);assert.equal(await consent.isChecked(),false);
    privateState.hold=false;privateState.release();await privatePage.waitForTimeout(100);
    assert.equal(await privatePage.getByText(/SYNTHETIC retained Council answer/).count(),0,'A delayed prior answer must not attach to an edited question');
-   await consent.check();await privatePage.getByRole('button',{name:/Convene the council/}).click();
+   await consent.check();await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
    await privatePage.getByText(/SYNTHETIC retained Council answer/).waitFor();assert.equal(privateState.posts.at(-1).prompt,updated);assert.equal(privateState.posts.at(-1).depth,'Research');
-   await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the council/}).isEnabled(),false);assert.equal(await consent.isChecked(),false);
+   await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).isEnabled(),false);assert.equal(await consent.isChecked(),false);
    await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,modelCalls:0});
   }finally{privateState.release?.();await privateFixture.context.close()}
  }

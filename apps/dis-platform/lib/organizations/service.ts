@@ -6,6 +6,7 @@ import {buildPanoramaInquirySnapshot,panoramaInquiryPlanningReport,validatePanor
 import {IMPLEMENTATION_SCIENCE_SCHEMA,IMPLEMENTATION_FIELDS,implementationEvidenceReferences,normalizeImplementationSourceReference} from '../implementation-science';
 import {acceptTask,reportTaskDelivery,reviewTaskOutcome,retainedTaskAccountability,taskContractDigest} from '../task-accountability';
 import type {Queryable} from './database';
+import {councilReceiptReadable} from './council-access';
 export class OrganizationError extends Error {constructor(message:string,public status=400){super(message)}}
 export const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function uuid(value:unknown){if(typeof value!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value))throw new OrganizationError('A valid record identifier is required');return value;}
@@ -20,7 +21,11 @@ export async function lockOrganization(db:Queryable,orgId:string,actor:string,wr
  const identity=orgId.toLowerCase();
  await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['dis-org:'+identity]);return membership(db,identity,actor,write);
 }
-export async function getRecord(db:Queryable,orgId:string,id:string){const row=(await db.query('SELECT * FROM dis_organization_records WHERE id=$1 AND organization_id=$2',[id,orgId])).rows[0];if(!row)throw new OrganizationError('Record unavailable',404);return row;}
+export async function getRecord(db:Queryable,orgId:string,id:string){
+ const row=(await db.query('SELECT * FROM dis_organization_records WHERE id=$1 AND organization_id=$2',[id,orgId])).rows[0];
+ if(!row||row.kind==='council'&&!await councilReceiptReadable(db,orgId,row))throw new OrganizationError('Record unavailable',404);
+ return row;
+}
 function expectVersion(row:any,version:unknown){if(!Number.isInteger(version)||row.version!==version)throw new OrganizationError('This record changed. Your work was not overwritten; refresh and compare the newer version.',409);}
 async function insertRecord(db:Queryable,orgId:string,actor:string,kind:string,title:string,body:any,visibility='private'){
  const value=JSON.stringify(body);if(Buffer.byteLength(value)>1048576)throw new OrganizationError('A record exceeds 1 MiB. Keep original files in the document archive; split large analysis into linked records.',413);
@@ -71,15 +76,22 @@ export async function organizationSnapshot(db:Queryable,orgId:string,actor:strin
  const q=text(params.q||'',200);const after=params.after?uuid(params.after):null;
  const org=(await db.query('SELECT id,name,storage_quota_bytes,dis_org_storage_usage(id) AS occupied_bytes FROM dis_organizations WHERE id=$1',[orgId])).rows[0];
  const rows=(await db.query("SELECT id,kind,title,owner_subject,visibility,version,digest,created_at,updated_at,body->>'status' AS task_status,body->>'assignee' AS assignee,body->>'loe' AS loe,body->>'loo' AS loo FROM dis_organization_records WHERE organization_id=$1 AND ($2='' OR kind=ANY(string_to_array($2,','))) AND ($3='' OR title ILIKE '%'||$3||'%' OR (kind='capability' AND body::text ILIKE '%'||$3||'%')) AND ($4::uuid IS NULL OR id>$4) ORDER BY id LIMIT 51",[orgId,kind,q,after])).rows;
+ const visible=[];
+ for(const row of rows.slice(0,50)){
+  if(row.kind==='council'){
+   try{await getRecord(db,orgId,row.id);}catch(error){if(error instanceof OrganizationError&&error.status===404)continue;throw error;}
+  }
+  visible.push(row);
+ }
  const members=(await db.query('SELECT subject_id,display_name,role,active FROM dis_organization_members WHERE organization_id=$1 ORDER BY display_name LIMIT 501',[orgId])).rows;
  const authority=(await db.query('SELECT subject_id,scope,authority_reference,verified_at,expires_at FROM dis_organization_authority WHERE organization_id=$1 AND (expires_at IS NULL OR expires_at>now())',[orgId])).rows;
  const channels=(await db.query('SELECT id,name,audience,created_by FROM dis_organization_channels WHERE organization_id=$1 ORDER BY created_at LIMIT 101',[orgId])).rows;
  const requests=me.role==='admin'?(await db.query("SELECT subject_id,display_name,note,created_at FROM dis_organization_requests WHERE organization_id=$1 AND state='pending' ORDER BY created_at LIMIT 100",[orgId])).rows:[];
- return {organization:org,me,records:rows.slice(0,50),nextCursor:rows.length>50?rows[49].id:null,members:members.slice(0,500),membersTruncated:members.length>500,authority,channels:channels.slice(0,100),channelsTruncated:channels.length>100,requests,baselineId:await baselineId(db,orgId),notice:'Only permitted records are listed. Private drafts and chats are never automatic Council inputs.'};
+ return {organization:org,me,records:visible,nextCursor:rows.length>50?rows[49].id:null,members:members.slice(0,500),membersTruncated:members.length>500,authority,channels:channels.slice(0,100),channelsTruncated:channels.length>100,requests,baselineId:await baselineId(db,orgId),notice:'Only permitted records are listed. Private drafts and chats are never automatic Council inputs.'};
 }
 export async function recordHistory(db:Queryable,orgId:string,id:string,version?:number){
- await getRecord(db,orgId,id);
- if(version!==undefined){if(!Number.isInteger(version)||version<1)throw new OrganizationError('Invalid revision');const r=(await db.query('SELECT * FROM dis_organization_versions WHERE record_id=$1 AND organization_id=$2 AND version=$3',[id,orgId,version])).rows[0];if(!r)throw new OrganizationError('Revision unavailable',404);return r;}
+ const current=await getRecord(db,orgId,id);
+ if(version!==undefined){if(!Number.isInteger(version)||version<1)throw new OrganizationError('Invalid revision');const r=(await db.query('SELECT * FROM dis_organization_versions WHERE record_id=$1 AND organization_id=$2 AND version=$3',[id,orgId,version])).rows[0];if(!r||current.kind==='council'&&!await councilReceiptReadable(db,orgId,{...current,...r,id:current.id,kind:'council'}))throw new OrganizationError('Revision unavailable',404);return r;}
  return(await db.query('SELECT record_id,version,title,digest,author_subject,created_at FROM dis_organization_versions WHERE record_id=$1 AND organization_id=$2 ORDER BY version DESC LIMIT 100',[id,orgId])).rows;
 }
 export async function actOnOrganization(db:Queryable,actor:string,input:any){

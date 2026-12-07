@@ -1,3 +1,4 @@
+import {installCouncilModelFixture,syntheticReceipt,syntheticPlan} from './helpers/council-runtime-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -116,19 +117,17 @@ test('Council UI actually exposes mesh checks and limitations rather than leavin
 
 
 test('real Council inference strands receive server-computed duplicate-source and time-scope challenge',async()=>{
-  const old=process.env.AI_GATEWAY_MODEL;
-  process.env.AI_GATEWAY_MODEL='synthetic-no-provider';
+  const restore=installCouncilModelFixture();
   const prompts:string[]=[];
   try{
     const first=source('S1',{url:'https://evidence.example.test/shared',referencePeriod:'2020',geography:'Travis County, TX'});
     const second=source('S2',{url:'https://evidence.example.test/shared',referencePeriod:'2024',geography:'Bexar County, TX'});
     const result=await convene({prompt:'Analyze a multi-jurisdiction public-service decision',count:4,redCount:2,selected:[],redSelected:[],depth:'Standard'},{
       research:async()=>({sources:[first,second],status:'ABSTRACT_AND_METADATA'}),
-      infer:async(system,prompt)=>{
+      infer:async(system,prompt,model)=>{
         prompts.push(prompt);
-        return{ok:true,text:system.includes('Return ONLY a JSON object')?
-          JSON.stringify({tasks:[{title:'Audit source lineage',success:'Source linkage inspected'}],metrics:[]}):
-          'The sources may be duplicated and geographically different. Original-source validation is necessary [S1].',model:'synthetic-no-provider'};
+        return syntheticReceipt(model,system.includes('Return ONLY a JSON object')?syntheticPlan:
+          'The sources may be duplicated and geographically different. Original-source validation is necessary [S1].');
       }
     });
     assert.equal(prompts.length,5);
@@ -142,6 +141,6 @@ test('real Council inference strands receive server-computed duplicate-source an
     assert.equal(result.operatingContract.inferenceInvocationCount,5);
     assert.equal(result.operatingContract.behaviorVerified,false);
   }finally{
-    if(old===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=old;
+    restore();
   }
 });

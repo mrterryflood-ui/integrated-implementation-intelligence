@@ -44,7 +44,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   const res=await page.goto(base+"/#community-research="+encodeURIComponent(sharedQuestion),{waitUntil:"domcontentloaded",timeout:40000});
   assert.equal(res?.status(),200);
   assert.equal(await page.locator("body").getAttribute("data-dis-identity"),"public-only");
-  const section=page.locator("#council"),button=section.getByRole("button",{name:/Convene the council/});
+  const section=page.locator("#council"),button=section.getByRole("button",{name:/Explore this question/});
   await button.waitFor({state:"visible"});
   const publicStatus=section.getByRole("status",{name:"Public inquiry configuration"});
   assert.match(await publicStatus.innerText(),/No AI provider is configured for this public inquiry\./);

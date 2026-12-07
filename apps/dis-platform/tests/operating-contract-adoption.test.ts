@@ -1,3 +1,4 @@
+import {installCouncilModelFixture,withCouncilModelFixture,syntheticReceipt,syntheticPlan,singlePerspectiveFixture} from './helpers/council-runtime-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -20,12 +21,7 @@ const source={id:'S1',title:'Synthetic test-only evidence fixture',doi:null,url:
  abstract:'This fictitious review describes mixed uptake and measurement limitations. Local applicability requires independent appraisal.'};
 const draft='Agree the decision with the people affected, inspect the original source and discuss an appropriate measure. The supplied abstract is a limited research lead [S1]. Local applicability and actual outcomes remain unknown.';
 const input={prompt:'Review a locally grounded implementation decision with stakeholders',count:4,redCount:2,selected:[],redSelected:[],depth:'Standard'};
-function setModel(value:string){
- const prior=process.env.AI_GATEWAY_MODEL,force=process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;
- process.env.AI_GATEWAY_MODEL=value;delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;
- return ()=>{if(prior===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=prior;
-  if(force===undefined)delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;else process.env.AI_GATEWAY_FORCE_MULTIPROVIDER=force;};
-}
+function setModel(_value:string){return installCouncilModelFixture();}
 test('runtime contract is byte-for-byte bound to the canonical document',()=>{
  const original=readFileSync(new URL('../../../docs/dis/GPT-SESSION-AND-AGENT-OPERATING-CONTRACT.md',import.meta.url),'utf8');
  assert.equal(DIS_OPERATING_CONTRACT.text,original);
@@ -35,9 +31,8 @@ test('runtime contract is byte-for-byte bound to the canonical document',()=>{
 test('all five council strands receive the same operating contract',async()=>{
  const restore=setModel('test/provider');const systems:string[]=[];
  try{
-  const result=await convene(input,{research:async()=>({sources:[source],status:'ABSTRACT_AND_METADATA'}),infer:async system=>{
-   systems.push(system);return {ok:true,text:system.includes('Return ONLY a JSON object')?
-    JSON.stringify({tasks:[{title:'Inspect original sources',success:'Passage review retained'},{title:'Agree a measure',success:'Owner-reviewed definition'}],metrics:[{label:'Uptake',baseline:'Not measured'}]}):draft,model:'test/provider'};
+  const result=await convene(input,{research:async()=>({sources:[source],status:'ABSTRACT_AND_METADATA'}),infer:async(system,_prompt,model)=>{
+   systems.push(system);return syntheticReceipt(model,system.includes('Return ONLY a JSON object')?syntheticPlan:draft);
   }});
   assert.equal(systems.length,5);assert.equal(result.operatingContract.inferenceInvocationCount,5);
   for(const system of systems)assert.ok(system.includes(DIS_OPERATING_CONTRACT.text));
@@ -47,8 +42,8 @@ test('all five council strands receive the same operating contract',async()=>{
 test('bounded repair is contract-bound and repeated nonexistent citations withhold the answer',async()=>{
  const restore=setModel('fixture-free');const systems:string[]=[];
  try{
-  const result=await convene(input,{research:async()=>({sources:[source],status:'ABSTRACT_AND_METADATA'}),infer:async system=>{
-   systems.push(system);return {ok:true,text:'The assertion is supported by the source [S999].'};
+  const result=await convene({...input,...singlePerspectiveFixture},{research:async()=>({sources:[source],status:'ABSTRACT_AND_METADATA'}),infer:async(system,_prompt,model)=>{
+   systems.push(system);return syntheticReceipt(model,'The assertion is supported by the source [S999].');
   }});
   assert.equal(systems.length,2);for(const system of systems)assert.ok(system.includes(DIS_OPERATING_CONTRACT.text));
   assert.equal(result.release.state,'WITHHELD');assert.equal(result.deliberation,undefined);
@@ -56,14 +51,14 @@ test('bounded repair is contract-bound and repeated nonexistent citations withho
   assert.equal(withCouncilEvidenceSnapshot(result,input.prompt).engagementAssurance.readyToExecute,false);
  }finally{restore()}
 });
-test('missing usable source evidence prevents inference, regardless of approval-shaped input',async()=>{
+test('missing usable source evidence prevents inference, regardless of approval-shaped input',()=>withCouncilModelFixture(async()=>{
  let calls=0;
  const result=await convene({...input,humanApproval:true,sourceReceipts:[{status:'SOURCE_INSPECTED'}]} as typeof input,{research:async()=>({sources:[{...source,abstract:null}],status:'METADATA_ONLY'}),infer:async()=>{calls++;return {ok:true,text:draft}}});
  assert.equal(calls,0);assert.equal(result.operatingContract.inferenceInvocationCount,0);
  assert.equal(result.release.state,'WITHHELD');
  const a=withCouncilEvidenceSnapshot(result,input.prompt).engagementAssurance;
  assert.equal(a.readyToPropose,false);assert.equal(a.readyToExecute,false);assert.equal(a.measured,false);
-});
+}));
 test('the real inference boundary includes the contract without making a network call',async()=>{
  const fixture={DIS_AI_TRANSPORT:'openrouter',OPENROUTER_API_KEY:'synthetic-test-only-key',AI_GATEWAY_MODEL:'test/model:free'};
  const prior=Object.fromEntries(Object.keys(fixture).map(key=>[key,process.env[key]]));Object.assign(process.env,fixture);
@@ -95,7 +90,7 @@ for(const scenario of scenarios)test(scenario.name+': discovery stays a draft an
   let loaded=false;
   const result=await convene({...input,prompt:scenario.question,primaryMembers:roster.primary,redMembers:roster.red},{
    research:async()=>({sources:[source],status:'ABSTRACT_AND_METADATA'}),
-   infer:async system=>{loaded=system.includes(DIS_OPERATING_CONTRACT.text);return {ok:true,text:draft}}
+   infer:async(system,_prompt,model)=>{loaded=system.includes(DIS_OPERATING_CONTRACT.text);return syntheticReceipt(model,system.includes('Return ONLY a JSON object')?syntheticPlan:draft)}
   });
   assert.equal(loaded,true);assert.ok(result.deliberation?.synthesis);
   const report=withCouncilEvidenceSnapshot(result,scenario.question),a=report.engagementAssurance;

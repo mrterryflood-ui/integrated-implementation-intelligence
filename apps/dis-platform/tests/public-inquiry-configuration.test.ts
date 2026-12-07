@@ -37,7 +37,7 @@ test("an unconfigured public inquiry offers scholarly sources without advertisin
  assert.ok(html.includes("No AI provider is configured for this public inquiry."),"the public status must describe the actual source-only configuration");
  assert.ok(html.includes("You can still search public scholarly sources with your consent."));
  assert.ok(!html.includes("Neon is the default"),"an absent AI route must not be advertised as the default");
- assert.ok(html.includes("Convene the council"),"source discovery must remain actionable");
+ assert.ok(html.includes("Explore this question"),"source discovery must remain actionable without claiming a multi-model Council");
  assert.equal(providerSelectCount(html),0);
  uncheckedPrivacyConsents(html,1);
  assert.ok(!html.includes("Save plan and checkpoints"),"source-only mode does not release private persistence");
@@ -117,10 +117,27 @@ test("provider labels identify their rendered selectors without incorporating op
 });
 
 test("private compatibility fields identify only the selected explicit transport and never publish arbitrary model configuration",()=>{
- assert.deepEqual(privateCouncilConfiguration(routerFixture),{model:null,gatewayConfigured:true,transport:"openrouter",availability:"NOT_CHECKED"});
+ assert.deepEqual(privateCouncilConfiguration(routerFixture),{model:null,gatewayConfigured:true,transport:"openrouter",availability:"NOT_CHECKED",executionMode:"COUNCIL_CONFIGURATION_REQUIRED",multiModelConfigured:false,configuredModelCount:1,configuredModelOwnerCount:1,configurationIssues:["THREE_DISTINCT_ANALYSIS_MODELS_REQUIRED"]});
  assert.equal(privateCouncilConfiguration({...routerFixture,OPENROUTER_API_KEY:undefined,AI_GATEWAY_API_KEY:"unused"}).gatewayConfigured,false);
- assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:false,transport:"disabled",availability:"NOT_CHECKED"});
+ assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:false,transport:"disabled",availability:"NOT_CHECKED",executionMode:"NOT_CONFIGURED",multiModelConfigured:false,configuredModelCount:0,configuredModelOwnerCount:0,configurationIssues:["APPROVED_TRANSPORT_NOT_CONFIGURED"]});
  assert.equal(privateCouncilConfiguration({}).gatewayConfigured,false);
+});
+
+test("private Council readiness distinguishes configured distinct models from model owners and observed execution",()=>{
+ const fixture={...routerFixture,AI_GATEWAY_PRIMARY_A_MODEL:"synthetic/model-a:free",AI_GATEWAY_PRIMARY_B_MODEL:"synthetic/model-b:free",AI_GATEWAY_RED_MODEL:"synthetic/model-c:free"};
+ const ready=privateCouncilConfiguration(fixture);
+ assert.equal(ready.executionMode,"MULTI_MODEL_COUNCIL");
+ assert.equal(ready.multiModelConfigured,true);
+ assert.equal(ready.configuredModelCount,3);
+ assert.equal(ready.configuredModelOwnerCount,1);
+ assert.equal(ready.availability,"NOT_CHECKED");
+ assert.deepEqual(ready.configurationIssues,[]);
+ const serialized=JSON.stringify(ready);
+ for(const [key,value] of Object.entries(fixture).filter(([key])=>key!=="DIS_AI_TRANSPORT"))assert.ok(!serialized.includes(value),key+" must not disclose model selections or credentials");
+ const duplicate=privateCouncilConfiguration({...fixture,AI_GATEWAY_RED_MODEL:"synthetic/model-a"});
+ assert.equal(duplicate.multiModelConfigured,false,"a :free alias does not create another model");
+ assert.equal(duplicate.configuredModelCount,2);
+ assert.equal(privateCouncilConfiguration({...fixture,AI_GATEWAY_PLAN_MODEL:"openrouter/auto"}).multiModelConfigured,false);
 });
 
 test("actual GET and standalone page read the same pure projection without identity, provider or database calls",async()=>{

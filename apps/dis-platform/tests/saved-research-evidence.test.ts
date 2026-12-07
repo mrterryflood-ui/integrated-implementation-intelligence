@@ -1,3 +1,4 @@
+import {installCouncilModelFixture,syntheticReceipt,syntheticPlan} from './helpers/council-runtime-fixture';
 import test from "node:test";
 import assert from "node:assert/strict";
 import {colorectalEvidenceAction} from "../lib/evidence-action-colorectal";
@@ -56,15 +57,14 @@ test("legacy or invalid saved evidence never acquires a fresh snapshot or silent
 });
 test("the existing council consumes the retained scoped excerpts even when fresh literature lookup returns no source",async()=>{
  const x=colorectalEvidenceAction(),r=buildEvidenceActionCaseHandoff(x.program,x.bridge).report;
- const prior=process.env.AI_GATEWAY_MODEL,force=process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;
- process.env.AI_GATEWAY_MODEL="fixture-free";delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;
+ const restore=installCouncilModelFixture();
  let calls=0;
  try{
   const result=await convene({prompt:"Investigate the competing explanations without selecting an intervention.",count:4,redCount:2,selected:[],redSelected:[],depth:"Standard",providedEvidence:researchSourcesForReassessment(r)},
-   {research:async()=>({sources:[],status:"SYNTHETIC_UNAVAILABLE_LOOKUP"}),infer:async()=>{calls++;return {ok:true,text:"The county measures describe different constructs [E901]. Agree a reversible next study with the owner, investigate rivals, and compare appropriate outcomes before choosing a change. The retained estimates do not establish causation or clinical benefit.",model:"fixture-free"};}});
+   {research:async()=>({sources:[],status:"SYNTHETIC_UNAVAILABLE_LOOKUP"}),infer:async(system,_prompt,model)=>{calls++;return syntheticReceipt(model,system.includes("Return ONLY a JSON object")?syntheticPlan:"The county measures describe different constructs [E901]. Agree a reversible next study with the owner, investigate rivals, and compare appropriate outcomes before choosing a change. The retained estimates do not establish causation or clinical benefit.");}});
   assert.ok(calls>0);assert.notEqual(result.state,"EVIDENCE_INSUFFICIENT");
   assert.deepEqual(result.sources.map(s=>s.id),["E901","E902","E903","E904"]);
   assert.ok(result.sources.every(s=>s.evidenceKind==="PLATFORM_PUBLIC_EXCERPT"));
   assert.equal(result.operatingContract.inferenceInvocationCount,calls);
- }finally{if(prior===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=prior;if(force===undefined)delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;else process.env.AI_GATEWAY_FORCE_MULTIPROVIDER=force;}
+ }finally{restore();}
 });

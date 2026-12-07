@@ -1,3 +1,4 @@
+import {installCouncilModelFixture,syntheticReceipt,singlePerspectiveFixture} from './helpers/council-runtime-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {selectAnswerEvidence} from '../lib/answer-release-policy';
@@ -19,12 +20,12 @@ test('primary evidence is not silently relabeled as scholarly or owned-platform 
  const bundle=councilEvidenceBundle('workforce', [primary]);assert.equal(bundle.records[0].kind,'TECHNICAL_REPORT');assert.equal(bundle.records[0].retrievedAt,primary.retrievedAt);assert.equal(bundle.coverage.primaryPublic,'RETRIEVED_PASSAGES_NOT_ELIGIBILITY_CERTIFICATION');assert.equal(bundle.coverage.scholarly,'NOT_RETURNED');
 });
 test('public-only evidence actually reaches inference rather than ending as EVIDENCE_INSUFFICIENT',async()=>{
- const previous=process.env.AI_GATEWAY_MODEL,force=process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;process.env.AI_GATEWAY_MODEL='fixture-free';delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;let calls=0;
+ const restore=installCouncilModelFixture();let calls=0;
  try{
-  const result=await convene({prompt:'Help an Austin nonprofit compare workforce funding qualification needs.',count:4,redCount:2,selected:[],redSelected:[],depth:'Standard'},{research:async()=>({sources:[primary],status:'PRIMARY_PUBLIC_DOCUMENTS'}),infer:async(_system,prompt)=>{calls++;assert.ok(prompt.includes('PRIMARY_PUBLIC_DOCUMENT'));assert.ok(prompt.includes('Public workforce program rule'));return {ok:true,text:'The chapter should verify program-specific eligibility before choosing a funding route. Program existence is not proof of qualification or available funds [E701]. Agree the accountable partner and investigate missing evidence before implementation.',model:'fixture-free'};}});
+  const result=await convene({...singlePerspectiveFixture,prompt:'Help an Austin nonprofit compare workforce funding qualification needs.',count:4,redCount:2,selected:[],redSelected:[],depth:'Standard'},{research:async()=>({sources:[primary],status:'PRIMARY_PUBLIC_DOCUMENTS'}),infer:async(_system,prompt,model)=>{calls++;assert.ok(prompt.includes('PRIMARY_PUBLIC_DOCUMENT'));assert.ok(prompt.includes('Public workforce program rule'));return syntheticReceipt(model,'The chapter should verify program-specific eligibility before choosing a funding route. Program existence is not proof of qualification or available funds [E701]. Agree the accountable partner and investigate missing evidence before implementation.');}});
   assert.equal(calls,1);assert.notEqual(result.state,'EVIDENCE_INSUFFICIENT');assert.ok(result.deliberation?.synthesis);
   const snapshot=withCouncilEvidenceSnapshot(result,'workforce');assert.equal(snapshot.intelligence.records[0].url,primary.url);assert.equal(snapshot.intelligence.records[0].kind,'TECHNICAL_REPORT');
- }finally{if(previous===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=previous;if(force===undefined)delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;else process.env.AI_GATEWAY_FORCE_MULTIPROVIDER=force;}
+ }finally{restore();}
 });
 test('external sources join scholarly discovery with explicit failures and no applicant certification',async()=>{
  const text='third-party 40 percent high demand only in partnership Sec. 303.003. JET grants TWC will release the 2027 application period for the Texas Talent Connection Sec. 309.002. support services low-income';

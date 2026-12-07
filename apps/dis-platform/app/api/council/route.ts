@@ -43,6 +43,9 @@ export async function POST(req:Request){
  const {primary}=roster,red=challengeEnabled?roster.red:[],selection={primaryMode,redMode,reasons:roster.reasons,ancientPair:roster.ancientPair,focusGroups:roster.focusGroups},councilReport={...councilBrief(prompt,primary,red),selection};
  if(!userId)return NextResponse.json({...councilReport,state:'SIGN_IN_REQUIRED',notice:'Sign in to run model-based deliberation. Public preview does not consume paid inference.'});
  if(body.allowExternalResearch!==true)return NextResponse.json({...councilReport,state:'CONSENT_REQUIRED',notice:'External public-source research and AI transfer require explicit consent.'});
+ if(primaryMode!=='solo'&&!challengeEnabled)return NextResponse.json({...councilReport,state:'CHALLENGE_REQUIRED',notice:'The multi-model Council includes a separately executed challenge. Choose one-on-one mode for a single perspective.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
+ const configuration=privateCouncilConfiguration();
+ if(primaryMode!=='solo'&&!configuration.multiModelConfigured)return NextResponse.json({...councilReport,state:'COUNCIL_CONFIGURATION_REQUIRED',runtime:configuration,notice:'The multi-model Council is not configured for distinct analysis and challenge models. No external research, inference or usage reservation was made.'},{status:503,headers:{'Cache-Control':'private, no-store'}});
  if(body.savedEcosystemRun&&!engagement)return NextResponse.json({error:'A saved evidence reference requires the exact engagement and separate transfer consent.'},{status:400});
  let savedEngagement;
  if(body.savedEcosystemRun){try{

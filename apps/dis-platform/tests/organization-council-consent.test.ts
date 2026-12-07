@@ -7,7 +7,7 @@ import {actOnOrganization,digest,OrganizationError} from '../lib/organizations/s
 import {normalizeReport,PLANNING_SECTIONS} from '../lib/planning-contract';
 import {APPROVED_AI_ORIGIN} from '../lib/approved-inference';
 const APPROVED_RECIPIENT='OpenRouter';
-import {organizationCouncilProviderTransfer,assertOrganizationCouncilProviderTransfer,prepareOrganizationCouncil,claimOrganizationCouncil,finishOrganizationCouncil} from '../lib/organizations/council';
+import {organizationCouncilProviderTransfer,assertOrganizationCouncilProviderTransfer,prepareOrganizationCouncil,claimOrganizationCouncil,finishOrganizationCouncil,revalidateOrganizationCouncilExecution} from '../lib/organizations/council';
 
 // Synthetic configuration and local PostgreSQL fixtures only. No provider request is permitted.
 const envKeys=['DIS_AI_TRANSPORT','AI_GATEWAY_MODEL','AI_GATEWAY_PRIMARY_A_MODEL','AI_GATEWAY_PRIMARY_B_MODEL','AI_GATEWAY_RED_MODEL','AI_GATEWAY_SYNTHESIS_MODEL','AI_GATEWAY_PLAN_MODEL','AI_GATEWAY_FORCE_MULTIPROVIDER','NEON_AI_GATEWAY_BASE_URL','OPENROUTER_API_KEY','AI_GATEWAY_API_KEY'] as const;
@@ -27,7 +27,10 @@ test('Council transfer descriptor records actual transport and configured select
  assert.equal(selected.endpoint,APPROVED_AI_ORIGIN+'/api/v1/chat/completions');
  assert.equal(selected.modelSelectionStatus,'CONFIGURED_SELECTIONS_NOT_VERIFIED_EXECUTION');
  assert.deepEqual(selected.automaticFallback,{enabled:false,model:null});
- assert.equal(selected.configuredModels.boundedRepair,neon.AI_GATEWAY_MODEL);
+ assert.equal(selected.configuredModels.boundedRepair,null,'a multi-model Council is never silently replaced by a single-model repair');
+ assert.equal(selected.executionMode,'MULTI_MODEL_COUNCIL');
+ assert.equal(selected.multiModelConfigured,true);
+ assert.equal(selected.configuredModelCount,3);
  assert.equal(selected.configuredModels.primaryB,neon.AI_GATEWAY_PRIMARY_B_MODEL);
  assert.ok(!JSON.stringify(selected).includes(neon.OPENROUTER_API_KEY));
  const missing=organizationCouncilProviderTransfer({DIS_AI_TRANSPORT:'openrouter'});
@@ -37,15 +40,20 @@ test('Council transfer descriptor records actual transport and configured select
  assert.throws(()=>assertOrganizationCouncilProviderTransfer(undefined,neon),changed);
 });
 
-test('every configured Council strand and the single-model/fallback policy affect transfer consent',()=>{
+test('every configured Council strand affects consent and a legacy force flag cannot enable single-model Council',()=>{
  const baseline=digest(organizationCouncilProviderTransfer(neon));
  for(const key of ['AI_GATEWAY_MODEL','AI_GATEWAY_PRIMARY_A_MODEL','AI_GATEWAY_PRIMARY_B_MODEL','AI_GATEWAY_RED_MODEL','AI_GATEWAY_SYNTHESIS_MODEL','AI_GATEWAY_PLAN_MODEL']){
   const next={...neon,[key]:'openai/different-synthetic-model'};
   assert.notEqual(digest(organizationCouncilProviderTransfer(next)),baseline,key);
  }
  const free={...neon,AI_GATEWAY_MODEL:'synthetic/free-model:free'};
- assert.equal(organizationCouncilProviderTransfer(free).executionMode,'SINGLE_MODEL_BETA');
- assert.notEqual(digest(organizationCouncilProviderTransfer(free)),digest(organizationCouncilProviderTransfer({...free,AI_GATEWAY_FORCE_MULTIPROVIDER:'1'})));
+ assert.equal(organizationCouncilProviderTransfer(free).executionMode,'MULTI_MODEL_COUNCIL');
+ assert.equal(digest(organizationCouncilProviderTransfer(free)),digest(organizationCouncilProviderTransfer({...free,AI_GATEWAY_FORCE_MULTIPROVIDER:'1'})));
+ const single={DIS_AI_TRANSPORT:'openrouter',OPENROUTER_API_KEY:neon.OPENROUTER_API_KEY,AI_GATEWAY_MODEL:'synthetic/one-model:free'};
+ for(const fixture of [single,{...single,AI_GATEWAY_FORCE_MULTIPROVIDER:'1'}]){
+  assert.equal(organizationCouncilProviderTransfer(fixture).executionMode,'COUNCIL_CONFIGURATION_REQUIRED');
+  assert.equal(organizationCouncilProviderTransfer(fixture).multiModelConfigured,false);
+ }
 });
 
 test('actual RLS Council jobs bind provider consent and withhold advice after source authorization changes',async t=>{
@@ -80,6 +88,12 @@ test('actual RLS Council jobs bind provider consent and withhold advice after so
   const prepare=(target=baseline.target)=>as('alice',q=>prepareOrganizationCouncil(q,'alice',org.id,target.id,target.version,'all'));
   const claim=(preview:any)=>as('alice',q=>claimOrganizationCouncil(q,'alice',org.id,preview.id,preview.transferHash));
   const syntheticResult={state:'SYNTHETIC_PROVIDER_RESULT',deliberation:{synthesis:'SYNTHETIC GENERATED ADVICE MUST NOT SURVIVE WITHDRAWAL'},sources:[{abstract:'SYNTHETIC RETURNED EXCERPT MUST NOT SURVIVE WITHDRAWAL'}]};
+  await t.test('an unchanged but unconfigured preview cannot consume quota or start execution',async()=>{
+   const prepared=await prepare();
+   await assert.rejects(claim(prepared),error=>error instanceof OrganizationError&&error.status===503&&/distinct approved/.test(error.message));
+   assert.equal((await db.query('SELECT * FROM dis_council_usage')).rows.length,0);
+   assert.equal((await as('alice',q=>q.query('SELECT state FROM dis_organization_review_jobs WHERE id=$1',[prepared.id]))).rows[0].state,'PREPARED');
+  });
   await t.test('pre-migration consent without provider binding cannot claim',async()=>{
    const prepared=await prepare(),oldPayload=JSON.parse(prepared.transfer);delete oldPayload.providerTransfer;
    const oldHash=digest(oldPayload);
@@ -105,10 +119,12 @@ test('actual RLS Council jobs bind provider consent and withhold advice after so
    const execution=await claim(prepared);
    assert.equal(execution.context.payload.providerTransfer.transport,'openrouter');
    assert.doesNotThrow(()=>assertOrganizationCouncilProviderTransfer(execution.context.payload.providerTransfer));
+   await as('alice',q=>revalidateOrganizationCouncilExecution(q,'alice',org.id,prepared.id,execution));
    await assert.rejects(claim(prepared),/already used/);
    const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,syntheticResult));
    assert.equal(receipt.body.result.state,'SYNTHETIC_PROVIDER_RESULT');assert.equal(receipt.body.stale,false);assert.equal(receipt.body.approvalGranted,false);
    assert.equal(receipt.body.providerTransfer.recipient,APPROVED_RECIPIENT);
+   await assert.rejects(as('alice',q=>revalidateOrganizationCouncilExecution(q,'alice',org.id,prepared.id,execution)),/no longer current/);
    await assert.rejects(as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,syntheticResult)),/already finalized/);
   });
   function assertWithheld(receipt:any,marker:string){
@@ -121,12 +137,21 @@ test('actual RLS Council jobs bind provider consent and withhold advice after so
    installEnvironment(neon);const prepared=await prepare(),execution=await claim(prepared);
    process.env.AI_GATEWAY_RED_MODEL='anthropic/changed-after-claim';
    assert.throws(()=>assertOrganizationCouncilProviderTransfer(execution.context.payload.providerTransfer),changed);
+   await assert.rejects(as('alice',q=>revalidateOrganizationCouncilExecution(q,'alice',org.id,prepared.id,execution)),/configuration changed/);
    const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,syntheticResult));
    assertWithheld(receipt,'SYNTHETIC SHARED INPUT');installEnvironment(neon);
+  });
+  await t.test('partial synthesis is a failed Council job, not completion',async()=>{
+   const prepared=await prepare(),execution=await claim(prepared);
+   const result={state:'INCOMPLETE',deliberation:{synthesis:'SYNTHETIC partial response'},release:{state:'INCOMPLETE',independentlyVerified:false}};
+   const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,result));
+   assert.equal(receipt.body.result.state,'INCOMPLETE');
+   assert.equal((await as('alice',q=>q.query('SELECT state FROM dis_organization_review_jobs WHERE id=$1',[prepared.id]))).rows[0].state,'FAILED');
   });
   await t.test('contributor consent revoked during inference withholds all prior input and advice',async()=>{
    const fixture=await proposal('SYNTHETIC REVOKED CONSENT'),prepared=await prepare(fixture.target),execution=await claim(prepared);
    await act('bob',{action:'consent',organizationId:org.id,id:fixture.source.id,version:fixture.source.version,allowed:false});
+   await assert.rejects(as('alice',q=>revalidateOrganizationCouncilExecution(q,'alice',org.id,prepared.id,execution)),/consent or provider configuration changed/);
    const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,syntheticResult));
    assertWithheld(receipt,'SYNTHETIC REVOKED CONSENT');
    assert.equal((await as('alice',q=>q.query('SELECT state FROM dis_organization_review_jobs WHERE id=$1',[prepared.id]))).rows[0].state,'FAILED');
@@ -136,6 +161,23 @@ test('actual RLS Council jobs bind provider consent and withhold advice after so
    await act('bob',{action:'withdraw',organizationId:org.id,id:fixture.source.id,version:fixture.source.version});
    const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,syntheticResult));
    assertWithheld(receipt,'SYNTHETIC WITHDRAWN SOURCE');
+  });
+  await t.test('earlier advice inherits its source consent and cannot be reused after withdrawal',async()=>{
+   const fixture=await proposal('SYNTHETIC EARLIER COUNCIL SOURCE'),prepared=await prepare(fixture.target),execution=await claim(prepared);
+   const receipt:any=await as('alice',q=>finishOrganizationCouncil(q,'alice',org.id,prepared.id,execution,{...syntheticResult,state:'PRELIMINARY_DELIBERATION',modelProvenance:{multiModelVerified:true},release:{state:'DRAFT_REVIEW_REQUIRED',independentlyVerified:false}}));
+   const current=await proposal('SYNTHETIC NEW PROPOSAL');
+   const withPrevious=()=>as('alice',q=>prepareOrganizationCouncil(q,'alice',org.id,current.target.id,current.target.version,'all',[receipt.id]));
+   const consented=await withPrevious();
+   assert.equal(consented.missingConsents.length,0);
+   assert.ok(JSON.parse(consented.transfer).sourceManifest.some((source:any)=>source.id===fixture.source.id));
+   await act('bob',{action:'consent',organizationId:org.id,id:fixture.source.id,version:fixture.source.version,allowed:false});
+   await assert.rejects(claim(consented),error=>error instanceof OrganizationError&&error.status===404&&error.message==='Record unavailable');
+   // The derived receipt itself is now unavailable; even preview preparation
+   // cannot disclose its earlier text or source details after consent changes.
+   await assert.rejects(withPrevious(),error=>error instanceof OrganizationError&&error.status===404&&error.message==='Record unavailable');
+   await act('bob',{action:'withdraw',organizationId:org.id,id:fixture.source.id,version:fixture.source.version});
+   // Forced RLS hides the withdrawn ancestor; do not expose its details in an error.
+   await assert.rejects(withPrevious(),error=>error instanceof OrganizationError&&error.status===404&&error.message==='Record unavailable');
   });
   await t.test('contributor membership revocation during inference withholds the returning review',async()=>{
    const fixture=await proposal('SYNTHETIC REVOKED CONTRIBUTOR'),prepared=await prepare(fixture.target),execution=await claim(prepared);

@@ -235,6 +235,7 @@ test('actual SQL Ask workflow enforces tenancy, current consent, exact versions,
       assert.equal(receipt.body.approvalGranted,false);assert.equal(receipt.body.stale,false);
       assert.equal(receipt.body.result.state,'DRAFT_WITH_CITATIONS');assert.equal(receipt.body.provider.provider,'gpt');
       assert.ok(receipt.body.sourceManifest.some((source:any)=>source.id===submission.id));
+      assert.equal((await as('alice',q=>getRecord(q,org.id,receipt.id))).body.result.citationCheck,'EXACT_QUOTE_ONLY_NOT_ENTAILMENT');
       assert.equal(JSON.stringify(receipt).includes(configured.DIS_ORG_ASK_OPENAI_API_KEY),false);
       await assert.rejects(as('alice',q=>finishOrganizationAsk(q,'alice',org.id,ready.id,execution,syntheticAnswer(execution))),/finalized again/);
       assert.equal((await db.query<{state:string}>('SELECT state FROM dis_organization_review_jobs WHERE id=$1',[ready.id])).rows[0].state,'COMPLETED');
@@ -268,9 +269,12 @@ test('actual SQL Ask workflow enforces tenancy, current consent, exact versions,
       assert.equal(JSON.stringify(withheld.body).includes('SHARED_EVIDENCE_CANARY'),false);
       await assert.rejects(prepare(),/unavailable|withdrawn/);
     });
-    await t.test('saved answer receipts survive restart and remain tenant-isolated',async()=>{
+    await t.test('saved answer audit survives restart while changed or withdrawn ancestry stays unreadable',async()=>{
       await db.close();db=new PGlite(directory);await db.waitReady;
-      const saved:any=await as('alice',q=>getRecord(q,org.id,receipt.id));assert.equal(saved.body.transferHash,ready.transferHash);assert.equal(saved.body.result.citationCheck,'EXACT_QUOTE_ONLY_NOT_ENTAILMENT');
+      await assert.rejects(as('alice',q=>getRecord(q,org.id,receipt.id)),error=>error instanceof OrganizationError&&error.status===404);
+      // Privileged fixture inspection establishes audit retention, not an
+      // application permission to read stale generated advice.
+      const saved:any=(await db.query('SELECT body FROM dis_organization_records WHERE id=$1',[receipt.id])).rows[0];assert.equal(saved.body.transferHash,ready.transferHash);assert.equal(saved.body.result.citationCheck,'EXACT_QUOTE_ONLY_NOT_ENTAILMENT');
       await assert.rejects(as('mallory',q=>getRecord(q,org.id,receipt.id)));
       await act('alice',{action:'revoke-member',organizationId:org.id,subject:'bob'});
       await assert.rejects(as('bob',q=>getRecord(q,org.id,receipt.id)));

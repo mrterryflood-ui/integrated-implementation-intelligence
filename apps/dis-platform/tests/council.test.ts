@@ -1,3 +1,4 @@
+import {withCouncilModelFixture,syntheticReceipt,syntheticPlan} from './helpers/council-runtime-fixture';
 import test from "node:test";
 import assert from "node:assert/strict";
 import {selectCouncil,MEMBERS} from "../lib/council";
@@ -22,21 +23,21 @@ test("citation register rejects invented references",()=>{
  assert.deepEqual(audit.unknownIds,["S99"]);
  assert.equal(audit.claimSupport,"NOT INDEPENDENTLY VERIFIED");
 });
-test("actual deliberation invokes separate research, primary and challenge passes",async()=>{
+test("actual deliberation invokes separate research, primary and challenge passes",()=>withCouncilModelFixture(async()=>{
  const calls:string[]=[];
  const research=async()=>({status:"ABSTRACT_AND_METADATA",sources:[{id:"S1",title:"Title",doi:null,url:"https://example.org",year:2024,abstract:"One useful abstract."}]});
- const infer=async(system:string,prompt:string)=>{calls.push(system);return {ok:true,text:"Preliminary assessment [S1]"}};
+ const infer=async(system:string,prompt:string,model?:string)=>{calls.push(system);return syntheticReceipt(model,system.includes("Return ONLY a JSON object")?syntheticPlan:"Preliminary assessment [S1]")};
  const result=await convene({prompt:"How can a community improve?",count:4,redCount:3,selected:[],redSelected:[],depth:"Standard"},{research,infer});
  assert.equal(calls.length,5);
  assert.ok(calls.some(x=>x.includes("challenge")));
  assert.equal(result.state,"PRELIMINARY_DELIBERATION");
  assert.equal(result.citations?.claimSupport,"NOT INDEPENDENTLY VERIFIED");
-});
-test("failure prevents fabricated council consensus",async()=>{
+}));
+test("failure prevents fabricated council consensus",()=>withCouncilModelFixture(async()=>{
  const result=await convene({prompt:"How can our organization improve?",count:4,redCount:3,selected:[],redSelected:[],depth:"Standard"},{research:async()=>({sources:[],status:"UNAVAILABLE"}),infer:async()=>({ok:false,text:"",error:"offline"})});
  assert.equal(result.state,"EVIDENCE_INSUFFICIENT");
  assert.ok(result.error?.includes("incomplete"));
-});
+}));
 
 test("proposed action plans require structured tasks and measures",()=>{
  const plan=parseActionPlan(JSON.stringify({tasks:[{title:"Pilot the service",why:"Test an alternative",success:"Observed outcomes reported"},{title:"Validate costs",why:"Control spend",success:"Cost estimate verified"}],metrics:[{label:"Adoption",baseline:"Unknown",target:"To agree",unit:"%"}]}));
@@ -62,7 +63,7 @@ test("retired fallback keys do not activate a provider or substitute a model",as
  }finally{for(const[key,value]of Object.entries(saved))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
 
-test("free-model beta is explicitly non-independent and uses one real model call",async()=>{
+test("one configured free model is withheld instead of simulating a multi-model council",async()=>{
  const prior=process.env.AI_GATEWAY_MODEL,force=process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;
  process.env.AI_GATEWAY_MODEL="nvidia/nemotron-3.5-lightning-free";delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;
  try{
@@ -71,9 +72,9 @@ test("free-model beta is explicitly non-independent and uses one real model call
    research:async()=>({sources:[{id:"S1",title:"Synthetic study",url:"https://example.org/study",doi:null,year:2024,abstract:"A prototype needs a local evaluation; this is a test fixture."}],status:"ABSTRACT_AND_METADATA"}),
    infer:async()=>{calls++;return {ok:true,text:"Pilot: measure baseline, errors, user completion and uncertainty.",model:"nvidia/nemotron-3.5-lightning-free"}}
   });
-  assert.equal(calls,1);
-  assert.equal(result.state,"SINGLE_MODEL_BETA_UNVERIFIED");
+  assert.equal(calls,0);
+  assert.equal(result.state,"COUNCIL_CONFIGURATION_REQUIRED");
   assert.equal(result.modelProvenance?.independentSystemsVerified,false);
-  assert.match(result.limitations||"",/one real model inference/);
+  assert.match(result.error||"",/three distinct/);
  }finally{if(prior===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=prior;if(force===undefined)delete process.env.AI_GATEWAY_FORCE_MULTIPROVIDER;else process.env.AI_GATEWAY_FORCE_MULTIPROVIDER=force}
 });

@@ -5,19 +5,30 @@ import {digest,getRecord,lockOrganization,membership,OrganizationError,uuid,stor
 import {normalizeReport,PLANNING_SECTIONS} from '../planning-contract';
 import {IMPLEMENTATION_FIELDS,IMPLEMENTATION_NOTICE,implementationEvidenceReferences,implementationReviewQuestions,type ImplementationFieldId} from '../implementation-science';
 import {approvedModel,APPROVED_AI_ORIGIN} from '../approved-inference';
+import {councilExecutionPlan} from '../council-model-policy';
 
 /** Pure configuration snapshot: no catalog lookup or provider call may run under the organization lock. */
 export function organizationCouncilProviderTransfer(env:Record<string,string|undefined>=process.env){
  const configuration=approvedModel(env),base=configuration?.model||null;
+ const plan=councilExecutionPlan(env);
  const selected=(value:string|undefined)=>base?approvedModel(env,value||base)?.model||null:null;
+ const configuredModels={default:base,primaryA:selected(plan.roles.primaryA),primaryB:selected(plan.roles.primaryB),challenge:selected(plan.roles.challenge),synthesis:selected(plan.roles.synthesis),implementationPlan:selected(plan.roles.planner),boundedRepair:null};
+ const ready=Boolean(base)&&plan.ok&&Object.values(plan.roles).every(model=>Boolean(approvedModel(env,model)));
  return{
-  schemaVersion:'dis.council.provider-transfer.v2',
+  schemaVersion:'dis.council.provider-transfer.v3',
   transport:configuration?'openrouter':'disabled',
   recipient:configuration?'OpenRouter':'No configured provider',
   endpoint:configuration?APPROVED_AI_ORIGIN+'/api/v1/chat/completions':null,
   modelSelectionStatus:'CONFIGURED_SELECTIONS_NOT_VERIFIED_EXECUTION',
-  configuredModels:{default:base,primaryA:selected(env.AI_GATEWAY_PRIMARY_A_MODEL),primaryB:selected(env.AI_GATEWAY_PRIMARY_B_MODEL),challenge:selected(env.AI_GATEWAY_RED_MODEL),synthesis:selected(env.AI_GATEWAY_SYNTHESIS_MODEL),implementationPlan:selected(env.AI_GATEWAY_PLAN_MODEL),boundedRepair:base},
-  executionMode:!base?'NOT_CONFIGURED':(base.endsWith('-free')||base.endsWith(':free'))&&!env.AI_GATEWAY_FORCE_MULTIPROVIDER?'SINGLE_MODEL_BETA':'MULTI_STRAND',
+  configuredModels,
+  executionMode:!base?'NOT_CONFIGURED':ready?'MULTI_MODEL_COUNCIL':'COUNCIL_CONFIGURATION_REQUIRED',
+  multiModelConfigured:ready,
+  configuredModelCount:base?plan.configuredModelCount:0,
+  configuredModelOwnerCount:base?plan.configuredModelOwnerCount:0,
+  requiredDistinctAnalysisModels:3,
+  separatelyExecutedChallengeRequired:true,
+  unilateralSynthesisRepair:false,
+  modelAgreementEstablishesTruth:false,
   automaticFallback:{enabled:false,model:null},
   pricingPolicy:'VERIFIED_ZERO_ONLY',dataCollection:'deny',
  };
@@ -66,7 +77,22 @@ export async function organizationCouncilContext(db:Queryable,actor:string,org:s
   }
  }
  await visit(target,0);
- const previousAdvice=[];for(const id of previousReviewIds){const receipt=await getRecord(db,org,uuid(id));if(receipt.kind!=='council'||receipt.visibility!=='organization')throw new OrganizationError('Earlier Council receipt unavailable');previousAdvice.push({id:receipt.id,version:receipt.version,status:'UNVERIFIED_ADVICE_NOT_PRIMARY_EVIDENCE',text:receipt.body.result?.deliberation?.synthesis||'No completed synthesis'});}
+ const previousAdvice=[];
+ for(const id of previousReviewIds){
+  const receipt=await getRecord(db,org,uuid(id));
+  const ancestry=receipt.body.sourceManifest,synthesis=receipt.body.result?.deliberation?.synthesis;
+  if(receipt.kind!=='council'||receipt.visibility!=='organization'||receipt.body.stale===true||receipt.body.result?.state!=='PRELIMINARY_DELIBERATION'||receipt.body.result?.release?.state!=='DRAFT_REVIEW_REQUIRED'||receipt.body.result?.modelProvenance?.multiModelVerified!==true||typeof synthesis!=='string'||!synthesis.trim())throw new OrganizationError('Earlier Council advice is unavailable or was not released as a reviewable draft',409);
+  if(!Array.isArray(ancestry)||!ancestry.length||ancestry.length>100)throw new OrganizationError('Earlier Council advice has no verifiable source ancestry; prepare a new review',409);
+  for(const reference of ancestry){
+   if(!reference||typeof reference.id!=='string'||!Number.isSafeInteger(reference.version)||reference.version<1||!/^([a-f0-9]{64})$/.test(reference.digest||''))throw new OrganizationError('Earlier Council source ancestry is invalid; prepare a new review',409);
+   const source=await getRecord(db,org,uuid(reference.id));
+   if(source.version!==reference.version||source.digest!==reference.digest)throw new OrganizationError('An earlier Council source changed; prepare a new review',409);
+   // Prior generated advice inherits the original contributors' current source
+   // permissions. Organization visibility alone never authorizes retransmission.
+   await visit(source,0);
+  }
+  previousAdvice.push({id:receipt.id,version:receipt.version,digest:receipt.digest,status:'UNVERIFIED_ADVICE_NOT_PRIMARY_EVIDENCE',text:synthesis});
+ }
  const implementationScope=section==='implementationScience'||implementationField!==null;
  if(implementationScope&&!report.implementationScience)throw new OrganizationError('This saved plan has no implementation-science section');
  const selected=section==='all'?report.sections:implementationScope?{question:report.sections.question,scope:report.sections.scope}:{scope:report.sections.scope,[section]:report.sections[section as keyof typeof report.sections]};
@@ -89,8 +115,21 @@ export async function claimOrganizationCouncil(db:Queryable,actor:string,org:str
  const context=await organizationCouncilContext(db,actor,org,job.target_id,job.target_version,job.request.section,job.request.previous);
  if(context.transferHash!==job.transfer_hash)throw new OrganizationError('The plan, its sources, or the Council provider configuration changed; prepare another review',409);
  if(context.missingConsents.length)throw new OrganizationError('Every contributing author must opt in for these exact plan/source versions before provider transfer',403);
+ if(!context.payload.providerTransfer.multiModelConfigured)throw new OrganizationError('The multi-model Council requires distinct approved analysis and challenge models. No provider request or usage reservation was made.',503);
  const usage=await db.query('INSERT INTO dis_council_usage(subject_id,usage_day,calls) VALUES($1,CURRENT_DATE,1) ON CONFLICT(subject_id,usage_day) DO UPDATE SET calls=dis_council_usage.calls+1,last_called=now() WHERE dis_council_usage.calls<20 RETURNING calls',[actor]);if(!usage.rows.length)throw new OrganizationError('Daily Council limit reached',429);
  await db.query("UPDATE dis_organization_review_jobs SET state='CLAIMED' WHERE id=$1",[id]);return{job,context};
+}
+
+/** Revalidate in a short transaction immediately before each outbound operation.
+ * The network call occurs only after this transaction ends. Already sent requests
+ * cannot be recalled; later waves and publication stop when authority changes.
+ */
+export async function revalidateOrganizationCouncilExecution(db:Queryable,actor:string,org:string,id:string,execution:{job:{transfer_hash:string;target_id:string}}){
+ await lockOrganization(db,org,actor);
+ const job=(await db.query('SELECT * FROM dis_organization_review_jobs WHERE id=$1 AND organization_id=$2 AND owner_subject=$3',[id,org,actor])).rows[0];
+ if(!job||job.state!=='CLAIMED'||job.transfer_hash!==execution.job.transfer_hash||job.target_id!==execution.job.target_id)throw new OrganizationError('Council authorization is no longer current',409);
+ const context=await organizationCouncilContext(db,actor,org,job.target_id,job.target_version,job.request.section,job.request.previous);
+ if(context.transferHash!==job.transfer_hash||context.missingConsents.length||!context.payload.providerTransfer.multiModelConfigured)throw new OrganizationError('Council source permission, contributor consent or provider configuration changed; no further provider request is authorized',409);
 }
 export async function finishOrganizationCouncil(db:Queryable,actor:string,org:string,id:string,execution:any,result:any){
  await lockOrganization(db,org,actor);const job=(await db.query('SELECT * FROM dis_organization_review_jobs WHERE id=$1 AND organization_id=$2 AND owner_subject=$3 FOR UPDATE',[id,org,actor])).rows[0];if(!job||job.state!=='CLAIMED'||job.transfer_hash!==execution.job.transfer_hash||job.target_id!==execution.job.target_id)throw new OrganizationError('Council execution was already finalized or does not match its claimed job',409);if(job.request?.mode!==undefined&&job.request.mode!=='council')throw new OrganizationError('This prepared request belongs to a different workflow',409);
@@ -101,7 +140,8 @@ export async function finishOrganizationCouncil(db:Queryable,actor:string,org:st
  }catch(error){if(!(error instanceof OrganizationError)||![403,404,409].includes(error.status))throw error;}
  if(!sourcesCurrent)result={state:'WITHHELD',error:'The plan, source access, contributor consent, or provider configuration changed while this review was running. The request, source excerpts, and generated advice were withheld. Prepare a new review.',release:{state:'WITHHELD',issues:['REVIEW_AUTHORIZATION_CHANGED'],independentlyVerified:false}};
  const receipt=await storeCouncilReceipt(db,org,actor,{targetId:job.target_id,targetVersion:job.target_version,targetTitle:sourcesCurrent?execution.context.target.title:'Review withheld after authorization changed',targetDigest:execution.context.target.digest,transferHash:job.transfer_hash,providerTransfer:job.request.payload?.providerTransfer||null,request:sourcesCurrent?job.request.payload:null,result,sourceManifest:sourcesCurrent?execution.context.sourceManifest:[],reviewScope:job.request.section,stale:!sourcesCurrent,reviewedAt:new Date().toISOString(),approvalGranted:false});
- await db.query("UPDATE dis_organization_review_jobs SET state=$1,receipt_id=$2 WHERE id=$3 AND state='CLAIMED'",[result.deliberation?.synthesis?'COMPLETED':'FAILED',receipt.id,id]);return receipt;
+ const completed=result.state==='PRELIMINARY_DELIBERATION'&&result.release?.state==='DRAFT_REVIEW_REQUIRED'&&result.modelProvenance?.multiModelVerified===true&&Boolean(result.deliberation?.synthesis);
+ await db.query("UPDATE dis_organization_review_jobs SET state=$1,receipt_id=$2 WHERE id=$3 AND state='CLAIMED'",[completed?'COMPLETED':'FAILED',receipt.id,id]);return receipt;
 }
 
 /** Use the organization’s actual question and context for discovery, never the transfer manifest preamble. */

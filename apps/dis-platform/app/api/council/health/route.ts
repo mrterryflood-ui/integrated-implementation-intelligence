@@ -1,10 +1,8 @@
-import {councilEngagementAssurance} from '../../../../lib/council-engagement-assurance';
 import {NextResponse} from "next/server";
-import {convene} from "../../../../lib/council-engine";
+import {OPERATING_CONTRACT_RECEIPT} from "../../../../lib/operating-contract";
+import {privateCouncilConfiguration} from "../../../../lib/public-inquiry-configuration";
 export const runtime="nodejs";
-export const maxDuration=90;
 export async function GET(){
  if(process.env.VERCEL_ENV!=="preview")return NextResponse.json({error:"Not found"},{status:404});
- const report=await convene({prompt:"How can an organization improve the quality and trustworthiness of grant proposals?",count:4,redCount:3,selected:[],redSelected:[],depth:"Standard"});
- return NextResponse.json({operatingContract:report.operatingContract,engagementAssurance:councilEngagementAssurance(report,"How can an organization improve the quality and trustworthiness of grant proposals?"),release:report.release,state:report.state,sourceCount:report.sources?.length||0,callStatuses:report.callStatuses||[],cited:report.citations?.citedIds||[],unknownCitations:report.citations?.unknownIds||[],synthesisPresent:Boolean(report.deliberation?.synthesis),limitations:report.limitations||report.error,previewOnly:true});
+ return NextResponse.json({operatingContract:OPERATING_CONTRACT_RECEIPT,runtime:privateCouncilConfiguration(),state:"CONFIGURATION_ONLY",availability:"NOT_CHECKED",previewOnly:true,notice:"Configuration only. This request does not authenticate a person, reserve quota, retrieve sources or call a model. Provider availability and actual model execution remain unverified."},{headers:{"Cache-Control":"no-store"}});
 }
