@@ -43,7 +43,7 @@ jobs:
           node -e 'const fs=require("node:fs"); const p="test-results/decision-contracts/universal-summary.json"; if(fs.existsSync(p)) { const s=JSON.parse(fs.readFileSync(p,"utf8")); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,"## Cross-domain decision contracts\n\n"+JSON.stringify({commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,...s},null,2)+"\n"); }'
       - name: Preserve synthetic evaluation ledger
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dis-decision-contracts-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/dis-platform/test-results/decision-contracts/
@@ -117,7 +117,7 @@ jobs:
           DIS_E2E_ARTIFACT_DIR: test-results/dis-candidate-browser
       - name: Retain candidate-browser receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dis-candidate-browser-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/dis-platform/test-results/dis-candidate-browser/
