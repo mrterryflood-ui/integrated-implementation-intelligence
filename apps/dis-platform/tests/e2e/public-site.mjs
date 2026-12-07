@@ -108,11 +108,12 @@ async function journey(browserType,label){
     }
     await clickAndObserve(page,page.getByRole("tab",{name:"3. Council review"}),"Council tab");
     // The public monitor exercises the deployed release, which may precede this
-    // candidate. Accept only the two reviewed labels on that live surface; the
+    // candidate. The observed deployed label includes "(beta)". Accept only the
+    // two reviewed labels on that live surface; the
     // isolated candidate must expose the new multi-model action. In both cases
     // select the consultation's own control and keep the same consent/HTTP gates.
     const councilControl=page.locator("#consult-workflow-panel").getByRole("button",{
-     name:publicOnly?"Run multi-model Council review":/^Run (?:multi-model Council|council) review$/,
+     name:publicOnly?"Run multi-model Council review":/^(?:Run multi-model Council review|Run council review \(beta\))$/,
      exact:true
     });
     await councilControl.waitFor({state:"visible"});
