@@ -5,6 +5,21 @@ import {postgres} from '../lib/postgres';
 import {parse as parsePostgresConnection} from 'pg-connection-string';
 import pg from 'pg';
 
+test('nested connection strings are refused before any consumer can parse a second target', () => {
+  const nested = 'postgresql://alternate:synthetic-inner@retired.neon.tech/alternate';
+  const outer = 'postgresql://dis_app_safe:synthetic-outer@approved.test/records?connectionString=' + encodeURIComponent(nested);
+  // A direct single parse stays on the outer host. A parsed-object composition
+  // performs a second parse; this is the indirection the shared policy refuses.
+  assert.equal(new pg.Client({connectionString:outer}).host, 'approved.test');
+  assert.equal(new pg.Client(parsePostgresConnection(outer) as unknown as pg.ClientConfig).host, 'retired.neon.tech');
+  for (const key of ['connectionString','CONNECTIONSTRING','%63onnectionString']) {
+    const value = outer.replace('connectionString=', key + '=');
+    assert.throws(() => approvedDatabaseUrl(value, {NODE_ENV:'production',DIS_DATABASE_APPROVED_HOST:'approved.test'}), error =>
+      error instanceof DatabasePolicyError && error.code === 'DATABASE_DESTINATION_NOT_APPROVED' && !error.message.includes('synthetic-inner'));
+    assert.throws(() => postgres(value), DatabasePolicyError);
+  }
+});
+
 test('the validated target and actual driver receive the same trimmed connection string', () => {
   const target = 'postgresql://dis_app_safe:synthetic-secret@approved.test/records?sslmode=verify-full';
   const checked = approvedDatabaseUrl(` \t${target}\r\n `, {NODE_ENV:'production',DIS_DATABASE_APPROVED_HOST:'approved.test'});
