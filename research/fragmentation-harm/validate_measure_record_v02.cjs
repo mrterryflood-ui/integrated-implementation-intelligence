@@ -6,8 +6,11 @@
   Deterministic: no clock, no randomness, no environment read, no filesystem write, no network.
   Reads one JSON file. Controls run before any result byte.
   Exit 0 = controls passed, records judged, mutants refused where expected, summary printed,
-  and NO record that carries print_mode was refused. The v0.1 migration specimen carries no
-  print_mode and is expected to be refused; that refusal does not fail the gate. Before
+  and NO record other than the positively identified v0.1 migration specimen was refused.
+  The specimen is identified by carrying NONE of the 13 v0.2 administrative fields, not by
+  the absence of print_mode: absence of print_mode is also the signature of the most
+  malformed v0.2 record, and S1369 showed that keying the exclusion on it silently removed
+  such a refusal from the count that fails the build (C-S1369-1). Before
   S1360 the gate exited 0 even when every v0.2 record was refused, so a green run was not
   evidence that the shipped document conformed (C-S1360-1).
   Exit 3 = a control failed, a mutant survived, or a mutant was refused at the wrong code.
@@ -228,9 +231,19 @@ function goodRecord(template) {
   return r;
 }
 
+// The v0.1 migration specimen is identified POSITIVELY: it carries none of the 13 v0.2
+// administrative fields. Keying the exemption on print_mode being absent was the defect
+// corrected at C-S1369-1, because a malformed v0.2 record lacks print_mode in exactly the
+// same way and its refusal was then excluded from the count that fails the build.
+function isV01MigrationSpecimen(rec) {
+  if (!isObj(rec)) { return false; }
+  for (let i = 0; i < REQUIRED_V2.length; i++) { if (REQUIRED_V2[i] in rec) { return false; } }
+  return true;
+}
+
 function refusedV02(judged) {
   let n = 0;
-  for (let i = 0; i < judged.length; i++) { if (judged[i].print_mode !== null && judged[i].refused) { n++; } }
+  for (let i = 0; i < judged.length; i++) { if (!judged[i].v01_specimen && judged[i].refused) { n++; } }
   return n;
 }
 
@@ -262,7 +275,9 @@ function main() {
     ['C11', checkRecord(template).length === 0],
     ['C12', has(checkRecord(v01rec), 'V12')],
     ['C13', checkRecord(TRUE_ZERO).length === 0],
-    ['C14', refusedV02([{ print_mode: 'VALUE', refused: true }]) === 1 && refusedV02([{ print_mode: null, refused: true }]) === 0 && refusedV02([{ print_mode: 'UNMEASURED', refused: false }]) === 0]
+    ['C14', refusedV02([{ v01_specimen: false, refused: true }]) === 1 && refusedV02([{ v01_specimen: true, refused: true }]) === 0 && refusedV02([{ v01_specimen: false, refused: false }]) === 0],
+    ['C15', (function () { const r = clone(v01rec); r.print_mode = ''; return isV01MigrationSpecimen(v01rec) === true && isV01MigrationSpecimen(r) === false && refusedV02([{ v01_specimen: isV01MigrationSpecimen(r), refused: true }]) === 1; })()],
+    ['C16', (function () { const a = clone(v01rec); const b = clone(v01rec); b.denominator_before_exclusions = 1000; const j = [{ v01_specimen: isV01MigrationSpecimen(a), refused: true }, { v01_specimen: isV01MigrationSpecimen(b), refused: true }]; return isV01MigrationSpecimen(a) === true && isV01MigrationSpecimen(b) === false && refusedV02(j) === 1; })()]
   ];
   let ctrlFail = 0;
   for (let i = 0; i < CTRL.length; i++) { if (!CTRL[i][1]) { console.log('CONTROL FAILED ' + CTRL[i][0]); ctrlFail++; } }
@@ -303,7 +318,9 @@ function main() {
     ['M10','V09',function (r) { r.source_capability.ascertainment_sources_named = ['registry']; }],
     ['M11','V01',function (r) { delete r.missingness; }],
     ['M12','V06',function (r) { r.convention.divergences[0].ECQM = null; }],
-    ['M13','V07',function (r) { r.numerator.criteria[1].provenance = 'unknown'; }]
+    ['M13','V07',function (r) { r.numerator.criteria[1].provenance = 'unknown'; }],
+    ['N33','V18',function (r) { r.print_mode = ''; }],
+    ['N34','V18',function (r) { delete r.print_mode; }]
   ];
   let survived = 0, wrong = 0;
   for (let i = 0; i < MUT.length; i++) {
@@ -321,7 +338,7 @@ function main() {
   for (let i = 0; i < doc.records.length; i++) {
     const r = doc.records[i];
     const errs = checkRecord(r);
-    judged.push({ index: i, record_id: r.record_id || '(none)', state: r.state || null, print_mode: r.print_mode || null, refused: errs.length > 0, errors: errs });
+    judged.push({ index: i, record_id: r.record_id || '(none)', state: r.state || null, print_mode: r.print_mode === undefined ? null : r.print_mode, v01_specimen: isV01MigrationSpecimen(r), refused: errs.length > 0, errors: errs });
   }
   for (let i = 0; i < judged.length; i++) { console.log('RECORD ' + judged[i].index + ' ' + judged[i].record_id + ' print_mode=' + judged[i].print_mode + ' refused=' + judged[i].refused + (judged[i].refused ? ' ' + JSON.stringify(judged[i].errors) : '')); }
 
@@ -334,11 +351,12 @@ function main() {
     mutants_refused: MUT.length,
     records_judged: judged.length,
     records_refused: judged.filter(function (j) { return j.refused; }).length,
+    v01_specimens_excluded: judged.filter(function (j) { return j.v01_specimen; }).length,
     schema_errors: schemaErr.length,
     judged: judged
   };
   console.log('SUMMARY ' + JSON.stringify(out));
-  if (v02Refused > 0) { console.log('GATE_FAILED a record carrying print_mode was refused: ' + v02Refused); process.exit(3); }
+  if (v02Refused > 0) { console.log('GATE_FAILED a record other than the positively identified v0.1 migration specimen was refused: ' + v02Refused); process.exit(3); }
   process.exit(0);
 }
 main();
