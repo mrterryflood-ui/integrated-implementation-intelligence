@@ -34,7 +34,15 @@ class PilotDemoTests(unittest.TestCase):
         with self.source_fixture(contract) as root, patch.object(pilot_demo, "ROOT", root):
             result = build_demo()
         self.assertEqual(result["period"], "2018-2022")
-        self.assertEqual(result["late_stage_incidence_rate_difference_per_100k"], 6.0)
+        # Derive the rate contrast from the same mutated contract instead of
+        # asserting the printed literal; the literal class is what a demo that
+        # returns constants would satisfy.
+        pilot = self._pilot_record(contract)
+        rate_a, rate_b = pilot["late_stage_rate_per_100k"]
+        expected_rate = self._tenths(rate_a) - self._tenths(rate_b)
+        self.assertLessEqual(
+            abs(Decimal(str(result["late_stage_incidence_rate_difference_per_100k"])) - expected_rate),
+            Decimal("0.05"))
 
     def test_missing_or_unusable_period_fails_without_default(self):
         for label, value in (("missing", None), ("null", None), ("empty", ""),
@@ -90,7 +98,7 @@ class PilotDemoTests(unittest.TestCase):
         return Decimal(str(value)).quantize(Decimal("0.1"))
 
     def test_descriptive_contrast_is_derived_from_the_contract(self):
-        # Replaces the assertion of the literals 6.0 and 0.3, which the demo
+        # Replaces the assertion of the two printed literals, which the demo
         # itself produces and which a demo returning those constants passed.
         pilot = self._pilot_record(self.contract())
         rate_a, rate_b = pilot["late_stage_rate_per_100k"]
@@ -120,6 +128,18 @@ class PilotDemoTests(unittest.TestCase):
         pilot["late_stage_share_percent"] = [round(share_a + 0.1, 1), share_b]
         with self.source_fixture(contract) as root, patch.object(pilot_demo, "ROOT", root):
             moved = build_demo()["late_stage_share_difference_percentage_points"]
+        self.assertAlmostEqual(moved - base, 0.1, places=9)
+
+    def test_rate_contrast_is_live_under_a_one_tenth_input_mutation(self):
+        # A demo that hard-codes its rate contrast passes the derivation test
+        # above when the constants happen to be right; it fails this test.
+        contract = self.contract()
+        pilot = self._pilot_record(contract)
+        base = build_demo()["late_stage_incidence_rate_difference_per_100k"]
+        rate_a, rate_b = pilot["late_stage_rate_per_100k"]
+        pilot["late_stage_rate_per_100k"] = [round(rate_a + 0.1, 1), rate_b]
+        with self.source_fixture(contract) as root, patch.object(pilot_demo, "ROOT", root):
+            moved = build_demo()["late_stage_incidence_rate_difference_per_100k"]
         self.assertAlmostEqual(moved - base, 0.1, places=9)
     def test_no_patient_harm_claim(self):
         x=build_demo()
