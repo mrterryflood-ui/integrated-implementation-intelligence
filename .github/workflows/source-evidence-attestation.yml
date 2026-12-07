@@ -58,11 +58,16 @@ jobs:
           assert not git('status', '--porcelain', '--untracked-files=no').strip()
           required = {
               'typecheck', 'candidate-browser', 'engineering-receipt-validator-tests',
-              'public-mobile-e2e', 'Fail-closed schema and evidence boundaries',
+              'Fail-closed schema and evidence boundaries',
               'Synthetic component behavior (not production acceptance)',
               'contract', 'public-read-only-witness', 'source-reproduction',
               'grade-four-core', 'SPOC synthetic extraction and retirement',
           }
+          # IRON-ENG-001 section3 applicability: the unchanged public monitor
+          # targets current dynamicintel.io, never this checkout. Its harness
+          # head is not the deployed app revision. Preserve its real outcome as
+          # required operational evidence; a failure still blocks live acceptance.
+          operational_required = {'public-mobile-e2e'}
           deadline = time.monotonic() + 20 * 60
           while True:
               response = subprocess.run(
@@ -72,19 +77,26 @@ jobs:
               pages = json.loads(response.stdout)
               assert isinstance(pages, list) and 0 < len(pages) <= 10
               checks = [item for page in pages for item in page['check_runs']
-                        if item['name'] in required and item.get('app', {}).get('slug') == 'github-actions']
-              selected = [{key: item.get(key) for key in
-                           ('id', 'name', 'head_sha', 'status', 'conclusion', 'started_at', 'completed_at', 'details_url')}
-                          for item in checks]
-              write('configured-checks.json', {'revision': sha, 'requiredNames': sorted(required), 'checks': selected})
-              assert all(item['head_sha'] == sha for item in selected), 'Check/source mismatch'
+                        if item.get('app', {}).get('slug') == 'github-actions']
+              fields = ('id', 'name', 'head_sha', 'status', 'conclusion', 'started_at', 'completed_at', 'details_url')
+              selected = [{key: item.get(key) for key in fields}
+                          for item in checks if item['name'] in required]
+              operational = [{key: item.get(key) for key in fields}
+                             for item in checks if item['name'] in operational_required]
+              write('configured-checks.json', {'revision': sha, 'requiredSourceNames': sorted(required),
+                    'sourceChecks': selected, 'requiredOperationalRecords': sorted(operational_required),
+                    'operationalChecks': operational})
+              assert all(item['head_sha'] == sha for item in selected + operational), 'Check/harness-source mismatch'
               assert not any(item['status'] == 'completed' and item['conclusion'] != 'success'
                              for item in selected), 'A configured check completed without success'
-              if required == {item['name'] for item in selected} and all(
-                      item['status'] == 'completed' and item['conclusion'] == 'success' for item in selected):
+              source_passed = required == {item['name'] for item in selected} and all(
+                      item['status'] == 'completed' and item['conclusion'] == 'success' for item in selected)
+              operational_recorded = operational_required == {item['name'] for item in operational} and all(
+                      item['status'] == 'completed' for item in operational)
+              if source_passed and operational_recorded:
                   break
               if time.monotonic() >= deadline:
-                  raise RuntimeError('Required exact-source checks remained missing or pending')
+                  raise RuntimeError('Required source checks or terminal operational records remained missing or pending')
               time.sleep(15)
           # Hash Git object bytes, never follow a source-tree symlink or execute
           # application code in this signing job. Include every tracked blob.
@@ -119,6 +131,15 @@ jobs:
               'producerAttempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
               'signerWorkflow': workflow,
               'configuredCheckNames': sorted(required), 'configuredChecks': selected,
+              'operationalEvidence': {
+                  'targetUrl': 'https://dynamicintel.io', 'identityMode': 'live-production',
+                  'monitorCodeRevision': sha, 'deployedApplicationRevision': 'UNKNOWN',
+                  'requiredRecordNames': sorted(operational_required), 'checks': operational,
+                  'state': 'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE' if all(
+                      item['conclusion'] == 'success' for item in operational) else 'HOLD',
+                  'scopeRationale': 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.',
+                  'openIssue': 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.',
+                  'failureWaived': False},
               'configuredChecksSha256': hashlib.sha256((out / 'configured-checks.json').read_bytes()).hexdigest(),
               'trackedFiles': inventory,
               'priorEvidenceReference': {
@@ -128,14 +149,16 @@ jobs:
                   'scope': 'Previously reviewed local package reference only; not retrieved or reexecuted by this job.'},
               'limits': [
                   'This job collected source bytes and GitHub check metadata; it did not rerun the application tests.',
-                  'Configured checks are not the complete normative security, review or release instrument set.',
+                  'Configured candidate checks are not the complete normative security, review or release instrument set.',
+                  'A passing source-evidence job does not mean all repository checks passed; live monitor outcomes remain explicit operational evidence.',
                   'A signature authenticates origin and integrity, not the truth of every evidence assertion.',
                   'No owner signature, Bugbot execution, production acceptance, data cutover or deployment is asserted.'],
               'productionAcceptance': False, 'deploymentAuthorized': False,
           }
           write('source-verification.json', manifest)
           (out / 'gh-version.txt').write_text(subprocess.check_output(['gh', '--version'], text=True))
-          print('Collected', len(inventory), 'tracked blobs and', len(selected), 'successful configured check records for', sha)
+          print('Collected', len(inventory), 'tracked blobs and', len(selected), 'successful candidate-source check records for', sha)
+          print('Operational monitor outcomes:', json.dumps(operational), flush=True)
           PY
 
       - name: Sign source evidence using GitHub runner identity
@@ -205,10 +228,14 @@ jobs:
                      'attestationUrl': os.environ['ATTESTATION_URL'], 'controls': controls,
                      'ownerApproval': False, 'productionAcceptance': False}
           (out / 'signature-verification.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          manifest = json.loads(subject.read_text())
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write('## Signed source evidence\n\nRevision: `' + sha + '`\n\n'
                             + 'Actual GitHub keyless signature verification and three rejection controls passed. '
-                            + 'This is source evidence provenance, not production acceptance or owner approval.\n')
+                            + 'This is source evidence provenance, not production acceptance or owner approval.\n\n'
+                            + '**Operational evidence: ' + manifest['operationalEvidence']['state'] + '**\n\n'
+                            + 'Target: https://dynamicintel.io; deployed application revision remains unknown to this monitor.\n\n'
+                            + 'Do not interpret this signing job as an all-checks-green or production-release certificate.\n')
           # The connector can retrieve textual job logs but cannot retain binary
           # artifact ZIP bytes. Export only these three verified public files,
           # with bounded chunks and exact byte/hash markers for reconstruction.
