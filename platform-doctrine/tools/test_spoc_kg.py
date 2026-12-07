@@ -442,6 +442,81 @@ class RetirementTests(unittest.TestCase):
                     self.assertEqual(check.execute("SELECT count(*) FROM quads").fetchone()[0], 0)
         self.requests.post.assert_not_called()
 
+    def test_csv_refuses_formula_text_before_overwrite_and_jsonl_retains_exact_values(self):
+        database = self.temp / "formula-export.sqlite"
+        store = self.store(database)
+        store.add_source(**source())
+        store.add("Café 東京", "has_value", "ordinary text", "synthetic-source", confidence=0.95)
+        store.db.commit()
+        csv_path, jsonl = self.temp / "guarded.CSV", self.temp / "exact.jsonl"
+        unsafe = ("=1+1", "+1+1", "-1+1", "@SUM(1,1)",
+                  "  =1+1", "\t+1+1", "\r\n-1+1", "\x00\x01@SUM(1,1)",
+                  "\ufeff=1+1", "\u200b +1+1", "\u00a0-1+1", "\x85@SUM(1,1)",
+                  "＝1+1", "＋1+1", "－1+1", "＠SUM(1,1)")
+        for value in unsafe:
+            with self.subTest(value=repr(value)):
+                store.db.execute("UPDATE quads SET evidence=?", (value,))
+                store.db.commit()
+                csv_path.write_text("previous reviewed export", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "CSV.*formula.*JSONL"):
+                    self.run_cli("export", "--db", database, "--out", csv_path)
+                self.assertEqual(csv_path.read_text(encoding="utf-8"), "previous reviewed export")
+                self.run_cli("export", "--db", database, "--out", jsonl)
+                row = json.loads(jsonl.read_text(encoding="utf-8"))
+                self.assertEqual(row["evidence"], value)
+                self.assertEqual(row["subject"], "Café 東京")
+                self.assertEqual(row["confidence"], 0.95)
+        self.requests.get.assert_not_called()
+        self.requests.post.assert_not_called()
+
+    def test_csv_guard_covers_source_metadata_before_creating_destination(self):
+        database = self.temp / "metadata-export.sqlite"
+        store = self.store(database)
+        store.add_source(**{**source(), "url": "\ufeff  =1+1"})
+        store.add("Café 東京", "has_value", "ordinary text", "synthetic-source", confidence=0.95)
+        store.db.commit()
+        destination = self.temp / "not-created.csv"
+        with self.assertRaisesRegex(ValueError, "CSV.*formula.*JSONL"):
+            self.run_cli("export", "--db", database, "--out", destination)
+        self.assertFalse(destination.exists())
+        self.requests.get.assert_not_called()
+        self.requests.post.assert_not_called()
+
+    def test_csv_preserves_typed_numbers_unicode_and_quoted_text_with_non_utf8_default(self):
+        database = self.temp / "unicode-export.sqlite"
+        store = self.store(database)
+        store.add_source(**source())
+        # Exercise scalar serialization, including a negative numeric value;
+        # this is not a confidence-admissibility or scientific-acceptance test.
+        store.add("Café 東京", "has_value", 'ordinary, "quoted" text; =1+1',
+                  "synthetic-source", evidence="Line one\nLine two", confidence=-12.5)
+        store.db.commit()
+        csv_path, jsonl = self.temp / "unicode.csv", self.temp / "unicode.jsonl"
+        actual_open = builtins.open
+
+        def ascii_default_open(file, mode="r", *args, **kwargs):
+            if "b" not in mode:
+                kwargs.setdefault("encoding", "ascii")
+            return actual_open(file, mode, *args, **kwargs)
+
+        with mock.patch("builtins.open", side_effect=ascii_default_open):
+            self.run_cli("export", "--db", database, "--out", csv_path)
+            self.run_cli("export", "--db", database, "--out", jsonl)
+        with csv_path.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["subject"], "Café 東京")
+        self.assertEqual(row["object"], 'ordinary, "quoted" text; =1+1')
+        self.assertEqual(row["evidence"], "Line one\nLine two")
+        self.assertEqual(row["confidence"], "-12.5")
+        exact = json.loads(jsonl.read_text(encoding="utf-8"))
+        self.assertEqual(exact["confidence"], -12.5)
+        self.assertEqual(exact["object"], row["object"])
+        self.assertEqual(exact["evidence"], row["evidence"])
+        self.requests.get.assert_not_called()
+        self.requests.post.assert_not_called()
+
     def test_real_store_extraction_provenance_rejections_conflicts_and_local_exports(self):
         database = self.temp / "graph.sqlite"
         store = self.store(database)

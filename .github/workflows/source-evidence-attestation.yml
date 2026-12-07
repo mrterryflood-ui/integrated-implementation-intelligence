@@ -24,10 +24,9 @@ jobs:
       id-token: write
       attestations: write
     env:
-      EVIDENCE_DIR: ${{ runner.temp }}/source-evidence
       SOURCE_WORKFLOW: .github/workflows/source-evidence-attestation.yml
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -40,7 +39,9 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import datetime, hashlib, json, os, pathlib, re, subprocess, time
-          out = pathlib.Path(os.environ['EVIDENCE_DIR'])
+          out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'source-evidence'
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write('EVIDENCE_DIR=' + str(out) + '\n')
           out.mkdir(parents=True, exist_ok=True)
           repo, sha, ref = (os.environ[k] for k in ('GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_REF'))
           workflow = os.environ['SOURCE_WORKFLOW']
@@ -59,6 +60,8 @@ jobs:
               'typecheck', 'candidate-browser', 'engineering-receipt-validator-tests',
               'public-mobile-e2e', 'Fail-closed schema and evidence boundaries',
               'Synthetic component behavior (not production acceptance)',
+              'contract', 'public-read-only-witness', 'source-reproduction',
+              'grade-four-core', 'SPOC synthetic extraction and retirement',
           }
           deadline = time.monotonic() + 20 * 60
           while True:

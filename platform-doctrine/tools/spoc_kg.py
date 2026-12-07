@@ -22,6 +22,7 @@ What this version adds (Integrated Implementation Intelligence evidence discipli
   6. Conflict detection: the same (subject, predicate, qualifier) with different objects
      across contexts is surfaced, never silently resolved.
   7. Persistent SQLite store (or in-memory), with query and export to JSONL/CSV.
+     CSV refuses formula-like text before writing; JSONL preserves exact values.
   8. LLM backend: `ollama` (local endpoint by default) or explicitly selected `openai`.
      Perplexity/PPLX/Sonar selections are retired. There is no automatic provider fallback.
 
@@ -407,6 +408,25 @@ def fetch_url(url: str) -> tuple[str, dict]:
     return re.sub(r"<[^>]+>", " ", response.text), {}
 
 
+def validate_csv_export(rows):
+    """Reject formula-like text before creating or overwriting a CSV destination.
+
+    Spreadsheet escaping varies across applications and save/reopen cycles:
+    https://owasp.org/www-community/attacks/CSV_Injection
+    Preserve evidence through exact JSONL when text cannot safely enter a CSV.
+    Numeric SQLite values are not text and retain their original representation.
+    """
+    for row in rows:
+        for value in row:
+            if not isinstance(value, str):
+                continue
+            normalized = unicodedata.normalize("NFKC", value)
+            first = next((char for char in normalized
+                          if not char.isspace() and unicodedata.category(char) not in ("Cc", "Cf")), "")
+            if first in ("=", "+", "-", "@"):
+                raise ValueError("CSV export contains formula-like text; use JSONL to preserve exact values.")
+
+
 # ---------------------------------------------------------------- CLI
 def main():
     ap = argparse.ArgumentParser()
@@ -422,7 +442,8 @@ def main():
     for k in ("subject", "predicate", "object", "context", "tier"):
         q.add_argument("--" + k)
     c = sub.add_parser("conflicts"); c.add_argument("--db", required=True)
-    e = sub.add_parser("export"); e.add_argument("--db", required=True); e.add_argument("--out", required=True)
+    e = sub.add_parser("export"); e.add_argument("--db", required=True)
+    e.add_argument("--out", required=True, help="CSV refuses formula-like text; JSONL retains exact values")
     a = ap.parse_args()
     if a.cmd == "ingest":
         try:
@@ -454,8 +475,10 @@ def main():
                              "ON s.source_id=q.context").fetchall()
         cols = [d[0] for d in st.db.execute("SELECT q.*, s.url, s.tier, s.published FROM quads q JOIN "
                                             "sources s ON s.source_id=q.context LIMIT 0").description]
-        with open(a.out, "w", newline="") as f:
-            if a.out.endswith(".csv"):
+        if a.out.lower().endswith(".csv"):
+            validate_csv_export(rows)
+        with open(a.out, "w", newline="", encoding="utf-8") as f:
+            if a.out.lower().endswith(".csv"):
                 w = csv.writer(f); w.writerow(cols); w.writerows(rows)
             else:
                 for r in rows:
