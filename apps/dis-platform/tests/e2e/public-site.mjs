@@ -212,6 +212,7 @@ async function journey(browserType,label){
    writeFileSync(join(out,label+"-browser-faults.json"),JSON.stringify(browserFaults,null,2));
    console.log("BROWSER FAULT OBSERVATION "+label+" "+JSON.stringify({pageErrors:browserFaults.pageErrors.length,
     navigationLoaderDiagnostics:browserFaults.diagnosticCount,domFaults:browserFaults.domFaults.length,fatalErrors:browserFaults.fatalErrors.length}));
+   if(browserFaults.fatalErrors.length)console.error("FINAL BROWSER FAULT EVIDENCE "+label+" "+JSON.stringify(browserFaults));
    assert.deepEqual(browserFaults.fatalErrors,[],"no unhandled browser faults or unrecognized page errors");
    assert.deepEqual(outgoing,[],"completed journey must not send prompts to external AI/research services");
    assert.deepEqual(devIdentityRequests,[],"completed journey must not initialize a development Clerk tenant");
