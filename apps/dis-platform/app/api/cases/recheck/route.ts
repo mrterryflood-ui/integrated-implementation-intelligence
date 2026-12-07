@@ -17,7 +17,7 @@ export async function POST(request:Request){try{
  const sql=postgres(process.env.DIS_DATABASE_URL);
  const rows=await sql.transaction([
   sql`SELECT set_config('dis.subject_id',${userId},true)`,
-  sql`SELECT id,workspace_id,question,playbook,report,version FROM dis_casework WHERE id=${id} AND version=${version} LIMIT 1`
+  sql`SELECT id,workspace_id,question,playbook,report,report::text AS report_text,version FROM dis_casework WHERE id=${id} AND version=${version} LIMIT 1`
  ]);
  if(!rows[1].length)return Response.json({error:"Case was updated or access denied; refresh before rechecking"},{status:409});
  const prior=rows[1][0],playbook=prior.playbook as {tasks?:{title:string,done:boolean,evidence:string}[],metrics?:{label:string,observed:string,verified:boolean}[],progressNotes?:string[]};
@@ -30,7 +30,10 @@ export async function POST(request:Request){try{
  // Prior report is preserved as an append-only revision event. Case update uses optimistic concurrency.
  // A council reassessment must preserve its predecessor in the same
  // transaction as the new report. No best-effort archival success claims.
- const previous=JSON.stringify(prior.report);
+ // Archive the stored JSON text, not the driver-parsed object: JSON.parse turns every
+ // numeric literal into an IEEE-754 double, so a 21-digit integer is re-serialised with
+ // its low digits replaced by zeros and -0 becomes 0. report::text is the column's own text.
+ const previous=typeof prior.report_text==="string"?prior.report_text:JSON.stringify(prior.report);
  const updated=await sql.transaction([
   sql`SELECT set_config('dis.subject_id',${userId},true)`,
   sql`WITH revised AS (
