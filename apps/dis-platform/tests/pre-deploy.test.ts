@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 
 const revision='a'.repeat(40), bundle='b'.repeat(64);
 const storage={schemaVersion:'dis.storage.canary.v1',synthetic:true,status:'PASS',commitSha:revision,failure:null,cleanup:{state:'REMOVED'},runId:'synthetic-test'};
-const schema={schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:true,sha256:bundle,dataRewritten:false,providerActivated:false,migrations:[{name:'006_ecosystem_runs.sql'},{name:'007_public_inquiry_quota.sql'},{name:'008_federation_accountability.sql'},{name:'009_federation_retention.sql'},{name:'010_council_usage.sql'}]};
+const schema={schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:true,sha256:bundle,dataRewritten:false,providerActivated:false,migrations:[{name:'006_ecosystem_runs.sql'},{name:'007_public_inquiry_quota.sql'},{name:'008_federation_accountability.sql'},{name:'009_federation_retention.sql'},{name:'010_council_usage.sql'},{name:'011_community_voices.sql'}]};
 function fixture(storageProgram:string,schemaProgram:string,args:string[]=[],env:Record<string,string>={RAILWAY_GIT_COMMIT_SHA:revision},nearDeadline=false){
   const directory=mkdtempSync(join(tmpdir(),'dis-predeploy-'));
   try{
