@@ -1,0 +1,271 @@
+{
+  "scope": "Source-only family coverage navigation and owner-private follow-up; no deployment, live provider calls, key application or enrollment.",
+  "reviewDateLocal": "2026-12-07 America/Chicago",
+  "recordedAtUTC": "2026-12-08T02:08:22.556080+00:00",
+  "doctrineRead": [
+    {
+      "path": "AGENTS.md",
+      "sha256AtReceipt": "479d33a689e92b603b1fd6a822a4f679ffd45a27318f403d730a3ec6f5a44646"
+    },
+    {
+      "path": "platform-doctrine/SKILL.md",
+      "sha256AtReceipt": "286f5340a59ee7a77a6b59eca508580d5184c6d2388188ca95f7bb32429d99ac"
+    },
+    {
+      "path": "doctrine/integrated-implementation-doctrine.md",
+      "sha256AtReceipt": "78aa11f8bab3bccb2421cdef9869d2cacbc46b07ff9648fd450ab60955884a60"
+    },
+    {
+      "path": "platform-doctrine/references/magnet-doctrine.md",
+      "sha256AtReceipt": "e144837ba560421a28e3875fbd779539a48b1c8e03e9056b5a46288f1f62774b"
+    },
+    {
+      "path": "docs/enterprise/CANONICAL-ENTERPRISE-CAMPAIGN-2026-2028.md",
+      "sha256AtReceipt": "cd1d1c5520fa605c12dcf65cc949fb5e04944454cfcfbcb3dd60efa9f2064c7c"
+    },
+    {
+      "path": "docs/enterprise/CANONICAL-FUNDING-CAPTURE-AND-AGENT-OPERATING-SYSTEM.md",
+      "sha256AtReceipt": "983e55394a723746f14c7c90b91efcd583bf1c2006c66d60d47cd4f519da93f5"
+    },
+    {
+      "path": "docs/enterprise/CORRESPONDENCE-VERIFICATION-GATE.md",
+      "sha256AtReceipt": "625ec33a236d8f3684055f2a848975cdb8e73fdc31c4a3bf0522edecb65f4f99"
+    },
+    {
+      "path": "docs/engineering/IRON-ENG-001.md",
+      "sha256AtReceipt": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-1.1.md",
+      "sha256AtReceipt": "7119522c4db4b7e388fb52fe47e55c8267c8fabd59adcb855767cb9d8ede4c7a"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md",
+      "sha256AtReceipt": "ecb21b3ef4aed9bdf16c9650a39b032b0269b6523977d6675cf912bf74de69c4"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-PORTFOLIO-REGISTER-2026-11-18.md",
+      "sha256AtReceipt": "20cea1f7f68e76658a55f2842d23efe9ffb8e72b56c29efcbcc262d8016a7f23"
+    },
+    {
+      "path": "docs/engineering/ISS-CLOSED-LOOP-EXECUTION-2026-11-28.md",
+      "sha256AtReceipt": "f32e86859539a2cb8be73510fcab0f9d9e59f33c4f2ad7859eae39c1a892eefc"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md",
+      "sha256AtReceipt": "fa71dcc9cec0d11bec4d075c5d79e595266c5cce7601da42645c03c11611f26c"
+    },
+    {
+      "path": "docs/engineering/ISS-UCD-IS-SUPPLEMENT-2026-12-03.md",
+      "sha256AtReceipt": "7c5c8572fc72eb23c351268d75b5d455bbe9516e405cf77ba3c16afdb8f2b4b8"
+    },
+    {
+      "path": "docs/dis/PLATFORM-STAKEHOLDER-ASSURANCE-STANDARD.md",
+      "sha256AtReceipt": "a078c8734d61be967c8365d7811be76933ced690ab0140c5958914f3d8a463af"
+    },
+    {
+      "path": "docs/dis/FEDERATED-EVIDENCE-AND-DECISION-STANDARD.md",
+      "sha256AtReceipt": "50caa3115c901ddbb34eee234c64b241720f560ffd5cc17555ba8a2978f8db9f"
+    },
+    {
+      "path": "docs/dis/STACK-AGNOSTIC-ENGINEERING-INQUIRY-PROTOCOL.md",
+      "sha256AtReceipt": "ef8d29fae8a3c07efe445d482e3b833b5a9bd0a7d7f0c3b8de2d653532e78b73"
+    },
+    {
+      "path": "docs/dis/GPT-SESSION-AND-AGENT-OPERATING-CONTRACT.md",
+      "sha256AtReceipt": "c7cb1302ec1a9efb3662177666ef91a77a699a2fb83160bd88f25c9f4859cfca"
+    },
+    {
+      "path": "docs/build-ledger.md",
+      "sha256AtReceipt": "315cb225a9e281518ff3c08378c61a6663736cb45776701c4bbc89a2016f91e7"
+    },
+    {
+      "path": "platform-doctrine/references/OPEN-ITEMS.md",
+      "sha256AtReceipt": "5dfbb3c49d5b6b8d83046e6f7132d6026fea269a24fc7b238a2aac1ca2d61748"
+    },
+    {
+      "path": "platform-doctrine/references/domain-profiles.md",
+      "sha256AtReceipt": "6aa23254f8ff7b50c10c832ae0719fd03b71c71f64ec44fa5e4d9884529fad42"
+    },
+    {
+      "path": "platform-doctrine/references/adis-constitution-v2.json",
+      "sha256AtReceipt": "b2c784a67629cb77950b6a93ac2b212d3186ee4b2c13bbb23d2b1ac34be56cf7"
+    }
+  ],
+  "absentDoctrine": [
+    "replit.md",
+    "docs/situation-model.md",
+    "docs/domain.md"
+  ],
+  "sources": [
+    {
+      "title": "CMS Marketplace API overview",
+      "url": "https://developer.cms.gov/marketplace-api"
+    },
+    {
+      "title": "CMS Marketplace API Swagger specification",
+      "url": "https://developer.cms.gov/marketplace-api/api-spec"
+    },
+    {
+      "title": "CMS States by Marketplace Type for Plan Year 2027",
+      "url": "https://www.cms.gov/marketplace/in-person-assisters/training-webinars/training/marketplaces-map"
+    },
+    {
+      "title": "HealthCare.gov Marketplace in your state",
+      "url": "https://www.healthcare.gov/marketplace-in-your-state/"
+    },
+    {
+      "title": "HealthCare.gov Find local help",
+      "url": "https://www.healthcare.gov/find-assistance/"
+    },
+    {
+      "title": "HealthCare.gov Comparing plans total costs",
+      "url": "https://www.healthcare.gov/choose-a-plan/comparing-plans/"
+    },
+    {
+      "title": "CMS Direct enrollment partners",
+      "url": "https://www.cms.gov/marketplace-private-insurance/agents-brokers/direct-enrollment-partners"
+    },
+    {
+      "title": "CMS Web-broker operational guidelines, April 14, 2026",
+      "url": "https://www.cms.gov/files/document/web-broker-guidelines-final-04142026.pdf"
+    }
+  ],
+  "provider": {
+    "base": "https://marketplace.api.healthcare.gov/api/v1",
+    "credential": "CMS_MARKETPLACE_API_KEY, server-only required apikey query parameter",
+    "routes": [
+      "GET /market-years",
+      "GET /counties/by/zip/{zipcode}?year=YYYY",
+      "POST /plans/search",
+      "POST /households/eligibility/estimates?year=YYYY"
+    ],
+    "effectiveDate": "Explicit household.effective_date=YYYY-01-01; ages requested at that date, midyear cases routed to official service",
+    "grossScenario": "people age/uses_tobacco/aptc_eligible:false, Individual market, HealthCare filter, explicit place/year/offset",
+    "financialScenario": "Optional ephemeral annual household income, has_married_couple, all tax-household members represented, aptc_eligible:true as explicit scenario assumption. No invented household_size field or local subsidy calculation. Mixed household uses official assistance.",
+    "responseSemantics": "premium monthly before help; premium_w_credit only when requested; null/absent/invalid never zero; all deductible and MOOP dimensions retained; no best-plan score; expected total yearly cost unknown",
+    "limits": [
+      "15-second total fetch/body deadline",
+      "2,000,000 actual response bytes",
+      "8,192 actual request bytes",
+      "30 displayed plans per page with next offset",
+      "four concurrent public requests and40/minute/process; distributed production policy remains an operator gate"
+    ]
+  },
+  "privatePersistence": {
+    "migration": "012_family_coverage.sql, additive after003",
+    "tables": [
+      "dis_family_coverage_plans",
+      "dis_family_coverage_versions"
+    ],
+    "privacy": "Current active membership AND exact owner; administrators have no read override; no collaboration sharing.",
+    "fields": "State/year, enumerated priorities, generic household pathway groups, enumerated barriers, seven evidence-labeled steps, dates, planned responsible roles, review date. No free text, names, income, ages, tobacco, identifiers, quote payloads or clinical details.",
+    "integrity": "Optimistic version, stable request UUID for retry, append-only version history,200revisions/plan,50plans/account/space. Content hashes identify normalized server content, not official proof or independent confirmation.",
+    "http": "GET/POST /api/organizations/coverage; authenticated same-origin writes; private no-store exports/history;20KB actual request limit"
+  },
+  "handoff": {
+    "action": "Explicit Carry these choices to my private checklist",
+    "query": "coverageDraft UUID only",
+    "storage": "sessionStorage panorama.coverage-preparation.<nonce>;20-minute TTL; one preparation per tab",
+    "payload": "Only state/year/priorities/paths plus schema/timestamps",
+    "acceptance": "Private review Accept/Discard; acceptance consumes temporary entry and creates UNSAVED draft; explicit Save still required",
+    "exclusions": "All estimate inputs, quotes, progress, barriers, medical/financial details",
+    "fallback": "Download my preparation then Load an exported checklist"
+  },
+  "verification": {
+    "targetedCommand": "node --import tsx --test --test-concurrency=1 tests/coverage-marketplace.test.ts tests/coverage-persistence.test.ts tests/coverage-public-route.test.ts tests/coverage-handoff.test.ts",
+    "tests": 23,
+    "pass": 23,
+    "fail": 0,
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit --incremental false: exit0",
+    "seededRounds": 300,
+    "testBasis": "Synthetic offline CMS responses; real PGlite migrations, restricted-role RLS, disk restart and registered handlers. No live CMS availability or beneficiary outcome proof.",
+    "independentBrowser": "Pending root/platform_map_gap native acceptance at this receipt."
+  },
+  "unresolvedBeforeProduction": [
+    "Authorized CMS key with supported-year/county/plan/financial-response witnesses; credentials and production logging/redaction reviewed",
+    "Distributed request quotas and provider policy; no claim process-local limiter is global",
+    "Restricted production DB migration and identity acceptance; no production tables altered",
+    "CMS schema mismatches: age/dob required metadata contradicts prose/quickstart; no distinct household-size field; provider/drug covered envelope ambiguous; State marketplace vs marketplace_model mismatch; APTC period not specified in field schema",
+    "Public API conveys no eligibility, enrollment, assister or EDE authority; only official Marketplace determines eligibility",
+    "Provider/formulary precise integration awaits verified response contracts; current links require insurer/provider confirmation"
+  ],
+  "ownedFiles": [
+    {
+      "path": "apps/dis-platform/app/api/coverage/marketplace/route.ts",
+      "sha256": "e05b07423254b37cce43df9455921e7a0d791c70cbcfeaf1e5ac43d1f74d33fb"
+    },
+    {
+      "path": "apps/dis-platform/app/api/organizations/coverage/route.ts",
+      "sha256": "99ab368ff6507f9d362954516608460d10f08140729eab6a386eb5a9bc470ed2"
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/coverage-fields.tsx",
+      "sha256": "4b047cf75ac2dad54869333bded76d945d7b14114ff8e9beacf71bede2f29835"
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/coverage.module.css",
+      "sha256": "1e9ec2619cc1a232f7d72d9ba15f2c7210d0f81446f1da8d9b4912cce06ed211"
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/marketplace-preview.tsx",
+      "sha256": "c04cf82e77e3f0924e7a4b2dabc3d478e1d83948012c5f6a8eae17c49c6ee359"
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/navigator.tsx",
+      "sha256": "9045b89bf13282bec86367e1e3c967c5b63c17f64a9ed780e8a1a2243c94b986"
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/page.tsx",
+      "sha256": "6d77850f8437ace14237d34f149eb21842eea04e368287895d07d21bd81645b4"
+    },
+    {
+      "path": "apps/dis-platform/app/planning/coverage-workspace.tsx",
+      "sha256": "16bc1be4d35dc700851a85bafd627842cfe9b2f49cfaaf34a17ce4d0c9279016"
+    },
+    {
+      "path": "apps/dis-platform/db/012_family_coverage.sql",
+      "sha256": "df9357caf58f38fbe66532eb412be57a85a0cab6a062b47a9ec946274533cf8a"
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/contracts.ts",
+      "sha256": "85a9690c5f5ecddccf68692ebc55e2a4eb01978ab074ec3026b2d928a93cabf2"
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/handoff.ts",
+      "sha256": "0eb37ef24d708dcf3e3a955b20fa6d53431e561241b4ec4fd7c2210779012f45"
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/marketplace-contract.ts",
+      "sha256": "226f7fd004b36ab6ed855445ffaa1596c0b1749e66abd7d74cfd3aa5d9cfefe7"
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/navigation.ts",
+      "sha256": "fb3f915d02808e89c3f33111aa7c49a26c60f37683b1ee6cf283aa45549f63ed"
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/storage.ts",
+      "sha256": "50b8e53c5501a91c6e537ca2a24ce5e13cafbbd416292f8b303440dfa1bd6c08"
+    },
+    {
+      "path": "apps/dis-platform/lib/integrations/marketplace.ts",
+      "sha256": "68c6dfc4149d1e0c2b001d5e97ca2fc2fb3891a4731b7086326870cb8b0359a5"
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-handoff.test.ts",
+      "sha256": "a722d23697aa1ca27a412ffac434e6c7c38ef0b7484d1c797c2216038b580187"
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-marketplace.test.ts",
+      "sha256": "883727f8eea9a40878ed2b278c344a06c0a16f5d7158c623f4481b6c36f1aebe"
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-persistence.test.ts",
+      "sha256": "2d1db673283f0f59cde8850433eca2b274a77bbbcbc6d120df459764a446f2c6"
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-public-route.test.ts",
+      "sha256": "a4f48c6933ddd9682f389f81784ec0c1d3b096badf4b3a66a9a54e871684e9e0"
+    }
+  ]
+}

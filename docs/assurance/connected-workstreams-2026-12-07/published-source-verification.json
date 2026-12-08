@@ -1,0 +1,144 @@
+{
+  "sourceCommit": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+  "verifiedAt": "2026-12-08T02:42:04.722885+00:00",
+  "serialExecution": true,
+  "noSourceEditsByVerifier": true,
+  "trackedDiff": [],
+  "stages": [
+    {
+      "stage": "full-application-suite",
+      "sourceCommit": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+      "exitCode": 0,
+      "seconds": 160.177,
+      "log": "/workspace/scratch/feaccba3d98f/panorama-build/.build-evidence/full-test-published.log"
+    },
+    {
+      "sourceCommit": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+      "stages": [
+        {
+          "command": [
+            "node",
+            "scripts/sync-operating-contract.mjs",
+            "--check"
+          ],
+          "exitCode": 0,
+          "seconds": 0.114
+        },
+        {
+          "command": [
+            "node",
+            "scripts/sync-federated-standard.mjs",
+            "--check"
+          ],
+          "exitCode": 0,
+          "seconds": 0.076
+        },
+        {
+          "command": [
+            "node",
+            "--import",
+            "tsx",
+            "scripts/run-evaluation-entry.ts"
+          ],
+          "exitCode": 0,
+          "seconds": 0.424
+        },
+        {
+          "command": [
+            "node",
+            "node_modules/next/dist/bin/next",
+            "build"
+          ],
+          "exitCode": 0,
+          "seconds": 8.796
+        }
+      ],
+      "exitCode": 0,
+      "allStagesExecuted": true,
+      "log": "/workspace/scratch/feaccba3d98f/panorama-build/.build-evidence/build-published.log"
+    },
+    {
+      "stage": "native-connected",
+      "sourceCommit": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+      "exitCode": 0,
+      "seconds": 18.168,
+      "log": "/workspace/scratch/feaccba3d98f/panorama-build/.build-evidence/native-published.log"
+    },
+    {
+      "stage": "public-connected",
+      "sourceCommit": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+      "exitCode": 0,
+      "seconds": 8.525,
+      "log": "/workspace/scratch/feaccba3d98f/panorama-build/.build-evidence/public-published.log"
+    }
+  ],
+  "receipts": [
+    {
+      "path": "/workspace/scratch/feaccba3d98f/panorama-build/apps/dis-platform/test-results/connected-workstreams/connected-workstreams-receipt.json",
+      "sha256": "5213ad7fc5633908f1c75fc84808fce9e9d04ccfc38a4b1ed1a4a60b813ebf4e",
+      "state": "PASSED",
+      "sourceRevision": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+      "observedAt": "2026-12-08T02:41:14.328Z",
+      "sourceChangedDuringRun": [],
+      "currentInputDrift": [],
+      "results": [
+        {
+          "label": "native-desktop",
+          "state": "PASSED",
+          "checks": 49,
+          "clientErrors": 0
+        },
+        {
+          "label": "native-mobile",
+          "state": "PASSED",
+          "checks": 49,
+          "clientErrors": 0
+        },
+        {
+          "label": "public-candidate",
+          "state": "NOT_EXECUTED",
+          "checks": 0,
+          "clientErrors": 0
+        }
+      ]
+    },
+    {
+      "path": "/workspace/scratch/feaccba3d98f/panorama-build/apps/dis-platform/test-results/connected-workstreams-public/connected-workstreams-receipt.json",
+      "sha256": "49551861493ceb5dadedc0082570ff9b9362667e2a1eb622abc42525f38dde0e",
+      "state": "PASSED",
+      "sourceRevision": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+      "observedAt": "2026-12-08T02:41:34.464Z",
+      "sourceChangedDuringRun": [],
+      "currentInputDrift": [],
+      "results": [
+        {
+          "label": "native-workstreams",
+          "state": "NOT_EXECUTED",
+          "checks": 0,
+          "clientErrors": 0
+        },
+        {
+          "label": "public-desktop",
+          "state": "PASSED",
+          "checks": 10,
+          "clientErrors": 0
+        },
+        {
+          "label": "public-mobile",
+          "state": "PASSED",
+          "checks": 10,
+          "clientErrors": 0
+        }
+      ]
+    }
+  ],
+  "applicationTests": {
+    "tests": 1451,
+    "pass": 1451,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "evaluationEntry": "DIS_EVAL_INACTIVE: no exact-head preview evaluation authorization."
+}

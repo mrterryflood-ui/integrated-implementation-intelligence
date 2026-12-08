@@ -38,6 +38,12 @@ export default function WraparoundIntro(){
  ];
  return <section id="wraparound" className="home-tool-section" aria-labelledby="wraparound-heading">
   <div className="section-heading"><span className="eyebrow">PANORAMA · WRAPAROUND</span><h2 id="wraparound-heading">One person. Connected needs. Accountable services.</h2><p>Explore the existing tools that connect evidence, human experience and action. Wraparound brings the person's whole situation into view within the broader Panorama ecosystem.</p></div>
+  <div className="home-tool-links">
+   <a href="/coverage"><strong>Explore family coverage choices</strong><span>Connect the right Marketplace route with priorities, comparison questions, qualified help, and follow-up.</span></a>
+   <a href="/collaborate"><strong>Help improve the shared work</strong><span>Contribute research, tools, service knowledge, and lived-experience insights through a governed review process.</span></a>
+   <a href="/showcase/connected-wraparound"><strong>Compare the connected journey</strong><span>Follow fictional families and a contributing team. Examine the expected mechanism and the evidence needed to test it.</span></a>
+   <a href="/planning?view=coverage"><strong>Continue a private coverage plan</strong><span>Return to your saved questions and next actions within your existing workspace.</span></a>
+  </div>
   <section aria-labelledby="wraparound-realities-heading">
    <h3 id="wraparound-realities-heading">Ideal · Real · Feel</h3>
    <dl style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,210px),1fr))",gap:20,margin:"20px 0 28px",lineHeight:1.6}}>
