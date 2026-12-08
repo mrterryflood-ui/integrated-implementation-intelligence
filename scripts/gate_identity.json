@@ -1,0 +1,43 @@
+{
+  "$comment": "AI review, unverified by human. Not scientific acceptance, not clinical acceptance, no patient benefit claimed or measured. IRON-ENG-001 gate identity declaration. Pins one canonical gate and declares every other path as a pointer that must record the pin and must not carry the canonical bytes.",
+  "policyId": "IRON-ENG-001",
+  "policyVersionAtPin": "1.0.0",
+  "canonical": {
+    "path": "scripts/engineering_receipt_gate.py",
+    "blobSha1": "0b29cd825b50a170d643e4e497dfc5333cb44fa1",
+    "sha256": null,
+    "pinnedAt": "2026-12-08T12:44:00Z",
+    "pinnedFrom": "mrterryflood-ui/integrated-implementation-intelligence main, read through the contents API at 2026-12-08T12:38:47Z (file last-modified 2026-12-08T05:11:03Z, size 9629 bytes)",
+    "supersedesPin": "f824f503d10fecba8e2a2c9b0d93c9a38e2d3719 (recorded at sprint S1329 on 2026-12-06T19:37Z; the canonical file has changed since, so that pin is stale)"
+  },
+  "pointers": [
+    {
+      "path": "tools/iss-ebeas/iron_gate.py",
+      "repository": "mrterryflood-ui/integrated-implementation-intelligence",
+      "recordsCanonicalPath": "scripts/engineering_receipt_gate.py",
+      "bindingVerifiedAtThisHead": false,
+      "note": "Recorded as a byte-identical third copy at S1329 (blob f824f503). Not re-read this sprint; the gate must refuse it until it becomes a pointer."
+    },
+    {
+      "path": "tools/iss-ebeas/iron_gate.py",
+      "repository": "ISS-LLC22/bettersciencelab",
+      "recordsCanonicalPath": "scripts/engineering_receipt_gate.py",
+      "bindingVerifiedAtThisHead": false,
+      "note": "Recorded as a byte-identical third copy at S1329. Not re-read this sprint; RPLICE has two open pull requests, so no change is proposed there."
+    }
+  ],
+  "scanRoots": [
+    "scripts",
+    "tools"
+  ],
+  "knownCounties": [
+    "28049",
+    "48201"
+  ],
+  "vintageBoundary": {
+    "date": "2026-09-01",
+    "mislabelledWindow": "2019-2023",
+    "correctWindow": "2018-2022",
+    "rule": "A receipt retrieved before 2026-09-01 that states a 2019-2023 window denotes 2018-2022; the cells must be re-derived, never relabelled."
+  }
+}
