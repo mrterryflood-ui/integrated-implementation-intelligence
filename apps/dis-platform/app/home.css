@@ -273,3 +273,10 @@
 .pw-tour-ctl button.pw-next{background:#2DD4BF;color:#04121A;border-color:#2DD4BF;font-weight:700}
 .pw-spot{outline:3px solid #2DD4BF!important;outline-offset:6px;border-radius:16px;transition:outline-color .2s}
 .pw-sync{font-size:12px;color:#2DD4BF}
+.pw-voices{margin-top:24px}.pw-voices h3{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#FFC857;margin:0 0 8px}
+.pw-voices-label{font-size:13px;color:#A9B4C6;margin:0 0 12px}
+.pw-voice-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.pw-voice-list blockquote{margin:0;font-size:15px;line-height:1.5;color:#F4F6FA;border-left:3px solid #FF7A59;padding-left:12px}
+.pw-voice-list small{display:block;margin:6px 0 0 15px;color:#A9B4C6;font-size:12px}
+.pw-voice-form{display:grid;gap:10px}.pw-voice-form label{display:grid;gap:6px;font-size:13px;color:#C9D2E0}
+.pw-voice-form input,.pw-voice-form select,.pw-voice-form textarea{min-height:44px;background:#0B1019;border:1px solid #232C3B;border-radius:10px;color:#fff;padding:10px;font:inherit}
+.pw-voice-form textarea{min-height:110px;resize:vertical}

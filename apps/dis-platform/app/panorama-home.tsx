@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useUser} from '@clerk/nextjs';
+import CommunityVoicesPanel from './community-voices-panel';
 import {CHANNELS,HERO_PHOTO,ROLES,STATUS_LABEL,STORY,type Channel,type RoleId} from '../lib/panorama-channels';
 
 /** Panorama home: Roku-style channels, a personal board the visitor arranges
@@ -51,7 +52,7 @@ function Tour({onClose}:{onClose:()=>void}){
  </div>;
 }
 
-export default function PanoramaHome({privateReady,syncEnabled=false}:{privateReady:boolean,syncEnabled?:boolean}){
+export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=false}:{privateReady:boolean,syncEnabled?:boolean,signedIn?:boolean}){
  const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState('');
  useEffect(()=>{setPrefs(load());setReady(true);},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}},[prefs,ready]);
@@ -106,8 +107,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false}:{privateRe
      <li><span className="pw-badge pw-pending">Sign-in</span>{privateReady?'Private workspaces open with a verified account':'Private workspaces open once production sign-in is verified'}</li>
      <li><span className="pw-badge pw-pending">Partners</span>Live referrals start only when a receiving organization enrolls</li>
     </ul>
-    <h3>Community voices</h3>
-    <p>Lived experience will appear here, always labeled as experience and kept separate from verified evidence. It opens with the first enrolled pilot partner — nothing is shown until real people contribute.</p>
+    <CommunityVoicesPanel signedIn={signedIn}/>
    </aside>
   </section>
 
