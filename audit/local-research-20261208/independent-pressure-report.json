@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "reviewer": "/root/governance_independent",
+  "node": "v24.22.3",
+  "protocolSha256": "ec45e35b9b34cac528a8cc20c3583ab5821e0dbc5766f94dd629c02947c2f144",
+  "sourceScope": "Exact canonical 13-file candidate inventoried in governance-independent-review.json",
+  "attemptsSha256": "86610ae67c31d5d05f5a29e3cde20e2be98ddd3bd61242500e41ab3ba2aa31a2",
+  "batches": [
+    {
+      "mode": "SIMULATED_IN_PROCESS",
+      "batch": 1,
+      "seed": 163517,
+      "executed": 100,
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0,
+      "firstAttemptRate": 1
+    },
+    {
+      "mode": "SIMULATED_IN_PROCESS",
+      "batch": 2,
+      "seed": 390761,
+      "executed": 100,
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0,
+      "firstAttemptRate": 1
+    },
+    {
+      "mode": "SIMULATED_IN_PROCESS",
+      "batch": 3,
+      "seed": 608497,
+      "executed": 100,
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0,
+      "firstAttemptRate": 1
+    },
+    {
+      "mode": "ACTUAL_LOCAL_CLI",
+      "batch": 1,
+      "seed": 214519,
+      "executed": 100,
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0,
+      "firstAttemptRate": 1
+    },
+    {
+      "mode": "ACTUAL_LOCAL_CLI",
+      "batch": 2,
+      "seed": 431993,
+      "executed": 100,
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0,
+      "firstAttemptRate": 1
+    },
+    {
+      "mode": "ACTUAL_LOCAL_CLI",
+      "batch": 3,
+      "seed": 829037,
+      "executed": 100,
+      "passed": 100,
+      "failed": 0,
+      "skipped": 0,
+      "firstAttemptRate": 1
+    }
+  ],
+  "executed": 600,
+  "failed": 0,
+  "status": "PASSED_DECLARED_GOVERNANCE_CONFORMANCE_SCOPE",
+  "limitations": [
+    "Observed software-conformance rates. Expected malformed/scope-violating inputs must fail. This is not mission effectiveness, product acceptance or statistical reliability.",
+    "Actual local CLI is the non-browser runtime equivalent only. No external hosting, production user, paid service or signing operation was invoked.",
+    "Fixture generation shares the builder valid-input constructor; the varied attack cases, expectations and actual CLI verification were independently authored.",
+    "These 600 synthetic software cases do not establish independence or representativeness for a population reliability estimate."
+  ]
+}

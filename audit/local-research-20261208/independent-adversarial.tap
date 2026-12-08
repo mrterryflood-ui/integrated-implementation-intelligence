@@ -1,0 +1,34 @@
+✔ independent: false string cannot satisfy boolean boundary applicationAccounts (258.398899ms)
+✔ independent: false string cannot satisfy boolean boundary protectedPayloads (126.406206ms)
+✔ independent: false string cannot satisfy boolean boundary arbitraryUploads (111.329415ms)
+✔ independent: false string cannot satisfy boolean boundary remoteMultiUser (92.064602ms)
+✔ independent: false string cannot satisfy boolean boundary proxyOrTunnel (49.749568ms)
+✔ independent: false string cannot satisfy boolean boundary remoteServices (50.984485ms)
+✔ independent: false string cannot satisfy boolean boundary operationalTelemetry (55.181722ms)
+✔ independent: false string cannot satisfy boolean boundary hardwareCommands (50.550481ms)
+✔ independent: malformed listener "https://127.0.0.1" (47.24774ms)
+✔ independent: malformed listener "127.0.0.1:8080" (41.152564ms)
+✔ independent: malformed listener "127.0.0.1\u0000" (48.825161ms)
+✔ independent: malformed listener "127.0.0.1.attacker.invalid" (53.971001ms)
+✔ independent: symlink cannot supply entrypoints (78.287398ms)
+✔ independent: symlink cannot supply ownerAuthorizationPath (92.174967ms)
+✔ independent: scripts/legacy.py bytes are inventoried (11.452915ms)
+✔ independent: src/cli.py bytes are inventoried (9.466605ms)
+✔ independent: web/causal.js bytes are inventoried (10.518231ms)
+✔ independent: record boundary caseArtifactUnbound (16.777646ms)
+✔ independent: record boundary instrumentArtifactUnbound (15.8054ms)
+✔ independent: record boundary missingMandatoryCoverage (48.172474ms)
+✔ independent: record boundary emptySources (44.984222ms)
+✔ independent: record boundary reviewAlias (29.855296ms)
+✔ independent: record boundary differentAuthorizationDigest (12.047678ms)
+✔ independent: a local build cannot be called a release (85.803134ms)
+✔ independent: falsified identity evidence cannot borrow local profile (19.919345ms)
+✔ independent: both named vendors remain explicitly unexecuted (24.831988ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1698.550268
