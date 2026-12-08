@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import CouncilStakeholderGuide, {CouncilJourneyView} from '../app/council-stakeholder-guide';
+import {CHANNELS} from '../lib/panorama-channels';
 import CouncilExecutionSummary, {type CouncilExecutionReceipt} from '../app/council-execution-summary';
 import {
   COUNCIL_JOURNEYS, COUNCIL_STAKEHOLDERS, councilJourneyQuestion,
-  findCouncilJourney, findCouncilStakeholder,
+  findCouncilJourney, findCouncilStakeholder, PANORAMA_STAKEHOLDERS, perspectiveDetail,
 } from '../lib/council-stakeholder-journeys';
 
 test('fictional stories retain their different circumstances without inventing diagnoses, eligibility or outcomes', () => {
@@ -73,7 +74,7 @@ test('guide exposes labeled choices and local question action without invoking c
     onUseQuestion: () => {throw Error('Rendering must not replace or submit a question');},
   }));
   assert.equal((html.match(/<select/g) || []).length, 2);
-  assert.equal((html.match(/<option/g) || []).length, 14);
+  assert.equal((html.match(/<option/g) || []).length, 31);
   assert.match(html, /Follow a story/);
   assert.match(html, /Choose your perspective/);
   assert.match(html, /Use this question/);
@@ -132,4 +133,27 @@ test('single, public and unavailable-source paths remain distinct in the rendere
   assert.match(sources, /No model was called/);
   assert.match(render({state: 'COUNCIL_CONFIGURATION_REQUIRED', notice: 'Three configured analysis models are required.'}), /Multi-model Council completion not verified/);
   assert.equal(renderToStaticMarkup(createElement(CouncilExecutionSummary, {})), '');
+});
+
+test('expanded public perspectives preserve a shared story and distinct measurable roles', () => {
+  assert.equal(PANORAMA_STAKEHOLDERS.length,28);
+  const ids = new Set(PANORAMA_STAKEHOLDERS.map(role=>role.id));
+  assert.equal(ids.size,28);
+  for(const id of ['chw','dentist','primary-care','rehab','home-health','payer','school','employer','other']) assert.ok([...ids].some(value=>value===id));
+  const prompts=new Set<string>();
+  for(const role of PANORAMA_STAKEHOLDERS){
+    const detail=perspectiveDetail(role.id);
+    assert.ok(detail.usual&&detail.proposed&&detail.measure);
+    assert.ok(detail.channels.length>0);
+    for(const id of detail.channels) assert.ok(CHANNELS.some(channel=>channel.id===id),role.id+': '+id);
+    for(const story of COUNCIL_JOURNEYS){
+      const question=councilJourneyQuestion(story.id,role.id);
+      assert.ok(question.length<=500,story.id+'/'+role.id+': '+question.length);
+      assert.ok(question.includes(story.questionLimits));
+      prompts.add(question);
+    }
+  }
+  assert.equal(prompts.size,84);
+  assert.notEqual(perspectiveDetail('dentist').measure,perspectiveDetail('chw').measure);
+  assert.notDeepEqual(perspectiveDetail('dentist').channels,perspectiveDetail('employer').channels);
 });
