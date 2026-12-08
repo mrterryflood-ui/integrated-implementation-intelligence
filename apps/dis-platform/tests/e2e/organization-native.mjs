@@ -219,7 +219,12 @@ try{
       await questionMode.selectOption('deep');await questionInput.fill(deepQuestion);
       await persistent.getByRole('button').click();
       await page.waitForFunction(expected=>document.querySelector('.org-card textarea[maxlength="1200"]')?.value===expected,deepQuestion);
-      assert.equal(await page.getByLabel('Question',{exact:true}).inputValue(),deepQuestion);
+      const preparedQuestion=page.locator('.org-card').filter({has:page.getByRole('heading',{name:'Investigate without leaving the plan',exact:true})}).locator('textarea[maxlength="1200"]');
+      // getByLabel's text matcher includes a controlled textarea's serialized
+      // value inside its wrapping label. Check the real associated label
+      // separately so a populated value cannot invalidate exact field lookup.
+      assert.deepEqual(await preparedQuestion.evaluate(field=>Array.from(field.labels||[],label=>{const copy=label.cloneNode(true);copy.querySelectorAll('textarea,input,select').forEach(control=>control.remove());return copy.textContent.trim();})),['Question']);
+      assert.equal(await preparedQuestion.inputValue(),deepQuestion);
       assert.equal(new URL(page.url()).pathname,'/planning');
       assert.equal(await researchConsent.isChecked(),false,'a new prepared question requires renewed research consent');
       assert.equal(await platformConsent.isChecked(),false,'a new prepared question requires renewed aggregate-platform consent');
