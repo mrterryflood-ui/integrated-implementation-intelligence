@@ -116,6 +116,19 @@ test('owned apex GET/HEAD navigation redirects to www without trusting path or f
  });
 });
 
+test('panoramawraparound.com navigation opens Wraparound on the configured origin; writes stay refused',async()=>{
+ await withEnvironment({...production,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined},async()=>{
+  for(const host of ['panoramawraparound.com','www.panoramawraparound.com']){
+   const home=await proxy(adapted('/',{host}),{} as NextFetchEvent);
+   assert.equal(home?.status,308);assert.equal(home?.headers.get('location'),origin+'/#wraparound');
+   const page=await proxy(adapted('/showcase/wichita-wraparound',{host,'x-forwarded-host':'evil.example'}),{} as NextFetchEvent);
+   assert.equal(page?.headers.get('location'),origin+'/showcase/wichita-wraparound');
+   const mutation=await proxy(adapted('/workspace',{host},'POST'),{} as NextFetchEvent);
+   assert.equal(mutation?.status,403);assert.equal(mutation?.headers.get('location'),null);
+  }
+ });
+});
+
 test('origin failures return bounded private responses',async()=>{
  const response=sameOriginRequestFailure(adapted('/api/organizations',{host,origin:'https://evil.example'}),{},production);
  assert.equal(response?.status,403);assert.equal(response?.headers.get('cache-control'),'private, no-store');
