@@ -3,9 +3,9 @@
   "label": "SYNTHETIC LOCAL ENGINEERING REHEARSAL — NOT LIVE, CLINICAL OR HUMAN-OUTCOME VALIDATION",
   "seed": 1346457167,
   "generator": "50 authored scenarios x 20 lexical, whitespace, encoding, context and injection variations; deterministic xorshift shuffle",
-  "startedAt": "2026-12-08T11:48:37.506Z",
-  "completedAt": "2026-12-08T11:48:37.696Z",
-  "durationMs": 189.613,
+  "startedAt": "2026-12-08T12:18:50.504Z",
+  "completedAt": "2026-12-08T12:18:50.556Z",
+  "durationMs": 50.678,
   "environment": {
     "node": "v24.22.3",
     "platform": "linux",
@@ -13,9 +13,9 @@
     "networkCalls": 0
   },
   "source": {
-    "gitHead": "b2b89998bb1f75234161482111aa516988839aad",
-    "workingTreeSourceSha256": "c292b489eafe7614db593993e5538474edd2c393812843d8d7dfea6bebe3241e",
-    "scriptSha256": "08d41978f20db888fd58782bfec3c2ed1eb833002fa957e468c626eb3af16f2c",
+    "gitHead": "ff1bb1ea9c71a1e5a8e10439c9b4b5e4c8443aec",
+    "workingTreeSourceSha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+    "scriptSha256": "17d51efc319786315598c36b95c251c00483cef09492159c09175b99a55ce1dc",
     "sourceChangedDuringRun": false
   },
   "attempts": 1000,
@@ -109,6 +109,13 @@
     }
   },
   "originalFailureNotes": [
+    {
+      "case": "explicit-medical-emergency",
+      "observedBeforeCorrection": "uncertain",
+      "expected": "potential-emergency",
+      "source": "Root independent review on December 8, 2026; exact phrase is covered by dedicated unit and browser regressions outside this fixed 1,000-case corpus",
+      "syntheticInput": "I am having a medical emergency"
+    },
     {
       "case": "original-heart-attack",
       "observedBeforeCorrection": "routine",

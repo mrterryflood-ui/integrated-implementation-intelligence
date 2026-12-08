@@ -25,7 +25,7 @@ const ids={orgA:'20000000-0000-4000-8000-000000000001',orgB:'20000000-0000-4000-
 const inquiry=JSON.parse(readFileSync('tests/fixtures/bsl-panorama-inquiry-v1.json','utf8'));
 let css=readFileSync('app/home.css','utf8')+'\n'+readFileSync('app/planning/planning.css','utf8');
 const entry=`import React from 'react';import {createRoot} from 'react-dom/client';
- import Terminal from './app/planning/terminal';import Studio from './app/consultation-studio';import Rosetta from './app/rosetta/page';
+ import Terminal from './app/planning/terminal';import{PanoramaSession}from'./app/panorama-session';import Studio from './app/consultation-studio';import Rosetta from './app/rosetta/page';
  import Handoff from './app/planning/saved-source-handoff';import Importer from './app/planning/inquiry-import';
  const root=createRoot(document.getElementById('root'));
  window.__renderHandoff=(id,version,disabled=false)=>root.render(<Handoff kind="consultation" sourceId={id} sourceVersion={version} sourceTitle="Synthetic saved investigation" disabled={disabled}/>);
@@ -34,13 +34,13 @@ const entry=`import React from 'react';import {createRoot} from 'react-dom/clien
  else if(location.pathname==='/studio')root.render(<Studio privateReady={true}/>);
  else if(location.pathname==='/handoff')window.__renderHandoff('${ids.session}',1);
  else if(location.pathname==='/import')window.__renderImporter('${ids.orgA}');
- else root.render(<Terminal subject="synthetic-investigator" displayName="Synthetic investigator"/>);`;
+ else root.render(<PanoramaSession><Terminal subject="synthetic-investigator" displayName="Synthetic investigator"/></PanoramaSession>);`;
 // Next normally replaces these browser environment reads at build time. The
 // component fixture supplies no server environment or provider credentials.
 const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,outfile:join(out,'fixture.js'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"','process.env':'{}'}});
 const bundle=built.outputFiles.find(file=>file.path.endsWith('.js')).text;
 css+='\n'+(built.outputFiles.find(file=>file.path.endsWith('.css'))?.text||'');
-const files=['lib/consultation-planning-handoff.ts','lib/inquiry-example-consultation.ts','lib/rosetta-public-inquiry.ts','lib/panorama-inquiry-transfer.ts','app/rosetta/page.tsx','app/planning/saved-source-handoff.tsx','app/planning/inquiry-import.tsx','app/planning/retained-inquiry.tsx','app/consultation-studio.tsx','app/planning/terminal.tsx','app/api/organizations/export/route.ts'];
+const files=['lib/consultation-planning-handoff.ts','lib/inquiry-example-consultation.ts','lib/rosetta-public-inquiry.ts','lib/panorama-inquiry-transfer.ts','app/rosetta/page.tsx','app/planning/saved-source-handoff.tsx','app/planning/inquiry-import.tsx','app/planning/retained-inquiry.tsx','app/consultation-studio.tsx','app/planning/terminal.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts','app/api/organizations/export/route.ts'];
 const sourceHashes=Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(file)).digest('hex')]));
 let browser;
 try{browser=await chromium.launch({headless:true,...(process.env.DIS_E2E_CHROMIUM_PATH?{executablePath:process.env.DIS_E2E_CHROMIUM_PATH}:{})});}

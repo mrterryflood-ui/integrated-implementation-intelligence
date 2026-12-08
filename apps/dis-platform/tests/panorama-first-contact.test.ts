@@ -30,6 +30,7 @@ test('the five originally missed emergency expressions bypass discovery', () => 
 
 test('recognized emergencies survive natural phrasing, whitespace and punctuation', () => {
   for (const input of [
+    'I am having a medical emergency.',
     'My child has stopped breathing.',
     'My wife is not responding.',
     'I cannot   breathe.',

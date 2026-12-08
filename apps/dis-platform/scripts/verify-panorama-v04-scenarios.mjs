@@ -181,6 +181,7 @@ const receipt = {
   globalFailures: [...(sourceChangedDuringRun ? ['Routing source changed while the rehearsal ran.'] : []), ...(networkCalls ? ['Local navigation attempted network access.'] : [])],
   coverage,
   originalFailureNotes: [
+    {case: 'explicit-medical-emergency', observedBeforeCorrection: 'uncertain', expected: 'potential-emergency', source: 'Root independent review on December 8, 2026; exact phrase is covered by dedicated unit and browser regressions outside this fixed 1,000-case corpus', syntheticInput: 'I am having a medical emergency'},
     {case: 'original-heart-attack', observedBeforeCorrection: 'routine', expected: 'potential-emergency', source: 'Infrastructure review, docs/assurance/panorama-v04-infrastructure-review-20261208.md'},
     {case: 'original-stroke', observedBeforeCorrection: 'routine', expected: 'potential-emergency', source: 'Infrastructure review'},
     {case: 'original-choking', observedBeforeCorrection: 'routine', expected: 'potential-emergency', source: 'Infrastructure review'},

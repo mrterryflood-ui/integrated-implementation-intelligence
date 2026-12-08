@@ -174,7 +174,7 @@ async function verifyPublicCandidate(browser,base){
 }
 
 const sourceFiles=[
- 'app/planning/terminal.tsx','app/planning/contributions-workspace.tsx','app/planning/coverage-workspace.tsx','app/planning/integration-acceptance-workspace.tsx',
+ 'app/planning/terminal.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts','app/planning/contributions-workspace.tsx','app/planning/coverage-workspace.tsx','app/planning/integration-acceptance-workspace.tsx',
  'app/planning/planning.css','app/home.css','app/journey.css','app/coverage/coverage-fields.tsx','app/coverage/coverage.module.css','app/coverage/navigator.tsx','app/coverage/marketplace-preview.tsx',
  'lib/organizations/service.ts','lib/organizations/contributions.ts','lib/contributions-owner-setup.ts','lib/integrations/google-drive.ts',
  'lib/organizations/contribution-documents.ts','lib/organizations/contribution-document-download.ts','lib/organizations/contribution-drive-intake.ts','lib/organizations/document-scan.ts','lib/organizations/document-scan-worker.ts','lib/organizations/storage.ts',
@@ -188,7 +188,7 @@ const inputs=Object.fromEntries(sourceFiles.map(path=>[path,sha256(readFileSync(
 const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:repoRoot,encoding:'utf8'}).trim();
 const policyHashes=Object.fromEntries(['IRON-ENG-001.md','ISS-EBEAS-1.1.md','ISS-UCD-IS-SUPPLEMENT-2026-12-03.md'].map(path=>[path,sha256(readFileSync(join(repoRoot,'docs/engineering',path)))]));
 const bundled=await build({
- stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import CoverageNavigator from './app/coverage/navigator';import IntegrationAcceptance from './app/planning/integration-acceptance-workspace';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(location.pathname==='/coverage'?<CoverageNavigator/>:location.pathname==='/fixture/integrations'?<main className="org-shell"><IntegrationAcceptance organizationId={new URL(location.href).searchParams.get('organizationId')}/></main>:<Terminal subject={session.subject} displayName={session.displayName}/>);`,resolveDir:appRoot,loader:'tsx'},
+ stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import{PanoramaSession}from'./app/panorama-session';import CoverageNavigator from './app/coverage/navigator';import IntegrationAcceptance from './app/planning/integration-acceptance-workspace';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(location.pathname==='/coverage'?<CoverageNavigator/>:location.pathname==='/fixture/integrations'?<main className="org-shell"><IntegrationAcceptance organizationId={new URL(location.href).searchParams.get('organizationId')}/></main>:<PanoramaSession><Terminal subject={session.subject} displayName={session.displayName}/></PanoramaSession>);`,resolveDir:appRoot,loader:'tsx'},
  bundle:true,write:false,outdir:join(out,'bundle'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
 });
 const bundle=bundled.outputFiles.find(file=>file.path.endsWith('.js')).text;

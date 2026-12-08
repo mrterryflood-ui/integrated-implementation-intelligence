@@ -114,6 +114,7 @@ for(const [label,engine,profile] of profiles){
    assert.equal(await page.locator('#first-question').getAttribute('maxlength'),'2400');
    for(const [question,heading,href] of [
     ['I am having a heart attack','Get emergency help now','tel:911'],
+    ['I am having a medical emergency','Get emergency help now','tel:911'],
     ['My child has stopped breathing.','Get emergency help now','tel:911'],
     ['I have had blood in my urine for six months and no insurance.','Arrange prompt medical assessment','https://findahealthcenter.hrsa.gov/'],
     ['I have a fever.','Let’s avoid delaying appropriate help','https://findahealthcenter.hrsa.gov/'],

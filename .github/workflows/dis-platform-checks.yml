@@ -79,6 +79,7 @@ jobs:
       - name: Verify browser and native fixture dependencies
         run: node -e 'const { chromium, webkit } = require("playwright"); if (!chromium || !webkit) process.exit(1); for (const name of ["esbuild", "tsx", "@electric-sql/pglite", "jszip", "pptxgenjs"]) require.resolve(name)'
       - name: Build exact candidate with private identity intentionally unavailable
+        id: candidate-build
         run: npm run build
       - name: Verify native decision cycle with synthetic identity and real RLS
         # This loopback/PGlite fixture is not Clerk or deployed-database acceptance.
@@ -86,6 +87,9 @@ jobs:
         env:
           DIS_E2E_ARTIFACT_DIR: test-results/dis-candidate-browser/organization-native
       - name: Run real candidate Chromium and iPhone WebKit journeys
+        # Independent public evidence remains observable after a native fixture
+        # failure. That failure still fails this job; no gate is bypassed.
+        if: ${{ always() && steps.candidate-build.conclusion == 'success' }}
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/dis-candidate.log 2>&1 &
           SERVER_PID=$!
@@ -94,10 +98,10 @@ jobs:
             if curl -fsS http://127.0.0.1:3000/ > /dev/null; then break; fi
             sleep 1
           done
+          node tests/e2e/panorama-v04.mjs
           DIS_E2E_PUBLIC_BASE_URL=http://127.0.0.1:3000 node --import tsx tests/e2e/connected-workstreams.mjs
           node tests/e2e/public-site.mjs
           node tests/e2e/public-inquiry-ui.mjs
-          node tests/e2e/panorama-v04.mjs
           node tests/e2e/council-stakeholder-journey.mjs
           node tests/e2e/audience-home.mjs
           node tests/e2e/perspective-studio.mjs

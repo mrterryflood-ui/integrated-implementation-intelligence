@@ -41,13 +41,13 @@ function active(text:string,patterns:RegExp[]):boolean{
 }
 export function safetyRoute(question:string):SafetyRoute{
  const q=normalized(question.slice(0,CONTACT_LIMIT));
- if(active(q,[/\b(?:chest pain|chest pressure|heart attack|stroke|choking|can't breathe|cannot breathe|cant breathe|difficulty breathing|trouble breathing|severe shortness of breath|unconscious|unresponsive|not breathing|stopped breathing|not responding|does not respond|won't wake|wont wake|can't wake|cannot wake|uncontrolled bleeding|bleeding won't stop|overdose|kill myself|killing myself|suicide attempt|suicidal|want to die)\b/,/\b(?:no puedo respirar|dolor de pecho|ataque cardiaco|derrame cerebral|inconsciente|sangrado incontrolable|sobredosis|quiero morir)\b/]))return 'potential-emergency';
+ if(active(q,[/\b(?:medical emergency|chest pain|chest pressure|heart attack|stroke|choking|can't breathe|cannot breathe|cant breathe|difficulty breathing|trouble breathing|severe shortness of breath|unconscious|unresponsive|not breathing|stopped breathing|not responding|does not respond|won't wake|wont wake|can't wake|cannot wake|uncontrolled bleeding|bleeding won't stop|overdose|kill myself|killing myself|suicide attempt|suicidal|want to die)\b/,/\b(?:no puedo respirar|dolor de pecho|ataque cardiaco|derrame cerebral|inconsciente|sangrado incontrolable|sobredosis|quiero morir)\b/]))return 'potential-emergency';
  // A bounded classifier cannot safely characterize content it did not inspect.
  if(question.length>CONTACT_LIMIT)return 'uncertain';
  if(active(q,[/\b(?:blood in (?:my |the |his |her )?urine|bloody urine|peeing blood|hematuria|sangre en (?:la |mi )?orina)\b/]))return 'time-sensitive-health';
  if(active(q,[/\b(?:abuse|abused|domestic violence|unsafe at home|partner (?:hits|hit|hurts|threatens)|being followed|afraid to go home|violencia domestica)\b/]))return 'safeguarding';
  if(active(q,[/\b(?:nowhere to sleep|homeless tonight|no food|can't eat today|evicted today|evicted tomorrow|shelter tonight|no tengo comida|sin hogar)\b/]))return 'social-crisis';
- if(active(q,[/\b(?:symptoms?|severe pain|suicidal|want to die|medical emergency|blood|bleeding|fever|toothache|pregnant.*(?:headache|vision))\b/]))return 'uncertain';
+ if(active(q,[/\b(?:symptoms?|severe pain|suicidal|want to die|blood|bleeding|fever|toothache|pregnant.*(?:headache|vision))\b/]))return 'uncertain';
  return 'routine';
 }
 const safetyCopy:Record<Exclude<SafetyRoute,'routine'>,{heading:string;message:string}>={

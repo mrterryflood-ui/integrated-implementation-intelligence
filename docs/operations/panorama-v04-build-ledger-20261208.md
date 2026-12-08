@@ -1,6 +1,6 @@
 # Panorama v0.4 execution record — December 8, 2026
 
-Owner: Dr. Terry Flood. Implementer: Codex. Baseline: owner-approved v0.4 and the December 8 instruction to build with page-level evidence. Source starts with PR #204 (`ca294ef6373f550447b9112544c01a6975121645`) and preserves current main (`83ee339`). Source work and operational release remain distinct.
+Owner: Terry Flood. Implementer: Codex. Baseline: owner-approved v0.4 and the December 8 instruction to build with page-level evidence. Source starts with PR #204 (`ca294ef6373f550447b9112544c01a6975121645`) and preserves current main (`83ee339`). Source work and operational release remain distinct.
 
 ## Intended end state and reuse
 
