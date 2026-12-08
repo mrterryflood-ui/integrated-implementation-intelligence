@@ -1,0 +1,446 @@
+{
+  "schemaVersion": "panorama.connected-workstreams.verification.v1",
+  "kind": "unsigned-source-verification-not-release-certificate",
+  "recordedAt": "2026-12-08T02:33:03.049606+00:00",
+  "baseRevision": "6437983595cbcd5ce6ed03877ffabeda0d8fb005",
+  "candidateBranch": "feat/governed-collaboration-coverage-20261208",
+  "sourceFiles": [
+    {
+      "path": ".github/workflows/dis-platform-checks.yml",
+      "sha256": "e7e5c703222b2cd607cdbdd496282e4f60fade45dad6f34e45eb4c6189abf623",
+      "bytes": 6045
+    },
+    {
+      "path": "apps/dis-platform/app/api/coverage/marketplace/route.ts",
+      "sha256": "e05b07423254b37cce43df9455921e7a0d791c70cbcfeaf1e5ac43d1f74d33fb",
+      "bytes": 2142
+    },
+    {
+      "path": "apps/dis-platform/app/api/organizations/contributions/route.ts",
+      "sha256": "55edc3d87bc0eee930e273897bac9cdb0ae83fada8cbe96a82ba232355e2d859",
+      "bytes": 1946
+    },
+    {
+      "path": "apps/dis-platform/app/api/organizations/coverage/route.ts",
+      "sha256": "99ab368ff6507f9d362954516608460d10f08140729eab6a386eb5a9bc470ed2",
+      "bytes": 2373
+    },
+    {
+      "path": "apps/dis-platform/app/collaborate/page.tsx",
+      "sha256": "a037e7feed21d9dbfff15e1c7bab0ed6a9cc35653160147e73b03f6a0944ccaf",
+      "bytes": 6699
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/coverage-fields.tsx",
+      "sha256": "4b047cf75ac2dad54869333bded76d945d7b14114ff8e9beacf71bede2f29835",
+      "bytes": 6270
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/coverage.module.css",
+      "sha256": "1e9ec2619cc1a232f7d72d9ba15f2c7210d0f81446f1da8d9b4912cce06ed211",
+      "bytes": 3611
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/marketplace-preview.tsx",
+      "sha256": "c04cf82e77e3f0924e7a4b2dabc3d478e1d83948012c5f6a8eae17c49c6ee359",
+      "bytes": 16650
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/navigator.tsx",
+      "sha256": "9045b89bf13282bec86367e1e3c967c5b63c17f64a9ed780e8a1a2243c94b986",
+      "bytes": 5782
+    },
+    {
+      "path": "apps/dis-platform/app/coverage/page.tsx",
+      "sha256": "6d77850f8437ace14237d34f149eb21842eea04e368287895d07d21bd81645b4",
+      "bytes": 407
+    },
+    {
+      "path": "apps/dis-platform/app/integrations/page.tsx",
+      "sha256": "58ff94a2ffe4a9f1b9abf7e1aaabfcb4c00f83645116c00262d7d456180c78cd",
+      "bytes": 6624
+    },
+    {
+      "path": "apps/dis-platform/app/journey-navigation.tsx",
+      "sha256": "57fabf898e6b4bd871806631e1b5108fd1c98b78fa4faf7f105df13c0c2aa478",
+      "bytes": 938
+    },
+    {
+      "path": "apps/dis-platform/app/journey.css",
+      "sha256": "77cf372a860e4d040f3870e39e993d77839131d2544437e4b2071555481d5e46",
+      "bytes": 5651
+    },
+    {
+      "path": "apps/dis-platform/app/layout.tsx",
+      "sha256": "6b6d5e0bca4e35a1557759ae39ff471cdeda8662cd8d6b7f8faeb55097b9231a",
+      "bytes": 1370
+    },
+    {
+      "path": "apps/dis-platform/app/page.tsx",
+      "sha256": "2695d09625a9ea6c8cd23644785d5663453a1c9fb2b825677120e1a7818a143f",
+      "bytes": 11237
+    },
+    {
+      "path": "apps/dis-platform/app/planning/contributions-workspace.tsx",
+      "sha256": "2990b9f0db98da9b6ef0d6b5c77214720217ca06f9d77f5e62c43eb8b1805348",
+      "bytes": 34463
+    },
+    {
+      "path": "apps/dis-platform/app/planning/coverage-workspace.tsx",
+      "sha256": "16bc1be4d35dc700851a85bafd627842cfe9b2f49cfaaf34a17ce4d0c9279016",
+      "bytes": 18695
+    },
+    {
+      "path": "apps/dis-platform/app/planning/terminal.tsx",
+      "sha256": "012bb6f79bf429c0ab557655ee5c7090bc6f0cf6c0cfcdc025d16afb34597873",
+      "bytes": 56361
+    },
+    {
+      "path": "apps/dis-platform/app/showcase/connected-wraparound/comparison-explorer.tsx",
+      "sha256": "202f787a6a6df79153a0489bfeacfbbd74cdaea49c7d2747e9b6763bbb9be126",
+      "bytes": 3232
+    },
+    {
+      "path": "apps/dis-platform/app/showcase/connected-wraparound/page.tsx",
+      "sha256": "b093c4706ae0ebfc954ff1568ecbb6299fd32ff8eb2b6e1e1ae077f86a70b8db",
+      "bytes": 857
+    },
+    {
+      "path": "apps/dis-platform/app/wraparound-intro.tsx",
+      "sha256": "d17ace5bfe2994b854f3af263d78f4f51957d5e58868991f10607370c9914d9e",
+      "bytes": 14111
+    },
+    {
+      "path": "apps/dis-platform/db/011_governed_contributions.sql",
+      "sha256": "2dc5e88c9b987bcdfab8b093614fd88569bf6035fc8fe9479f55825916638dc6",
+      "bytes": 25617
+    },
+    {
+      "path": "apps/dis-platform/db/012_family_coverage.sql",
+      "sha256": "df9357caf58f38fbe66532eb412be57a85a0cab6a062b47a9ec946274533cf8a",
+      "bytes": 8153
+    },
+    {
+      "path": "apps/dis-platform/lib/connected-journey.ts",
+      "sha256": "81eadbabc0a7516c7a8f9164c62375557e185a4ef6bee2105205d3628ef22848",
+      "bytes": 10396
+    },
+    {
+      "path": "apps/dis-platform/lib/contributions-owner-setup.ts",
+      "sha256": "2f1019dd282b311da6a23a19387951e311714f1b1bac64ee55d35db16cfef045",
+      "bytes": 5919
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/contracts.ts",
+      "sha256": "1a90e064a1cd602861e725c0bebd1e9a50bf4531fda8b819eb7891ae747b23ee",
+      "bytes": 6411
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/handoff.ts",
+      "sha256": "0eb37ef24d708dcf3e3a955b20fa6d53431e561241b4ec4fd7c2210779012f45",
+      "bytes": 3663
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/marketplace-contract.ts",
+      "sha256": "226f7fd004b36ab6ed855445ffaa1596c0b1749e66abd7d74cfd3aa5d9cfefe7",
+      "bytes": 5250
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/navigation.ts",
+      "sha256": "b6a117dfede21e311439f7688536485fd159427e6d6688b822c08de104ee2c3f",
+      "bytes": 7984
+    },
+    {
+      "path": "apps/dis-platform/lib/coverage/storage.ts",
+      "sha256": "50b8e53c5501a91c6e537ca2a24ce5e13cafbbd416292f8b303440dfa1bd6c08",
+      "bytes": 6562
+    },
+    {
+      "path": "apps/dis-platform/lib/integration-registry.ts",
+      "sha256": "36042a2364295a3f7193de3318d0bfd41f30573ac97fa07863ea31f1836c8a5d",
+      "bytes": 8374
+    },
+    {
+      "path": "apps/dis-platform/lib/integrations/google-drive.ts",
+      "sha256": "37978678dbbcb36f2ac9425a71e284e418fae59699a845b8c0639c9b6c906a72",
+      "bytes": 12081
+    },
+    {
+      "path": "apps/dis-platform/lib/integrations/marketplace.ts",
+      "sha256": "68c6dfc4149d1e0c2b001d5e97ca2fc2fb3891a4731b7086326870cb8b0359a5",
+      "bytes": 11659
+    },
+    {
+      "path": "apps/dis-platform/lib/organizations/contributions.ts",
+      "sha256": "951a31780301554f256c09a1c1213cfccd9e8f6927c6186b7ed8a67962105d62",
+      "bytes": 27232
+    },
+    {
+      "path": "apps/dis-platform/lib/planning-navigation.ts",
+      "sha256": "816927f9322de9482d3c8e0e2a438a57ed95e6642c7623cf3c201a7643f906bf",
+      "bytes": 1290
+    },
+    {
+      "path": "apps/dis-platform/scripts/connected-schema.ts",
+      "sha256": "03ace4ee815b9da7ab159b67ab709be03f65e6ae85b947646fdc421d115edcf7",
+      "bytes": 6379
+    },
+    {
+      "path": "apps/dis-platform/scripts/execution-schema.ts",
+      "sha256": "5d0f168587ad167fd5af4476b6006e3923c8e675106c22496b4918a94772ed18",
+      "bytes": 26085
+    },
+    {
+      "path": "apps/dis-platform/scripts/pre-deploy.mjs",
+      "sha256": "7bd8050c6a223b42f26033819d6a5b1193e49aa5709966b711a1c58daea1230d",
+      "bytes": 3347
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-handoff.test.ts",
+      "sha256": "a722d23697aa1ca27a412ffac434e6c7c38ef0b7484d1c797c2216038b580187",
+      "bytes": 4495
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-marketplace.test.ts",
+      "sha256": "883727f8eea9a40878ed2b278c344a06c0a16f5d7158c623f4481b6c36f1aebe",
+      "bytes": 11337
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-persistence.test.ts",
+      "sha256": "2d1db673283f0f59cde8850433eca2b274a77bbbcbc6d120df459764a446f2c6",
+      "bytes": 12173
+    },
+    {
+      "path": "apps/dis-platform/tests/coverage-public-route.test.ts",
+      "sha256": "a4f48c6933ddd9682f389f81784ec0c1d3b096badf4b3a66a9a54e871684e9e0",
+      "bytes": 3835
+    },
+    {
+      "path": "apps/dis-platform/tests/e2e/connected-workstreams.mjs",
+      "sha256": "b858b06225b45388a82531bce5e43a1712fc37e8d68beef9b35bf1d531aaab77",
+      "bytes": 58462
+    },
+    {
+      "path": "apps/dis-platform/tests/e2e/inquiry-continuity.mjs",
+      "sha256": "ffc1082c2afb008ed4971d8b2e870a5c325441ec3f0aa68acbfa90bdc13f2357",
+      "bytes": 41857
+    },
+    {
+      "path": "apps/dis-platform/tests/e2e/organization-native.mjs",
+      "sha256": "4c77900eef8f844bb98cd68fe70eed6c8b814bcc6e9f594c26f26d8ffe9f95d0",
+      "bytes": 36669
+    },
+    {
+      "path": "apps/dis-platform/tests/execution-schema.test.ts",
+      "sha256": "2a1b08cd6ebca136e84f2123cda432d7c2276af6ff47ccf9b7881be9dbc881cd",
+      "bytes": 8743
+    },
+    {
+      "path": "apps/dis-platform/tests/google-drive-contributions.test.ts",
+      "sha256": "955ea1a444971194ee0e7998e9094cc29416ce0c9e6d3d4a6b3867eaba615535",
+      "bytes": 7829
+    },
+    {
+      "path": "apps/dis-platform/tests/governed-contributions.test.ts",
+      "sha256": "a8bc3c84d4b9d54e49c493f2cc886fc378bae35ca746edcb4777727aa7658c31",
+      "bytes": 26249
+    },
+    {
+      "path": "apps/dis-platform/tests/planning-navigation.test.ts",
+      "sha256": "2229c61d1f57ad49940fb462603889d7795b30df88c3c5b38376036d17d49013",
+      "bytes": 1781
+    },
+    {
+      "path": "apps/dis-platform/tests/pre-deploy.test.ts",
+      "sha256": "03de50f78ccae778b68454f88f5252b1c21075657a480dce5c2015cf77b83513",
+      "bytes": 5846
+    }
+  ],
+  "evidenceFiles": [
+    {
+      "path": "full-application-tests.log",
+      "sha256": "614dfe8928c774d5240ab7d9afe9fa4813079b0be70d239c809bc18f8b0b58af",
+      "bytes": 353097,
+      "originalLocalPath": ".build-evidence/full-test-published.log"
+    },
+    {
+      "path": "production-build.json",
+      "sha256": "73687f3e624002587f9ae37852c7ed068e2ca23cfc522753824ddd161fba0d22",
+      "bytes": 4549,
+      "originalLocalPath": ".build-evidence/build-published.log",
+      "format": "JSON-preserved original UTF-8 output; rawSha256 verifies original bytes"
+    },
+    {
+      "path": "shared-assurance-tests.log",
+      "sha256": "f73134614fbafbee9eabdfac93057d81b55df20ec97c6969c41cda27143ea535",
+      "bytes": 26345,
+      "originalLocalPath": ".build-evidence/assurance-regressions-ready.log"
+    },
+    {
+      "path": "engineering-receipt-tests.log",
+      "sha256": "2a60a392a18b19dc217f857e629ee404be3321726eee6ffaaf7ca589a19eb270",
+      "bytes": 3911,
+      "originalLocalPath": ".build-evidence/engineering-receipt-regressions.log"
+    },
+    {
+      "path": "governing-mirror-integrity.log",
+      "sha256": "9dddd0011df828be4b913e317cbe393f74f06d03aa588e97ff9ca5f5a357c713",
+      "bytes": 584,
+      "originalLocalPath": ".build-evidence/mirror-integrity.log"
+    },
+    {
+      "path": "governance-focused-tests.log",
+      "sha256": "ed7741eb409f6c55cd51981d56c6ea5201ff25f09349adf719695f10f50f35ad",
+      "bytes": 3330,
+      "originalLocalPath": ".build-evidence/governance-focused-tests.log"
+    },
+    {
+      "path": "governance-builder-handoff.json",
+      "sha256": "155a524d6dc4506683a8fab83c7ee9982ddec2f9358e75630c3d149637e013b7",
+      "bytes": 3703,
+      "originalLocalPath": ".build-evidence/governance-handoff.json"
+    },
+    {
+      "path": "coverage-contract-verification.json",
+      "sha256": "2d061b2164d513693c2e6d6b3ab1c0305f6747dd4710fe7e85593630db372904",
+      "bytes": 13060,
+      "originalLocalPath": ".build-evidence/coverage-contract-and-verification.json"
+    },
+    {
+      "path": "native-browser-receipt.json",
+      "sha256": "5213ad7fc5633908f1c75fc84808fce9e9d04ccfc38a4b1ed1a4a60b813ebf4e",
+      "bytes": 25837,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-workstreams/connected-workstreams-receipt.json"
+    },
+    {
+      "path": "public-browser-receipt.json",
+      "sha256": "49551861493ceb5dadedc0082570ff9b9362667e2a1eb622abc42525f38dde0e",
+      "bytes": 8039,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-workstreams-public/connected-workstreams-receipt.json"
+    },
+    {
+      "path": "audience-home-receipt.json",
+      "sha256": "114dbd7010c9ea3303ee1de84e54eac3325a5ab956afab36e02f037e90503e93",
+      "bytes": 1233,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-audience-regression/audience-home-receipt.json"
+    },
+    {
+      "path": "public-regression-summary.json",
+      "sha256": "c285dced351c23388ead5d6e5db831916e2bbc20e7eb4ada26d5c55662e65d9c",
+      "bytes": 1777,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-public-regression-local-woff/execution-summary.json"
+    },
+    {
+      "path": "webkit-runtime-provenance.json",
+      "sha256": "0ad99a193460420152afeb772c30b1952a5470b2220159225e1a55912052b134",
+      "bytes": 908,
+      "originalLocalPath": ".build-evidence/webkit-runtime/runtime-provenance.json"
+    },
+    {
+      "path": "chromium-mobile-browser-faults.json",
+      "sha256": "7acaadc6b248d063e3420c388f1adb1176ca605849163a9285ba2b67773ebfb9",
+      "bytes": 10158,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-public-regression-local-woff/chromium-mobile-browser-faults.json"
+    },
+    {
+      "path": "webkit-iphone-browser-faults.json",
+      "sha256": "43241773a7d1351ea05a68c0fb9cf89d0495423e2d6990c34def69f01ca0fd37",
+      "bytes": 10054,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-public-regression-local-woff/webkit-iphone-browser-faults.json"
+    },
+    {
+      "path": "chromium-mobile-fault-observer-controls.json",
+      "sha256": "06bceb620167aa8c2bcf597bf24e2e453a48497866a1838d9a626766b0d52545",
+      "bytes": 10017,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-public-regression-local-woff/chromium-mobile-fault-observer-controls.json"
+    },
+    {
+      "path": "webkit-iphone-fault-observer-controls.json",
+      "sha256": "266e35575a7c0fd1f855ad7b72243431106f989846baced0f079c954a39aa0f6",
+      "bytes": 17655,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-public-regression-local-woff/webkit-iphone-fault-observer-controls.json"
+    },
+    {
+      "path": "connected-public-regression-webkit-iphone-fault-observer-controls.json",
+      "sha256": "261f35eb3fcb580386ba8f9c9ed3b4cd549816783e085b89a618fa4768508e88",
+      "bytes": 3234,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-public-regression/webkit-iphone-fault-observer-controls.json"
+    },
+    {
+      "path": "connected-public-regression-offline-runtime-webkit-iphone-fault-observer-controls.json",
+      "sha256": "3a6ab1ad22bcbced551b2755790f473630ee203a5bdee6bae78b5ac53a153b1a",
+      "bytes": 3234,
+      "originalLocalPath": "apps/dis-platform/test-results/connected-public-regression-offline-runtime/webkit-iphone-fault-observer-controls.json"
+    },
+    {
+      "path": "published-source-verification.json",
+      "originalLocalPath": ".build-evidence/published-source-verification.json",
+      "sha256": "a3d00266b70b27c611664d6de9de2d13c219560a98fd4968c8498c6ef2c4548d",
+      "bytes": 4144
+    }
+  ],
+  "results": {
+    "applicationTests": {
+      "passed": 1451,
+      "failed": 0,
+      "skipped": 0
+    },
+    "productionBuild": "PASSED",
+    "nativeBrowser": {
+      "desktopChecks": 49,
+      "mobileChecks": 49,
+      "state": "PASSED",
+      "identity": "synthetic_fixture_not_Clerk"
+    },
+    "publicBrowser": {
+      "desktopChecks": 10,
+      "mobileChecks": 10,
+      "state": "PASSED",
+      "identity": "public_only"
+    },
+    "audienceHome": {
+      "audiences": 8,
+      "viewports": 2,
+      "state": "PASSED"
+    },
+    "existingPublicSite": {
+      "engines": [
+        "Chromium mobile",
+        "WebKit iPhone emulation"
+      ],
+      "focusJourneysPerEngine": 9,
+      "state": "PASSED"
+    },
+    "sharedAssurance": {
+      "passed": 378,
+      "failed": 0,
+      "skipped": 1,
+      "skipReason": "actual cosign binary not supplied"
+    },
+    "engineeringReceiptTests": {
+      "passed": 26
+    }
+  },
+  "sourceCorrespondence": {
+    "publicReceipt": "all27inputsMatchFinalSource",
+    "nativeReceipt": "all27inputsMatchFinalSource",
+    "sourceChangedDuringRuns": false,
+    "nativeReceiptObservedAt": "2026-12-08T02:41:14.328Z",
+    "publicReceiptObservedAt": "2026-12-08T02:41:34.464Z"
+  },
+  "claimsExcluded": [
+    "production_deployment",
+    "source_merge",
+    "production_identity_or_database_acceptance",
+    "live_Google_or_CMS_acceptance",
+    "actual_participant_testing",
+    "eligibility_or_enrollment",
+    "accessibility_conformance",
+    "health_or_savings_benefit",
+    "signed_EBEAS_release",
+    "HoundDog_or_Bugbot_execution"
+  ],
+  "remainingGate": "Named exact-revision reviews or explicitly approved equivalent, intended-environment acceptance, credentials, bounded live tests, actual participants and operations.",
+  "locallyTestedSourceCommit": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+  "localTestedTreeSha": "bf569d9e03edd8914cb34b58d4d722c7e211706a"
+}

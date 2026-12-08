@@ -7,8 +7,9 @@ import {pathToFileURL} from 'node:url';
 import {Client} from 'pg';
 import type {Queryable} from '../lib/organizations/database';
 import {approvedDatabaseUrl} from '../lib/database-policy';
+import {CONNECTED_TABLES,connectedPolicySnapshot,verifyConnectedSchema} from './connected-schema';
 
-const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql'] as const;
+const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_governed_contributions.sql','012_family_coverage.sql'] as const;
 const TABLES=['dis_ecosystem_runs','dis_public_inquiry_budgets','dis_public_inquiry_requests','dis_public_inquiry_control'];
 const FEDERATION_TABLES=['dis_federation_links','dis_federation_grants','dis_federation_transfers','dis_federation_receipts','dis_federation_consent_checks','dis_federation_receipt_deliveries'];
 const POLICIES=['dis_ecosystem_owner','dis_public_budget_server','dis_public_request_server','dis_public_control_server'];
@@ -22,15 +23,16 @@ export function executionSchemaMode(args:readonly string[],env:Record<string,str
  insist(mode==='plan'||mode==='apply'||mode==='verify','SCHEMA_MODE_INVALID');
  return mode;
 }
-export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true){
+export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeConnectedWorkstreams=true){
  // Historical prefixes remain byte-identical for receipt-verified upgrades.
  // The CLI and current release always use the complete default bundle.
- const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:FILES.length;
+ const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeConnectedWorkstreams?5:FILES.length;
  const migrations=FILES.slice(0,count).map(name=>{const sql=readFileSync(resolve(directory,name),'utf8');return{name,sha256:digest(sql),sql}});
  return{sha256:digest(JSON.stringify(migrations.map(({name,sha256})=>({name,sha256})))),migrations};
 }
 export async function verifyExecutionSchema(db:Queryable,bundle:ReturnType<typeof executionSchemaBundle>){
  const councilUsage=bundle.migrations.some(m=>m.name==='010_council_usage.sql');
+ const connected=bundle.migrations.some(m=>m.name==='012_family_coverage.sql');
  const receipt=(await db.query('SELECT bundle_sha256 FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[bundle.sha256])).rows[0];
  insist(receipt?.bundle_sha256===bundle.sha256,'SCHEMA_RECEIPT_NOT_FOUND');
  const result=await db.query(`SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,
@@ -54,13 +56,14 @@ export async function verifyExecutionSchema(db:Queryable,bundle:ReturnType<typeo
   await verifyFederationSchema(db,retention);
   if(retention)await verifyFederationRetentionSchema(db);
   const retained=(await db.query('SELECT policy_sha256 FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[bundle.sha256])).rows[0];
-  insist(retained?.policy_sha256===await currentPolicyDigest(db,retention),'SCHEMA_POLICY_FINGERPRINT_MISMATCH');
+  insist(retained?.policy_sha256===await currentPolicyDigest(db,retention,connected),'SCHEMA_POLICY_FINGERPRINT_MISMATCH');
  }
  if(councilUsage)await verifyCouncilUsageSchema(db);
+ if(connected)await verifyConnectedSchema(db);
  await db.query("SELECT set_config('dis.subject_id','dis:public:quota:v1',true)");
  const control=(await db.query('SELECT singleton FROM dis_public_inquiry_control')).rows;
  insist(control.length===1&&control[0].singleton===true,'QUOTA_CONTROL_ROW_REQUIRED');
- return{schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:councilUsage,sha256:bundle.sha256,migrations:bundle.migrations.map(({name,sha256})=>({name,sha256})),dataRewritten:false,providerActivated:false};
+ return{schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:councilUsage,contributionSchemaReady:connected,familyCoverageSchemaReady:connected,sha256:bundle.sha256,migrations:bundle.migrations.map(({name,sha256})=>({name,sha256})),dataRewritten:false,providerActivated:false};
 }
 
 /** Catalog-only readiness: no subject records are read or quota calls consumed. */
@@ -107,7 +110,7 @@ export async function verifyCouncilUsageSchema(db:Queryable){
   (SELECT count(*)::int FROM pg_index WHERE indrelid='public.dis_council_usage'::regclass AND (NOT indisvalid OR NOT indisready OR (indisunique AND NOT indisprimary))) AS invalid_indexes`)).rows[0];
  insist(hooks&&hooks.inheritance===0&&hooks.triggers===0&&hooks.rules===0&&hooks.invalid_indexes===0,'COUNCIL_USAGE_UNREVIEWED_BEHAVIOR');
 }
-async function currentPolicyDigest(db:Queryable,retention=false){
+async function currentPolicyDigest(db:Queryable,retention=false,connected=false){
  const policies=(await db.query("SELECT tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[]) ORDER BY tablename,policyname",[[...TABLES,...FEDERATION_TABLES]])).rows;
  const functions=(await db.query("SELECT pg_get_functiondef(p.oid) AS definition,p.proacl FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='dis_federation_lock_link' ORDER BY p.oid")).rows;
  if(!retention)return digest(JSON.stringify({policies,functions})); // Preserve historical 008 receipt semantics.
@@ -117,7 +120,8 @@ async function currentPolicyDigest(db:Queryable,retention=false){
  const acl=(await db.query("SELECT c.relname,c.relacl,pg_get_userbyid(c.relowner) AS owner FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('dis_federation_transfers','dis_federation_retention_runs') ORDER BY c.relname")).rows;
  const columnAcl=(await db.query("SELECT c.relname,a.attname,a.attacl FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname='dis_federation_transfers' AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum")).rows;
  const triggers=(await db.query("SELECT tgname,pg_get_triggerdef(oid) AS definition,tgenabled FROM pg_trigger WHERE tgrelid='public.dis_federation_retention_runs'::regclass AND NOT tgisinternal ORDER BY tgname")).rows;
- return digest(JSON.stringify({policies,functions,retentionPolicies,retentionFunctions,roles,acl,columnAcl,triggers}));
+ const retained={policies,functions,retentionPolicies,retentionFunctions,roles,acl,columnAcl,triggers};
+ return digest(JSON.stringify(connected?{...retained,connected:await connectedPolicySnapshot(db)}:retained));
 }
 async function verifyFederationSchema(db:Queryable,retention=false){
  const tables=(await db.query(`SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,
@@ -194,12 +198,13 @@ export async function applyExecutionSchema(db:Queryable,bundle:ReturnType<typeof
     insist((await db.query("SELECT to_regclass('public.dis_organization_authority') AS authority")).rows[0]?.authority,'EXISTING_ORGANIZATION_SCHEMA_REQUIRED');
    }
    if(pending.some(m=>m.name==='009_federation_retention.sql'))insist(!(await db.query("SELECT to_regclass('public.dis_federation_retention_runs') AS audit,to_regprocedure('public.dis_purge_federation_payloads(uuid,integer,text)') AS sweep")).rows.some(r=>r.audit||r.sweep),'UNRECORDED_RETENTION_SCHEMA_REQUIRES_REVIEW');
+   if(pending.some(m=>m.name==='011_governed_contributions.sql'))insist((await db.query("SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",[CONNECTED_TABLES])).rows.length===0,'UNRECORDED_CONNECTED_SCHEMA_REQUIRES_REVIEW');
    for(const item of pending){
     // The runner owns the one transaction spanning both reviewed additive files.
     const sql=item.sql.replace(/^\s*(?:BEGIN|COMMIT);\s*$/gm,'');
     await db.query(sql);
    }
-   await db.query('INSERT INTO dis_execution_schema_migrations(bundle_sha256,source_revision,migrations,policy_sha256) VALUES($1,$2,$3::jsonb,$4)',[bundle.sha256,sourceRevision,JSON.stringify(bundle.migrations.map(({name,sha256})=>({name,sha256}))),bundle.migrations.some(m=>m.name==='008_federation_accountability.sql')?await currentPolicyDigest(db,bundle.migrations.some(m=>m.name==='009_federation_retention.sql')):null]);
+   await db.query('INSERT INTO dis_execution_schema_migrations(bundle_sha256,source_revision,migrations,policy_sha256) VALUES($1,$2,$3::jsonb,$4)',[bundle.sha256,sourceRevision,JSON.stringify(bundle.migrations.map(({name,sha256})=>({name,sha256}))),bundle.migrations.some(m=>m.name==='008_federation_accountability.sql')?await currentPolicyDigest(db,bundle.migrations.some(m=>m.name==='009_federation_retention.sql'),bundle.migrations.some(m=>m.name==='012_family_coverage.sql')):null]);
   }
   const receipt=await verifyExecutionSchema(db,bundle);await db.query('COMMIT');return{...receipt,applied:!prior};
  }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error}

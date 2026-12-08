@@ -1,0 +1,55 @@
+{
+  "kind": "builder-handoff-not-independent-acceptance",
+  "agent": "/root/presentation_demo_check",
+  "base": "6437983595cbcd5ce6ed03877ffabeda0d8fb005",
+  "recordedAt": "2026-12-08T02:05:04.770329+00:00",
+  "files": {
+    "apps/dis-platform/db/011_governed_contributions.sql": "2dc5e88c9b987bcdfab8b093614fd88569bf6035fc8fe9479f55825916638dc6",
+    "apps/dis-platform/lib/organizations/contributions.ts": "951a31780301554f256c09a1c1213cfccd9e8f6927c6186b7ed8a67962105d62",
+    "apps/dis-platform/lib/integrations/google-drive.ts": "37978678dbbcb36f2ac9425a71e284e418fae59699a845b8c0639c9b6c906a72",
+    "apps/dis-platform/lib/contributions-owner-setup.ts": "2f1019dd282b311da6a23a19387951e311714f1b1bac64ee55d35db16cfef045",
+    "apps/dis-platform/app/api/organizations/contributions/route.ts": "55edc3d87bc0eee930e273897bac9cdb0ae83fada8cbe96a82ba232355e2d859",
+    "apps/dis-platform/app/planning/contributions-workspace.tsx": "9f1a61fa73dbdc5283431dfd5460302f2331e7d6344ef209b0a1970d95f7a3cd",
+    "apps/dis-platform/app/collaborate/page.tsx": "20f5e9dd7a905b5512226f9ae166139ab5a169ea51d0e131dd680e5324844a84",
+    "apps/dis-platform/tests/governed-contributions.test.ts": "a8bc3c84d4b9d54e49c493f2cc886fc378bae35ca746edcb4777727aa7658c31",
+    "apps/dis-platform/tests/google-drive-contributions.test.ts": "955ea1a444971194ee0e7998e9094cc29416ce0c9e6d3d4a6b3867eaba615535"
+  },
+  "policyDigests": {
+    "AGENTS.md": "479d33a689e92b603b1fd6a822a4f679ffd45a27318f403d730a3ec6f5a44646",
+    "platform-doctrine/SKILL.md": "286f5340a59ee7a77a6b59eca508580d5184c6d2388188ca95f7bb32429d99ac",
+    "docs/engineering/IRON-ENG-001.md": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3",
+    "docs/dis/GPT-SESSION-AND-AGENT-OPERATING-CONTRACT.md": "c7cb1302ec1a9efb3662177666ef91a77a699a2fb83160bd88f25c9f4859cfca",
+    "docs/engineering/ISS-EBEAS-1.1.md": "7119522c4db4b7e388fb52fe47e55c8267c8fabd59adcb855767cb9d8ede4c7a",
+    "docs/engineering/ISS-UCD-IS-SUPPLEMENT-2026-12-03.md": "7c5c8572fc72eb23c351268d75b5d455bbe9516e405cf77ba3c16afdb8f2b4b8"
+  },
+  "tests": {
+    "command": "node --import tsx --test --test-concurrency=1 tests/governed-contributions.test.ts tests/google-drive-contributions.test.ts",
+    "passed": 27,
+    "failed": 0,
+    "skipped": 0,
+    "log": ".build-evidence/governance-focused-tests.log",
+    "logSha256": "ed7741eb409f6c55cd51981d56c6ea5201ff25f09349adf719695f10f50f35ad",
+    "syntheticPressure": {
+      "batches": 3,
+      "trialsPerBatch": 100,
+      "seeds": [
+        1907,
+        8243,
+        65521
+      ],
+      "firstAttemptMatched": 300,
+      "scope": "native PGlite SQL current-authority denial with synthetic identities; not live/human/reliability proof"
+    }
+  },
+  "typecheck": "Earlier integrated check passed; final parent integrated receipt controls. governance-typecheck.log preserves later intermediate diagnostics, one test typing issue corrected and marketplace issue delegated.",
+  "limits": [
+    "No live credentials, external calls, deployment, messages or production migration",
+    "Verified owner identity/root provisioning remains operator work",
+    "Live Drive folder authorization and connected adverse tests pending",
+    "Unscanned binary capture stays private; shared submission/distribution and UI download blocked",
+    "Internal distribution records do not publish externally or execute/install code",
+    "Real first-time human usability and operational outcomes remain pending",
+    "Final independent source review and parent exact-candidate build receipt required"
+  ],
+  "rollback": "Revert the scoped candidate; no live schema or data changed. Migration 011 is additive and not applied to production."
+}

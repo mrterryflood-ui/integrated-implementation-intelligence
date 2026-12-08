@@ -1,0 +1,587 @@
+{
+  "kind": "SYNTHETIC_BROWSER_OBSERVER_CONTROLS",
+  "engine": "webkit",
+  "realNetworkRequests": 0,
+  "observedAt": "2026-12-08T02:29:57.599Z",
+  "positiveControls": {
+    "schemaVersion": 1,
+    "engine": "webkit",
+    "documents": [
+      {
+        "kind": "document",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "mainFrame": true,
+        "sequence": 2
+      }
+    ],
+    "navigations": [
+      {
+        "id": 1,
+        "url": "https://www.dynamicintel.io/__fault-fixture/first",
+        "started": 1,
+        "previousDocumentId": null,
+        "previousOrigin": null,
+        "beforeUnload": null,
+        "pageHide": null,
+        "completed": true,
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "finalOrigin": "https://www.dynamicintel.io",
+        "status": 200,
+        "ended": 3
+      }
+    ],
+    "events": [
+      {
+        "kind": "document",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "mainFrame": true,
+        "sequence": 2
+      },
+      {
+        "kind": "error",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Error: Intentional exception observer control",
+        "filename": "undefined",
+        "line": 2,
+        "column": 36,
+        "stack": "@",
+        "mainFrame": true,
+        "sequence": 4
+      },
+      {
+        "kind": "unhandledrejection",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Intentional rejection observer control",
+        "stack": "@",
+        "mainFrame": true,
+        "sequence": 6
+      }
+    ],
+    "pageErrors": [
+      {
+        "name": "Error",
+        "message": "Intentional exception observer control",
+        "stack": "Error: Intentional exception observer control\n    at unknown (undefined:2:36)",
+        "sequence": 5,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      },
+      {
+        "name": "Unhandled Promise Rejection",
+        "message": "Error: Intentional rejection observer control",
+        "stack": "",
+        "sequence": 7,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      }
+    ],
+    "domFaults": [
+      {
+        "kind": "error",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Error: Intentional exception observer control",
+        "filename": "undefined",
+        "line": 2,
+        "column": 36,
+        "stack": "@",
+        "mainFrame": true,
+        "sequence": 4
+      },
+      {
+        "kind": "unhandledrejection",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Intentional rejection observer control",
+        "stack": "@",
+        "mainFrame": true,
+        "sequence": 6
+      }
+    ],
+    "instrumentationFailures": [],
+    "fatalErrors": [
+      {
+        "kind": "DOM_FAULT",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Error: Intentional exception observer control",
+        "filename": "undefined",
+        "line": 2,
+        "column": 36,
+        "stack": "@",
+        "mainFrame": true,
+        "sequence": 4,
+        "eventKind": "error"
+      },
+      {
+        "kind": "DOM_FAULT",
+        "documentId": "1796696997901:cxs0ti35fpu",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Intentional rejection observer control",
+        "stack": "@",
+        "mainFrame": true,
+        "sequence": 6,
+        "eventKind": "unhandledrejection"
+      },
+      {
+        "name": "Error",
+        "message": "Intentional exception observer control",
+        "stack": "Error: Intentional exception observer control\n    at unknown (undefined:2:36)",
+        "sequence": 5,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      },
+      {
+        "name": "Unhandled Promise Rejection",
+        "message": "Error: Intentional rejection observer control",
+        "stack": "",
+        "sequence": 7,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      }
+    ],
+    "diagnosticCount": 0
+  },
+  "finalOperationControl": {
+    "beforeFinalOperation": {
+      "schemaVersion": 1,
+      "engine": "webkit",
+      "documents": [
+        {
+          "kind": "document",
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "navigations": [
+        {
+          "id": 1,
+          "url": "https://www.dynamicintel.io/__fault-fixture/first",
+          "started": 1,
+          "previousDocumentId": null,
+          "previousOrigin": null,
+          "beforeUnload": null,
+          "pageHide": null,
+          "completed": true,
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 3
+        }
+      ],
+      "events": [
+        {
+          "kind": "document",
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "pageErrors": [],
+      "domFaults": [],
+      "instrumentationFailures": [],
+      "fatalErrors": [],
+      "diagnosticCount": 0
+    },
+    "width": {
+      "client": 1280,
+      "scroll": 1280
+    },
+    "report": {
+      "schemaVersion": 1,
+      "engine": "webkit",
+      "documents": [
+        {
+          "kind": "document",
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "navigations": [
+        {
+          "id": 1,
+          "url": "https://www.dynamicintel.io/__fault-fixture/first",
+          "started": 1,
+          "previousDocumentId": null,
+          "previousOrigin": null,
+          "beforeUnload": null,
+          "pageHide": null,
+          "completed": true,
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 3
+        }
+      ],
+      "events": [
+        {
+          "kind": "document",
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        },
+        {
+          "kind": "error",
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "origin": "https://www.dynamicintel.io",
+          "message": "Error: Intentional final page operation control",
+          "filename": "undefined",
+          "line": 2,
+          "column": 36,
+          "stack": "@",
+          "mainFrame": true,
+          "sequence": 4
+        }
+      ],
+      "pageErrors": [
+        {
+          "name": "Error",
+          "message": "Intentional final page operation control",
+          "stack": "Error: Intentional final page operation control\n    at unknown (undefined:2:36)",
+          "sequence": 5,
+          "navigationId": null,
+          "classification": "UNRECOGNIZED_PAGE_ERROR"
+        }
+      ],
+      "domFaults": [
+        {
+          "kind": "error",
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "origin": "https://www.dynamicintel.io",
+          "message": "Error: Intentional final page operation control",
+          "filename": "undefined",
+          "line": 2,
+          "column": 36,
+          "stack": "@",
+          "mainFrame": true,
+          "sequence": 4
+        }
+      ],
+      "instrumentationFailures": [],
+      "fatalErrors": [
+        {
+          "kind": "DOM_FAULT",
+          "documentId": "1796696998135:vgk60yr0d8j",
+          "origin": "https://www.dynamicintel.io",
+          "message": "Error: Intentional final page operation control",
+          "filename": "undefined",
+          "line": 2,
+          "column": 36,
+          "stack": "@",
+          "mainFrame": true,
+          "sequence": 4,
+          "eventKind": "error"
+        },
+        {
+          "name": "Error",
+          "message": "Intentional final page operation control",
+          "stack": "Error: Intentional final page operation control\n    at unknown (undefined:2:36)",
+          "sequence": 5,
+          "navigationId": null,
+          "classification": "UNRECOGNIZED_PAGE_ERROR"
+        }
+      ],
+      "diagnosticCount": 0
+    }
+  },
+  "navigationControl": {
+    "control": {
+      "status": 200,
+      "events": [
+        "loaded"
+      ]
+    },
+    "cancelled": {
+      "status": 0,
+      "events": [
+        "handled-network-error"
+      ]
+    },
+    "probeRequests": 1,
+    "report": {
+      "schemaVersion": 1,
+      "engine": "webkit",
+      "documents": [
+        {
+          "kind": "document",
+          "documentId": "1796696998394:yz0ra4teqba",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        },
+        {
+          "kind": "document",
+          "documentId": "1796696998432:5uocq7qrp6h",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 8
+        }
+      ],
+      "navigations": [
+        {
+          "id": 1,
+          "url": "https://www.dynamicintel.io/__fault-fixture/first",
+          "started": 1,
+          "previousDocumentId": null,
+          "previousOrigin": null,
+          "beforeUnload": null,
+          "pageHide": null,
+          "completed": true,
+          "documentId": "1796696998394:yz0ra4teqba",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 3
+        },
+        {
+          "id": 2,
+          "url": "https://www.dynamicintel.io/__fault-fixture/replacement",
+          "started": 4,
+          "previousDocumentId": "1796696998394:yz0ra4teqba",
+          "previousOrigin": "https://www.dynamicintel.io",
+          "beforeUnload": 5,
+          "pageHide": 7,
+          "completed": true,
+          "documentId": "1796696998432:5uocq7qrp6h",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 9
+        }
+      ],
+      "events": [
+        {
+          "kind": "document",
+          "documentId": "1796696998394:yz0ra4teqba",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        },
+        {
+          "kind": "beforeunload",
+          "documentId": "1796696998394:yz0ra4teqba",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 5
+        },
+        {
+          "kind": "pagehide",
+          "documentId": "1796696998394:yz0ra4teqba",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 7
+        },
+        {
+          "kind": "document",
+          "documentId": "1796696998432:5uocq7qrp6h",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 8
+        }
+      ],
+      "pageErrors": [
+        {
+          "name": "XMLHttpRequest cannot load https",
+          "message": "/1-synthetic-p.client.protect.clerk.com:8443/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/probe due to access control checks.",
+          "stack": "XMLHttpRequest cannot load https://1-synthetic-p.client.protect.clerk.com:8443/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/probe due to access control checks.\n    at unknown (:6:34)\n    at Promise (:1:11)\n    at request (:1:48)\n    at request (:1:28)\n    at unknown (:1:23)\n    at evaluate (:292:22)\n    at unknown (:1:52)",
+          "sequence": 6,
+          "navigationId": 2,
+          "classification": "WEBKIT_NAVIGATION_LOADER_DIAGNOSTIC"
+        }
+      ],
+      "domFaults": [],
+      "instrumentationFailures": [],
+      "fatalErrors": [],
+      "diagnosticCount": 1
+    }
+  },
+  "fetchNavigationControl": {
+    "control": {
+      "status": 200,
+      "events": [
+        "loaded"
+      ]
+    },
+    "cancelled": {
+      "status": 0,
+      "events": [
+        "handled-network-error"
+      ]
+    },
+    "probeRequests": 1,
+    "report": {
+      "schemaVersion": 1,
+      "engine": "webkit",
+      "documents": [
+        {
+          "kind": "document",
+          "documentId": "1796696998840.0002:frh2ij6cntw",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        },
+        {
+          "kind": "document",
+          "documentId": "1796696998891:qkmnzt0cq6o",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 8
+        }
+      ],
+      "navigations": [
+        {
+          "id": 1,
+          "url": "https://www.dynamicintel.io/__fault-fixture/first",
+          "started": 1,
+          "previousDocumentId": null,
+          "previousOrigin": null,
+          "beforeUnload": null,
+          "pageHide": null,
+          "completed": true,
+          "documentId": "1796696998840.0002:frh2ij6cntw",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 3
+        },
+        {
+          "id": 2,
+          "url": "https://www.dynamicintel.io/__fault-fixture/replacement",
+          "started": 4,
+          "previousDocumentId": "1796696998840.0002:frh2ij6cntw",
+          "previousOrigin": "https://www.dynamicintel.io",
+          "beforeUnload": 5,
+          "pageHide": 7,
+          "completed": true,
+          "documentId": "1796696998891:qkmnzt0cq6o",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 9
+        }
+      ],
+      "events": [
+        {
+          "kind": "document",
+          "documentId": "1796696998840.0002:frh2ij6cntw",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        },
+        {
+          "kind": "beforeunload",
+          "documentId": "1796696998840.0002:frh2ij6cntw",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 5
+        },
+        {
+          "kind": "pagehide",
+          "documentId": "1796696998840.0002:frh2ij6cntw",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 7
+        },
+        {
+          "kind": "document",
+          "documentId": "1796696998891:qkmnzt0cq6o",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 8
+        }
+      ],
+      "pageErrors": [
+        {
+          "name": "Fetch API cannot load https",
+          "message": "/1-synthetic-request-p.client.protect.clerk.com/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/c/1-synthetic-request/probe due to access control checks.",
+          "stack": "Fetch API cannot load https://1-synthetic-request-p.client.protect.clerk.com/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/c/1-synthetic-request/probe due to access control checks.\n    at request (:2:36)\n    at request (:1:26)\n    at unknown (:1:23)\n    at evaluate (:292:22)\n    at unknown (:1:52)",
+          "sequence": 6,
+          "navigationId": 2,
+          "classification": "WEBKIT_NAVIGATION_LOADER_DIAGNOSTIC"
+        }
+      ],
+      "domFaults": [],
+      "instrumentationFailures": [],
+      "fatalErrors": [],
+      "diagnosticCount": 1
+    }
+  },
+  "stationaryFetchFailureControl": {
+    "fault": "INTERCEPTED_ACCESS_DENIED",
+    "result": {
+      "status": 0,
+      "events": [
+        "handled-network-error"
+      ]
+    },
+    "probeRequests": 1,
+    "report": {
+      "schemaVersion": 1,
+      "engine": "webkit",
+      "documents": [
+        {
+          "kind": "document",
+          "documentId": "1796696999124:wzlhekee96d",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "navigations": [
+        {
+          "id": 1,
+          "url": "https://www.dynamicintel.io/__fault-fixture/first",
+          "started": 1,
+          "previousDocumentId": null,
+          "previousOrigin": null,
+          "beforeUnload": null,
+          "pageHide": null,
+          "completed": true,
+          "documentId": "1796696999124:wzlhekee96d",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 3
+        }
+      ],
+      "events": [
+        {
+          "kind": "document",
+          "documentId": "1796696999124:wzlhekee96d",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "pageErrors": [
+        {
+          "name": "Fetch API cannot load https",
+          "message": "/1-synthetic-request-p.client.protect.clerk.com/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/c/1-synthetic-request/probe due to access control checks.",
+          "stack": "",
+          "sequence": 4,
+          "navigationId": null,
+          "classification": "UNRECOGNIZED_PAGE_ERROR"
+        }
+      ],
+      "domFaults": [],
+      "instrumentationFailures": [],
+      "fatalErrors": [
+        {
+          "name": "Fetch API cannot load https",
+          "message": "/1-synthetic-request-p.client.protect.clerk.com/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/c/1-synthetic-request/probe due to access control checks.",
+          "stack": "",
+          "sequence": 4,
+          "navigationId": null,
+          "classification": "UNRECOGNIZED_PAGE_ERROR"
+        }
+      ],
+      "diagnosticCount": 0
+    }
+  },
+  "failure": null
+}

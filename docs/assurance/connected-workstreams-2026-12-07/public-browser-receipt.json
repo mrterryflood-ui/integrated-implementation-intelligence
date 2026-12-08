@@ -1,0 +1,191 @@
+{
+  "state": "PASSED",
+  "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+  "sourceRevision": "18de839aa727448e0bacb5f7550d811228bd4b6d",
+  "workingTreeInputs": {
+    "app/planning/terminal.tsx": "012bb6f79bf429c0ab557655ee5c7090bc6f0cf6c0cfcdc025d16afb34597873",
+    "app/planning/contributions-workspace.tsx": "2990b9f0db98da9b6ef0d6b5c77214720217ca06f9d77f5e62c43eb8b1805348",
+    "app/planning/coverage-workspace.tsx": "16bc1be4d35dc700851a85bafd627842cfe9b2f49cfaaf34a17ce4d0c9279016",
+    "app/planning/planning.css": "1bd7ffd3cccfc66f2ebf00e30159c8dc5a53e7a16ab6b5eb79dffb9027aead3f",
+    "app/home.css": "f7cc39878ae52713b1b0e423dfde776827457cae9873337cbc3ba36561428a67",
+    "app/journey.css": "77cf372a860e4d040f3870e39e993d77839131d2544437e4b2071555481d5e46",
+    "app/coverage/coverage-fields.tsx": "4b047cf75ac2dad54869333bded76d945d7b14114ff8e9beacf71bede2f29835",
+    "app/coverage/coverage.module.css": "1e9ec2619cc1a232f7d72d9ba15f2c7210d0f81446f1da8d9b4912cce06ed211",
+    "app/coverage/navigator.tsx": "9045b89bf13282bec86367e1e3c967c5b63c17f64a9ed780e8a1a2243c94b986",
+    "app/coverage/marketplace-preview.tsx": "c04cf82e77e3f0924e7a4b2dabc3d478e1d83948012c5f6a8eae17c49c6ee359",
+    "lib/organizations/service.ts": "e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3",
+    "lib/organizations/contributions.ts": "951a31780301554f256c09a1c1213cfccd9e8f6927c6186b7ed8a67962105d62",
+    "lib/integrations/google-drive.ts": "37978678dbbcb36f2ac9425a71e284e418fae59699a845b8c0639c9b6c906a72",
+    "lib/coverage/contracts.ts": "1a90e064a1cd602861e725c0bebd1e9a50bf4531fda8b819eb7891ae747b23ee",
+    "lib/coverage/navigation.ts": "b6a117dfede21e311439f7688536485fd159427e6d6688b822c08de104ee2c3f",
+    "lib/coverage/storage.ts": "50b8e53c5501a91c6e537ca2a24ce5e13cafbbd416292f8b303440dfa1bd6c08",
+    "lib/coverage/handoff.ts": "0eb37ef24d708dcf3e3a955b20fa6d53431e561241b4ec4fd7c2210779012f45",
+    "lib/coverage/marketplace-contract.ts": "226f7fd004b36ab6ed855445ffaa1596c0b1749e66abd7d74cfd3aa5d9cfefe7",
+    "lib/integrations/marketplace.ts": "68c6dfc4149d1e0c2b001d5e97ca2fc2fb3891a4731b7086326870cb8b0359a5",
+    "lib/planning-navigation.ts": "816927f9322de9482d3c8e0e2a438a57ed95e6642c7623cf3c201a7643f906bf",
+    "db/003_organization_workflow.sql": "161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3",
+    "db/008_federation_accountability.sql": "8f151308c4d48fca3b06a21c31f91c3b8eda2004a612b904f03bed5513ed2c92",
+    "db/009_federation_retention.sql": "96c6e0a45024828bd2de4d74ebfb7f2d7f6f34b9a9e75974454a6fee30d8d874",
+    "db/011_governed_contributions.sql": "2dc5e88c9b987bcdfab8b093614fd88569bf6035fc8fe9479f55825916638dc6",
+    "db/012_family_coverage.sql": "df9357caf58f38fbe66532eb412be57a85a0cab6a062b47a9ec946274533cf8a",
+    "tests/e2e/connected-workstreams.mjs": "b858b06225b45388a82531bce5e43a1712fc37e8d68beef9b35bf1d531aaab77",
+    "package.json": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2"
+  },
+  "sourceChangedDuringRun": [],
+  "policyHashes": {
+    "IRON-ENG-001.md": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3",
+    "ISS-EBEAS-1.1.md": "7119522c4db4b7e388fb52fe47e55c8267c8fabd59adcb855767cb9d8ede4c7a",
+    "ISS-UCD-IS-SUPPLEMENT-2026-12-03.md": "7c5c8572fc72eb23c351268d75b5d455bbe9516e405cf77ba3c16afdb8f2b4b8"
+  },
+  "bundleSha256": "cd8b58f09d5f5af44ce6434c5c61575e761362c356d4e7d6d493e21a709b28be",
+  "cssSha256": "9774c7bca510d1f8ad1bbd1e1b86a71d387840c2bab4b2c519eb3a7244204d2a",
+  "observedAt": "2026-12-08T02:41:34.464Z",
+  "clerkAcceptance": false,
+  "productionDeploymentAcceptance": false,
+  "liveDatabase": false,
+  "realUserParticipation": false,
+  "accessibilityConformanceClaim": false,
+  "providerCalls": 0,
+  "externalPublication": false,
+  "paidServicesUsed": false,
+  "database": "Persistent synthetic PGlite with actual migrations003+008+009+011+012 and SET LOCAL ROLE dis_app_safe",
+  "scope": "Actual native React terminal, contribution and coverage components, production service functions and SQL/RLS; fixture HTTP transport and synthetic identity. Public candidate only if explicitly supplied.",
+  "outsideRequests": [],
+  "unexpected": [],
+  "serverErrors": [],
+  "requests": [],
+  "receipts": [
+    {
+      "label": "native-workstreams",
+      "state": "NOT_EXECUTED",
+      "reason": "Explicit public-only follow-up; refer to the separate exact-source native acceptance receipt."
+    },
+    {
+      "label": "public-desktop",
+      "state": "PASSED",
+      "scope": "ACTUAL_PUBLIC_NEXT_CANDIDATE_NOT_AUTHENTICATED_ACCEPTANCE",
+      "base": "http://127.0.0.1:3140",
+      "checks": [
+        "homepage_has_three_connected_entry_paths",
+        "public_coverage_path_renders_in_shared_navigation",
+        "state_exchange_selection_does_not_offer_federal_plan_preview",
+        "unverified_future_year_uses_official_selector",
+        "shared_skip_link_reachable_and_activated_by_keyboard",
+        "public_contribution_path_preserves_shared_navigation",
+        "four_illustrative_stories_preserve_same_capacity_comparator",
+        "comparison_controls_work_with_keyboard",
+        "unknown_comparative_benefit_visible",
+        "private_workspace_handoff_is_a_route_not_claimed_sign_in"
+      ],
+      "dimensions": [
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        }
+      ],
+      "screenshots": [
+        "connected-desktop-home.png",
+        "connected-desktop-public-coverage.png",
+        "connected-desktop-public-contribution.png",
+        "connected-desktop-comparison.png"
+      ],
+      "clientErrors": [],
+      "externalOriginsBlocked": []
+    },
+    {
+      "label": "public-mobile",
+      "state": "PASSED",
+      "scope": "ACTUAL_PUBLIC_NEXT_CANDIDATE_NOT_AUTHENTICATED_ACCEPTANCE",
+      "base": "http://127.0.0.1:3140",
+      "checks": [
+        "homepage_has_three_connected_entry_paths",
+        "public_coverage_path_renders_in_shared_navigation",
+        "state_exchange_selection_does_not_offer_federal_plan_preview",
+        "unverified_future_year_uses_official_selector",
+        "shared_skip_link_reachable_and_activated_by_keyboard",
+        "public_contribution_path_preserves_shared_navigation",
+        "four_illustrative_stories_preserve_same_capacity_comparator",
+        "comparison_controls_work_with_keyboard",
+        "unknown_comparative_benefit_visible",
+        "private_workspace_handoff_is_a_route_not_claimed_sign_in"
+      ],
+      "dimensions": [
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        }
+      ],
+      "screenshots": [
+        "connected-mobile-home.png",
+        "connected-mobile-public-coverage.png",
+        "connected-mobile-public-contribution.png",
+        "connected-mobile-comparison.png"
+      ],
+      "clientErrors": [],
+      "externalOriginsBlocked": []
+    }
+  ],
+  "error": null
+}

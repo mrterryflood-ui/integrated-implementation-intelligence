@@ -228,8 +228,8 @@ try{
  });
  await run('planning consent resets after changing organization A → B → A',async()=>{
   const {context,page}=await fixture();try{
-   await editSaved(page,'Synthetic investigation A');await shareConsent(page).check();await page.getByLabel('Active organization').selectOption(ids.orgB);await idle(page);
-   await page.getByLabel('Active organization').selectOption(ids.orgA);await editSaved(page,'Synthetic investigation A');await settle(page);
+   await editSaved(page,'Synthetic investigation A');await shareConsent(page).check();await page.getByLabel('Active workspace').selectOption(ids.orgB);await idle(page);
+   await page.getByLabel('Active workspace').selectOption(ids.orgA);await editSaved(page,'Synthetic investigation A');await settle(page);
    await page.screenshot({path:join(out,'planning-organization-return.png'),fullPage:true});
    assert.equal(await shareConsent(page).isChecked(),false,'Organization changes invalidate the earlier sharing confirmation');
   }finally{await context.close();}

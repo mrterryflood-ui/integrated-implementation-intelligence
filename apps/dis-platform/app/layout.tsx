@@ -1,5 +1,6 @@
 import "./home.css";
 import "./planning/planning.css";
+import "./journey.css";
 import PersistentSearch from "./persistent-search";
 import {ClerkProvider} from "@clerk/nextjs";
 import {productionIdentityBlocked} from "../lib/release-gates";

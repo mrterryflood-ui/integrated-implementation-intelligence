@@ -43,10 +43,10 @@ const ironHash=sha256(readFileSync(join(repoRoot,'docs/engineering/IRON-ENG-001.
 assert.equal(ironHash,'f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3');
 const bundled=await build({
   stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import Search from './app/persistent-search';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(<><Search/><Terminal subject={session.subject} displayName={session.displayName}/></>);`,resolveDir:appRoot,loader:'tsx'},
-  bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
+  bundle:true,write:false,outfile:'fixture.js',platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
 });
-const bundle=bundled.outputFiles[0].text;
-const css=readFileSync(join(appRoot,'app/home.css'),'utf8')+'\n'+readFileSync(join(appRoot,'app/planning/planning.css'),'utf8');
+const bundle=bundled.outputFiles.find(file=>file.path.endsWith('.js')).text;
+const css=(bundled.outputFiles.find(file=>file.path.endsWith('.css'))?.text||'')+'\n'+readFileSync(join(appRoot,'app/home.css'),'utf8')+'\n'+readFileSync(join(appRoot,'app/planning/planning.css'),'utf8');
 let db=new PGlite(dbPath),queue=Promise.resolve();
 // One PGlite connection cannot overlap transactions or per-subject SET LOCAL.
 const serialized=work=>{const next=queue.then(work);queue=next.catch(()=>{});return next;};

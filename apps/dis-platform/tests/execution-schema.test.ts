@@ -5,6 +5,33 @@ import {applyExecutionSchema,executionSchemaBundle,executionSchemaMode,verifyExe
 import type {Queryable} from '../lib/organizations/database';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {verifyConnectedSchema} from '../scripts/connected-schema';
+
+test('the reviewed 010 installation upgrades both workstreams without rewriting the old receipt or control data',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  const prior=executionSchemaBundle(undefined,true,true,true,false),current=executionSchemaBundle(),source='a'.repeat(40);
+  await applyExecutionSchema(q,prior,prior.sha256,source);
+  const receipt=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0];
+  const controls=(await db.query('SELECT * FROM dis_public_inquiry_control')).rows;
+  const upgraded=await applyExecutionSchema(q,current,current.sha256,source);
+  assert.equal(upgraded.contributionSchemaReady,true);assert.equal(upgraded.familyCoverageSchemaReady,true);
+  assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0],receipt);
+  assert.deepEqual((await db.query('SELECT * FROM dis_public_inquiry_control')).rows,controls);
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
+  await db.exec('BEGIN;SET LOCAL ROLE dis_app_safe');assert.equal((await verifyExecutionSchemaAsApplication(q,current)).familyCoverageSchemaReady,true);await db.exec('COMMIT');
+  // Independent privilege inspection rejects technical-admin authority writes.
+  await db.exec('GRANT INSERT ON dis_contribution_roots TO dis_app_safe');
+  await assert.rejects(verifyConnectedSchema(q),/CONNECTED_SCHEMA_PRIVILEGES_INVALID/);
+  await db.exec('REVOKE INSERT ON dis_contribution_roots FROM dis_app_safe');
+  await verifyExecutionSchema(q,current);
+  // Pin real definitions, not only policy names: a weakened owner clause fails.
+  await db.exec("ALTER POLICY dis_coverage_read ON dis_family_coverage_plans USING(dis_organization_role(organization_id) IS NOT NULL)");
+  await assert.rejects(verifyExecutionSchema(q,current),/SCHEMA_POLICY_FINGERPRINT_MISMATCH/);
+ }finally{await db.close();}
+});
 
 test('schema CLI defaults to no-op planning and rejects ambiguous or unsupported modes',()=>{
  assert.equal(executionSchemaMode([],{}),'plan');
