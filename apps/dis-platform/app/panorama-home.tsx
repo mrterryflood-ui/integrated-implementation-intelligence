@@ -2,6 +2,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useUser} from '@clerk/nextjs';
 import CommunityVoicesPanel from './community-voices-panel';
+import PanoramaStoryExplorer from './panorama-story-explorer';
+import {perspectiveDetail,type CouncilStakeholderId} from '../lib/council-stakeholder-journeys';
 import {CHANNELS,CHANNELS_ES,HERO_PHOTO,ROLES,ROLES_ES,STATUS_LABEL,STORY,STORY_ES,UI,type Channel,type Lang,type RoleId} from '../lib/panorama-channels';
 
 /** Panorama home: Roku-style channels, a personal board the visitor arranges
@@ -36,6 +38,7 @@ function BoardSync({prefs,setPrefs,onState}:{prefs:Prefs,setPrefs:(p:Prefs)=>voi
 }
 
 const TOUR=[
+ {sel:"#panorama-stories",title:"Follow three households",body:"Choose a story and a distinct stakeholder perspective. See the relevant responsibilities, tools and proposed outcome measures."},
  {sel:'.pw-roles',title:'Tell us who you are',body:'Pick a role. Every row below re-orders around what matters to you. Change it any time.'},
  {sel:'.pw-story',title:'The whole idea in 30 seconds',body:'Who we serve, what we do, why it matters, how it works, and what is new.'},
  {sel:'#pw-channels',title:'Channels, like a TV home screen',body:'Each tile opens a service or tool. The badge tells you honestly whether it works today.'},
@@ -56,6 +59,7 @@ function Tour({onClose}:{onClose:()=>void}){
 export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=false}:{privateReady:boolean,syncEnabled?:boolean,signedIn?:boolean}){
  const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState(''),[lang,setLang]=useState<Lang>('en');
  useEffect(()=>{const read=()=>setLang(document.documentElement.lang==='es'?'es':'en');read();const on=(e:Event)=>setLang((e as CustomEvent).detail==='es'?'es':'en');addEventListener('panorama:lang',on);return()=>removeEventListener('panorama:lang',on);},[]);
+ const [perspective,setPerspective]=useState<CouncilStakeholderId>('family');
  const u=UI[lang],story=lang==='es'?STORY_ES:STORY;
  useEffect(()=>{setPrefs(load());setReady(true);},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}},[prefs,ready]);
@@ -79,9 +83,11 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     <div className="pw-roles" role="group" aria-label={u.hereAs}>
      <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
     </div>
-    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#pw-channels">{u.browse}</a></div>
+    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#panorama-stories">{lang==='es'?'Historias y perspectivas':'Follow the stories'}</a><a className="pw-ghost" href="#pw-channels">{u.browse}</a></div>
    </div>
   </section>
+
+  <PanoramaStoryExplorer lang={lang} perspective={perspective} onPerspective={id=>{setPerspective(id);setPrefs(p=>({...p,role:perspectiveDetail(id).homeRole}));}}/>
 
   <section className="pw-story" aria-label="Panorama in 30 seconds">
    {story.map(s=><div key={s.k}><strong>{s.k}</strong><p>{s.v}</p></div>)}
