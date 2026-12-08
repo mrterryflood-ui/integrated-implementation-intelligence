@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {publicPanoramaHandoff,readPublicPanoramaHandoff,PANORAMA_INQUIRY_PREFIX} from "../lib/public-inquiry";
-import {auditInquiry,buildRosettaInquiryTransfer,createBrief,FRASI,validRate,type Inquiry,type Observation} from "../lib/rosetta-public-inquiry";
+import {auditInquiry,buildRosettaInquiryTransfer,createBrief,FRASI,rateBand,rateText,validRate,type Inquiry,type Observation} from "../lib/rosetta-public-inquiry";
 import {buildPanoramaInquirySnapshot,panoramaInquiryPlanningReport,validatePanoramaInquiryTransfer,validatePanoramaInquirySnapshot} from '../lib/panorama-inquiry-transfer';
 const observation=(id:string,kind:Observation["kind"],name:string,reading:string,source:string):Observation=>({id,kind,name,reading,source,detects:"Specific recorded property",misses:"Unmeasured causes and selection",scope:"",enabled:true});
 const base=():Inquiry=>({
@@ -164,4 +164,21 @@ test("handoff rejects invalid or sensitive inputs without silently truncating th
   assert.equal(readPublicPanoramaHandoff(PANORAMA_INQUIRY_PREFIX+encodeURIComponent(JSON.stringify(payload))).ok,false);
  }
  assert.equal(readPublicPanoramaHandoff(PANORAMA_INQUIRY_PREFIX+"%").ok,false);
+});
+test("the first printable non-zero rate carries its rounding band instead of a doubled point estimate",()=>{
+ const p=base();
+ p.strata=[{id:"s1",name:"Boundary count",observed:"1",eligible:"2000",source:"Synthetic count",finding:""},
+  {id:"s2",name:"Ordinary rate",observed:"3",eligible:"7",source:"Synthetic count",finding:""},
+  {id:"s3",name:"Measured zero",observed:"0",eligible:"12",source:"Synthetic count",finding:""}];
+ // 1 of 2000 is 50 per 100,000, the smallest accepted rate. One decimal place prints it as
+ // 0.1 percent, which is 100 per 100,000: the printed figure doubles a rate on the boundary.
+ assert.equal(validRate(p.strata[0]),0.1);
+ assert.deepEqual([rateBand(0.1).per100k,rateBand(0.1).per100kLow,rateBand(0.1).per100kHigh,rateBand(0.1).material],[100,50,150,true]);
+ assert.equal(rateBand(42.9).material,false);
+ assert.equal(rateText(p.strata[0]),"0.1% (50 to 150 per 100,000)");
+ assert.equal(rateText(p.strata[1]),"42.9%");
+ assert.equal(rateText(p.strata[2]),"0%");
+ const text=createBrief(p);
+ assert.match(text,/Boundary count: observed=1; eligible=2000; 0.1% \(50 to 150 per 100,000\) of the user-entered eligible denominator/);
+ assert.match(text,/Ordinary rate: observed=3; eligible=7; 42.9% of the user-entered eligible denominator/);
 });
