@@ -176,7 +176,7 @@ for(const [engine,label] of [[chromium,'desktop'],[mobileChromium?chromium:webki
   await page.waitForFunction(()=>document.querySelector('#council [data-testid="council-stakeholder-guide"]')?.getAttribute('data-hydrated')==='true');
   const story=guide.getByTestId('council-story-picker'),role=guide.getByTestId('council-stakeholder-picker');
   const roles=await role.locator('option').evaluateAll(options=>options.map(option=>option.value));
-  assert.equal(roles.length,11);
+  assert.equal(roles.length,28);
   let views=0;
   for(const [id,anchor] of [['marcus','six months'],['danielle','preeclampsia'],['bennetts','cheerleading']]){
    await story.selectOption(id);
@@ -230,7 +230,7 @@ for(const [engine,label] of [[chromium,'desktop'],[mobileChromium?chromium:webki
   assert.deepEqual(errors,[]);
   await guide.screenshot({path:join(destination,'council-stakeholder-'+label+'.png')});
   receipts.push({environment:label,roleStoryViews:views,postRequests:posts.length,pageErrors:errors,viewport:width,replaceKeptUntilConfirmed:true,consentReset:true,providerExecution:'NOT_RUN',humanComprehension:'NOT_MEASURED',...(pressure?{pressure}:{})});
-  console.log('PASS '+label+': 33 story/role views, explicit replacement, unchanged facts, consent reset, no dispatch or overflow');
+  console.log('PASS '+label+': 84 story/role views, explicit replacement, unchanged facts, consent reset, no dispatch or overflow');
  }finally{await context.close();await browser.close();}
 }
 writeFileSync(join(destination,'council-stakeholder-journey.json'),JSON.stringify({kind:'SYNTHETIC_CASE_BROWSER_ACCEPTANCE',receipts},null,2)+'\n');
