@@ -7,9 +7,10 @@ import {pathToFileURL} from 'node:url';
 import {Client} from 'pg';
 import type {Queryable} from '../lib/organizations/database';
 import {approvedDatabaseUrl} from '../lib/database-policy';
-import {CONNECTED_TABLES,connectedPolicySnapshot,verifyConnectedSchema} from './connected-schema';
+import {CONNECTED_TABLES,connectedPolicySnapshot,verifyConnectedSchema,type ConnectedSchemaScope} from './connected-schema';
+import {operatingSchemaScope,verifyOperatingSchema,operatingPolicySnapshot,EMPTY_OPERATING_SCOPE,INTEGRATION_TABLES,DOCUMENT_SCAN_TABLES,PREVIEW_CAPACITY_TABLES,type OperatingSchemaScope} from './operating-schema';
 
-const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_governed_contributions.sql','012_family_coverage.sql'] as const;
+const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_governed_contributions.sql','012_family_coverage.sql','013_integration_acceptance.sql','014_contribution_documents.sql','015_coverage_helper_contact.sql','016_marketplace_capacity.sql'] as const;
 const TABLES=['dis_ecosystem_runs','dis_public_inquiry_budgets','dis_public_inquiry_requests','dis_public_inquiry_control'];
 const FEDERATION_TABLES=['dis_federation_links','dis_federation_grants','dis_federation_transfers','dis_federation_receipts','dis_federation_consent_checks','dis_federation_receipt_deliveries'];
 const POLICIES=['dis_ecosystem_owner','dis_public_budget_server','dis_public_request_server','dis_public_control_server'];
@@ -23,16 +24,18 @@ export function executionSchemaMode(args:readonly string[],env:Record<string,str
  insist(mode==='plan'||mode==='apply'||mode==='verify','SCHEMA_MODE_INVALID');
  return mode;
 }
-export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeConnectedWorkstreams=true){
+export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeConnectedWorkstreams=true,includeOperatingControls=true){
  // Historical prefixes remain byte-identical for receipt-verified upgrades.
  // The CLI and current release always use the complete default bundle.
- const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeConnectedWorkstreams?5:FILES.length;
+ const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeConnectedWorkstreams?5:!includeOperatingControls?7:FILES.length;
  const migrations=FILES.slice(0,count).map(name=>{const sql=readFileSync(resolve(directory,name),'utf8');return{name,sha256:digest(sql),sql}});
  return{sha256:digest(JSON.stringify(migrations.map(({name,sha256})=>({name,sha256})))),migrations};
 }
 export async function verifyExecutionSchema(db:Queryable,bundle:ReturnType<typeof executionSchemaBundle>){
  const councilUsage=bundle.migrations.some(m=>m.name==='010_council_usage.sql');
- const connected=bundle.migrations.some(m=>m.name==='012_family_coverage.sql');
+ const connected:ConnectedSchemaScope={contributions:bundle.migrations.some(m=>m.name==='011_governed_contributions.sql'),familyCoverage:bundle.migrations.some(m=>m.name==='012_family_coverage.sql')};
+ const connectedReady=await verifyConnectedSchema(db,connected);
+ const operating=operatingSchemaScope(bundle.migrations),operatingReady=await verifyOperatingSchema(db,operating);
  const receipt=(await db.query('SELECT bundle_sha256 FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[bundle.sha256])).rows[0];
  insist(receipt?.bundle_sha256===bundle.sha256,'SCHEMA_RECEIPT_NOT_FOUND');
  const result=await db.query(`SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,
@@ -56,14 +59,13 @@ export async function verifyExecutionSchema(db:Queryable,bundle:ReturnType<typeo
   await verifyFederationSchema(db,retention);
   if(retention)await verifyFederationRetentionSchema(db);
   const retained=(await db.query('SELECT policy_sha256 FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[bundle.sha256])).rows[0];
-  insist(retained?.policy_sha256===await currentPolicyDigest(db,retention,connected),'SCHEMA_POLICY_FINGERPRINT_MISMATCH');
+  insist(retained?.policy_sha256===await currentPolicyDigest(db,retention,connected,operating),'SCHEMA_POLICY_FINGERPRINT_MISMATCH');
  }
  if(councilUsage)await verifyCouncilUsageSchema(db);
- if(connected)await verifyConnectedSchema(db);
  await db.query("SELECT set_config('dis.subject_id','dis:public:quota:v1',true)");
  const control=(await db.query('SELECT singleton FROM dis_public_inquiry_control')).rows;
  insist(control.length===1&&control[0].singleton===true,'QUOTA_CONTROL_ROW_REQUIRED');
- return{schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:councilUsage,contributionSchemaReady:connected,familyCoverageSchemaReady:connected,sha256:bundle.sha256,migrations:bundle.migrations.map(({name,sha256})=>({name,sha256})),dataRewritten:false,providerActivated:false};
+ return{schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:councilUsage,...connectedReady,...operatingReady,sha256:bundle.sha256,migrations:bundle.migrations.map(({name,sha256})=>({name,sha256})),dataRewritten:false,providerActivated:false};
 }
 
 /** Catalog-only readiness: no subject records are read or quota calls consumed. */
@@ -100,7 +102,7 @@ export async function verifyCouncilUsageSchema(db:Queryable){
   constraints.filter(c=>c.contype==='p'&&normalized(c.definition)==='PRIMARYKEYsubject_id,usage_day').length===1&&
   constraints.some(c=>c.conname==='dis_council_usage_subject_valid'&&c.contype==='c'&&normalized(c.definition)==='CHECKlengthsubject_id>=1ANDlengthsubject_id<=200')&&
   constraints.some(c=>c.conname==='dis_council_usage_calls_nonnegative'&&c.contype==='c'&&normalized(c.definition)==='CHECKcalls>=0'),'COUNCIL_USAGE_CONSTRAINT_MISMATCH');
- const policies=(await db.query("SELECT permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_council_usage'")).rows;
+ const policies=(await db.query("SELECT permissive,roles::text[] AS roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_council_usage'")).rows;
  insist(policies.length>0&&policies.every(p=>p.permissive==='PERMISSIVE'&&p.cmd==='ALL'&&p.roles.length===1&&p.roles[0]==='dis_app_safe'&&
   normalized(p.qual)==="subject_id=current_setting'dis.subject_id',true"&&normalized(p.with_check)==="subject_id=current_setting'dis.subject_id',true"),'COUNCIL_USAGE_ROW_POLICY_MISMATCH');
  const hooks=(await db.query(`SELECT
@@ -110,7 +112,7 @@ export async function verifyCouncilUsageSchema(db:Queryable){
   (SELECT count(*)::int FROM pg_index WHERE indrelid='public.dis_council_usage'::regclass AND (NOT indisvalid OR NOT indisready OR (indisunique AND NOT indisprimary))) AS invalid_indexes`)).rows[0];
  insist(hooks&&hooks.inheritance===0&&hooks.triggers===0&&hooks.rules===0&&hooks.invalid_indexes===0,'COUNCIL_USAGE_UNREVIEWED_BEHAVIOR');
 }
-async function currentPolicyDigest(db:Queryable,retention=false,connected=false){
+async function currentPolicyDigest(db:Queryable,retention=false,connected:ConnectedSchemaScope={contributions:false,familyCoverage:false},operating:OperatingSchemaScope=EMPTY_OPERATING_SCOPE){
  const policies=(await db.query("SELECT tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[]) ORDER BY tablename,policyname",[[...TABLES,...FEDERATION_TABLES]])).rows;
  const functions=(await db.query("SELECT pg_get_functiondef(p.oid) AS definition,p.proacl FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='dis_federation_lock_link' ORDER BY p.oid")).rows;
  if(!retention)return digest(JSON.stringify({policies,functions})); // Preserve historical 008 receipt semantics.
@@ -121,7 +123,8 @@ async function currentPolicyDigest(db:Queryable,retention=false,connected=false)
  const columnAcl=(await db.query("SELECT c.relname,a.attname,a.attacl FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname='dis_federation_transfers' AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum")).rows;
  const triggers=(await db.query("SELECT tgname,pg_get_triggerdef(oid) AS definition,tgenabled FROM pg_trigger WHERE tgrelid='public.dis_federation_retention_runs'::regclass AND NOT tgisinternal ORDER BY tgname")).rows;
  const retained={policies,functions,retentionPolicies,retentionFunctions,roles,acl,columnAcl,triggers};
- return digest(JSON.stringify(connected?{...retained,connected:await connectedPolicySnapshot(db)}:retained));
+ const base=connected.contributions||connected.familyCoverage?{...retained,connected:await connectedPolicySnapshot(db,connected)}:retained;
+ return digest(JSON.stringify(Object.values(operating).some(Boolean)?{...base,operating:await operatingPolicySnapshot(db,operating)}:base));
 }
 async function verifyFederationSchema(db:Queryable,retention=false){
  const tables=(await db.query(`SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity,
@@ -152,9 +155,9 @@ export async function verifyFederationRetentionSchema(db:Queryable){
  insist(fn?.prosecdef&&fn.owner==='dis_federation_retention_owner'&&fn.maintenance_execute&&!fn.app_execute&&fn.proconfig?.includes('row_security=on')&&fn.proconfig?.includes('search_path=pg_catalog, public'),'RETENTION_FUNCTION_AUTHORITY_INVALID');
  const audit=(await db.query("SELECT relrowsecurity,relforcerowsecurity,has_table_privilege('dis_app_safe',oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') AS app_access FROM pg_class WHERE oid=to_regclass('public.dis_federation_retention_runs')")).rows[0];
  insist(audit?.relrowsecurity&&audit.relforcerowsecurity&&!audit.app_access,'RETENTION_AUDIT_BOUNDARY_INVALID');
- const policies=(await db.query("SELECT policyname,roles FROM pg_policies WHERE schemaname='public' AND (tablename='dis_federation_retention_runs' OR policyname IN ('dis_federation_retention_read','dis_federation_retention_update'))")).rows;
+ const policies=(await db.query("SELECT policyname,roles::text[] AS roles FROM pg_policies WHERE schemaname='public' AND (tablename='dis_federation_retention_runs' OR policyname IN ('dis_federation_retention_read','dis_federation_retention_update'))")).rows;
  insist(policies.length===4&&policies.every(p=>p.roles.length===1&&p.roles[0]==='dis_federation_retention_owner'),'RETENTION_POLICY_AUTHORITY_INVALID');
- const applicationPolicy=(await db.query("SELECT roles FROM pg_policies WHERE schemaname='public' AND policyname='dis_federation_transfer_owner'")).rows[0];
+ const applicationPolicy=(await db.query("SELECT roles::text[] AS roles FROM pg_policies WHERE schemaname='public' AND policyname='dis_federation_transfer_owner'")).rows[0];
  insist(applicationPolicy?.roles.length===1&&applicationPolicy.roles[0]==='dis_app_safe','RETENTION_APPLICATION_POLICY_INVALID');
  const columns=(await db.query("SELECT attname,has_column_privilege('dis_federation_retention_owner',attrelid,attnum,'SELECT') AS r,has_column_privilege('dis_federation_retention_owner',attrelid,attnum,'UPDATE') AS u,has_column_privilege('dis_federation_retention_owner',attrelid,attnum,'INSERT') AS i FROM pg_attribute WHERE attrelid='public.dis_federation_transfers'::regclass AND attnum>0 AND NOT attisdropped")).rows;
  for(const c of columns)insist(c.r===['id','direction','state','payload','payload_retention_until','payload_purge_reason'].includes(c.attname)&&c.u===['payload','payload_purged_at','payload_purge_reason'].includes(c.attname)&&!c.i,'RETENTION_COLUMN_PRIVILEGE_INVALID');
@@ -199,12 +202,14 @@ export async function applyExecutionSchema(db:Queryable,bundle:ReturnType<typeof
    }
    if(pending.some(m=>m.name==='009_federation_retention.sql'))insist(!(await db.query("SELECT to_regclass('public.dis_federation_retention_runs') AS audit,to_regprocedure('public.dis_purge_federation_payloads(uuid,integer,text)') AS sweep")).rows.some(r=>r.audit||r.sweep),'UNRECORDED_RETENTION_SCHEMA_REQUIRES_REVIEW');
    if(pending.some(m=>m.name==='011_governed_contributions.sql'))insist((await db.query("SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",[CONNECTED_TABLES])).rows.length===0,'UNRECORDED_CONNECTED_SCHEMA_REQUIRES_REVIEW');
+   const pendingOperations=operatingSchemaScope(pending),unrecorded=[...(pendingOperations.acceptance?INTEGRATION_TABLES:[]),...(pendingOperations.documents?DOCUMENT_SCAN_TABLES:[]),...(pendingOperations.capacity?PREVIEW_CAPACITY_TABLES:[])];
+   if(unrecorded.length)insist((await db.query("SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",[unrecorded])).rows.length===0,'UNRECORDED_OPERATING_SCHEMA_REQUIRES_REVIEW');
    for(const item of pending){
     // The runner owns the one transaction spanning both reviewed additive files.
     const sql=item.sql.replace(/^\s*(?:BEGIN|COMMIT);\s*$/gm,'');
     await db.query(sql);
    }
-   await db.query('INSERT INTO dis_execution_schema_migrations(bundle_sha256,source_revision,migrations,policy_sha256) VALUES($1,$2,$3::jsonb,$4)',[bundle.sha256,sourceRevision,JSON.stringify(bundle.migrations.map(({name,sha256})=>({name,sha256}))),bundle.migrations.some(m=>m.name==='008_federation_accountability.sql')?await currentPolicyDigest(db,bundle.migrations.some(m=>m.name==='009_federation_retention.sql'),bundle.migrations.some(m=>m.name==='012_family_coverage.sql')):null]);
+   await db.query('INSERT INTO dis_execution_schema_migrations(bundle_sha256,source_revision,migrations,policy_sha256) VALUES($1,$2,$3::jsonb,$4)',[bundle.sha256,sourceRevision,JSON.stringify(bundle.migrations.map(({name,sha256})=>({name,sha256}))),bundle.migrations.some(m=>m.name==='008_federation_accountability.sql')?await currentPolicyDigest(db,bundle.migrations.some(m=>m.name==='009_federation_retention.sql'),{contributions:bundle.migrations.some(m=>m.name==='011_governed_contributions.sql'),familyCoverage:bundle.migrations.some(m=>m.name==='012_family_coverage.sql')},operatingSchemaScope(bundle.migrations)):null]);
   }
   const receipt=await verifyExecutionSchema(db,bundle);await db.query('COMMIT');return{...receipt,applied:!prior};
  }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error}

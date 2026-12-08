@@ -6,13 +6,14 @@ import {createHash,createPrivateKey,sign} from 'node:crypto';
  */
 export const DRIVE_VARIABLES = ['DIS_GOOGLE_DRIVE_ORGANIZATION_ID','DIS_GOOGLE_DRIVE_FOLDER_ID','DIS_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL','DIS_GOOGLE_DRIVE_PRIVATE_KEY'] as const;
 export const DRIVE_MAX_BYTES=262144;
+export const DRIVE_BINARY_MAX_BYTES=20*1024*1024;
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.readonly';
 const fileIdPattern=/^[a-zA-Z0-9_-]{10,200}$/;
 type Environment=Record<string,string|undefined>;
 export class DriveIntakeError extends Error {
  constructor(public code:'NOT_CONFIGURED'|'WRONG_ORGANIZATION'|'INVALID_LINK'|'ACCESS_DENIED'|'OUTSIDE_INTAKE'|'UNSUPPORTED'|'TOO_LARGE'|'SOURCE_CHANGED'|'UNAVAILABLE',message:string){super(message);}
 }
-export type DriveSnapshot={fileId:string;name:string;mimeType:string;version:string;modifiedTime:string;capturedAt:string;sha256:string;bytes:number;representation:string;representationMime:string;coverage:string;text?:string;base64?:string};
+export type DriveSnapshot={fileId:string;name:string;mimeType:string;version:string;modifiedTime:string;capturedAt:string;sha256:string;bytes:number;representation:string;representationMime:string;coverage:string;text?:string;base64?:string;originalUploadId?:string};
 export function driveReadiness(env:Environment=process.env,organizationId?:string){
  const missing=DRIVE_VARIABLES.filter(key=>!env[key]?.trim());
  const bound=Boolean(organizationId&&env.DIS_GOOGLE_DRIVE_ORGANIZATION_ID?.toLowerCase()===organizationId.toLowerCase());
@@ -41,7 +42,7 @@ function configuration(organizationId:string,env:Environment){
 async function boundedFetch(fetcher:typeof fetch,url:string,init:RequestInit,limit:number,signal:AbortSignal){
  let response:Response;try{response=await fetcher(url,{...init,redirect:'error',cache:'no-store',signal});}catch{throw new DriveIntakeError('UNAVAILABLE','Drive did not respond within the permitted capture request. Your saved work is unchanged.');}
  if(!response.ok){await response.body?.cancel();if(response.status===401||response.status===403||response.status===404)throw new DriveIntakeError('ACCESS_DENIED','Drive access is unavailable or revoked. Check that the file is shared with the configured intake service.');throw new DriveIntakeError('UNAVAILABLE','Drive could not provide this file. Retry after checking the source.');}
- if(Number(response.headers.get('content-length'))>limit){await response.body?.cancel();throw new DriveIntakeError('TOO_LARGE','This file exceeds the 256 KiB capture limit. Use a smaller review document or a clearly bounded excerpt.');}
+ if(Number(response.headers.get('content-length'))>limit){await response.body?.cancel();throw new DriveIntakeError('TOO_LARGE','This representation exceeds its capture limit. Text is limited to 256 KiB and private binary documents to 20 MiB. No partial source is retained.');}
  const reader=response.body?.getReader();if(!reader)throw new DriveIntakeError('UNAVAILABLE','Drive returned no response body.');
  const chunks:Uint8Array[]=[];let size=0;
  try{while(true){const item=await reader.read();if(item.done)break;size+=item.value.byteLength;if(size>limit){await reader.cancel();throw new DriveIntakeError('TOO_LARGE','Drive content exceeds the capture limit; no partial snapshot was retained.');}chunks.push(item.value);}}
@@ -81,8 +82,9 @@ export async function captureDriveSnapshot(organizationId:string,link:unknown,op
  }else if(['text/plain','text/markdown','text/csv','application/json'].includes(before.mimeType))isText=true;
  else if(!['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation'].includes(before.mimeType))throw new DriveIntakeError('UNSUPPORTED','Capture supports Google Docs, Sheets and Slides; text, Markdown, CSV, JSON, PDF, DOCX, XLSX and PPTX. Keep other files as links with an explicitly reviewed excerpt.');
  if(representation!=='original_bytes')url=`${base}/export?mimeType=${encodeURIComponent(representationMime)}`;
- if(Number(before.size)>DRIVE_MAX_BYTES)throw new DriveIntakeError('TOO_LARGE','This file exceeds the 256 KiB capture limit. No partial source was saved.');
- const bytes=await boundedFetch(fetcher,url,{headers},DRIVE_MAX_BYTES,signal);
+ const captureLimit=isText?DRIVE_MAX_BYTES:DRIVE_BINARY_MAX_BYTES;
+ if(Number(before.size)>captureLimit)throw new DriveIntakeError('TOO_LARGE','This file exceeds its capture limit: 256 KiB text or 20 MiB private binary document. No partial source was saved.');
+ const bytes=await boundedFetch(fetcher,url,{headers},captureLimit,signal);
  if(!bytes.length)throw new DriveIntakeError('UNAVAILABLE','Drive returned an empty source; no snapshot was saved.');
  const after=await metadata();validate(after);
  if(before.version!==after.version||before.modifiedTime!==after.modifiedTime||before.mimeType!==after.mimeType||before.name!==after.name)throw new DriveIntakeError('SOURCE_CHANGED','The Drive file changed while it was being captured. Retry so one complete version is reviewed.');

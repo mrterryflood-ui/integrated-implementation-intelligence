@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,mkdtempSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
@@ -165,6 +165,7 @@ test('governed contribution SQL and service: privacy, immutable versions, author
   for(const key of keys)delete process.env[key];Object.assign(process.env,{NODE_ENV:'test'});let actor:string|null='author';let transactions=0;
   (globalThis as any).__contributionRouteFixture={auth:()=>({userId:actor}),transaction:(user:string,work:(q:Queryable)=>Promise<any>)=>{transactions++;return as(user,work);}};
   const outfile=join(directory,'contribution-route.cjs');
+  symlinkSync(join(process.cwd(),'node_modules'),join(directory,'node_modules'),'dir');
   try{
    await build({entryPoints:['app/api/organizations/contributions/route.ts'],outfile,bundle:true,platform:'node',format:'cjs',packages:'external',logLevel:'silent',plugins:[{name:'synthetic-identity-real-contribution-sql',setup(b){
     b.onResolve({filter:/^@clerk\/nextjs\/server$/},()=>({path:'auth',namespace:'contribution-route-fixture'}));

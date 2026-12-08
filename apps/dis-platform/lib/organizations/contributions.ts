@@ -1,12 +1,13 @@
 import {randomUUID} from 'node:crypto';
 import type {Queryable} from './database';
 import {OrganizationError,lockOrganization,membership,text,uuid} from './service';
+import {attachContributionDocument,contributionDocumentSource,contributionDocumentStatus,requestDocumentScan,requireContributionDocument,type ContributionDocument} from './contribution-documents';
 import {captureDriveSnapshot,driveReadiness,DriveIntakeError,parseDriveLink,type DriveSnapshot} from '../integrations/google-drive';
 
 export const CONTRIBUTION_LANES=['evidence','tool','service'] as const;
 export const CONTRIBUTION_USES=['organization_library','public_resource'] as const;
 export type ContributionSource={url:string;status:'link_only'|'captured';snapshot?:DriveSnapshot};
-export type ContributionPayload={schemaVersion:'panorama.contribution.v1';title:string;lane:typeof CONTRIBUTION_LANES[number];summary:string;content:string;purpose:string;namedUse:typeof CONTRIBUTION_USES[number];classification:'organization'|'public_candidate'|'private_client';rightsConfirmed:boolean;rightsNotes:string;limitations:string;laneNotes:string;source:ContributionSource};
+export type ContributionPayload={schemaVersion:'panorama.contribution.v1';title:string;lane:typeof CONTRIBUTION_LANES[number];summary:string;content:string;purpose:string;namedUse:typeof CONTRIBUTION_USES[number];classification:'organization'|'public_candidate'|'private_client';rightsConfirmed:boolean;rightsNotes:string;limitations:string;laneNotes:string;source:ContributionSource;document?:ContributionDocument};
 type Capture=(organizationId:string,link:unknown)=>Promise<DriveSnapshot>;
 const json=(value:unknown)=>JSON.stringify(value);
 const strictObject=(value:any)=>{if(!value||typeof value!=='object'||Array.isArray(value))throw new OrganizationError('A structured contribution is required');return value as Record<string,any>};
@@ -17,7 +18,8 @@ export function normalizeContributionPayload(input:any,existing?:ContributionPay
  const p=strictObject(input),allowed=['title','lane','summary','content','purpose','namedUse','classification','rightsConfirmed','rightsNotes','limitations','laneNotes','sourceUrl'];
  if(Object.keys(p).some(key=>!allowed.includes(key)))throw new OrganizationError('The draft contains unsupported fields. Source-capture evidence can only be added by the server.');
  const url=safeLink(p.sourceUrl),source:ContributionSource=existing?.source?.url===url?existing.source:{url,status:'link_only'};
- const result:ContributionPayload={schemaVersion:'panorama.contribution.v1',title:text(p.title,180,true),lane:choice(p.lane,CONTRIBUTION_LANES,'contribution lane'),summary:text(p.summary||'',2000),content:text(p.content||'',60000),purpose:text(p.purpose||'',2000),namedUse:choice(p.namedUse,CONTRIBUTION_USES,'intended use'),classification:choice(p.classification,['organization','public_candidate','private_client'] as const,'privacy classification'),rightsConfirmed:p.rightsConfirmed===true,rightsNotes:text(p.rightsNotes||'',2000),limitations:text(p.limitations||'',4000),laneNotes:text(p.laneNotes||'',6000),source};
+ if(existing?.source?.snapshot?.originalUploadId&&url!==existing.source.url)throw new OrganizationError('Remove the attached Drive original before changing its source link. Its captured provenance must stay with the exact bytes.');
+ const result:ContributionPayload={schemaVersion:'panorama.contribution.v1',title:text(p.title,180,true),lane:choice(p.lane,CONTRIBUTION_LANES,'contribution lane'),summary:text(p.summary||'',2000),content:text(p.content||'',60000),purpose:text(p.purpose||'',2000),namedUse:choice(p.namedUse,CONTRIBUTION_USES,'intended use'),classification:choice(p.classification,['organization','public_candidate','private_client'] as const,'privacy classification'),rightsConfirmed:p.rightsConfirmed===true,rightsNotes:text(p.rightsNotes||'',2000),limitations:text(p.limitations||'',4000),laneNotes:text(p.laneNotes||'',6000),source,...(existing?.document?{document:existing.document}:{})};
  if(Buffer.byteLength(json(result))>730000)throw new OrganizationError('The combined draft and source exceed the snapshot limit. Use a smaller, explicitly bounded contribution.',413);return result;
 }
 async function draft(db:Queryable,org:string,id:string){const row=(await db.query('SELECT * FROM dis_contribution_drafts WHERE organization_id=$1 AND id=$2',[org,uuid(id)])).rows[0];if(!row)throw new OrganizationError('Private draft unavailable to this account',404);return row;}
@@ -38,7 +40,7 @@ function date(value:unknown,label:string){const stamp=typeof value==='string'?Da
 export async function actOnContribution(db:Queryable,actor:string,input:any,options:{capture?:Capture}={}){
  const p=strictObject(input),org=uuid(p.organizationId).toLowerCase(),action=text(p.action,60,true);
  const fields:Record<string,string[]>={
-  'save-draft':['id','version','payload','requestId'],'import-drive':['id','version'],'remove-drive-capture':['id','version'],'submit':['id','version','shareConfirmed'],
+  'save-draft':['id','version','payload','requestId'],'import-drive':['id','version'],'remove-drive-capture':['id','version'],'attach-original':['id','version','uploadId'],'remove-original':['id','version'],'request-document-scan':['id','version'],'submit':['id','version','shareConfirmed'],
   'delegate':['subject','lane','namedUse','permissions','authorityReference','expiresAt'],'revoke-delegation':['id','reason'],
   'review':['id','stateVersion','digest','outcome','notes','conflictDisclosure'],'approve':['id','stateVersion','digest','reviewedExactSnapshot','conditions','maintainerSubject','reviewDue','expiresAt'],
   'release':['id','stateVersion','digest','confirmInternalDistribution'],'withdraw':['id','stateVersion','digest','reason'],'suspend':['id','stateVersion','digest','reason'],'decline':['id','stateVersion','digest','reason'],
@@ -56,9 +58,25 @@ export async function actOnContribution(db:Queryable,actor:string,input:any,opti
   if(prior){if(!prior.same_payload)throw new OrganizationError('This create request already saved different content. Reopen the saved contribution before changing it.',409);delete prior.same_payload;return prior;}
   return(await db.query('INSERT INTO dis_contribution_drafts(id,organization_id,author_subject,payload) VALUES($1,$2,$3,$4::jsonb) RETURNING *',[creationId,org,actor,json(payload)])).rows[0];
  }
+ if(['attach-original','remove-original','request-document-scan'].includes(action)){
+  const row=await draft(db,org,p.id);expectVersion(row,p.version);
+  if(action==='request-document-scan'){
+   if(!row.payload.document)throw new OrganizationError('Attach a private original before requesting its scan.');
+   await requestDocumentScan(db,org,actor,row.payload.document);return {...row,documentStatus:await contributionDocumentStatus(db,org,actor,row.payload.document)};
+  }
+  const payload={...row.payload};
+  if(action==='attach-original'){
+   payload.document=await attachContributionDocument(db,org,actor,p.uploadId);
+   if(payload.source?.snapshot?.originalUploadId&&payload.source.snapshot.originalUploadId!==payload.document.uploadId)payload.source={url:payload.source.url,status:'link_only'};
+   const retainedSource=await contributionDocumentSource(db,org,payload.document);if(retainedSource)payload.source=retainedSource;
+   await requestDocumentScan(db,org,actor,payload.document);
+  }else{delete payload.document;if(payload.source?.snapshot?.originalUploadId)payload.source={url:payload.source.url,status:'link_only'};}
+  const updated=(await db.query('UPDATE dis_contribution_drafts SET payload=$1::jsonb,version=version+1 WHERE id=$2 AND organization_id=$3 AND version=$4 RETURNING *',[json(payload),row.id,org,row.version])).rows[0];
+  return {...updated,documentStatus:await contributionDocumentStatus(db,org,actor,payload.document)};
+ }
  if(action==='remove-drive-capture'){
   const row=await draft(db,org,p.id);expectVersion(row,p.version);
-  const payload={...row.payload,source:{url:row.payload.source.url,status:'link_only'}};
+  const payload={...row.payload,source:{url:row.payload.source.url,status:'link_only'}};if(row.payload.source?.snapshot?.originalUploadId)delete payload.document;
   return(await db.query('UPDATE dis_contribution_drafts SET payload=$1::jsonb,version=version+1 WHERE id=$2 AND organization_id=$3 AND version=$4 RETURNING *',[json(payload),row.id,org,row.version])).rows[0];
  }
  if(action==='import-drive'){
@@ -69,7 +87,7 @@ export async function actOnContribution(db:Queryable,actor:string,input:any,opti
   return(await db.query('UPDATE dis_contribution_drafts SET payload=$1::jsonb,version=version+1 WHERE id=$2 AND organization_id=$3 AND version=$4 RETURNING *',[json(payload),row.id,org,row.version])).rows[0];
  }
  if(action==='submit'){
-  const row=await draft(db,org,p.id);expectVersion(row,p.version);readyToSubmit(row.payload);
+  const row=await draft(db,org,p.id);expectVersion(row,p.version);readyToSubmit(row.payload);await requireContributionDocument(db,org,row.author_subject,row.payload.document);
   if(p.shareConfirmed!==true)throw new OrganizationError('Confirm that this exact version will be visible to organization members.');
   const prior=(await db.query('SELECT * FROM dis_contribution_snapshots WHERE draft_id=$1 AND organization_id=$2 AND draft_version=$3',[row.id,org,row.version])).rows[0];if(prior)return prior;
   return(await db.query('INSERT INTO dis_contribution_snapshots(id,draft_id,organization_id,author_subject,draft_version,payload,digest,last_actor,reason) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$4,$8) RETURNING *',[randomUUID(),row.id,org,actor,row.version,json(row.payload),row.digest,'Author confirmed sharing this exact snapshot with organization members.'])).rows[0];
@@ -127,7 +145,7 @@ export async function actOnContribution(db:Queryable,actor:string,input:any,opti
  if(action==='recheck-drive')return checkSource(db,actor,row,capture);
  if(action==='approve'){
   const grant=await authority(db,org,actor,row,'approve');if(row.state!=='in_review')throw new OrganizationError('Record a review recommendation before making a decision on this version',409);
-  readyToSubmit(row.payload);if(p.reviewedExactSnapshot!==true)throw new OrganizationError('Confirm that you inspected this complete stored representation and its limitations.');
+  readyToSubmit(row.payload);await requireContributionDocument(db,org,row.author_subject,row.payload.document);if(p.reviewedExactSnapshot!==true)throw new OrganizationError('Confirm that you inspected this complete stored representation and its limitations.');
   const source=await checkSource(db,actor,row,capture);if(source.blocked)return source;
   const maintainer=text(p.maintainerSubject,200,true);await membership(db,org,maintainer,true);
   const expires=date(p.expiresAt,'Approval expiry'),review=date(p.reviewDue,'Maintenance review');if(Date.parse(review)>Date.parse(expires))throw new OrganizationError('Maintenance review must occur by approval expiry');
@@ -136,6 +154,7 @@ export async function actOnContribution(db:Queryable,actor:string,input:any,opti
  }
  if(action==='release'){
   const grant=await authority(db,org,actor,row,'release');if(row.state!=='approved')throw new OrganizationError('This exact version needs a current approval before distribution can be recorded',409);
+  await requireContributionDocument(db,org,row.author_subject,row.payload.document);
   if(p.confirmInternalDistribution!==true)throw new OrganizationError('Confirm the internal approved-library destination. This does not publish externally or install a tool.');
   const approval=(await db.query('SELECT * FROM dis_contribution_approvals WHERE snapshot_id=$1 AND organization_id=$2',[row.id,org])).rows[0];
   if(!approval)throw new OrganizationError('Exact approval is unavailable',409);
@@ -157,7 +176,7 @@ async function checkSource(db:Queryable,actor:string,row:any,capture:Capture){
 }
 export async function releaseAvailability(db:Queryable,org:string,release:any,row?:any){
  const s=row||await snapshot(db,org,release.snapshot_id),a=(await db.query('SELECT * FROM dis_contribution_approvals WHERE id=$1 AND organization_id=$2',[release.approval_id,org])).rows[0];
- const reasons:string[]=[];if(s.state!=='released')reasons.push(`version is ${s.state}`);
+ const reasons:string[]=[];if(s.payload.document&&!(await contributionDocumentStatus(db,org,s.author_subject,s.payload.document))?.available)reasons.push('document scan is missing, failed, changed or expired');if(s.state!=='released')reasons.push(`version is ${s.state}`);
  if(!a)reasons.push('approval unavailable');else{
   const authorityRows=(await db.query('SELECT dis_contribution_authority($1,$2,$4,$5,$6) AS approval, dis_contribution_authority($1,$3,$4,$5,$7) AS release',[org,a.approver_subject,release.released_by,s.payload.lane,s.payload.namedUse,'approve','release'])).rows[0];
   if(authorityRows.approval!==a.authority_id)reasons.push('original approval authority is no longer current');if(authorityRows.release!==release.authority_id)reasons.push('release authority is no longer current');
@@ -179,11 +198,12 @@ export async function contributionWorkspace(db:Queryable,actor:string,organizati
  const root=(await db.query('SELECT dis_contribution_root($1,$2) AS id',[org,actor])).rows[0]?.id;
  const delegations=(await db.query('SELECT * FROM dis_contribution_delegations WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 101',[org])).rows;
  const permissions:Record<string,string[]>={};for(const lane of CONTRIBUTION_LANES)for(const use of CONTRIBUTION_USES){const granted:string[]=[];for(const action of ['approve','release','suspend'])if((await db.query('SELECT dis_contribution_authority($1,$2,$3,$4,$5) AS id',[org,actor,lane,use,action])).rows[0]?.id)granted.push(action);permissions[`${lane}:${use}`]=granted;}
- return {me,drafts:drafts.slice(0,50),snapshots:snapshots.slice(0,100),truncated:drafts.length>50||snapshots.length>100||delegations.length>100,roots,delegations:delegations.slice(0,100),permissions,canDelegate:Boolean(root),authorityState:roots.some(r=>r.active)?'ROOT_RECORDED':'OWNER_SETUP_REQUIRED',drive:driveReadiness(process.env,org),notice:'Private drafts are visible only to their author. Submitted snapshots are organization-visible. Approval and internal distribution are distinct; nothing here publishes externally, executes code, or enrolls a person in a service.'};
+ const documents=(await db.query("SELECT id,filename,actual_bytes,media_type,status FROM dis_organization_uploads WHERE organization_id=$1 AND owner_subject=$2 AND status='ARCHIVED' AND actual_bytes BETWEEN 1 AND 20971520 ORDER BY created_at DESC LIMIT 51",[org,actor])).rows;
+ return {me,documents:documents.slice(0,50),documentsTruncated:documents.length>50,drafts:drafts.slice(0,50),snapshots:snapshots.slice(0,100),truncated:drafts.length>50||snapshots.length>100||delegations.length>100,roots,delegations:delegations.slice(0,100),permissions,canDelegate:Boolean(root),authorityState:roots.some(r=>r.active)?'ROOT_RECORDED':'OWNER_SETUP_REQUIRED',drive:driveReadiness(process.env,org),notice:'Private drafts are visible only to their author. Submitted snapshots are organization-visible. Approval and internal distribution are distinct; nothing here publishes externally, executes code, or enrolls a person in a service.'};
 }
 export async function getContribution(db:Queryable,actor:string,organizationId:string,id:string,kind:'draft'|'snapshot'){
  const org=uuid(organizationId).toLowerCase();await membership(db,org,actor);
- if(kind==='draft'){const row=await draft(db,org,id);const history=(await db.query('SELECT version,digest,created_at FROM dis_contribution_draft_versions WHERE organization_id=$1 AND draft_id=$2 ORDER BY version DESC LIMIT 100',[org,row.id])).rows;return{...row,history};}
+ if(kind==='draft'){const row=await draft(db,org,id);const history=(await db.query('SELECT version,digest,created_at FROM dis_contribution_draft_versions WHERE organization_id=$1 AND draft_id=$2 ORDER BY version DESC LIMIT 100',[org,row.id])).rows;return{...row,history,documentStatus:await contributionDocumentStatus(db,org,row.author_subject,row.payload.document)};}
  const row=await snapshot(db,org,id);
  const reviews=(await db.query('SELECT * FROM dis_contribution_reviews WHERE organization_id=$1 AND snapshot_id=$2 ORDER BY created_at,id',[org,row.id])).rows;
  const approval=(await db.query('SELECT * FROM dis_contribution_approvals WHERE organization_id=$1 AND snapshot_id=$2',[org,row.id])).rows[0]||null;
@@ -191,5 +211,5 @@ export async function getContribution(db:Queryable,actor:string,organizationId:s
  const feedback=(await db.query('SELECT * FROM dis_contribution_feedback WHERE organization_id=$1 AND snapshot_id=$2 ORDER BY created_at,id LIMIT 200',[org,row.id])).rows;
  const events=(await db.query('SELECT * FROM dis_contribution_events WHERE organization_id=$1 AND snapshot_id=$2 ORDER BY state_version',[org,row.id])).rows;
  const sourceChecks=(await db.query('SELECT * FROM dis_contribution_source_checks WHERE organization_id=$1 AND snapshot_id=$2 ORDER BY created_at DESC,id DESC LIMIT 20',[org,row.id])).rows;
- return{...row,reviews,approval,release:release?{id:release.id,digest:release.digest,released_by:release.released_by,destination:release.destination,created_at:release.created_at,availability:await releaseAvailability(db,org,release,row)}:null,feedback,events,sourceChecks};
+ return{...row,documentStatus:await contributionDocumentStatus(db,org,row.author_subject,row.payload.document),reviews,approval,release:release?{id:release.id,digest:release.digest,released_by:release.released_by,destination:release.destination,created_at:release.created_at,availability:await releaseAvailability(db,org,release,row)}:null,feedback,events,sourceChecks};
 }

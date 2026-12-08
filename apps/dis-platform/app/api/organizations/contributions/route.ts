@@ -4,12 +4,15 @@ import {OrganizationError,uuid} from '../../../../lib/organizations/service';
 import {actOnContribution,contributionWorkspace,getContribution} from '../../../../lib/organizations/contributions';
 import {DriveIntakeError} from '../../../../lib/integrations/google-drive';
 import {BoundedJsonRequestError} from '../../../../lib/bounded-json-request';
+import {captureContributionDrive} from '../../../../lib/organizations/contribution-drive-intake';
+import {ObjectStoreError} from '../../../../lib/organizations/object-store';
 
 export const runtime='nodejs';
-export const maxDuration=30;
+export const maxDuration=180;
 function failure(error:unknown){
  if(error instanceof BoundedJsonRequestError)return organizationFailure(new OrganizationError(error.message,error.status));
  if(error instanceof DriveIntakeError)return organizationFailure(new OrganizationError(error.message,error.code==='NOT_CONFIGURED'?503:422));
+ if(error instanceof ObjectStoreError)return organizationFailure(new OrganizationError(error.message,error.status));
  if(!(error instanceof OrganizationError))console.error('Governed contribution request failed; transaction was not accepted.',{code:typeof(error as any)?.code==='string'?(error as any).code:'UNAVAILABLE'});
  return organizationFailure(error);
 }
@@ -21,6 +24,6 @@ export async function GET(req:Request){
 }
 export async function POST(req:Request){
  try{const actor=await organizationActor(),input=await readOrganizationAction(req);
-  const result=await inOrganizationTransaction(actor,db=>actOnContribution(db,actor,input));return organizationResponse({result});
+  const result=input?.action==='import-drive'?await captureContributionDrive(actor,input):await inOrganizationTransaction(actor,db=>actOnContribution(db,actor,input));return organizationResponse({result});
  }catch(error){return failure(error);}
 }

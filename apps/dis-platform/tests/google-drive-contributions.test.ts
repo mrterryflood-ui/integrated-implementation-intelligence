@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,verify} from 'node:crypto';
-import {captureDriveSnapshot,driveReadiness,parseDriveLink,DriveIntakeError,DRIVE_MAX_BYTES} from '../lib/integrations/google-drive';
+import {captureDriveSnapshot,driveReadiness,parseDriveLink,DriveIntakeError,DRIVE_MAX_BYTES,DRIVE_BINARY_MAX_BYTES} from '../lib/integrations/google-drive';
 
 const org='11111111-1111-4111-8111-111111111111',file='synthetic_file_001',folder='synthetic_intake_001';
 const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
@@ -48,4 +48,9 @@ test('bounded capture rejects permission failures, redirects, timeout, invalid J
 test('binary export is complete private custody, not a text-extraction or safety claim',async()=>{
  const bytes=new Uint8Array([0,1,2,3,254,255]);const mock=transport({before:meta({mimeType:'application/vnd.google-apps.spreadsheet'}),bytes});
  const result=await captureDriveSnapshot(org,link,{env,fetcher:mock.fetcher});assert.equal(result.base64,Buffer.from(bytes).toString('base64'));assert.equal(result.text,undefined);assert.equal(result.bytes,bytes.length);assert.equal(result.representation,'google_spreadsheet_xlsx_export');assert.ok(mock.urls[2].includes('spreadsheetml.sheet'));assert.match(result.coverage,/not the native document/);
+});
+test('ordinary binary files above text limit retain all bytes and enforce their separate 20MiB bound',async()=>{
+ const bytes=Buffer.alloc(DRIVE_MAX_BYTES+3000,42),mock=transport({before:meta({mimeType:'application/pdf',size:String(bytes.length)}),bytes});
+ const result=await captureDriveSnapshot(org,link,{env,fetcher:mock.fetcher});assert.deepEqual(Buffer.from(result.base64!,'base64'),bytes);assert.equal(result.bytes,bytes.length);
+ const oversized=transport({before:meta({mimeType:'application/pdf',size:String(DRIVE_BINARY_MAX_BYTES+1)})});await assert.rejects(captureDriveSnapshot(org,link,{env,fetcher:oversized.fetcher}),e=>e instanceof DriveIntakeError&&e.code==='TOO_LARGE');assert.equal(oversized.count(),2);
 });

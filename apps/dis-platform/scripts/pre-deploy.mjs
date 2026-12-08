@@ -37,9 +37,9 @@ try{
     r.schemaVersion==='dis.storage.canary.v1'&&r.synthetic===true&&r.status==='PASS'&&
     r.commitSha===revision.toLowerCase()&&r.failure===null&&r.cleanup?.state==='REMOVED');
   const schema=check('build/execution-schema.mjs',['verify'],r=>
-    r.schema==='dis-execution-schema-v1'&&r.schemaReady===true&&r.privateCouncilQuotaReady===true&&r.contributionSchemaReady===true&&r.familyCoverageSchemaReady===true&&/^[a-f0-9]{64}$/.test(r.sha256)&&
+    r.schema==='dis-execution-schema-v1'&&r.schemaReady===true&&r.privateCouncilQuotaReady===true&&r.contributionSchemaReady===true&&r.familyCoverageSchemaReady===true&&r.integrationAcceptanceSchemaReady===true&&r.documentScanSchemaReady===true&&r.coverageHandoffSchemaReady===true&&r.marketplaceCapacitySchemaReady===true&&/^[a-f0-9]{64}$/.test(r.sha256)&&
     r.dataRewritten===false&&r.providerActivated===false&&Array.isArray(r.migrations)&&
-    r.migrations.length===7&&r.migrations[0]?.name==='006_ecosystem_runs.sql'&&r.migrations[1]?.name==='007_public_inquiry_quota.sql'&&r.migrations[2]?.name==='008_federation_accountability.sql'&&r.migrations[3]?.name==='009_federation_retention.sql'&&r.migrations[4]?.name==='010_council_usage.sql'&&r.migrations[5]?.name==='011_governed_contributions.sql'&&r.migrations[6]?.name==='012_family_coverage.sql');
+    r.migrations.length===11&&['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_governed_contributions.sql','012_family_coverage.sql','013_integration_acceptance.sql','014_contribution_documents.sql','015_coverage_helper_contact.sql','016_marketplace_capacity.sql'].every((name,index)=>r.migrations[index]?.name===name));
   console.log(JSON.stringify({schema:'dis-predeploy-v1',status:'PASS',sourceRevision:revision.toLowerCase(),
     storageRunId:storage.runId,executionSchemaSha256:schema.sha256,checks:['storage','execution-schema-read-only']}));
 }catch(error){

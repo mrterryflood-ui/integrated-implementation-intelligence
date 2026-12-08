@@ -26,6 +26,12 @@ import {emptyCoveragePlan} from '../../lib/coverage/contracts.ts';
 import {DRIVE_VARIABLES} from '../../lib/integrations/google-drive.ts';
 import {marketplaceCapability} from '../../lib/integrations/marketplace.ts';
 import {COVERAGE_HANDOFF_PREFIX,COVERAGE_HANDOFF_TTL_MS} from '../../lib/coverage/handoff.ts';
+import {actOnIntegrationAcceptance,integrationAcceptanceWorkspace} from '../../lib/integrations/acceptance.ts';
+import {INTEGRATION_CHECKS} from '../../lib/integrations/acceptance-contract.ts';
+import {reserveOriginal,claimOriginalToken,completeOriginal} from '../../lib/organizations/storage.ts';
+import {createContributionDocumentDownload} from '../../lib/organizations/contribution-document-download.ts';
+import {scanDocumentBytes} from '../../lib/organizations/document-scan.ts';
+import {processDocumentScan} from '../../lib/organizations/document-scan-worker.ts';
 
 const appRoot=fileURLToPath(new URL('../../',import.meta.url));
 const repoRoot=resolve(appRoot,'../..');
@@ -50,6 +56,19 @@ async function noOverflow(page,label){
  const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
  assert.ok(dimensions.document<=dimensions.width+1&&dimensions.body<=dimensions.width+1,label+' horizontal page overflow: '+JSON.stringify(dimensions));
  return dimensions;
+}
+
+async function checkboxLabelLayout(page,name){
+ const layout=await page.getByRole('checkbox',{name,exact:true}).evaluate(control=>{
+  const label=control.closest('label'),text=label.querySelector('span'),c=control.getBoundingClientRect(),t=text.getBoundingClientRect(),l=label.getBoundingClientRect();
+  return {name:control.labels?.[0]?.textContent?.trim(),control:{width:c.width,height:c.height,top:c.top,right:c.right},text:{top:t.top,left:t.left},label:{height:l.height}};
+ });
+ // The workspace's global label rule previously moved the checkbox above its
+ // wording. Verify actual adjacency and the clickable label, not a CSS token.
+ assert.ok(Math.abs(layout.control.top-layout.text.top)<=12,name+' checkbox must sit beside its first text line.');
+ const gap=layout.text.left-layout.control.right;assert.ok(gap>=4&&gap<=32,name+' checkbox must remain adjacent to its wording.');
+ assert.ok(layout.control.width>=20&&layout.control.height>=20&&layout.label.height>=44,name+' control and clickable label became too small.');
+ return layout;
 }
 
 async function screenshot(page,name){
@@ -155,12 +174,13 @@ async function verifyPublicCandidate(browser,base){
 }
 
 const sourceFiles=[
- 'app/planning/terminal.tsx','app/planning/contributions-workspace.tsx','app/planning/coverage-workspace.tsx',
+ 'app/planning/terminal.tsx','app/planning/contributions-workspace.tsx','app/planning/coverage-workspace.tsx','app/planning/integration-acceptance-workspace.tsx',
  'app/planning/planning.css','app/home.css','app/journey.css','app/coverage/coverage-fields.tsx','app/coverage/coverage.module.css','app/coverage/navigator.tsx','app/coverage/marketplace-preview.tsx',
- 'lib/organizations/service.ts','lib/organizations/contributions.ts','lib/integrations/google-drive.ts',
- 'lib/coverage/contracts.ts','lib/coverage/navigation.ts','lib/coverage/storage.ts','lib/coverage/handoff.ts','lib/coverage/marketplace-contract.ts','lib/integrations/marketplace.ts','lib/planning-navigation.ts',
+ 'lib/organizations/service.ts','lib/organizations/contributions.ts','lib/contributions-owner-setup.ts','lib/integrations/google-drive.ts',
+ 'lib/organizations/contribution-documents.ts','lib/organizations/contribution-document-download.ts','lib/organizations/contribution-drive-intake.ts','lib/organizations/document-scan.ts','lib/organizations/document-scan-worker.ts','lib/organizations/storage.ts',
+ 'lib/coverage/contracts.ts','lib/coverage/navigation.ts','lib/coverage/storage.ts','lib/coverage/handoff.ts','lib/coverage/helper-contact.ts','app/coverage/helper-contact-fields.tsx','lib/coverage/marketplace-contract.ts','lib/integrations/marketplace.ts','lib/integrations/acceptance.ts','lib/integrations/acceptance-contract.ts','lib/planning-navigation.ts',
  'db/003_organization_workflow.sql','db/008_federation_accountability.sql','db/009_federation_retention.sql',
- 'db/011_governed_contributions.sql','db/012_family_coverage.sql','tests/e2e/connected-workstreams.mjs','package.json',
+ 'db/011_governed_contributions.sql','db/012_family_coverage.sql','db/013_integration_acceptance.sql','db/014_contribution_documents.sql','db/015_coverage_helper_contact.sql','tests/e2e/connected-workstreams.mjs','package.json',
 ];
 // Refuse to call the fixture with actual provider credentials in its process.
 for(const key of DRIVE_VARIABLES)assert.ok(!process.env[key],key+' must be absent for provider-free native verification.');
@@ -168,7 +188,7 @@ const inputs=Object.fromEntries(sourceFiles.map(path=>[path,sha256(readFileSync(
 const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:repoRoot,encoding:'utf8'}).trim();
 const policyHashes=Object.fromEntries(['IRON-ENG-001.md','ISS-EBEAS-1.1.md','ISS-UCD-IS-SUPPLEMENT-2026-12-03.md'].map(path=>[path,sha256(readFileSync(join(repoRoot,'docs/engineering',path)))]));
 const bundled=await build({
- stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import CoverageNavigator from './app/coverage/navigator';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(location.pathname==='/coverage'?<CoverageNavigator/>:<Terminal subject={session.subject} displayName={session.displayName}/>);`,resolveDir:appRoot,loader:'tsx'},
+ stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import CoverageNavigator from './app/coverage/navigator';import IntegrationAcceptance from './app/planning/integration-acceptance-workspace';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(location.pathname==='/coverage'?<CoverageNavigator/>:location.pathname==='/fixture/integrations'?<main className="org-shell"><IntegrationAcceptance organizationId={new URL(location.href).searchParams.get('organizationId')}/></main>:<Terminal subject={session.subject} displayName={session.displayName}/>);`,resolveDir:appRoot,loader:'tsx'},
  bundle:true,write:false,outdir:join(out,'bundle'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
 });
 const bundle=bundled.outputFiles.find(file=>file.path.endsWith('.js')).text;
@@ -182,8 +202,9 @@ const as=async(subject,work)=>serialized(async()=>{
  catch(error){await db.exec('ROLLBACK');throw error;}
 });
 await db.exec('CREATE ROLE dis_app_safe NOLOGIN;');
-for(const migration of ['003_organization_workflow.sql','008_federation_accountability.sql','009_federation_retention.sql','011_governed_contributions.sql','012_family_coverage.sql'])await db.exec(readFileSync(join(appRoot,'db',migration),'utf8'));
+for(const migration of ['003_organization_workflow.sql','008_federation_accountability.sql','009_federation_retention.sql','011_governed_contributions.sql','012_family_coverage.sql','013_integration_acceptance.sql','014_contribution_documents.sql','015_coverage_helper_contact.sql'])await db.exec(readFileSync(join(appRoot,'db',migration),'utf8'));
 const sessions=new Map();
+const documentBytes=new Map();
 function session(subject,displayName){const token=randomBytes(24).toString('hex');sessions.set(token,{subject,displayName});return token;}
 async function seed(label){
  const fixture={label};
@@ -199,9 +220,22 @@ async function seed(label){
  }
  // Operator-only fixture setup. Neither the service nor technical admin can do this.
  await db.query('INSERT INTO dis_contribution_roots(organization_id,subject_id,authority_reference,verified_by,verified_at) VALUES($1,$2,$3,$4,now())',[fixture.org.id,fixture.root,'SYNTHETIC FIXTURE authority only. Not Terry, delegation, or real organizational approval.','synthetic-fixture-operator']);
+ const bytes=Buffer.from('%PDF-1.7 SYNTHETIC browser original '+label+'. No medical document or live scanner acceptance.');
+ fixture.original=await as(fixture.admin,d=>reserveOriginal(d,fixture.admin,fixture.org.id,'synthetic-'+label+'.pdf',bytes.length,'railway'));
+ await as(fixture.admin,d=>claimOriginalToken(d,fixture.admin,fixture.org.id,fixture.original.id,fixture.original.pathname));
+ await as(fixture.admin,d=>completeOriginal(d,fixture.admin,fixture.org.id,fixture.original.id,{pathname:fixture.original.pathname,size:bytes.length,contentType:'application/pdf',sha256:sha256(bytes)}));
+ documentBytes.set(fixture.original.pathname,bytes);
  return fixture;
 }
 for(const fixture of fixtures)fixture.data=await seed(fixture.label);
+const syntheticDocumentStore={get:async pathname=>{const bytes=documentBytes.get(pathname);if(!bytes)throw new OrganizationError('Synthetic original missing',404);return {pathname,size:bytes.length,contentType:'application/pdf',sha256:sha256(bytes),stream:new ReadableStream({start(c){c.enqueue(bytes);c.close();}})};}};
+const downloadDocument=createContributionDocumentDownload({transaction:as,store:syntheticDocumentStore});
+async function runSyntheticDocumentScanner(verdict='CLEAN'){
+ return serialized(async()=>{await db.exec('SET ROLE dis_document_scanner');try{return await processDocumentScan(db,{store:syntheticDocumentStore,scan:bytes=>scanDocumentBytes(bytes,{env:{DIS_CLAMAV_HOST:'127.0.0.1',DIS_CLAMAV_TIMEZONE:'UTC',DIS_CLAMAV_CONFIG_ACCEPTED:'bounded-documents-v1'},exchange:async kind=>kind==='VERSION'?'ClamAV 1.4.3/27111/'+new Date(Date.now()-3600000).toUTCString().replace('GMT','').trim():verdict==='CLEAN'?'stream: OK':'stream: Synthetic.Browser.Fixture FOUND'})});}finally{await db.exec('RESET ROLE');}});
+}
+// These are non-secret fixture strings. Injected adapters below perform zero provider requests.
+const integrationEnv=org=>({CMS_MARKETPLACE_API_KEY:'SYNTHETIC-NOT-A-CREDENTIAL',DIS_GOOGLE_DRIVE_ORGANIZATION_ID:org,DIS_GOOGLE_DRIVE_FOLDER_ID:'synthetic-shared-intake',DIS_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL:'synthetic@example.invalid',DIS_GOOGLE_DRIVE_PRIVATE_KEY:'SYNTHETIC-NOT-A-PRIVATE-KEY',DIS_ENVIRONMENT_ID:'synthetic-browser',DIS_DEPLOYMENT_ID:'synthetic-browser-candidate',DIS_SOURCE_REVISION:sourceRevision});
+const integrationDependencies=org=>({env:integrationEnv(org),marketplace:async input=>input.action==='counties'?{kind:'counties',counties:[{fips:'48453',name:'Synthetic county'}]}:{kind:'plans',plans:[{id:'synthetic-plan'}]},capture:async()=>({fileId:'synthetic-file',name:'Synthetic sanitized file',mimeType:'text/plain',version:'1',modifiedTime:new Date().toISOString(),capturedAt:new Date().toISOString(),sha256:sha256('Synthetic sanitized fixture'),bytes:27,representation:'Synthetic text',representationMime:'text/plain',coverage:'Synthetic fixture only',text:'Synthetic sanitized fixture'})});
 const server=createServer(async(req,res)=>{
  const send=(body,status=200,type='application/json',extra={})=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',...extra});res.end(type==='application/json'?JSON.stringify(body):body);};
  try{
@@ -209,7 +243,7 @@ const server=createServer(async(req,res)=>{
   const token=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('fixture_session='))?.slice('fixture_session='.length);
   const current=sessions.get(token);if(!current)return send({error:authBoundary+': missing synthetic session'},401);
   const actor=current.subject;
-  if(['/planning','/coverage'].includes(url.pathname))return send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connected workstreams — synthetic verification fixture</title><link rel="stylesheet" href="/fixture.css"></head><body style="font-family:system-ui;margin:0;background:#f6f8fc;color:#1b3048"><div role="note" style="padding:10px 16px;background:#fff4d8;font-size:12px;overflow-wrap:anywhere">${authBoundary} · Synthetic organization and family · No connected providers</div><div id="root"></div><script id="fixture-session" type="application/json">${JSON.stringify(current)}</script><script src="/fixture.js"></script></body></html>`,200,'text/html');
+  if(['/planning','/coverage','/fixture/integrations'].includes(url.pathname))return send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connected workstreams — synthetic verification fixture</title><link rel="stylesheet" href="/fixture.css"></head><body style="font-family:system-ui;margin:0;background:#f6f8fc;color:#1b3048"><div role="note" style="padding:10px 16px;background:#fff4d8;font-size:12px;overflow-wrap:anywhere">${authBoundary} · Synthetic organization and family · No connected providers or real acceptance</div><div id="root"></div><script id="fixture-session" type="application/json">${JSON.stringify(current)}</script><script src="/fixture.js"></script></body></html>`,200,'text/html');
   if(url.pathname==='/fixture.js')return send(bundle,200,'text/javascript');
   if(url.pathname==='/fixture.css')return send(css,200,'text/css');
   if(url.pathname==='/favicon.ico'){res.writeHead(204);return res.end();}
@@ -217,6 +251,14 @@ const server=createServer(async(req,res)=>{
   let input;
   if(req.method==='POST'){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>1200000)throw new OrganizationError('Fixture request exceeds its bounded capacity',413);}input=JSON.parse(body);}
   const org=url.searchParams.get('organizationId');
+  if(url.pathname==='/api/organizations/integrations'){
+   if(req.method==='GET')return send({result:await as(actor,d=>integrationAcceptanceWorkspace(d,actor,org,integrationDependencies(org)))});
+   if(req.method==='POST'){const event={actor,path:url.pathname,action:input.action,organizationId:input.organizationId};requests.push(event);try{const result=await as(actor,d=>actOnIntegrationAcceptance(d,actor,input,integrationDependencies(input.organizationId)));event.status=200;return send({result});}catch(error){event.status=error.status||500;throw error;}}
+  }
+  if(url.pathname==='/api/organizations/contributions/document'&&req.method==='GET'){
+   const file=await downloadDocument(actor,org,url.searchParams.get('id'),url.searchParams.get('kind'));
+   return send(file.bytes,200,'application/octet-stream',{'Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':String(file.bytes.length),'Content-Security-Policy':"sandbox; default-src 'none'"});
+  }
   if(url.pathname==='/api/organizations'){
    if(req.method==='GET')return send(await as(actor,async d=>{
     if(!org)return{organizations:await listOrganizations(d)};
@@ -537,6 +579,137 @@ async function verifyCoverageJourney(pages,contexts,fixture,label,checks,dimensi
  return{organizationId:created.id,id:first.plan.id,version:3,digest:updated.plan.digest,export:exportPath,draftExport:draftPath};
 }
 
+async function verifyDocumentJourney(pages,contexts,fixture,label,checks,dimensions,images){
+ const page=pages.admin,title='Synthetic complete original '+label;
+ const payload={title,lane:'evidence',summary:'Synthetic complete-document browser rehearsal.',content:'Synthetic exact source review. This fixture contains no medical or private client content.',purpose:'Test full original custody in shared review',namedUse:'organization_library',classification:'organization',rightsConfirmed:true,rightsNotes:'Synthetic fixture for controlled browser testing.',limitations:'Protocol simulation only; no actual ClamAV or content acceptance.',laneNotes:'Synthetic document. No disease detection or clinical claim.',sourceUrl:'https://example.org/synthetic-document'};
+ const draft=await post(contexts.admin,contributionPath,{action:'save-draft',organizationId:fixture.org.id,requestId:crypto.randomUUID(),payload});
+ const reopen=async()=>{await page.goto(base+'/planning?'+new URLSearchParams({view:'contributions',organizationId:fixture.org.id}),{waitUntil:'domcontentloaded'});await page.getByRole('heading',{name:contributionHeading,exact:true}).waitFor();await page.getByRole('navigation',{name:'Contribution views'}).getByRole('button',{name:'My private drafts',exact:true}).click();await page.locator('.org-records button').filter({hasText:title}).click();await page.getByLabel('Contribution title',{exact:true}).waitFor();};
+ await reopen();await openDisclosure(page,'Attach a complete private original');
+ await page.getByRole('combobox',{name:'Your archived original',exact:true}).selectOption(fixture.original.id);
+ const attached=await actionResponse(page,contributionPath,'attach-original',()=>page.getByRole('button',{name:'Attach original and request scan',exact:true}).click());
+ assert.equal(attached.documentStatus.available,false);assert.equal(attached.documentStatus.request.state,'pending');
+ await page.getByRole('heading',{name:'Complete retained document',exact:true}).waitFor();
+ assert.equal(await page.getByRole('link',{name:'Download exact scanned document',exact:true}).count(),0);
+ await page.getByRole('checkbox',{name:'Share this exact saved version with organization members for review. Private draft history stays private.',exact:true}).check();
+ await actionResponse(page,contributionPath,'submit',()=>page.getByRole('button',{name:'Submit exact version',exact:true}).click(),409);
+ await page.getByRole('alert').filter({hasText:'current clean scanner receipt'}).waitFor();
+ checks.push('actual_document_selector_attaches_exact_private_original','queued_scan_does_not_allow_shared_submission_or_download');
+ const clean=await runSyntheticDocumentScanner();assert.equal(clean.verdict,'CLEAN');
+ await reopen();const link=page.getByRole('link',{name:'Download exact scanned document',exact:true});await link.waitFor();
+ const [download]=await Promise.all([page.waitForEvent('download'),link.click()]);const path=join(out,'connected-'+label+'-synthetic-original.pdf');await download.saveAs(path);
+ assert.deepEqual(readFileSync(path),documentBytes.get(fixture.original.pathname));
+ const privateDenied=await contexts.root.request.get(base+'/api/organizations/contributions/document?'+new URLSearchParams({organizationId:fixture.org.id,id:draft.id,kind:'draft'}));assert.equal(privateDenied.status(),404);
+ await page.getByRole('checkbox',{name:'Share this exact saved version with organization members for review. Private draft history stays private.',exact:true}).check();
+ const snapshot=await actionResponse(page,contributionPath,'submit',()=>page.getByRole('button',{name:'Submit exact version',exact:true}).click());
+ await openContribution(pages.root,fixture,title);const shared=pages.root.getByRole('link',{name:'Download exact scanned document',exact:true});await shared.waitFor();
+ const sharedHref=await shared.getAttribute('href');const [sharedDownload]=await Promise.all([pages.root.waitForEvent('download'),shared.click()]);const sharedPath=join(out,'connected-'+label+'-synthetic-shared-original.pdf');await sharedDownload.saveAs(sharedPath);assert.deepEqual(readFileSync(sharedPath),documentBytes.get(fixture.original.pathname));
+ const outsider=await contexts.outsider.request.get(base+sharedHref);assert.equal(outsider.status(),404);
+ await pages.root.getByRole('heading',{name:'Complete retained document',exact:true}).scrollIntoViewIfNeeded();dimensions.push(await noOverflow(pages.root,label+' complete document'));images.push(await screenshot(pages.root,'connected-'+label+'-complete-document.png'));
+ checks.push('protocol_fixture_clean_receipt_allows_exact_byte_private_download','root_cannot_download_another_members_private_draft','explicit_submission_allows_current_member_download_of_exact_scanned_bytes','outside_member_cannot_download_shared_document');
+ await post(contexts.admin,contributionPath,{action:'request-document-scan',organizationId:fixture.org.id,id:draft.id,version:attached.version});
+ const rejected=await runSyntheticDocumentScanner('REJECTED');assert.equal(rejected.verdict,'REJECTED');
+ await openContribution(pages.root,fixture,title);assert.equal(await pages.root.getByRole('link',{name:'Download exact scanned document',exact:true}).count(),0);
+ const held=await contexts.root.request.get(base+sharedHref);assert.equal(held.status(),409);
+ checks.push('later_rejected_protocol_scan_withholds_existing_shared_document_in_ui_and_service');
+ return {scanner:'INJECTED_SCANNER_PROTOCOL_FIXTURE_NOT_REAL_CLAMAV',objectStore:'IN_MEMORY_SYNTHETIC_BYTES_NOT_RAILWAY_ACCEPTANCE',uploadId:fixture.original.id,draftId:draft.id,snapshotId:snapshot.id,sha256:sha256(documentBytes.get(fixture.original.pathname)),state:'blocked_after_rejected_scan'};
+}
+
+async function verifyManualHelperJourney(page,context,coverage,label,checks,dimensions,images){
+ const today=await page.evaluate(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;});
+ await openDisclosure(page,'Plan and follow up with a helper');
+ const section=page.locator('details').filter({has:page.locator('summary').filter({hasText:'Plan and follow up with a helper'})}).first();
+ dimensions.push(await checkboxLabelLayout(page,'A manageable monthly premium'),await checkboxLabelLayout(page,'I choose to contact a helper and decide what information to share with them.'));
+ checks.push('private_coverage_and_helper_checkboxes_remain_adjacent_to_words_with_usable_label_targets');
+ assert.equal(await page.getByRole('button',{name:'Download my conversation brief',exact:true}).isDisabled(),true);
+ await page.getByRole('checkbox',{name:'I choose to contact a helper and decide what information to share with them.',exact:true}).check();
+ await page.getByRole('combobox',{name:'Helper role to contact',exact:true}).selectOption('assister');
+ await page.getByRole('combobox',{name:'Planned contact method',exact:true}).selectOption('phone');
+ await page.getByLabel('Helper contact follow-up date',{exact:true}).fill(futureDay(3));
+ let saved=await actionResponse(page,coveragePath,'save',()=>page.getByRole('button',{name:'Save private checklist',exact:true}).click());
+ assert.equal(saved.plan.version,4);assert.equal(saved.plan.body.helperContact.contactDate,'');assert.equal(saved.plan.body.helperContact.response,'not-recorded');
+ assert.equal(saved.plan.body.helperContact.choiceDate,today);
+ assert.equal(saved.plan.body.steps.help.state,'pending');
+ assert.match(await section.innerText(),/Prepared — no contact recorded/);
+ await section.locator('summary').first().scrollIntoViewIfNeeded();images.push(await screenshot(page,'connected-'+label+'-helper-prepared.png'));
+ const before=requests.length;
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download my conversation brief',exact:true}).click()]);
+ const path=join(out,'connected-'+label+'-helper-brief.txt');await download.saveAs(path);
+ const brief=readFileSync(path,'utf8');assert.match(brief,/has not sent it/);assert.match(brief,/Who will act next/);assert.doesNotMatch(brief,/responseSource|contactDate|owner_subject|organizationId/);assert.equal(requests.length,before);
+ checks.push('helper_contact_requires_explicit_household_choice','preparing_or_exporting_a_brief_does_not_send_or_complete_help','conversation_brief_excludes_private_progress_and_reply_details');
+ await page.getByLabel('Date I actually contacted the helper',{exact:true}).fill(today);
+ assert.match(await section.innerText(),/Contact reported — reply not recorded/);
+ await page.getByRole('combobox',{name:'Helper’s reply about availability',exact:true}).selectOption('waitlisted');
+ await page.getByRole('combobox',{name:'Reply source I reviewed',exact:true}).selectOption('phone-conversation');
+ await page.getByLabel('Date of the helper’s reply',{exact:true}).fill(today);
+ saved=await actionResponse(page,coveragePath,'save',()=>page.getByRole('button',{name:'Save private checklist',exact:true}).click());
+ assert.equal(saved.plan.version,5);assert.equal(saved.plan.body.helperContact.nextActor,'household');assert.match(await section.innerText(),/Help is not yet available/);
+ await section.locator('summary').first().scrollIntoViewIfNeeded();images.push(await screenshot(page,'connected-'+label+'-helper-waitlisted.png'));
+ const unavailableHelperOption=page.getByRole('combobox',{name:'Who will act next on helper contact?',exact:true}).locator('option[value="helper"]');
+ const unavailableHelperState=await unavailableHelperOption.evaluate(el=>({html:el.outerHTML,disabled:el.disabled,parentDisabled:el.parentElement.disabled}));
+ // Playwright's isDisabled() misreports a disabled option inside an enabled
+ // fieldset in this runtime (reproduced with a standalone native control).
+ // Verify the native property AND real keyboard selection, rather than weaken
+ // the requirement or change a correctly disabled production option.
+ assert.equal(unavailableHelperState.disabled,true,JSON.stringify(unavailableHelperState));
+ const nextActorControl=page.getByRole('combobox',{name:'Who will act next on helper contact?',exact:true});
+ await nextActorControl.focus();await page.keyboard.press('End');await page.keyboard.press('Enter');
+ assert.equal(await nextActorControl.inputValue(),'household');
+ const invalid={...saved.plan.body,helperContact:{...saved.plan.body.helperContact,nextActor:'helper'}};
+ await post(context,coveragePath,{action:'save',organizationId:coverage.organizationId,id:coverage.id,version:5,requestId:crypto.randomUUID(),body:invalid},400);
+ checks.push('waitlist_remains_unresolved_capacity_and_household_followup','unaccepted_helper_cannot_be_assigned_next_action');
+ await page.getByRole('combobox',{name:'Helper’s reply about availability',exact:true}).selectOption('can-help');
+ await page.getByRole('combobox',{name:'Who will act next on helper contact?',exact:true}).selectOption('helper');
+ saved=await actionResponse(page,coveragePath,'save',()=>page.getByRole('button',{name:'Save private checklist',exact:true}).click());
+ assert.equal(saved.plan.version,6);assert.equal(saved.plan.body.helperContact.nextActor,'helper');
+ assert.match(await section.innerText(),/Helper reply recorded by you/);assert.match(await section.innerText(),/has not authenticated the helper/);
+ await section.locator('summary').first().scrollIntoViewIfNeeded();dimensions.push(await noOverflow(page,label+' helper contact'));images.push(await screenshot(page,'connected-'+label+'-helper-contact.png'));
+ await page.getByLabel('Date I stopped this contact plan, if applicable',{exact:true}).fill(today);
+ saved=await actionResponse(page,coveragePath,'save',()=>page.getByRole('button',{name:'Save private checklist',exact:true}).click());
+ assert.equal(saved.plan.version,7);assert.equal(saved.plan.body.helperContact.response,'can-help');assert.equal(await page.getByRole('button',{name:'Download my conversation brief',exact:true}).isDisabled(),true);
+ assert.match(await section.innerText(),/Contact plan stopped/);await checkBrowserStorage(page);
+ await section.locator('summary').first().scrollIntoViewIfNeeded();images.push(await screenshot(page,'connected-'+label+'-helper-stopped.png'));
+ checks.push('recorded_reply_does_not_claim_authenticated_partner_acceptance','stopped_contact_retains_reply_history_and_disables_new_brief');
+ return {...coverage,version:saved.plan.version,digest:saved.plan.digest,helperBrief:path,dateContext:{localDay:today,utcDay:new Date().toISOString().slice(0,10),browserTimeZone:await page.evaluate(()=>Intl.DateTimeFormat().resolvedOptions().timeZone)}};
+}
+
+async function verifyIntegrationAcceptanceJourney(pages,contexts,fixture,label,checks,dimensions,images){
+ const path='/api/organizations/integrations',url=base+'/fixture/integrations?organizationId='+fixture.org.id;
+ await pages.admin.goto(url,{waitUntil:'domcontentloaded'});
+ await pages.admin.getByText('Connection acceptance evidence is restricted to the separately verified owner.',{exact:false}).waitFor();
+ assert.equal(await pages.admin.getByRole('button',{name:'Run and retain controlled exchange',exact:true}).count(),0);
+ const denied={action:'probe',provider:'cms_marketplace',organizationId:fixture.org.id,requestId:crypto.randomUUID(),sanitizedFixture:true,fixture:{state:'TX',year:2027,zipcode:'78701'}};
+ await post(contexts.admin,path,denied,403);
+ const page=pages.root;await page.goto(url,{waitUntil:'domcontentloaded'});
+ const card=page.locator('article').filter({has:page.getByRole('heading',{name:'CMS Marketplace preview',exact:true})});
+ await card.getByRole('status').filter({hasText:'No exchange recorded'}).waitFor();
+ await card.locator('summary').filter({hasText:'Run a controlled connection check'}).click();
+ assert.equal(await card.getByRole('button',{name:'Run and retain controlled exchange',exact:true}).isDisabled(),true);
+ await card.getByRole('checkbox',{name:/I have authorized this synthetic test/}).check();
+ const probed=await actionResponse(page,path,'probe',()=>card.getByRole('button',{name:'Run and retain controlled exchange',exact:true}).click());
+ assert.equal(probed.observation.state,'observed_success');assert.equal(probed.observation.result.data,'synthetic_fixture');
+ await card.getByRole('status').filter({hasText:'Exchange observed · owner review pending'}).waitFor();
+ await card.locator('summary').filter({hasText:'Record the completed owner review'}).click();
+ assert.equal(await card.getByRole('button',{name:'Record scoped acceptance',exact:true}).isDisabled(),true);
+ checks.push('connection_acceptance_is_owner_only_in_actual_component_and_service','controlled_probe_requires_explicit_synthetic_consent','successful_fixture_exchange_remains_review_pending');
+ // Deliberately fabricated case metadata is confined to this synthetic fixture and never a live acceptance record.
+ for(const [,name] of INTEGRATION_CHECKS.cms_marketplace)await card.getByRole('checkbox',{name:'Executed and passed: '+name,exact:true}).check();
+ const localDate=new Date(Date.now()-60000);const localValue=new Date(localDate.getTime()-localDate.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ await card.getByLabel('Connection case completion time',{exact:true}).fill(localValue);
+ await card.getByLabel('Connection evidence path',{exact:true}).fill('docs/assurance/SYNTHETIC-browser-fixture.json');
+ await card.getByLabel('Connection evidence SHA-256',{exact:true}).fill(sha256('SYNTHETIC browser case metadata — not real owner review'));
+ await card.getByRole('checkbox',{name:/I inspected the referenced evidence/}).check();
+ const accepted=await actionResponse(page,path,'accept',()=>card.getByRole('button',{name:'Record scoped acceptance',exact:true}).click());
+ assert.equal(accepted.review.evidence_kind,'owner_attestation');await card.getByRole('status').filter({hasText:'Scoped acceptance recorded'}).waitFor();
+ assert.match(await card.innerText(),/owner attestation/);
+ await card.getByRole('heading',{name:'CMS Marketplace preview',exact:true}).scrollIntoViewIfNeeded();dimensions.push(await noOverflow(page,label+' connection evidence'));images.push(await screenshot(page,'connected-'+label+'-connection-evidence.png'));
+ await card.locator('summary').filter({hasText:'Withdraw this acceptance'}).click();
+ await actionResponse(page,path,'revoke',()=>card.getByRole('button',{name:'Withdraw acceptance and retain history',exact:true}).click());
+ await card.getByRole('status').filter({hasText:'Acceptance withdrawn'}).waitFor();
+ await page.reload({waitUntil:'domcontentloaded'});await card.getByRole('status').filter({hasText:'Acceptance withdrawn'}).waitFor();
+ checks.push('fixture_owner_attestation_is_separate_from_exchange_observation','withdrawal_persists_and_invalidates_scoped_acceptance');
+ return{authBoundary,providerExchange:'INJECTED_SYNTHETIC_ADAPTER_NOT_LIVE',humanReview:'FABRICATED_TEST_METADATA_NOT_OWNER_ACCEPTANCE',observationId:probed.observation.id,reviewId:accepted.review.id,state:'revoked'};
+}
+
 let topLevelError=null,sourceChangedDuringRun=[];
 try{
  if(publicOnly)receipts.push({label:'native-workstreams',state:'NOT_EXECUTED',reason:'Explicit public-only follow-up; refer to the separate exact-source native acceptance receipt.'});
@@ -549,7 +722,10 @@ try{
     pages[role].on('pageerror',error=>clientErrors.push(error.message));
    }
    const contribution=await verifyContributionJourney(pages,contexts,fixture,label,checks,dimensions,images);
-   const coverage=await verifyCoverageJourney(pages,contexts,fixture,label,checks,dimensions,images);
+   const document=await verifyDocumentJourney(pages,contexts,fixture,label,checks,dimensions,images);
+   let coverage=await verifyCoverageJourney(pages,contexts,fixture,label,checks,dimensions,images);
+   coverage=await verifyManualHelperJourney(pages.family,contexts.family,coverage,label,checks,dimensions,images);
+   const integrationAcceptance=await verifyIntegrationAcceptanceJourney(pages,contexts,fixture,label,checks,dimensions,images);
    for(const page of Object.values(pages))await page.goto('about:blank');
    await serialized(async()=>{await db.close();db=new PGlite(dbPath);});
    const retained=await as(fixture.family,d=>getCoveragePlan(d,fixture.family,coverage.organizationId,coverage.id));
@@ -557,14 +733,14 @@ try{
    await pages.family.goto(base+'/planning?'+new URLSearchParams({view:'coverage',organizationId:coverage.organizationId}),{waitUntil:'domcontentloaded'});
    await pages.family.getByRole('heading',{name:'Your coverage checklist',exact:true}).waitFor();
    await pages.family.getByRole('combobox',{name:'Resume checklist',exact:true}).selectOption(coverage.id);
-   await pages.family.getByRole('status').filter({hasText:'Resumed saved revision 3.'}).waitFor();
+   await pages.family.getByRole('status').filter({hasText:'Resumed saved revision '+coverage.version+'.'}).waitFor();
    await openContribution(pages.root,fixture,contribution.title,'Approved library');
    await pages.root.getByRole('heading',{name:'Historical distribution record — currently on hold',exact:true}).waitFor();
    const record=await as(fixture.root,d=>getContribution(d,fixture.root,fixture.org.id,contribution.snapshot.id,'snapshot'));
    assert.equal(record.digest,contribution.snapshot.digest);assert.equal(record.state,'suspended');assert.equal(record.release.availability.available,false);
    checks.push('persistent_database_restart_retains_private_checklist_and_exact_digest','persistent_restart_retains_immutable_approval_release_and_maintenance_hold');
    assert.deepEqual(clientErrors,[]);assert.deepEqual(serverErrors,[]);assert.deepEqual(outsideRequests,[]);assert.deepEqual(unexpected,[]);
-   receipts.push({label:'native-'+label,state:'PASSED',authBoundary,engine:'chromium',device:label==='mobile'?'Pixel 7 emulation':'desktop',checks,dimensions,screenshots:images,contribution,coverage,clientErrors});
+   receipts.push({label:'native-'+label,state:'PASSED',authBoundary,engine:'chromium',device:label==='mobile'?'Pixel 7 emulation':'desktop',checks,dimensions,screenshots:images,contribution,document,coverage,integrationAcceptance,clientErrors});
    console.log('PASS connected native '+label+': '+checks.length+' workflow and boundary checks');
   }catch(error){
    for(const [role,page] of Object.entries(pages))images.push(await screenshot(page,'connected-native-'+label+'-'+role+'-failure.png').catch(()=>null));
@@ -581,7 +757,7 @@ finally{
   policyHashes,bundleSha256:sha256(bundle),cssSha256:sha256(css),observedAt:new Date().toISOString(),
   clerkAcceptance:false,productionDeploymentAcceptance:false,liveDatabase:false,realUserParticipation:false,
   accessibilityConformanceClaim:false,providerCalls:0,externalPublication:false,paidServicesUsed:false,
-  database:'Persistent synthetic PGlite with actual migrations003+008+009+011+012 and SET LOCAL ROLE dis_app_safe',
+  database:'Persistent synthetic PGlite with actual migrations003+008+009+011+012+013+014+015 and SET LOCAL ROLE dis_app_safe',
   scope:'Actual native React terminal, contribution and coverage components, production service functions and SQL/RLS; fixture HTTP transport and synthetic identity. Public candidate only if explicitly supplied.',
   outsideRequests,unexpected,serverErrors,requests,receipts,error:topLevelError,
  },null,2));

@@ -1,8 +1,10 @@
 import {BARRIERS,COVERAGE_STEPS,EVIDENCE_KINDS,HOUSEHOLD_GROUPS,PATHWAYS,PRIORITIES,RESPONSIBLE_ROLES,STATES} from './navigation';
+import {validateHelperContact,type HelperContact} from './helper-contact';
 export const COVERAGE_PLAN_SCHEMA='panorama.coverage-plan.v1';
+export const COVERAGE_HELPER_PLAN_SCHEMA='panorama.coverage-plan.v2';
 export type CoverageStepId=typeof COVERAGE_STEPS[number][0];
 export type CoverageStep={state:'pending'|'reported'|'confirmation-recorded';responsibleRole:string;dueDate:string;eventDate:string;evidenceKind:string};
-export type CoveragePlan={schemaVersion:typeof COVERAGE_PLAN_SCHEMA;state:string;year:number;priorities:string[];paths:{group:string;pathway:string}[];barriers:string[];steps:Record<CoverageStepId,CoverageStep>;reviewDate:string};
+export type CoveragePlan={schemaVersion:typeof COVERAGE_PLAN_SCHEMA|typeof COVERAGE_HELPER_PLAN_SCHEMA;state:string;year:number;priorities:string[];paths:{group:string;pathway:string}[];barriers:string[];steps:Record<CoverageStepId,CoverageStep>;reviewDate:string;helperContact?:HelperContact};
 export class CoverageInputError extends Error {constructor(message:string){super(message);this.name='CoverageInputError';}}
 export function plain(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;}
 function exact(value:Record<string,unknown>,keys:readonly string[]){if(Object.keys(value).length!==keys.length||keys.some(k=>!Object.hasOwn(value,k)))throw new CoverageInputError('Only the coverage checklist fields can be saved. Remove personal identifiers, notes and documents.');}
@@ -15,8 +17,11 @@ function choices(value:unknown,allowed:readonly string[]){if(!Array.isArray(valu
 export function emptyCoveragePlan(state='TX',year=2027):CoveragePlan{return {schemaVersion:COVERAGE_PLAN_SCHEMA,state,year,priorities:[],paths:[],barriers:[],steps:Object.fromEntries(COVERAGE_STEPS.map(([id])=>[id,{state:'pending',responsibleRole:'unassigned',dueDate:'',eventDate:'',evidenceKind:'none'}])) as CoveragePlan['steps'],reviewDate:''};}
 export function validateCoveragePlan(input:unknown,now=new Date()):CoveragePlan {
   if(!plain(input))throw new CoverageInputError('A coverage checklist is required.');
-  exact(input,['schemaVersion','state','year','priorities','paths','barriers','steps','reviewDate']);
-  if(input.schemaVersion!==COVERAGE_PLAN_SCHEMA)throw new CoverageInputError('Unsupported coverage checklist version.');
+  const withHelper=input.schemaVersion===COVERAGE_HELPER_PLAN_SCHEMA;
+  exact(input,['schemaVersion','state','year','priorities','paths','barriers','steps','reviewDate',...(withHelper?['helperContact']:[])]);
+  if(input.schemaVersion!==COVERAGE_PLAN_SCHEMA&&!withHelper)throw new CoverageInputError('Unsupported coverage checklist version.');
+  let helperContact:HelperContact|undefined;
+  if(withHelper){try{helperContact=validateHelperContact(input.helperContact,now);}catch(e){throw new CoverageInputError(e instanceof Error?e.message:'Check the helper contact fields.');}}
   if(!Array.isArray(input.paths)||input.paths.length>12)throw new CoverageInputError('Choose up to 12 household coverage pathways.');
   const paths=input.paths.map(p=>{if(!plain(p))throw new CoverageInputError('Invalid household pathway.');exact(p,['group','pathway']);return {group:choice(p.group,HOUSEHOLD_GROUPS.map(x=>x[0]),'Choose a household group, without names.'),pathway:choice(p.pathway,PATHWAYS.map(x=>x.id),'Choose an official coverage pathway.')};});
   if(new Set(paths.map(p=>p.group+':'+p.pathway)).size!==paths.length)throw new CoverageInputError('A household pathway was included twice.');
@@ -36,5 +41,5 @@ export function validateCoveragePlan(input:unknown,now=new Date()):CoveragePlan 
     if(id==='access'&&state==='confirmation-recorded')throw new CoverageInputError('Record care access as a reported experience; this checklist cannot independently verify it.');
     steps[id]={state,responsibleRole:choice(raw.responsibleRole,RESPONSIBLE_ROLES.map(x=>x[0]),'Choose a responsible role.'),dueDate,eventDate,evidenceKind};
   }
-  return {schemaVersion:COVERAGE_PLAN_SCHEMA,state:coverageState(input.state),year:coverageYear(input.year),priorities:choices(input.priorities,PRIORITIES.map(x=>x[0])),paths:paths.sort((a,b)=>(a.group+a.pathway).localeCompare(b.group+b.pathway)),barriers:choices(input.barriers,BARRIERS.map(x=>x[0])),steps,reviewDate:day(input.reviewDate)};
+  return {schemaVersion:withHelper?COVERAGE_HELPER_PLAN_SCHEMA:COVERAGE_PLAN_SCHEMA,state:coverageState(input.state),year:coverageYear(input.year),priorities:choices(input.priorities,PRIORITIES.map(x=>x[0])),paths:paths.sort((a,b)=>(a.group+a.pathway).localeCompare(b.group+b.pathway)),barriers:choices(input.barriers,BARRIERS.map(x=>x[0])),steps,reviewDate:day(input.reviewDate),...(withHelper?{helperContact}: {})};
 }

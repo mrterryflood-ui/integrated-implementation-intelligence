@@ -17,12 +17,12 @@ export default function Integrations(){
   <section aria-labelledby="connection-paths"><h2 id="connection-paths">Start with the work you need to do</h2><div className="journey-grid">
    <article className="journey-card"><p className="journey-eyebrow">FAMILY COVERAGE</p><h3>Explore benefits and keep follow-up together</h3>
     <p>Official state and coverage-year routes, comparison questions and a private follow-up checklist are available. A live plan preview needs the CMS connection.</p>
-    <p role="status"><strong>{marketplace.configured?'CMS key configured · live acceptance pending':'CMS plan previews · setup needed'}</strong></p>
+    <p role="status"><strong>{marketplace.configured?'CMS key configured · review scoped evidence in your workspace':'CMS plan previews · setup needed'}</strong></p>
     <p>{marketplace.notice}</p><Link className="journey-button" href="/coverage">Find coverage support</Link>
    </article>
    <article className="journey-card"><p className="journey-eyebrow">GOVERNED COLLABORATION</p><h3>Submit a contribution and follow its review</h3>
     <p>A contributor can save a private draft and submit a fixed version for review. Approval and release require Terry or a currently authorized delegate for that specific use.</p>
-    <p role="status"><strong>{drive.configured?'Drive intake configured · live acceptance pending':'Drive capture · setup needed'}</strong></p>
+    <p role="status"><strong>{drive.configured?'Drive intake configured · review scoped evidence in your workspace':'Drive capture · setup needed'}</strong></p>
     <p>Link and pasted-text submissions work without Drive capture. Shared organization intake requires a dedicated service identity and access to the selected folder.</p>
     <Link className="journey-button" href="/collaborate">Contribute to the work</Link>
    </article>
@@ -34,6 +34,8 @@ export default function Integrations(){
   </div></section>
   <section className="journey-card" aria-labelledby="activation-heading"><h2 id="activation-heading">Connection setup and acceptance</h2>
    <p>The platform can be explored before credentials are supplied. The platform owner adds credentials to protected server settings when ready, then verifies each connection with a controlled example.</p>
+   <p>The verified owner can retain a controlled synthetic exchange, record the completed adverse-case review, and withdraw or renew acceptance in the existing workspace. These records are scoped to the organization, deployment, exact source and configuration; the public page does not expose them.</p>
+   <Link className="journey-button" href="/planning?view=connections">Open connection evidence in my workspace</Link>
    <details><summary>For the platform owner: what the two connections require</summary>
     <h3>CMS Marketplace preview</h3><p>Use an authorized CMS Marketplace API key. Verify supported years, the selected county, plan details and failure recovery before relying on live previews. A preview is an estimate; official Marketplace decisions and insurer confirmation remain separate steps.</p>
     <p><a href="https://developer.cms.gov/marketplace-api" target="_blank" rel="noopener noreferrer">CMS Marketplace API documentation</a></p>

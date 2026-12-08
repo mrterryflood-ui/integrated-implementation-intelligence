@@ -57,12 +57,12 @@ Google Docs export as plain text. Layout, figures, comments, attachments and nat
 3. Try an unrelated folder, nested file, shortcut, unsupported type, oversized file, wrong organization and a file without download access. Verify no shared snapshot appears.
 4. Edit the test source during capture and after submission. Verify a partial/changed capture is rejected and an older approval cannot attach to a new version.
 5. Remove the provider’s file/folder grant and rotate the signing key using the provider’s authorized process. Verify capture fails safely and the last accepted snapshot remains historical evidence, not current availability.
-6. Attempt to submit a binary capture. Verify both service and SQL deny shared submission. Do not treat a file hash or archive as a malware-scan receipt.
+6. Capture a complete supported binary into the private archive. Verify service and SQL deny submission and downloads while its scan is missing, failed, rejected or expired. Through the separately operated scanner, record a current clean receipt for its exact hash and bytes; verify permitted submission and exact-file download, then source-change, expiry and revocation denials. A file hash, queue entry or archive is not a scan receipt. Use [the document intake operator procedure](panorama-document-intake.md).
 7. Approve and release an exact sanitized text snapshot, recheck it, then withdraw access or authority. Verify the current availability label reflects the hold. Source monitoring is explicit; there is no automatic continuous watch. A Drive check older than 24 hours makes availability stale.
 
 ## 5. Owner and delegate setup
 
-The owner record is separate from the technical workspace administrator. Use the prepared SQL and evidence contract in `apps/dis-platform/lib/contributions-owner-setup.ts` through the existing approved database operator path. Do not add an application endpoint that lets an administrator bootstrap themselves as owner.
+The owner record is separate from the technical workspace administrator. Use `scripts/contribution-owner.ts` plan/apply/verify and the evidence contract in `apps/dis-platform/lib/contributions-owner-setup.ts` through the approved database operator path. A protected request file, its reviewed digest and the declared exact source revision are required. The tool does not authenticate identity evidence or sign its receipt. An application administrator cannot bootstrap themselves as owner.
 
 Before provisioning, independently verify the exact organization UUID, Terry’s authenticated subject ID, active membership, authority evidence reference, verifier and verification time, and any expiry. A display name or email guess is insufficient. Inspect the existing row first. Parameterized provisioning must return exactly one row; an existing conflicting root requires investigation, not automatic replacement. No such production row has been created by this implementation.
 
@@ -70,11 +70,11 @@ After setup, Terry can issue a bounded delegation for an evidence, tool or servi
 
 ## 6. Database migration and recovery
 
-Migrations 011 and 012 are additive. The existing execution-schema runner includes them in a seven-file, SHA-256-pinned bundle, preserves reviewed historical prefixes, checks restricted-role privileges and fingerprints the new policies, functions, columns, constraints and triggers. It does not run automatically when the app starts.
+Migrations 011–016 are additive. The existing execution-schema runner now uses an eleven-file, SHA-256-pinned bundle (006–016), preserves reviewed historical prefixes, checks restricted-role privileges and fingerprints policies, functions, columns, constraints, roles and triggers. The operating additions cover connection evidence, document quarantine/scanning, household helper records and shared preview capacity. The migration does not run automatically when the app starts.
 
 In the reviewed source checkout, run `node --import tsx scripts/execution-schema.ts plan` from `apps/dis-platform`. It reports the proposed bundle without contacting a database. An authorized operator reviews that digest and the exact source revision, takes/validates the appropriate backup and restore procedure, and only then uses the existing migration command with the reviewed digest and operator connection. The application role cannot apply the migration or write owner authority.
 
-After an authorized apply, run the existing read-only verify command through the restricted application role. Require `schemaReady`, `privateCouncilQuotaReady`, `contributionSchemaReady` and `familyCoverageSchemaReady` together. The pre-deploy check rejects the old five-file bundle for this release. A schema receipt is separate from actual owner provisioning and provider verification.
+After an authorized apply, run the existing read-only verify command through the restricted application role. Require `schemaReady`, `privateCouncilQuotaReady`, `contributionSchemaReady`, `familyCoverageSchemaReady`, `integrationAcceptanceSchemaReady`, `documentScanSchemaReady`, `coverageHandoffSchemaReady` and `marketplaceCapacitySchemaReady` together. The pre-deploy check rejects older bundles for this release. A schema receipt is separate from actual owner provisioning, scanner deployment and provider verification.
 
 Test an old reviewed 010 installation upgrade in isolation, retain existing control data and receipt, restart, read back both new workflows, and deny cross-user/tenant access. The rollback test should prove transaction atomicity when a statement fails. A production rollback or restore plan must be rehearsed in the approved environment; destructive down-migrations and deletion of user data are not an automatic recovery strategy.
 
