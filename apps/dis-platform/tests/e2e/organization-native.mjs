@@ -31,7 +31,7 @@ const authBoundary='FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE';
 const sha256=value=>createHash('sha256').update(value).digest('hex');
 const sourceFiles=[
   'app/planning/terminal.tsx','app/planning/meeting-workspace.tsx','app/planning/implementation-editor.tsx',
-  'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','db/009_federation_retention.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx',
+  'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','db/009_federation_retention.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts',
   'lib/organizations/service.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
   'lib/organizations/knowledge-passages.ts','lib/organizations/knowledge-provider.ts','lib/organizations/presentation.ts',
   'lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
@@ -41,12 +41,22 @@ const inputs=Object.fromEntries(sourceFiles.map(path=>[path,sha256(readFileSync(
 const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{cwd:repoRoot,encoding:'utf8'}).trim();
 const ironHash=sha256(readFileSync(join(repoRoot,'docs/engineering/IRON-ENG-001.md')));
 assert.equal(ironHash,'f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3');
+// This standalone native fixture has no Next application router. Supply only
+// its two navigation adapters, and the real memory-only Panorama provider.
+// The separate candidate-browser journeys exercise the actual Next runtime.
+const nativeNavigationFixture={name:'native-fixture-next-navigation',setup(builder){
+  builder.onResolve({filter:/^next\/(?:link|navigation)$/},args=>({path:args.path,namespace:'native-fixture-next'}));
+  builder.onLoad({filter:/.*/,namespace:'native-fixture-next'},args=>({loader:'js',resolveDir:appRoot,contents:args.path==='next/link'
+    ? `import React from 'react';export default React.forwardRef(function FixtureLink({href,children,...props},ref){if(typeof href!=='string')throw new Error('Native fixture requires a string link');return React.createElement('a',{...props,href,ref},children);});`
+    : `export function usePathname(){return window.location.pathname;}export function useRouter(){return {push(href){window.location.assign(href);}};}`}));
+}};
 const bundled=await build({
-  stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import Search from './app/persistent-search';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(<><Search/><Terminal subject={session.subject} displayName={session.displayName}/></>);`,resolveDir:appRoot,loader:'tsx'},
-  bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
+  stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import Search from './app/persistent-search';import{PanoramaSession}from'./app/panorama-session';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(<PanoramaSession><Search/><Terminal subject={session.subject} displayName={session.displayName}/></PanoramaSession>);`,resolveDir:appRoot,loader:'tsx'},
+  bundle:true,write:false,outfile:'fixture.js',platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
+  plugins:[nativeNavigationFixture],
 });
-const bundle=bundled.outputFiles[0].text;
-const css=readFileSync(join(appRoot,'app/home.css'),'utf8')+'\n'+readFileSync(join(appRoot,'app/planning/planning.css'),'utf8');
+const bundle=bundled.outputFiles.find(file=>file.path.endsWith('.js')).text;
+const css=(bundled.outputFiles.find(file=>file.path.endsWith('.css'))?.text||'')+'\n'+readFileSync(join(appRoot,'app/home.css'),'utf8')+'\n'+readFileSync(join(appRoot,'app/planning/planning.css'),'utf8');
 let db=new PGlite(dbPath),queue=Promise.resolve();
 // One PGlite connection cannot overlap transactions or per-subject SET LOCAL.
 const serialized=work=>{const next=queue.then(work);queue=next.catch(()=>{});return next;};
@@ -180,6 +190,50 @@ try{
     try{
       const navigation=await page.goto(base+'/planning?view=meetings&organizationId='+fixture.org.id,{waitUntil:'domcontentloaded'});
       assert.equal(navigation.status(),200);await page.getByRole('heading',{name:'Meetings & decisions',exact:true}).waitFor();
+      await page.locator('.org-topline .org-eyebrow').filter({hasText:fixture.org.name}).waitFor({state:'visible'});
+      const permittedSearch=page.getByLabel('Search permitted records',{exact:true});
+      // The persistent form is outside the busy fieldset. Wait for the actual
+      // selected workspace snapshot and enabled terminal before this bound use.
+      await permittedSearch.click();
+      assert.equal(await page.getByRole('combobox',{name:'Active workspace',exact:true}).inputValue(),fixture.org.id);
+      // Exercise the restored professional search against the real terminal,
+      // without executing research or weakening its separate consent boundary.
+      const persistent=page.locator('.dis-persistent-search');
+      const questionInput=persistent.getByLabel('Ask your next question',{exact:true});
+      const questionMode=persistent.getByRole('combobox');
+      const quickQuestion='Synthetic '+label+' workspace lookup';
+      const beforeSearch={writes:requests.length,unexpected:unexpected.length,outside:outsideRequests.length};
+      await questionMode.selectOption('quick');await questionInput.fill(quickQuestion);
+      await persistent.getByRole('button').click();
+      await page.waitForFunction(expected=>document.querySelector('.org-filterbar input')?.value===expected,quickQuestion);
+      assert.equal(await permittedSearch.inputValue(),quickQuestion);
+      assert.equal(new URL(page.url()).pathname,'/planning','workspace search must not send the user back to public discovery');
+      assert.equal(requests.length,beforeSearch.writes);assert.equal(unexpected.length,beforeSearch.unexpected);assert.equal(outsideRequests.length,beforeSearch.outside);
+      await permittedSearch.fill('');
+      await page.getByRole('navigation',{name:'Organization views'}).getByRole('button',{name:'Research & receipts',exact:true}).click();
+      await page.getByRole('heading',{name:'Investigate without leaving the plan',exact:true}).waitFor();
+      const researchConsent=page.getByRole('checkbox',{name:/^Send this non-identifying question to public research services/});
+      const platformConsent=page.getByRole('checkbox',{name:/^Also query relevant, permitted platform aggregate capabilities/});
+      await researchConsent.check();await platformConsent.check();
+      const deepQuestion='How could the synthetic '+label+' team improve digital skills adoption?';
+      await questionMode.selectOption('deep');await questionInput.fill(deepQuestion);
+      await persistent.getByRole('button').click();
+      await page.waitForFunction(expected=>document.querySelector('.org-card textarea[maxlength="1200"]')?.value===expected,deepQuestion);
+      const preparedQuestion=page.locator('.org-card').filter({has:page.getByRole('heading',{name:'Investigate without leaving the plan',exact:true})}).locator('textarea[maxlength="1200"]');
+      // getByLabel's text matcher includes a controlled textarea's serialized
+      // value inside its wrapping label. Check the real associated label
+      // separately so a populated value cannot invalidate exact field lookup.
+      assert.deepEqual(await preparedQuestion.evaluate(field=>Array.from(field.labels||[],label=>{const copy=label.cloneNode(true);copy.querySelectorAll('textarea,input,select').forEach(control=>control.remove());return copy.textContent.trim();})),['Question']);
+      assert.equal(await preparedQuestion.inputValue(),deepQuestion);
+      assert.equal(new URL(page.url()).pathname,'/planning');
+      assert.equal(await researchConsent.isChecked(),false,'a new prepared question requires renewed research consent');
+      assert.equal(await platformConsent.isChecked(),false,'a new prepared question requires renewed aggregate-platform consent');
+      assert.equal(await page.getByRole('button',{name:'Run research and retain receipts',exact:true}).isDisabled(),true);
+      assert.equal(requests.length,beforeSearch.writes,'preparation performs no write or provider execution');
+      assert.equal(unexpected.length,beforeSearch.unexpected);assert.equal(outsideRequests.length,beforeSearch.outside);
+      checks.push('persistent_quick_search_stays_in_authorized_workspace','persistent_deep_question_is_prepared_without_execution','new_deep_question_resets_both_transfer_permissions');
+      await page.getByRole('navigation',{name:'Organization views'}).getByRole('button',{name:'Meetings & decisions',exact:true}).click();
+      await page.getByRole('heading',{name:'Meetings & decisions',exact:true}).waitFor();
       await workspace.getByRole('button',{name:'Start with a question',exact:true}).click();
       await workspace.getByLabel('Agenda item or question title',{exact:true}).fill(itemTitle(label));
       await workspace.getByLabel('What are we deciding?',{exact:false}).fill('Should we run a four-session digital skills pilot? The working group needs a decision before scheduling.');

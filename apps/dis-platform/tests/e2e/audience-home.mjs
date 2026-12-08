@@ -8,6 +8,16 @@ const out=process.env.DIS_E2E_ARTIFACT_DIR||'test-results/dis-audience-browser';
 mkdirSync(out,{recursive:true});
 let server,browser;
 const receipts=[];
+async function openAudiencePaths(page){
+ // Version 0.4 keeps the same destinations behind progressive disclosure.
+ // Use the actual controls: directly forcing details.open would hide a defect.
+ for(const name of ['Open the guided investigation and perspective tools','Starting points for people and teams']){
+  const summary=page.locator('summary').filter({hasText:new RegExp('^'+name+'$')});
+  if(await summary.locator('..').getAttribute('open')===null)await summary.click();
+ }
+ const summary=page.locator('summary').filter({hasText:/^Starting points for people and teams$/});
+ return summary.locator('..').getByRole('link');
+}
 try{
  if(process.env.DIS_E2E_START_SERVER==='1'){
   server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',new URL(base).port],{stdio:['ignore','ignore','pipe']});
@@ -17,7 +27,7 @@ try{
  for(const viewport of [{width:1365,height:950},{width:390,height:844}]){
   const page=await browser.newPage({viewport}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const response=await page.goto(base,{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);
-  await page.locator('#start').scrollIntoViewIfNeeded();const cards=page.locator('.audience-card');assert.equal(await cards.count(),8);
+  const cards=await openAudiencePaths(page);assert.equal(await cards.count(),8,'all prior audience destinations remain available');
   for(const card of await cards.all())assert.match(await card.getAttribute('href'),/^\//,'each audience has a native destination');
   const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(dimensions.document<=dimensions.width+1,'no horizontal page overflow');
   await page.screenshot({path:out+'/audiences-'+viewport.width+'.png',fullPage:false});
@@ -46,26 +56,27 @@ try{
   await page.waitForURL('**/rosetta#instruments');
   const reality=page.getByRole('combobox',{name:'Instrument 1 reality',exact:true});
   for(const kind of ['Designed','Operational','Experienced'])assert.equal(await reality.getByRole('option',{name:kind,exact:true}).count(),1);
-  await page.goto(base);
+  await page.goto(base+'/#wraparound');
   await page.locator('#wraparound').getByRole('link',{name:/Explore ChainWeb and research/}).click();
   await page.waitForURL('**/research-program');
   await page.getByRole('heading',{name:'Understand the population. Investigate the causes. Test what works.',exact:true}).waitFor({state:'visible'});
-  await page.goto(base);
+  await page.goto(base+'/#wraparound');
   await page.locator('#wraparound').getByRole('link',{name:/Coordinate the wider ecosystem/}).click();
   await page.getByRole('region',{name:'Coordinate the ecosystem',exact:true}).waitFor({state:'visible'});
-  await page.goto(base);
+  await page.goto(base+'/#wraparound');
   await wrap.getByRole('link',{name:/Healthcare and veterans/}).click();
   await page.getByRole('region',{name:'Selected focus: Healthcare & clinical systems'}).waitFor({state:'visible'});
-  await page.goto(base);await page.getByRole('link',{name:/Government and community leaders/}).click();
+  await page.goto(base);await openAudiencePaths(page);await page.getByRole('link',{name:/Government and community leaders/}).click();
   await page.getByRole('region',{name:'Selected focus: Policy & community'}).waitFor({state:'visible'});
-  await page.goto(base);await page.locator('#wraparound').getByRole('link',{name:/Walk through an illustrative case/}).click();
+  await page.goto(base+'/#wraparound');await page.locator('#wraparound').getByRole('link',{name:/Walk through an illustrative case/}).click();
   await page.waitForURL('**/showcase/wichita-wraparound');
   await page.getByText(/SYNTHETIC DEMONSTRATION/).waitFor({state:'visible'});
   await page.goto(base);
+  await openAudiencePaths(page);
   await page.getByRole('link',{name:/Inquisitive people/}).click();
   await page.getByRole('region',{name:'Selected focus: Learning & everyday decisions'}).waitFor({state:'visible'});
   assert.match(page.url(),/focus=everyday-learning/);
-  await page.goto(base);await page.getByRole('link',{name:/Committees and leaders/}).click();
+  await page.goto(base);await openAudiencePaths(page);await page.getByRole('link',{name:/Committees and leaders/}).click();
   await page.waitForURL('**/planning?view=meetings');assert.equal(new URL(page.url()).searchParams.get('view'),'meetings');
   assert.deepEqual(errors,[]);
   receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',threeRealitiesRoute:'PASSED',sixSystems:'PASSED',learningRoleDisclosure:'PASSED',noDefenseLink:'PASSED',researchRoute:'PASSED',ecosystemCoordinationRoute:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});

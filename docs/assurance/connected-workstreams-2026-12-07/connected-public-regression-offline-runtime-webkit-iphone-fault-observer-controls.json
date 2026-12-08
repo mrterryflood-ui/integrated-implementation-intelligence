@@ -1,0 +1,16 @@
+{
+  "kind": "SYNTHETIC_BROWSER_OBSERVER_CONTROLS",
+  "engine": "webkit",
+  "realNetworkRequests": 0,
+  "observedAt": "2026-12-08T02:29:25.727Z",
+  "positiveControls": null,
+  "finalOperationControl": null,
+  "navigationControl": null,
+  "fetchNavigationControl": null,
+  "stationaryFetchFailureControl": null,
+  "failure": {
+    "name": "Error",
+    "message": "browserType.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /home/agent/.cache/ms-playwright/webkit-2215/pw_run.sh --inspector-pipe --headless --no-startup-window\n<launched> pid=174\n[pid=174][err] /home/agent/.cache/ms-playwright/webkit-2215/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libwoff2dec.so.1.0.2: cannot open shared object file: No such file or directory\nCall log:\n\u001b[2m  - <launching> /home/agent/.cache/ms-playwright/webkit-2215/pw_run.sh --inspector-pipe --headless --no-startup-window\u001b[22m\n\u001b[2m  - <launched> pid=174\u001b[22m\n\u001b[2m  - [pid=174][err] /home/agent/.cache/ms-playwright/webkit-2215/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libwoff2dec.so.1.0.2: cannot open shared object file: No such file or directory\u001b[22m\n\u001b[2m  - [pid=174] <gracefully close start>\u001b[22m\n\u001b[2m  - [pid=174] <kill>\u001b[22m\n\u001b[2m  - [pid=174] <will force kill>\u001b[22m\n\u001b[2m  - [pid=174] <process did exit: exitCode=127, signal=null>\u001b[22m\n\u001b[2m  - [pid=174] starting temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=174] finished temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=174] <gracefully close end>\u001b[22m\n",
+    "stack": "browserType.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /home/agent/.cache/ms-playwright/webkit-2215/pw_run.sh --inspector-pipe --headless --no-startup-window\n<launched> pid=174\n[pid=174][err] /home/agent/.cache/ms-playwright/webkit-2215/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libwoff2dec.so.1.0.2: cannot open shared object file: No such file or directory\nCall log:\n\u001b[2m  - <launching> /home/agent/.cache/ms-playwright/webkit-2215/pw_run.sh --inspector-pipe --headless --no-startup-window\u001b[22m\n\u001b[2m  - <launched> pid=174\u001b[22m\n\u001b[2m  - [pid=174][err] /home/agent/.cache/ms-playwright/webkit-2215/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libwoff2dec.so.1.0.2: cannot open shared object file: No such file or directory\u001b[22m\n\u001b[2m  - [pid=174] <gracefully close start>\u001b[22m\n\u001b[2m  - [pid=174] <kill>\u001b[22m\n\u001b[2m  - [pid=174] <will force kill>\u001b[22m\n\u001b[2m  - [pid=174] <process did exit: exitCode=127, signal=null>\u001b[22m\n\u001b[2m  - [pid=174] starting temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=174] finished temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=174] <gracefully close end>\u001b[22m\n\n    at verifyBrowserFaultObservation (/workspace/scratch/feaccba3d98f/panorama-build/apps/dis-platform/tests/e2e/browser-fault-contract.mjs:16:29)\n    at /workspace/scratch/feaccba3d98f/panorama-build/apps/dis-platform/tests/e2e/public-site.mjs:233:24"
+  }
+}

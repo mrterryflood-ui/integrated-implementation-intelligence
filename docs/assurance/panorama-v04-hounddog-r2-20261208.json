@@ -1,0 +1,208 @@
+{
+  "schema": "panorama-local-hounddog-delta-v1",
+  "reviewer": "/root/core5_discovery",
+  "recordedAt": "2026-12-08T12:23:17.689016+00:00",
+  "status": "LOCAL_SCANNER_PASS_WITH_STATED_SCOPE",
+  "sourceCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+  "priorReviewedCommit": "b65e137799313487803b930db8d1b9f1e2ef57e7",
+  "binary": {
+    "version": "4.0.0",
+    "sha256": "971b2b3656e9ba25e77eca3e0b9272d6a05cf8cde4d326abc03657de51801493",
+    "source": "https://github.com/hounddogai/hounddog/releases/download/4.0.0/hounddog-linux-amd64",
+    "checksumVerifiedIn": "panorama-v04-hounddog-20261208.json"
+  },
+  "mode": {
+    "local": true,
+    "noCloudUpload": true,
+    "autoUpdateDisabled": true,
+    "apiKeySupplied": false,
+    "aiApiKeySupplied": false,
+    "accountLicensePromptObserved": false,
+    "networkObservation": "Not repeated; prior ptrace attempt denied. No packet-level no-egress attestation. Local mode, explicit no-upload flags, absent credentials and disabled auto-update are the recorded controls."
+  },
+  "sourceScope": {
+    "candidateFiles": 357,
+    "deltaFiles": [
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "sha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456",
+        "bytes": 9178
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-session.tsx",
+        "sha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+        "bytes": 5681
+      },
+      {
+        "path": "apps/dis-platform/app/persistent-search.tsx",
+        "sha256": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0",
+        "bytes": 2429
+      },
+      {
+        "path": "apps/dis-platform/app/planning/terminal.tsx",
+        "sha256": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271",
+        "bytes": 60169
+      },
+      {
+        "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+        "sha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+        "bytes": 12606
+      }
+    ],
+    "manifestSha256": "251be54a414ccd47b4c06a3b9d5ce3d72d88530ee7914d73fdf80f71bad5bd81",
+    "sourceReadMethod": "git show at exact source commit, no working-tree substitution",
+    "included": "App, lib, proxy and package/TypeScript configuration. Separate exact five-file delta scan confirms all changed TS/TSX admitted.",
+    "excluded": "Tests, scripts, dependencies, build outputs, production environment files and all other repositories."
+  },
+  "results": {
+    "positive": {
+      "exitCode": 3,
+      "expectedExitCode": 3,
+      "arguments": [
+        "--local",
+        "--no-cloud-upload",
+        "--no-color",
+        "scan",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/controls/positive",
+        "--no-git",
+        "--no-cache",
+        "--no-tips",
+        "--fail-severity-threshold",
+        "low",
+        "--output-format",
+        "json",
+        "--output-path",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/positive-report.json"
+      ],
+      "startedAt": "2026-12-08T12:23:07.414397784Z",
+      "finishedAt": "2026-12-08T12:23:07.440110656Z",
+      "reportSha256": "80e3bcbd013a36f90c8a4433b61a96982c6791ffef9ba8182865c0e9ba73c2c1",
+      "dataflows": 2,
+      "dataElementOccurrences": 7,
+      "dataSinkOccurrences": 2,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff",
+      "stdout": "",
+      "stderr": "Error: Found a risky dataflow with low severity or higher. Stopping.\n"
+    },
+    "negative": {
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "arguments": [
+        "--local",
+        "--no-cloud-upload",
+        "--no-color",
+        "scan",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/controls/negative",
+        "--no-git",
+        "--no-cache",
+        "--no-tips",
+        "--fail-severity-threshold",
+        "low",
+        "--output-format",
+        "json",
+        "--output-path",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/negative-report.json"
+      ],
+      "startedAt": "2026-12-08T12:23:08.164776580Z",
+      "finishedAt": "2026-12-08T12:23:08.188733534Z",
+      "reportSha256": "fd49df3acf237549994dc2c1e03df594e1bf92806b49996d5b5c72f4495da589",
+      "dataflows": 0,
+      "dataElementOccurrences": 0,
+      "dataSinkOccurrences": 1,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff",
+      "stdout": "",
+      "stderr": ""
+    },
+    "candidate": {
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "arguments": [
+        "--local",
+        "--no-cloud-upload",
+        "--no-color",
+        "scan",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/candidate",
+        "--no-git",
+        "--no-cache",
+        "--no-tips",
+        "--fail-severity-threshold",
+        "low",
+        "--output-format",
+        "json",
+        "--output-path",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/candidate-report.json"
+      ],
+      "startedAt": "2026-12-08T12:23:09.102482664Z",
+      "finishedAt": "2026-12-08T12:23:10.693690217Z",
+      "reportSha256": "5b0d8af1e89c0f62dbff90dc22b777bf9d0dc81904ac1c4d81cff45343fbc8dc",
+      "dataflows": 0,
+      "dataElementOccurrences": 1089,
+      "dataSinkOccurrences": 92,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff",
+      "stdout": "",
+      "stderr": "",
+      "scannerReportedFiles": 341
+    },
+    "delta": {
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "arguments": [
+        "--local",
+        "--no-cloud-upload",
+        "--no-color",
+        "scan",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/delta",
+        "--no-git",
+        "--no-cache",
+        "--no-tips",
+        "--fail-severity-threshold",
+        "low",
+        "--output-format",
+        "json",
+        "--output-path",
+        "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r2-20261208/delta-report.json"
+      ],
+      "startedAt": "2026-12-08T12:23:15.809501332Z",
+      "finishedAt": "2026-12-08T12:23:16.259261222Z",
+      "reportSha256": "6005fd7e8f99d75d1d058a03312ceb13d096654758864e0c8cd3d19a5ba7f605",
+      "dataflows": 0,
+      "dataElementOccurrences": 2,
+      "dataSinkOccurrences": 1,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff",
+      "stdout": "",
+      "stderr": "",
+      "scannerReportedFiles": 5
+    }
+  },
+  "limits": [
+    "Zero reported dataflows is a bounded static-scanner result, not proof of no privacy or security defects.",
+    "Candidate default exclusions remain visible in console counts; the separate delta run admits all five changed files.",
+    "This evidence does not substitute for Cursor/Bugbot, clinical validation, deployment validation or human outcomes.",
+    "Pinned version 4.0.0 is not asserted to be the newest release."
+  ],
+  "priorReceiptPreserved": "panorama-v04-hounddog-20261208.json",
+  "artifacts": {
+    "rawArchive": "panorama-v04-hounddog-r2-raw-20261208.tar.gz",
+    "rawArchiveSha256": "b8013168d8d5068e13b0408b72af2565dbcea8d7fd0e4619404db9e0298a61c7",
+    "rawArchiveBytes": 169016,
+    "contains": [
+      "candidate-report.json",
+      "candidate-run.json",
+      "candidate-console.txt",
+      "delta-report.json",
+      "delta-run.json",
+      "delta-console.txt",
+      "positive-report.json",
+      "positive-run.json",
+      "negative-report.json",
+      "negative-run.json",
+      "source-manifest.json",
+      "controls/positive/index.ts",
+      "controls/negative/index.ts"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "kind": "WITNESSED_LOCAL_BROWSER_VISUALS",
+  "recordedAt": "2026-12-08T12:28:30.047448+00:00",
+  "sourceRevision": "73044e1b95de62f34d283bc2049043d7808e301a",
+  "runtime": "Actual Next production build via existing managed local preview, credential-free public identity mode",
+  "browser": "Supported CUA cloud Chrome",
+  "url": "http://127.0.0.1:4173/",
+  "artifacts": [
+    {
+      "path": "docs/assurance/panorama-v04-visuals/homepage-final.jpg",
+      "bytes": 93643,
+      "sha256": "f156bc019074a1233526f3eccf555cf76e1242a2a6e6f965cc59cfb38117fa04"
+    },
+    {
+      "path": "docs/assurance/panorama-v04-visuals/marketplace-final.jpg",
+      "bytes": 103387,
+      "sha256": "b61c2025bd33790ae71494274c32ee1489e9febe372e2e15c68fce18cc9afac7"
+    },
+    {
+      "path": "docs/assurance/panorama-v04-visuals/evidence-footer-final.jpg",
+      "bytes": 98146,
+      "sha256": "83b8ce9c0310f9ddba8b9a45a54453cd6467c47518f534112d2696141c1ee2c6"
+    }
+  ],
+  "observed": [
+    "Anonymous homepage and complete first inquiry controls render.",
+    "Decorative direction arrows render after supported-glyph correction.",
+    "Marketplace renders source-backed pathways and restored research-depth choices.",
+    "Seven optional visit preferences start off; clearing visit clears its question.",
+    "Explicit medical emergency shows immediate911 guidance; uncertainty shortcut retains separate conservative guidance.",
+    "Page footer expands design rationale and citations, with what each supports and does not establish."
+  ],
+  "limits": [
+    "Temporary local candidate preview, not public production hosting.",
+    "Desktop browser observation; mobile and WebKit acceptance belong to their separate hosted CI receipts.",
+    "No live authenticated database, external model, provider handoff or human outcome was validated.",
+    "A getByRole(button) selector could not address native summary elements; actual summary controls worked through their observed DOM locators."
+  ],
+  "behaviorObservationSourceRevision": "ccf6da73aa12366ed33ab722e49723232431cb25",
+  "visualObservationSourceRevision": "73044e1b95de62f34d283bc2049043d7808e301a",
+  "sourceComparison": "The later source differs only by 12 decorative arrow substitutions across 4 public TSX files, independently verified in the r3 HoundDog receipt. Final home, marketplace and expanded footer were recaptured after rebuilding it; emergency and privacy/reset behavior observations were from the preceding source with identical logic."
+}

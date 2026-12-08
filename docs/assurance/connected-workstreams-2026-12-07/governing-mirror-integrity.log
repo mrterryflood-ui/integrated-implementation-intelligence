@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "filesVerified": 20,
+  "originSha256": "c85de33eb3f69cec28acb724701de23d0ebe207487210d1cec8c90f0a0980533",
+  "mirrorDigest": "c986f7068a884cd9445bee03d0eb4d5e0e2c202d03f66afc55770de5d032f2a9",
+  "canonicalRepository": "mrterryflood-ui/integrated-implementation-intelligence",
+  "sourceParentRevision": "bf7423b2d0a7a082dd6aa240dbccc08446e93738",
+  "meaning": "Bytes match the recorded mirror inventory; independent canonical pin/review and release provenance are still required.",
+  "signature": "UNSIGNED_LOCAL_CHECK",
+  "releaseReadiness": "NOT_EVALUATED"
+}

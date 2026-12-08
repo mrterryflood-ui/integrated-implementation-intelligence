@@ -24,8 +24,22 @@ jobs:
       - run: npm ci --prefix tools/iss-ebeas --ignore-scripts --no-audit --no-fund
       - name: Verify recorded canonical kit integrity
         run: node tools/iss-ebeas/mirror-integrity.mjs
+      - name: Install the real provenance verifier
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v2.6.6
+          install-dir: ${{ runner.temp }}/iss-ebeas-cosign
       - name: Exercise synthetic normal, denial and tampering cases
-        run: node --test tools/iss-ebeas/gate.test.mjs
+        env:
+          ISS_EBEAS_TEST_COSIGN: ${{ runner.temp }}/iss-ebeas-cosign/cosign
+        run: |
+          test -x "$ISS_EBEAS_TEST_COSIGN"
+          "$ISS_EBEAS_TEST_COSIGN" version
+          "$ISS_EBEAS_TEST_COSIGN" verify-blob --help > "$RUNNER_TEMP/iss-ebeas-cosign-help.txt"
+          for flag in --new-bundle-format --certificate-identity-regexp --certificate-oidc-issuer --certificate-github-workflow-repository --certificate-github-workflow-sha; do
+            grep -Fq -- "$flag" "$RUNNER_TEMP/iss-ebeas-cosign-help.txt"
+          done
+          node --test tools/iss-ebeas/gate.test.mjs
       - name: Preserve canonical IRON validator
         run: cmp scripts/engineering_receipt_gate.py tools/iss-ebeas/iron_gate.py
       - name: State the evidence boundary

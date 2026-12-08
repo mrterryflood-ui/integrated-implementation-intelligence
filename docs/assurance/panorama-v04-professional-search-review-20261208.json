@@ -1,0 +1,186 @@
+{
+  "schema": "panorama-v04-professional-search-independent-review-v1",
+  "recordedAt": "2026-12-08T12:24:37.119934+00:00",
+  "reviewer": "/root/infrastructure",
+  "sourceCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+  "sourceTree": "79329097b6eee63c42810123fef058fd8cca4694",
+  "result": "NO_ADDITIONAL_BLOCKING_DEFECT_ESTABLISHED_IN_REVIEWED_SCOPE",
+  "files": [
+    {
+      "path": "apps/dis-platform/app/panorama-session.tsx",
+      "bytes": 5681,
+      "sha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+      "matchesCommittedBytes": true
+    },
+    {
+      "path": "apps/dis-platform/app/persistent-search.tsx",
+      "bytes": 2429,
+      "sha256": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0",
+      "matchesCommittedBytes": true
+    },
+    {
+      "path": "apps/dis-platform/app/planning/terminal.tsx",
+      "bytes": 60169,
+      "sha256": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271",
+      "matchesCommittedBytes": true
+    },
+    {
+      "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+      "bytes": 9178,
+      "sha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456",
+      "matchesCommittedBytes": true
+    },
+    {
+      "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+      "bytes": 12606,
+      "sha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+      "matchesCommittedBytes": true
+    }
+  ],
+  "scope": [
+    "Professional persistent search, memory-only handoff, subject/organization continuity and clearing.",
+    "Preparation versus external execution, external-permission reset, stale pending/preference suppression.",
+    "Explicit medical-emergency phrase and manual uncertain-safety trigger."
+  ],
+  "reviewedControls": [
+    {
+      "boundary": "Separate public and professional input",
+      "observation": "Professional text and pending payload are distinct from the first-contact public question. Handoff uses React state/refs, not browser persistence or a navigation query parameter."
+    },
+    {
+      "boundary": "Unbound destination",
+      "observation": "Arrival from outside the professional route requires a visible workspace-specific confirmation before consuming an unbound inquiry. The first returned organization is not silently treated as the intended question recipient."
+    },
+    {
+      "boundary": "Question admission",
+      "observation": "Exactly two own value descriptors on a plain/null-prototype object; quick/deep modes only; quick200/deep1200 limits, nonempty text and disallowed control-character rejection; inherited fields/getters/extra destination rejected."
+    },
+    {
+      "boundary": "Scope and replay",
+      "observation": "Pending ID, authenticated subject and organization must match active scope before consume-once handoff. Subject/scope changes clear stale bound payload. Server authorization remains the actual access boundary."
+    },
+    {
+      "boundary": "Tenant-query pairing",
+      "observation": "Displayed/sent search derives from state bound to its originating subject and organization, preventing the old query from entering a newly selected tenant request."
+    },
+    {
+      "boundary": "Preference ordering",
+      "observation": "Consumption waits for an authorized matching snapshot, completion of optional saved-preference restoration and no in-flight work. Late preference writes check subject, tenant, request sequence, query revision and reset epoch."
+    },
+    {
+      "boundary": "Preparation and consent",
+      "observation": "Deep handoff only prepares research input and view; both external-research and platform-aggregate permissions reset. The existing explicit Run research control and protected server route remain required. Editing research question/geography clears both permissions."
+    },
+    {
+      "boundary": "Manual intent",
+      "observation": "Manual professional-search/research edits cancel a pending inquiry, preventing a later queued value from overwriting the newer input."
+    },
+    {
+      "boundary": "Reset",
+      "observation": "Reset clears public/professional text, roles, optional switches, pending payload, scopeRef/lastSubject/professionalScope; increments a reset epoch; a mounted terminal clears prepared research/search and re-registers only its current authenticated scope."
+    },
+    {
+      "boundary": "Permitted internal request",
+      "observation": "Quick search sends the chosen query to the existing authenticated organization-record route after scope acceptance. This is an internal request, not a claim that professional search sends no data anywhere."
+    },
+    {
+      "boundary": "Legacy event",
+      "observation": "The legacy event now queues through strict admission. The old sessionStorage handoff is no longer read or written by these components."
+    },
+    {
+      "boundary": "Urgency correction",
+      "observation": "Literal medical emergency now reaches potential-emergency. The manual unsure-safety control uses a separately tested uncertain phrase. No external model or provider request is added."
+    }
+  ],
+  "independentParserExecution": {
+    "sourceSha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+    "command": "node --import tsx --input-type=module; direct assertions against readProfessionalInquiry",
+    "passed": 13,
+    "failed": 0,
+    "cases": [
+      "valid trimmed quick",
+      "valid deep1200 boundary",
+      "quick201 denial",
+      "deep1201 denial",
+      "unknown mode denial",
+      "extra organization destination denial",
+      "inherited values denial",
+      "throwing getter denial",
+      "NUL denial",
+      "empty denial",
+      "array denial",
+      "missing mode denial",
+      "own null-prototype acceptance"
+    ],
+    "executionTiming": "Executed immediately before this receipt during the final frozen-source review; source hash checked before and after."
+  },
+  "safetyExecutionReference": "panorama-v04-independent-safety-20261208.json#finalExecution",
+  "findingDisposition": [
+    {
+      "finding": "Restoring a professional question could reuse a selected external permission.",
+      "correction": "Both permissions reset upon handoff, question/geography edit and scope/reset transition."
+    },
+    {
+      "finding": "The prior organization-change refresh closed over the previous tenant query.",
+      "correction": "Search state is now bound to subject and organization before the request is constructed."
+    },
+    {
+      "finding": "Preference readiness could be asserted before the saved preference fetch completed.",
+      "correction": "A separate completion state and late-write guards protect pending/manual input."
+    },
+    {
+      "finding": "Initial restoration parser/reset did not fully reject inherited input or clear remembered scope.",
+      "correction": "Own value-descriptor admission and complete remembered-scope clearing are now present."
+    }
+  ],
+  "limits": [
+    "Independent source inspection and targeted parser/safety execution; not a complete application or clinical certification.",
+    "Actual session/tenant/referral behavior on the authorized production infrastructure still needs its own live acceptance.",
+    "Native browser fixtures and final hosted candidate checks are separate evidence, not inferred from this source review.",
+    "This receipt is neither Cursor/Bugbot nor owner approval of a substitute.",
+    "A later evidence-only publication commit must preserve the source identities; changed product bytes require renewed affected-scope review."
+  ],
+  "cosmeticSourceReconciliation": {
+    "sourceCommit": "73044e1b95de62f34d283bc2049043d7808e301a",
+    "parentCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+    "sourceTree": "807b27a1ef5d7880efcac6fe77a044f6522645e0",
+    "recordedAt": "2026-12-08T12:27:52.411062+00:00",
+    "literalSubstitutions": 12,
+    "files": [
+      {
+        "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+        "bytes": 14830,
+        "sha256": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c",
+        "previousSha256": "b9421ac6bf0c4a5d170ca6e8d1777713933f8d24e66ae449ff4c969860f81258",
+        "literalSubstitutions": 5,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/page.tsx",
+        "bytes": 9592,
+        "sha256": "ccb0eddb369d7a570f0bff9a2bc8f3d299e4878006c34f04ab66c724ba8d8a66",
+        "previousSha256": "2e6df779414a94cc3825810f2d9a3f5c54cafe79795bfa8d412e9fe2987f0269",
+        "literalSubstitutions": 1,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+        "bytes": 3012,
+        "sha256": "addf3c79aca5233c7ebcc24e5471b24adb99ebe3334b5c39806c1bf27a56d6d7",
+        "previousSha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+        "literalSubstitutions": 1,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "bytes": 9178,
+        "sha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+        "previousSha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456",
+        "literalSubstitutions": 5,
+        "normalizedBytesEqual": true
+      }
+    ],
+    "method": "Independent git-show byte comparison proves exactly twelve decorative glyph substitutions across all four changed files; all four were rescanned using the already verified pinned binary and unchanged configuration. Prior full source scan and guarded fixture disposition remain separately preserved.",
+    "result": "UNCHANGED_BEHAVIOR_WITH_LITERAL_ONLY_GLYPH_CORRECTION"
+  }
+}

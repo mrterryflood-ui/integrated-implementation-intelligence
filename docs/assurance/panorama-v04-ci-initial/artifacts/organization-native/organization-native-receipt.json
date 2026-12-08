@@ -1,0 +1,61 @@
+{
+  "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+  "sourceRevision": "eebb8b5511944289fa25f66aada6d31e4a9102e4",
+  "workingTreeInputs": {
+    "app/planning/terminal.tsx": "d017b0802271788144d2cc27a8e384ddda82412e86315926ee28d48504163f51",
+    "app/planning/meeting-workspace.tsx": "46a248ba2230cd6df9eb622831f661983e66b821c31cb8223fded53f98deac29",
+    "app/planning/implementation-editor.tsx": "380ebafa9ab106a63ceac1cbdc28945cbcd1cebe6327720e19cd0241801ed308",
+    "app/planning/task-workspace.tsx": "04101bcf693df1aaf6f3dd76406348bc6d85f4552a060c2932028da41f6efefd",
+    "app/planning/federation-connections.tsx": "42f32a685d67c4a78c2cc9fef3a22de23ef683282896741224133ceb6ce3eb2a",
+    "app/planning/referral-evidence.tsx": "459e1870cbb4f006ab3a78c7b5f6d2910768081e63799b172d9c583c06a22688",
+    "lib/task-accountability.ts": "c66d4cf60aa1fab392523b3519150f779ef8411d1a1a98828e0ae356e2a93d15",
+    "db/008_federation_accountability.sql": "8f151308c4d48fca3b06a21c31f91c3b8eda2004a612b904f03bed5513ed2c92",
+    "db/009_federation_retention.sql": "96c6e0a45024828bd2de4d74ebfb7f2d7f6f34b9a9e75974454a6fee30d8d874",
+    "app/planning/knowledge-panel.tsx": "04b69e7d0dd5c1c91989cbbd38b191e0b74279c4040d58bd677d7055c675659b",
+    "app/planning/decisions-connection.tsx": "04c3df86d1ce20a3d2a216f0c54ab08008ab78c91cccb93e43999d3291b0678e",
+    "app/planning/planning.css": "1bd7ffd3cccfc66f2ebf00e30159c8dc5a53e7a16ab6b5eb79dffb9027aead3f",
+    "app/home.css": "f7cc39878ae52713b1b0e423dfde776827457cae9873337cbc3ba36561428a67",
+    "app/persistent-search.tsx": "8a97fab70aef0785abcc54a613aff9e1564c937072abdab4d59274f983460641",
+    "lib/organizations/service.ts": "e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3",
+    "lib/organizations/council.ts": "dddf9195dfca3a9900144e3181a77df9b8769b9a3a11ddf4fc9823576a9b2bfa",
+    "lib/organizations/knowledge.ts": "44b6f36029ccee4f9ed78c49b2bc7c5582cd4e9a3e97f386bab4ff0bc5039451",
+    "lib/organizations/knowledge-passages.ts": "ad1ebccf008318dfe1f9a42b41681c08b33d56cde7e51736b88ed2c6517cc4f5",
+    "lib/organizations/knowledge-provider.ts": "aea268e8ff4b645fb8d22663e65160cf7eb649bf33afc9eb8f779c327dee4b9b",
+    "lib/organizations/presentation.ts": "9fdd02aef14b3e81803bf9eac0e5711073ce0f422179fa2ab31f837c4bfad11b",
+    "lib/implementation-science.ts": "6ff9d640a95f51d29339941e84529521f0a86b2c79ba1d74810286ed493e09b7",
+    "lib/meeting-guide.ts": "d2024398033eff19d7f6b4ddceae0cf7304176f206c1f73406b669112b304469",
+    "lib/planning-contract.ts": "68b58f48a35d8f0a6e1a45b2689483ed78ac3eb1953a8015782403eb56b37071",
+    "lib/planning-fields.ts": "31fb440c0551c3a99a13b18389aeeb7b5d218d27207518b5b5a315d7b19649cc",
+    "db/003_organization_workflow.sql": "161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3",
+    "package.json": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2",
+    "tests/e2e/organization-native.mjs": "4c77900eef8f844bb98cd68fe70eed6c8b814bcc6e9f594c26f26d8ffe9f95d0"
+  },
+  "iron": {
+    "version": "1.0.0",
+    "sha256": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3"
+  },
+  "bundleSha256": "8ebf69f54593b1e3eca5eec22d709f810d4588d68e13d9e27bac2f87b4b25a70",
+  "observedAt": "2026-12-08T12:01:49.108Z",
+  "clerkAcceptance": false,
+  "productionDeploymentAcceptance": false,
+  "liveDatabase": false,
+  "database": "Persistent synthetic PGlite with schema003+008+009 and SET LOCAL ROLE dis_app_safe",
+  "providerCalls": 0,
+  "outsideRequests": [],
+  "unexpected": [],
+  "serverErrors": [],
+  "requests": [],
+  "receipts": [
+    {
+      "label": "desktop",
+      "state": "FAILED",
+      "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+      "checks": [],
+      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('heading', { name: 'Meetings & decisions', exact: true }) to be visible\n\n    at /__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/tests/e2e/organization-native.mjs:182:118",
+      "clientErrors": [
+        "process is not defined"
+      ],
+      "serverErrors": []
+    }
+  ]
+}

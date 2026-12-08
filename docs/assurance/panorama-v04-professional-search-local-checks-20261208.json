@@ -1,0 +1,58 @@
+{
+  "schema": "panorama-professional-search-local-checks-v1",
+  "recordedAt": "2026-12-08T12:23:53.943439+00:00",
+  "sourceCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+  "files": [
+    {
+      "path": "apps/dis-platform/app/panorama-session.tsx",
+      "sha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6"
+    },
+    {
+      "path": "apps/dis-platform/app/persistent-search.tsx",
+      "sha256": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0"
+    },
+    {
+      "path": "apps/dis-platform/app/planning/terminal.tsx",
+      "sha256": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271"
+    }
+  ],
+  "typescript": {
+    "command": "node node_modules/typescript/bin/tsc --noEmit --pretty false",
+    "exitCode": 0
+  },
+  "targetedRegression": {
+    "command": "node --import tsx --test tests/planning-navigation.test.ts tests/inquiry-continuity-ui.test.ts tests/organization-workflow.test.ts tests/research-planning-handoff.test.ts tests/panorama-public-method.test.ts",
+    "tests": 53,
+    "passed": 53,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "parserCheck": {
+    "accepted": 3,
+    "rejected": 11,
+    "acceptedCases": [
+      "Trimmed quick inquiry",
+      "Deep inquiry at 1,200-character bound",
+      "Null-prototype own-value input"
+    ],
+    "rejectedCases": [
+      "null",
+      "array",
+      "missing fields",
+      "empty question",
+      "quick over 200 characters",
+      "deep over 1,200 characters",
+      "unknown mode",
+      "extra authorization field",
+      "inherited question/mode",
+      "getter question",
+      "control character"
+    ],
+    "method": "Inline Node assert/strict runner importing actual readProfessionalInquiry with tsx; no browser/network operation."
+  },
+  "nativeBrowserStatus": "Not executed in this local check receipt; CI native fixtures separately exercise quick/deep controls and transfer-permission reset.",
+  "limits": [
+    "Unit and TypeScript checks do not establish live production behavior or actual Next cross-route continuity.",
+    "All three standalone Terminal fixtures were adapted to the real PanoramaSession provider by the evidence reviewer."
+  ]
+}

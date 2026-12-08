@@ -1,0 +1,408 @@
+{
+  "schema": "panorama-v04-local-source-secret-review-v1",
+  "reviewer": "/root/infrastructure",
+  "recordedAt": "2026-12-08T12:27:52.411062+00:00",
+  "status": "EXECUTED_FINDINGS_REVIEWED_WITH_LIMITS",
+  "binary": {
+    "version": "8.30.1",
+    "officialRelease": "https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1",
+    "license": "MIT; standalone local CLI, no paid GitHub Action or license service invoked.",
+    "download": {
+      "recordedAt": "2026-12-08T12:09:35.015724+00:00",
+      "assets": [
+        {
+          "file": "gitleaks_8.30.1_checksums.txt",
+          "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_checksums.txt",
+          "bytes": 999,
+          "sha256": "061476c21adaf5441516f96f185c1a4706a83cd6329b9b38762271b3d4a52fae",
+          "githubReleaseDigestVerified": true
+        },
+        {
+          "file": "gitleaks_8.30.1_linux_x64.tar.gz",
+          "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
+          "bytes": 8230402,
+          "sha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+          "githubReleaseDigestVerified": true
+        }
+      ],
+      "archiveChecksumFileVerified": true,
+      "binarySha256": "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509",
+      "binaryBytes": 21958840,
+      "extraction": "Only exact regular-file members gitleaks, LICENSE and README.md; no archive paths followed."
+    }
+  },
+  "mode": {
+    "commandFamily": "gitleaks dir",
+    "redactionPercent": 100,
+    "config": "Explicit [extend] useDefault=true; no narrowed rule list.",
+    "ignoreFile": "Explicit empty file; no baseline suppression.",
+    "allowCommentsHonored": false,
+    "credentialsProvided": false,
+    "apiOrUploadFeatureUsed": false,
+    "networkObservation": "Local CLI mode with a minimal credential-free environment. No packet-level or syscall-level no-egress attestation is claimed.",
+    "archiveTraversalDepth": 0,
+    "recursiveDecodeDepth": "tool default 5",
+    "historyScanned": false
+  },
+  "controls": {
+    "binaryVersion": "8.30.1",
+    "configSha256": "27630a96d6c55755cc37620f3933d5cab94b1eb78a726a32e11212972525d76e",
+    "environment": "Minimal execution environment; no credentials, Gitleaks config overrides or upload/API options supplied.",
+    "controls": [
+      {
+        "name": "positive",
+        "command": [
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks",
+          "dir",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/controls/positive",
+          "--config",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks-config.toml",
+          "--gitleaks-ignore-path",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/empty-ignore",
+          "--ignore-gitleaks-allow",
+          "--redact=100",
+          "--no-banner",
+          "--no-color",
+          "--timeout",
+          "20",
+          "--report-format",
+          "json",
+          "--report-path",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/positive-report.json"
+        ],
+        "recordedAt": "2026-12-08T12:10:39.982247+00:00",
+        "exitCode": 1,
+        "expectedExitCode": 1,
+        "controlPassed": true,
+        "findings": 1,
+        "ruleIds": [
+          "github-pat"
+        ],
+        "reportSha256": "507e76738a8cd90e43c0c41f23b1dee5afb3b396563a74c9e1867fa2738e5f22",
+        "consoleSha256": "8813cd71f5993b26beeb6d27bffc67abd49b0e3ea2205a8c3547401cd4e6b653",
+        "fixtureSha256": "93dd3bc83fc1a61a6ed9778cce5566e1cada392b8f0a05eae3ca0929a4cc1b6e",
+        "durationSeconds": 0.702
+      },
+      {
+        "name": "negative",
+        "command": [
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks",
+          "dir",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/controls/negative",
+          "--config",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks-config.toml",
+          "--gitleaks-ignore-path",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/empty-ignore",
+          "--ignore-gitleaks-allow",
+          "--redact=100",
+          "--no-banner",
+          "--no-color",
+          "--timeout",
+          "20",
+          "--report-format",
+          "json",
+          "--report-path",
+          "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/negative-report.json"
+        ],
+        "recordedAt": "2026-12-08T12:10:40.543495+00:00",
+        "exitCode": 0,
+        "expectedExitCode": 0,
+        "controlPassed": true,
+        "findings": 0,
+        "ruleIds": [],
+        "reportSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "consoleSha256": "e5670ccc4e54258de8e12a4d1ab2b5e3352c8a8bf6ac454060a536bfa9685849",
+        "fixtureSha256": "b0ec5875fe642fed005b2ee14460ab873a0e1a592a416fe4d0696c87251bfc57",
+        "durationSeconds": 0.561
+      }
+    ]
+  },
+  "sourceExecutions": [
+    {
+      "sourceCommit": "ff1bb1ea9c71a1e5a8e10439c9b4b5e4c8443aec",
+      "sourceTree": "1d1045aa2203fb5031dc3fdbf1da7a38a3dbf7be",
+      "recordedAt": "2026-12-08T12:11:46.844559+00:00",
+      "filesProvided": 1163,
+      "allProvidedFilesGitBlobVerified": true,
+      "sourceBytes": 12771353,
+      "rawExitCode": 1,
+      "rawFindings": 5,
+      "reportSha256": "325324314831d8083bc0213267b3bdf164d51c75714162186b29282aa4a08566",
+      "sourceManifestSha256": "ec14e3c978e1396916c682f51f96f583a3b9485d9ce1eec4b8455352e383e86e",
+      "consoleSha256": "c3e031518620276d871237380dde76e607068de4f19f1903252ec719a8f7b788",
+      "findings": [
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 54,
+          "endLine": 54,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:54",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Unchanged test source since PR204; caller passes an injected mock/fetcher; isolated guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 66,
+          "endLine": 66,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:66",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Unchanged test source since PR204; caller passes an injected mock/fetcher; isolated guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 131,
+          "endLine": 131,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:131",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Unchanged test source since PR204; caller passes an injected mock/fetcher; isolated guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 159,
+          "endLine": 159,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:159",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Unchanged test source since PR204; caller passes an injected mock/fetcher; isolated guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 159,
+          "endLine": 159,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:159",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Unchanged test source since PR204; caller passes an injected mock/fetcher; isolated guarded execution passed all 15 tests with zero default-fetch attempts."
+        }
+      ],
+      "defaultPathExclusions": [
+        "apps/dis-platform/package-lock.json",
+        "tools/iss-ebeas/package-lock.json",
+        "tools/iss-ebeas-ui/package-lock.json",
+        "docs/assurance/panorama-v04-visuals/evidence-footer.jpg",
+        "docs/assurance/panorama-v04-visuals/homepage-desktop.jpg"
+      ],
+      "emptyFileSkipped": "docs/engineering/health-integration-2026-11-08/typecheck-final.log",
+      "result": "Five raw findings retained and individually dispositioned as existing synthetic fixtures; no actionable credential exposure established in this inspected scope."
+    },
+    {
+      "sourceCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+      "sourceTree": "79329097b6eee63c42810123fef058fd8cca4694",
+      "recordedAt": "2026-12-08T12:23:23.523764+00:00",
+      "filesProvided": 1163,
+      "allProvidedFilesGitBlobVerified": true,
+      "sourceBytes": 12786909,
+      "rawExitCode": 1,
+      "rawFindings": 5,
+      "newFindingsComparedWithPriorScan": 0,
+      "reportSha256": "893037e0f22becc049d745eb6e70970e01e02f76093777bda38299b1c3adf606",
+      "sourceManifestSha256": "454817af2a43caa0cba9b604fd88cb204fd5ebe6a0a66efd9fb89ca5db9015c1",
+      "consoleSha256": "895324c9b0d56dc9a8c7cce5a425519e2405871d21a977dd23f48df8328d0dae",
+      "findings": [
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 54,
+          "endLine": 54,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:54",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Same unchanged test byte hash and injected transport contexts as the prior scan; the retained guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 66,
+          "endLine": 66,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:66",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Same unchanged test byte hash and injected transport contexts as the prior scan; the retained guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 131,
+          "endLine": 131,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:131",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Same unchanged test byte hash and injected transport contexts as the prior scan; the retained guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 159,
+          "endLine": 159,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:159",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Same unchanged test byte hash and injected transport contexts as the prior scan; the retained guarded execution passed all 15 tests with zero default-fetch attempts."
+        },
+        {
+          "rule": "generic-api-key",
+          "file": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+          "startLine": 159,
+          "endLine": 159,
+          "fingerprint": "apps/dis-platform/tests/owned-capability-fabric.test.ts:generic-api-key:159",
+          "secretRedacted": true,
+          "disposition": "SYNTHETIC_INJECTED_TRANSPORT_FIXTURE",
+          "basis": "Same unchanged test byte hash and injected transport contexts as the prior scan; the retained guarded execution passed all 15 tests with zero default-fetch attempts."
+        }
+      ],
+      "defaultPathExclusions": [
+        "apps/dis-platform/package-lock.json",
+        "tools/iss-ebeas/package-lock.json",
+        "tools/iss-ebeas-ui/package-lock.json",
+        "docs/assurance/panorama-v04-visuals/evidence-footer.jpg",
+        "docs/assurance/panorama-v04-visuals/homepage-desktop.jpg"
+      ],
+      "emptyFileSkipped": "docs/engineering/health-integration-2026-11-08/typecheck-final.log",
+      "fixtureMatchesGuardedExecution": true,
+      "result": "Same five raw findings retained and individually dispositioned as synthetic fixtures; no new finding or actionable credential exposure established in this inspected scope."
+    }
+  ],
+  "fixtureVerification": {
+    "recordedAt": "2026-12-08T12:13:25.184386+00:00",
+    "sourceCommit": "ff1bb1ea9c71a1e5a8e10439c9b4b5e4c8443aec",
+    "fixtureFile": "apps/dis-platform/tests/owned-capability-fabric.test.ts",
+    "fixtureSha256": "c4e893097a314212dcf0784afcd7a2738e227c6a69ac3ad6aef0ce57c8fda7ce",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "--import",
+      "tsx",
+      "--import",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/deny-default-fetch.mjs",
+      "--test",
+      "--test-concurrency=1",
+      "tests/owned-capability-fabric.test.ts"
+    ],
+    "exitCode": 0,
+    "guardSha256": "1f5aa994331b9689324a9dc3527eff4172b7538eceb3262e7105275a97d29dc8",
+    "logSha256": "3787a9292ae7b2391f5d63d9f9f495b0e7b0c44d7b891062dfa98bed1fdab20e",
+    "fetch": {
+      "defaultFetchAttempts": 0
+    }
+  },
+  "archive": {
+    "file": "panorama-v04-gitleaks-raw-20261208.tar.gz",
+    "bytes": 216682,
+    "sha256": "d44b517203990a70a417f3c7a0f2986ba9a377c06dcc8f84e0d85428b2349bab",
+    "contains": [
+      "download-receipt.json",
+      "gitleaks_8.30.1_checksums.txt",
+      "LICENSE",
+      "version.txt",
+      "help.txt",
+      "gitleaks-config.toml",
+      "empty-ignore",
+      "controls-execution.json",
+      "positive-report.json",
+      "negative-report.json",
+      "positive-console.txt",
+      "negative-console.txt",
+      "ff1bb1ea-source-manifest.json",
+      "ff1bb1ea-report.json",
+      "ff1bb1ea-console.txt",
+      "ff1bb1ea-run.json",
+      "deny-default-fetch.mjs",
+      "guarded-fixture.log",
+      "guarded-fixture-receipt.json",
+      "guarded-fixture-fetch-count.json",
+      "controls/positive/fixture.ts",
+      "controls/negative/fixture.ts",
+      "ccf6da73-source-manifest.json",
+      "ccf6da73-report.json",
+      "ccf6da73-console.txt",
+      "ccf6da73-run.json",
+      "73044e1b-delta-run.json",
+      "73044e1b-delta-report.json",
+      "73044e1b-delta-console.txt"
+    ],
+    "redaction": "Scanner reports and consoles use --redact=100; five reported secrets confirmed redacted. Raw source archive and executable binary are not included.",
+    "syntheticControlSources": "Included explicit synthetic positive and negative fixtures; neither is a real credential."
+  },
+  "limits": [
+    "This is not a clean-zero scan: raw exit code1 and all five findings remain retained.",
+    "The scanner default global path exclusions and empty file are recorded. Nested archives and Git history were not scanned.",
+    "No claim that every possible secret pattern, binary, encoded artifact or historical revision was detected.",
+    "The guarded fixture execution establishes that these tests used injected transport, not the global fetch path; it does not certify all platform network activity.",
+    "The professional-search and explicit-emergency corrections were scanned in the second named execution. Future product changes require their own scan or explicit unchanged-input reconciliation.",
+    "This source-secret review is separate from HoundDog privacy review, Cursor/Bugbot or accepted equivalent, source promotion, deployment and human outcome evidence."
+  ],
+  "latestScannedSource": "73044e1b95de62f34d283bc2049043d7808e301a",
+  "cosmeticDeltaExecution": {
+    "sourceCommit": "73044e1b95de62f34d283bc2049043d7808e301a",
+    "parentCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+    "sourceTree": "807b27a1ef5d7880efcac6fe77a044f6522645e0",
+    "recordedAt": "2026-12-08T12:27:52.411062+00:00",
+    "literalSubstitutions": 12,
+    "files": [
+      {
+        "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+        "bytes": 14830,
+        "sha256": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c",
+        "previousSha256": "b9421ac6bf0c4a5d170ca6e8d1777713933f8d24e66ae449ff4c969860f81258",
+        "literalSubstitutions": 5,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/page.tsx",
+        "bytes": 9592,
+        "sha256": "ccb0eddb369d7a570f0bff9a2bc8f3d299e4878006c34f04ab66c724ba8d8a66",
+        "previousSha256": "2e6df779414a94cc3825810f2d9a3f5c54cafe79795bfa8d412e9fe2987f0269",
+        "literalSubstitutions": 1,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+        "bytes": 3012,
+        "sha256": "addf3c79aca5233c7ebcc24e5471b24adb99ebe3334b5c39806c1bf27a56d6d7",
+        "previousSha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+        "literalSubstitutions": 1,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "bytes": 9178,
+        "sha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+        "previousSha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456",
+        "literalSubstitutions": 5,
+        "normalizedBytesEqual": true
+      }
+    ],
+    "rawExitCode": 0,
+    "rawFindings": 0,
+    "command": [
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks",
+      "dir",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/73044e1b-delta",
+      "--config",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks-config.toml",
+      "--gitleaks-ignore-path",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/empty-ignore",
+      "--ignore-gitleaks-allow",
+      "--redact=100",
+      "--no-banner",
+      "--no-color",
+      "--timeout",
+      "45",
+      "--report-format",
+      "json",
+      "--report-path",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/73044e1b-delta-report.json",
+      "--log-level",
+      "debug"
+    ],
+    "reportSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "consoleSha256": "7fc6f8226f9d6b2de2b574830313eb60b0252f2fad09faa8bf3905e23d43513b",
+    "method": "Independent git-show byte comparison proves exactly twelve decorative glyph substitutions across all four changed files; all four were rescanned using the already verified pinned binary and unchanged configuration. Prior full source scan and guarded fixture disposition remain separately preserved."
+  }
+}

@@ -1,0 +1,31 @@
+test_bad_root_manifest_is_handled (test_engineering_receipt_gate.ReceiptGateTests.test_bad_root_manifest_is_handled) ... ok
+test_bugbot_fixture_is_allowed_by_both_validators_without_claiming_execution (test_engineering_receipt_gate.ReceiptGateTests.test_bugbot_fixture_is_allowed_by_both_validators_without_claiming_execution) ... ok
+test_bugbot_label_cannot_replace_valid_exact_independent_review_evidence (test_engineering_receipt_gate.ReceiptGateTests.test_bugbot_label_cannot_replace_valid_exact_independent_review_evidence) ... ok
+test_builder_is_not_independent_reviewer (test_engineering_receipt_gate.ReceiptGateTests.test_builder_is_not_independent_reviewer) ... ok
+test_candidate_never_implies_deployed (test_engineering_receipt_gate.ReceiptGateTests.test_candidate_never_implies_deployed) ... ok
+test_consistent_fixture_is_not_application_proof (test_engineering_receipt_gate.ReceiptGateTests.test_consistent_fixture_is_not_application_proof) ... ok
+test_controls_cannot_disguise_principal (test_engineering_receipt_gate.ReceiptGateTests.test_controls_cannot_disguise_principal) ... ok
+test_documented_scoped_applicability (test_engineering_receipt_gate.ReceiptGateTests.test_documented_scoped_applicability) ... ok
+test_every_required_gate_is_required (test_engineering_receipt_gate.ReceiptGateTests.test_every_required_gate_is_required) ... ok
+test_findings_zero_must_be_explicit_numeric (test_engineering_receipt_gate.ReceiptGateTests.test_findings_zero_must_be_explicit_numeric) ... ok
+test_hash_tampering_is_detected (test_engineering_receipt_gate.ReceiptGateTests.test_hash_tampering_is_detected) ... ok
+test_invalid_calendar_and_ambiguous_timestamps_fail (test_engineering_receipt_gate.ReceiptGateTests.test_invalid_calendar_and_ambiguous_timestamps_fail) ... ok
+test_live_deployment_requires_identity_and_behavioral_receipts (test_engineering_receipt_gate.ReceiptGateTests.test_live_deployment_requires_identity_and_behavioral_receipts) ... ok
+test_no_artifacts_is_not_evidence (test_engineering_receipt_gate.ReceiptGateTests.test_no_artifacts_is_not_evidence) ... ok
+test_non_success_never_counts (test_engineering_receipt_gate.ReceiptGateTests.test_non_success_never_counts) ... ok
+test_requirement_duplicates_and_no_traceability_fail (test_engineering_receipt_gate.ReceiptGateTests.test_requirement_duplicates_and_no_traceability_fail) ... ok
+test_review_itself_cannot_be_not_applicable (test_engineering_receipt_gate.ReceiptGateTests.test_review_itself_cannot_be_not_applicable) ... ok
+test_runtime_independent_time_bounds (test_engineering_receipt_gate.ReceiptGateTests.test_runtime_independent_time_bounds) ... ok
+test_self_approved_omission_is_rejected_after_normalization (test_engineering_receipt_gate.ReceiptGateTests.test_self_approved_omission_is_rejected_after_normalization) ... ok
+test_symlink_is_rejected (test_engineering_receipt_gate.ReceiptGateTests.test_symlink_is_rejected) ... ok
+test_traversal_and_absolute_path_are_rejected (test_engineering_receipt_gate.ReceiptGateTests.test_traversal_and_absolute_path_are_rejected) ... ok
+test_unknown_stage_and_short_sha_fail (test_engineering_receipt_gate.ReceiptGateTests.test_unknown_stage_and_short_sha_fail) ... ok
+test_unresolved_requirement_and_unknown_blockers_fail (test_engineering_receipt_gate.ReceiptGateTests.test_unresolved_requirement_and_unknown_blockers_fail) ... ok
+test_unreviewed_not_applicable_fails (test_engineering_receipt_gate.ReceiptGateTests.test_unreviewed_not_applicable_fails) ... ok
+test_whitespace_and_case_cannot_create_a_distinct_reviewer (test_engineering_receipt_gate.ReceiptGateTests.test_whitespace_and_case_cannot_create_a_distinct_reviewer) ... ok
+test_wrong_revision_at_any_gate_is_rejected (test_engineering_receipt_gate.ReceiptGateTests.test_wrong_revision_at_any_gate_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.055s
+
+OK

@@ -58,7 +58,8 @@ test('the exact four-migration receipt upgrades without resetting retained usage
   await applyExecutionSchema(q,previous,previous.sha256,source);
   const priorReceipt=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[previous.sha256])).rows;
   assert.equal((await asActor('alice',()=>verifyExecutionSchemaAsApplication(q,previous))).privateCouncilQuotaReady,false);
-  await assert.rejects(asActor('alice',()=>verifyExecutionSchemaAsApplication(q,current)),/SCHEMA_RECEIPT_NOT_FOUND/);
+  // Current release names its missing workstream before checking the bundle receipt.
+  await assert.rejects(asActor('alice',()=>verifyExecutionSchemaAsApplication(q,current)),/CONTRIBUTION_SCHEMA_TABLE_MISSING/);
   // This is the untracked legacy contract used by the prior route tests. Its
   // compatible rows survive stronger null/check/role metadata without coercion.
   await db.exec(`CREATE TABLE dis_council_usage(subject_id text,usage_day date,calls int,last_called timestamptz DEFAULT now(),PRIMARY KEY(subject_id,usage_day));

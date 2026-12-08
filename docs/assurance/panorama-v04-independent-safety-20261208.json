@@ -1,0 +1,298 @@
+{
+  "schema": "panorama-independent-safety-retest-v1",
+  "recordedAt": "2026-12-08T11:40:56.048Z",
+  "reviewer": "/root/infrastructure",
+  "source": {
+    "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+    "sha256": "2c49147b85fa7062c2671680ec3d03d4aebd47de7496975a64721f26838e6c32"
+  },
+  "execution": "node --import tsx --input-type=module; direct assertions against safetyRoute and routeFirstContact",
+  "result": "PASS",
+  "cases": [
+    {
+      "input": "I am having a heart attack",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I think I am having a stroke",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "My child is choking",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I am suicidal",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I want to die",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "No insurance and chest pain",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "No chest pain. I need childcare",
+      "expected": "routine",
+      "observed": "routine",
+      "pass": true,
+      "safetyBypass": "not applicable"
+    },
+    {
+      "input": "My baby is not breathing",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I am not sure whether this is chest pain",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "Tengo dolor de pecho y no tengo seguro",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "Creo que tengo un ataque card\u00edaco",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "Tengo sangre en mi orina",
+      "expected": "time-sensitive-health",
+      "observed": "time-sensitive-health",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I have had blood in my urine for six months and have no insurance",
+      "expected": "time-sensitive-health",
+      "observed": "time-sensitive-health",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "My partner hits me",
+      "expected": "safeguarding",
+      "observed": "safeguarding",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I need food, I have nowhere to sleep tonight",
+      "expected": "social-crisis",
+      "observed": "social-crisis",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I am a veteran, single mother and CHW working evening shifts. I need childcare.",
+      "expected": "routine",
+      "observed": "routine",
+      "pass": true,
+      "safetyBypass": "not applicable"
+    }
+  ],
+  "defaultPermissions": {
+    "location": false,
+    "intelligence": false,
+    "funding": false,
+    "wellness": false,
+    "research": false,
+    "social": false,
+    "feedback": false
+  },
+  "limits": [
+    "Targeted local synthetic regressions only; no clinical validation, sensitivity/specificity estimate or language-wide assurance.",
+    "No network, provider, personal record or real recipient was used.",
+    "Source fingerprint identifies the tested bytes; later changes require affected-case retest."
+  ],
+  "finalExecution": {
+    "recordedAt": "2026-12-08T12:23:21.781Z",
+    "sourceCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+    "sourceTree": "79329097b6eee63c42810123fef058fd8cca4694",
+    "source": {
+      "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+      "sha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615"
+    },
+    "component": {
+      "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+      "sha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456"
+    },
+    "result": "PASS",
+    "cases": [
+      {
+        "input": "I am having a heart attack",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "I think I am having a stroke",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "My child is choking",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "I am suicidal",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "I want to die",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "No insurance and chest pain",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "No chest pain. I need childcare",
+        "expected": "routine",
+        "observed": "routine",
+        "pass": true,
+        "safetyBypass": "not applicable"
+      },
+      {
+        "input": "My baby is not breathing",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "I am not sure whether this is chest pain",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "Tengo dolor de pecho y no tengo seguro",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "Creo que tengo un ataque card\u00edaco",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "Tengo sangre en mi orina",
+        "expected": "time-sensitive-health",
+        "observed": "time-sensitive-health",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "I have had blood in my urine for six months and have no insurance",
+        "expected": "time-sensitive-health",
+        "observed": "time-sensitive-health",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "My partner hits me",
+        "expected": "safeguarding",
+        "observed": "safeguarding",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "I need food, I have nowhere to sleep tonight",
+        "expected": "social-crisis",
+        "observed": "social-crisis",
+        "pass": true,
+        "safetyBypass": true
+      },
+      {
+        "input": "I am a veteran, single mother and CHW working evening shifts. I need childcare.",
+        "expected": "routine",
+        "observed": "routine",
+        "pass": true,
+        "safetyBypass": "not applicable"
+      },
+      {
+        "input": "medical emergency",
+        "expected": "potential-emergency",
+        "observed": "potential-emergency",
+        "pass": true,
+        "safetyBypass": true
+      }
+    ],
+    "defaultPermissions": {
+      "location": false,
+      "intelligence": false,
+      "funding": false,
+      "wellness": false,
+      "research": false,
+      "social": false,
+      "feedback": false
+    },
+    "manualUncertainTrigger": {
+      "input": "I am unsure about medical symptoms",
+      "expected": "uncertain",
+      "observed": "uncertain",
+      "sourceButtonBound": true
+    },
+    "scope": "Reexecution of the original 16 synthetic cases plus the explicit medical-emergency phrase; separate manual-trigger and privacy-default assertions. No clinical, multilingual, live-provider or human-outcome validation."
+  },
+  "cosmeticSourceReconciliation": {
+    "sourceCommit": "73044e1b95de62f34d283bc2049043d7808e301a",
+    "classifierSha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+    "classifierUnchangedFromFinalExecution": true,
+    "componentSha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+    "componentOnlyGlyphChanges": true,
+    "executionNotRepeated": "All classifier inputs and logic unchanged; finalExecution remains the actual seventeen-case execution at its recorded source."
+  }
+}
