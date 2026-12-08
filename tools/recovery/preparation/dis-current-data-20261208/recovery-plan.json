@@ -1,0 +1,128 @@
+{
+  "schema": "dis-recovery-review-plan-v1",
+  "status": "REVIEW_CANDIDATE_NOT_CREATED_OR_STARTED",
+  "projectId": "292b7f20-2c4a-46f3-923c-40d23f7842cc",
+  "environmentId": "1e06df28-8f40-42c8-a658-8fbf2c503324",
+  "destinationServiceId": "9082e8c0-6d3c-454e-b346-401cc7f804dc",
+  "destinationVolumeId": "49e14757-6fb8-462b-8fb1-1302381b8a17",
+  "destinationVolumeMB": 5000,
+  "worker": {
+    "name": "dis-current-data-recovery-20261208",
+    "kind": "temporary client-only container, not a Railway agent or sandbox",
+    "vCPUs": 0.5,
+    "memoryGB": 0.5,
+    "replicas": 1,
+    "region": "us-west2",
+    "restartPolicyType": "NEVER",
+    "cronSchedule": null,
+    "volume": null,
+    "publicDomain": null,
+    "tcpProxy": null,
+    "localMaximumSeconds": 5400,
+    "sourceActivationInWorker": false,
+    "sourceDisableInWorker": false,
+    "baseImage": {
+      "reference": "ghcr.io/railwayapp-templates/postgres-ssl:18@sha256:58db2cf85929b832458a19d6b6f2cde349726cc4bcddc04fcef529cca9de5d63",
+      "publisherMetadataUrl": "https://github.com/railwayapp-templates/postgres-ssl/pkgs/container/postgres-ssl/1713517076?tag=18",
+      "observedOn": "2026-12-08",
+      "tags": [
+        "18",
+        "18.7"
+      ],
+      "registryPullVerified": false,
+      "containerBuildVerified": false,
+      "remotePreflightVerified": false
+    }
+  },
+  "secretReferences": {
+    "DIS_RECOVERY_DESTINATION_URL": "${{Postgres.DATABASE_URL}}",
+    "DIS_RECOVERY_ARCHIVE_KEY": "${{shared.DIS_RECOVERY_ARCHIVE_KEY_V1_20261208}}",
+    "DIS_RECOVERY_S3_ENDPOINT": "${{PrivateOriginals.ENDPOINT}}",
+    "DIS_RECOVERY_S3_BUCKET": "${{PrivateOriginals.BUCKET}}",
+    "DIS_RECOVERY_S3_REGION": "${{PrivateOriginals.REGION}}",
+    "DIS_RECOVERY_S3_ACCESS_KEY_ID": "${{PrivateOriginals.ACCESS_KEY_ID}}",
+    "DIS_RECOVERY_S3_SECRET_ACCESS_KEY": "${{PrivateOriginals.SECRET_ACCESS_KEY}}",
+    "DIS_RECOVERY_SOURCE_URL": "connector-to-connector value for approved read-only recovery copy; not yet obtained"
+  },
+  "archive": {
+    "bucketId": "fb28df3b-a660-4373-b6d0-596f437980d8",
+    "keyPrefix": "recovery/20261208/",
+    "cipher": "AES-256-GCM",
+    "nonceBytes": 12,
+    "tagBytes": 16,
+    "aad": "versioned JSON header including key fingerprint and source provenance",
+    "keyVersion": "v1-20261208-r2",
+    "keyFingerprint": "3dbb6e4ba9f1aee59dbdbee45f4020210aafc7f3013dc090a8d925b8f2d80e06",
+    "verification": [
+      "ciphertext GET and hash comparison",
+      "GCM authentication",
+      "decrypted plaintext hash comparison",
+      "anonymous403or404"
+    ]
+  },
+  "sourceCandidate": {
+    "projectId": "shy-term-41145132",
+    "parentId": "br-restless-fire-b8qxk6ah",
+    "createBranch": {
+      "no_compute": true,
+      "name": "dis-recovery-current-20261208"
+    },
+    "createEndpoint": {
+      "type": "read_only",
+      "disabled": true,
+      "autoscaling_limit_min_cu": 1,
+      "autoscaling_limit_max_cu": 1,
+      "suspend_timeout_seconds": 60
+    },
+    "requiredProvenance": [
+      "parent_id",
+      "parent_lsn",
+      "parent_timestamp",
+      "sourceBranchBeforeAndAfter",
+      "allOriginalEndpointsDisabledBeforeAndAfter"
+    ],
+    "priorAuthorizationDifference": "Prior recovery wording named existing endpoint only; the new temporary branch/read-only endpoint and worker require Terry's specific scope amendment before creation.",
+    "currentDecemberActiveSeconds": 0,
+    "currentDecemberComputeSeconds": 0,
+    "proposedProjectActiveQuotaSeconds": 6300,
+    "quotaCaveat": "Quota enforcement delay must be verified. A monthly quota is a backstop, not a literal endpoint-disabled finally receipt. No source activation until timed shutdown path is accepted.",
+    "finalStop": "Coordinator finally: disable temporary endpoint and read back; independently retained provider branch expiry <=110 minutes is backstop if coordinator is lost.",
+    "copyExpiresAfterSeconds": 6600,
+    "expiryMustBeReadBackBeforeEndpointCreation": true
+  },
+  "restoreGate": {
+    "status": "NOT_IMPLEMENTED_PENDING_REAL_SOURCE_CATALOG_REVIEW",
+    "required": [
+      "archive cryptographic readback",
+      "complete role/extension/ACL review",
+      "restricted runtime not owner or bypass-RLS",
+      "approved role mapping preserving authority",
+      "pg_restore --exit-on-error --single-transaction without dropping ACLs",
+      "independent source/destination table hashes and exact counts",
+      "forced-RLS and role-membership reconciliation",
+      "actual restricted-role cross-tenant denial",
+      "original-document reference and identity continuity",
+      "reviewed current migration bundle receipt"
+    ],
+    "forbidden": [
+      "empty database cutover",
+      "unreviewed pg_dumpall globals replay",
+      "--no-acl to hide privilege errors",
+      "app use of migration owner",
+      "original source endpoint activation by this candidate worker"
+    ]
+  },
+  "cleanup": [
+    "Stop worker on success/failure; restartNEVER",
+    "Disable temporary source endpoint and verify state",
+    "Retain encrypted archive and independent sealed key",
+    "Remove source/destination elevated secret references from temporary worker after evidence retained",
+    "Delete only the explicitly approved temporary worker/copy after valid restore proof; preserve original branch and all original records"
+  ],
+  "currentBlockers": [
+    "Specific owner amendment for temporary copy and worker",
+    "Pinned worker image build/rehearsal and remote preflight remain unexecuted",
+    "Verified provider branch expiration and quota readback",
+    "Restricted-role restore plan from actual source catalog"
+  ]
+}
