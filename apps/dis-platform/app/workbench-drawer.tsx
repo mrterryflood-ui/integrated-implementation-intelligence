@@ -5,8 +5,8 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
  * consultation, perspectives, council) stays closed until a visitor opens it.
  * Any link into it (#council, #consult, #perspectives, #wraparound, ?focus=)
  * opens it automatically and scrolls to the target, so no existing link breaks. */
-export default function WorkbenchDrawer({children}:{children:ReactNode}){
- const ref=useRef<HTMLDivElement>(null),[open,setOpen]=useState(false);
+export default function WorkbenchDrawer({children,initiallyOpen=false}:{children:ReactNode,initiallyOpen?:boolean}){
+ const ref=useRef<HTMLDivElement>(null),[open,setOpen]=useState(initiallyOpen);
  useEffect(()=>{
   const reveal=()=>{
    const hash=decodeURIComponent(location.hash.slice(1)).split('=')[0];

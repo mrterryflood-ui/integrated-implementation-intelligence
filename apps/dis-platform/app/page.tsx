@@ -13,7 +13,8 @@ import PanoramaHome from "./panorama-home";
 import WorkbenchDrawer from "./workbench-drawer";
 export const dynamic="force-dynamic";
 
-export default async function Home(){
+export default async function Home({searchParams}:{searchParams?:Promise<Record<string,string|string[]|undefined>>}){
+ const focusLink=Boolean((await searchParams)?.focus);
  const identityBlocked=productionIdentityBlocked(process.env);
  // Public features should never advertise private services as ready based only
  // on a preview environment where productionIdentityBlocked deliberately returns false.
@@ -27,7 +28,7 @@ export default async function Home(){
  </header>
  <main>{identityBlocked&&<p role="status" className="pw-status-note" style={{fontSize:14,textAlign:"center",margin:0,padding:"10px 16px",background:"#111723",color:"#C9D2E0"}}>Public preview: channels, research search and demos work now. Private accounts open once production sign-in is verified.</p>}<PanoramaHome privateReady={privateReady} syncEnabled={privateReady&&Boolean(userId)} signedIn={Boolean(userId)}/>
  <section id="start" className="audience-section"><div className="section-heading"><span className="eyebrow">START WITH WHAT YOU NEED</span><h2>What brings you here?</h2><p>Choose a starting point. You can use the other tools whenever your work calls for them.</p></div><div className="audience-grid">{AUDIENCE_PATHS.map(path=><a className="audience-card" key={path.id} href={path.href}><span>{path.audience}</span><h3>{path.title}</h3><p>{path.description}</p><small>{path.tools}</small><strong>{path.action} <span aria-hidden="true">→</span></strong></a>)}</div></section>
- <WorkbenchDrawer>
+ <WorkbenchDrawer initiallyOpen={focusLink}>
  <WraparoundIntro/>
  <section id="tools" className="home-tool-section"><div className="section-heading"><span className="eyebrow">THE RIGHT TOOL FOR THE QUESTION</span><h2>Explore, compare, prepare, and follow through.</h2></div><div className="home-tool-links"><Link href="/rosetta"><strong>Panorama Rosetta Stone Explorer</strong><span>Describe any role or audience. Compare instruments, context, nested populations and routes in an interactive evidence-first canvas.</span></Link><a href="#consult"><strong>Investigate a question</strong><span>Guided inquiry, public research, and source review.</span></a><a href="#perspectives"><strong>Understand other perspectives</strong><span>Explore how people may frame the same issue.</span></a><a href="#council"><strong>Challenge a proposed answer</strong><span>Examine assumptions, uncertainty, and alternatives.</span></a><Link href="/planning?view=meetings"><strong>Meetings and decisions</strong><span>Prepare an agenda item, a brief, and questions before voting.</span></Link><Link href="/planning?view=implementation"><strong>Implementation planning</strong><span>Setting, adoption, delivery, measures, and adaptation.</span></Link><Link href="/planning?view=knowledge"><strong>Ask your organization’s knowledge</strong><span>Inspect shared source passages; ask configured GPT or Gemini.</span></Link><Link href="/research-program"><strong>Research programs</strong><span>Explore a research-to-implementation case.</span></Link><Link href="/realty-atlas"><strong>Explore place and context</strong><span>Use the GIS Atlas to investigate geographic questions.</span></Link></div></section>
 
