@@ -6,6 +6,13 @@
 // Exit 0 when every control passes and every mutant is refused; exit 1 otherwise.
 // The gate reports code SETS, so a rule that duplicates another is visible rather than hidden.
 'use strict';
+// S1380 fix (AI review, unverified by human): baseRecord reads the v0.8 clause through the
+// module-level name v08, which was never declared in this file. Executed as a process at
+// main (blob ef84b6d7), the gate therefore aborted with "ReferenceError: v08 is not defined"
+// at baseRecord line 152, exit 1, before a single control or mutant ran. v08 is declared here
+// and bound to the first clause argument inside runGate. No rule, control, mutant, fixture or
+// expected code is altered by this change.
+var v08 = null;
 function countStates(){ return ["VALUED","PARTIAL","UNKNOWN","ABSENT"]; }
 
 function isoDays(s){ if (typeof s!=='string'||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) return null; var t=Date.parse(s+"T00:00:00Z"); return isNaN(t)?null:Math.round(t/86400000); }
@@ -171,6 +178,7 @@ function withCounts(rec,n,d,ns,ds){
 }
 
 function runGate(C08,C09){
+  v08 = C08;
   var controls=[], mutants=[], fixtures=[];
   function ctl(id,ok,detail){ controls.push({id:id,ok:!!ok,detail:String(detail)}); }
   function mut(id,codes,expect){ mutants.push({id:id,expected:expect,codes:codes,refused:codes.indexOf(expect)>=0}); }
