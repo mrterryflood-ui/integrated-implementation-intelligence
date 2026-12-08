@@ -7,6 +7,7 @@ import {research} from "../../../lib/council-runtime";
 import {publicCouncilSelection} from "../../../lib/public-council-selection";
 import {preflightApprovedModel,requestApprovedInference,ApprovedInferenceError,type ModelPreflight} from "../../../lib/approved-inference";
 import {publicQuestion,publicSourceLeads,publicResearchQueries,publicInquiryCapacity} from "../../../lib/public-inquiry";
+import {publicGrantGuidance} from "../../../lib/public-grant-guidance";
 import {publicQuotaSecret,publicQuotaPolicy,publicCaller,publicRequestId,publicRequestHash,inPublicQuotaTransaction,reservePublicInquiry,markPublicInquiryDispatched,settlePublicInquiry,type QuotaOutcome,type QuotaReservation} from "../../../lib/public-inquiry-quota";
 import {singleResearchDoi} from "../../../lib/research-doi";
 import {publicBiomedicalEvidence,publicBiomedicalTopic} from "../../../lib/public-biomedical-evidence";
@@ -53,6 +54,13 @@ export async function POST(req:Request){
  let council;
  try{council=publicCouncilSelection(question,data);}catch(error){return reply({error:error instanceof Error?error.message:"Invalid Council selection"},400);}
  const {report:base,framing}=council;
+ // A general grant lifecycle question has a more appropriate authoritative
+ // source type than unrelated scholarly abstracts. This is not AI inference.
+ // Explicitly selected review providers retain their existing consent path.
+ const guidance=publicGrantGuidance(question);
+ if(guidance&&!data.reviewProvider&&!data.backupProvider&&!data.fallbackProvider&&!data.allowRpliceReview){
+  return reply({...base,requestId:data.requestId,state:"REVIEWED_GENERAL_GUIDANCE",guidance,notice:"Reviewed general guidance was returned. No live search or AI model was called.",sources:[],citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"REVIEWED_GUIDANCE_ONLY"},modelProvenance:{models:[],verifiedProviderCount:0,independentSystemsVerified:false}});
+ }
  const routes=allowedPublicReviews(process.env.DIS_PUBLIC_RESEARCH_PROVIDERS,process.env.DIS_PUBLIC_RESEARCH_TOKEN);
  const selected=routes.find(provider=>provider===data.reviewProvider);
  if(data.reviewProvider!==undefined&&(!selected||data.allowRpliceReview!==true))return reply({state:"PROVIDER_NOT_AUTHORIZED",error:"This provider selection requires an enabled research route and explicit consent."},403);
