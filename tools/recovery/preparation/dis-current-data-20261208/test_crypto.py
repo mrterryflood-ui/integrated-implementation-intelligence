@@ -2,7 +2,9 @@ import importlib.util
 from pathlib import Path
 import secrets
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location("worker", Path(__file__).with_name("worker.py"))
 worker = importlib.util.module_from_spec(spec)
@@ -58,6 +60,51 @@ class CryptoSafetyTests(unittest.TestCase):
             with self.assertRaises(worker.RecoveryHold):
                 worker.decrypt_file(root / "encrypted", root / "output", secrets.token_bytes(32))
             self.assertFalse((root / "output").exists())
+
+
+class SourceTlsTests(unittest.TestCase):
+    source_host = "ep-synthetic-recovery.us-east-1.aws.neon.tech"
+
+    def test_preflight_refuses_missing_ca_before_io(self):
+        with tempfile.TemporaryDirectory() as name:
+            with patch.object(worker, "SOURCE_CA_BUNDLE", Path(name) / "missing.crt"), \
+                    patch.dict(worker.os.environ, {"DIS_RECOVERY_PHASE": "preflight"}), \
+                    patch.object(worker, "key_bytes") as key_read, \
+                    patch.object(worker, "storage") as storage:
+                with self.assertRaisesRegex(worker.RecoveryHold, "SOURCE_CA_BUNDLE_UNAVAILABLE"):
+                    worker.main()
+                key_read.assert_not_called()
+                storage.assert_not_called()
+
+    def test_source_uses_verify_full_with_explicit_ca(self):
+        with tempfile.TemporaryDirectory() as name:
+            bundle = Path(name) / "synthetic-ca.crt"
+            bundle.write_text("synthetic trust-store fixture; no TLS handshake")
+            connect = Mock()
+            with patch.object(worker, "SOURCE_CA_BUNDLE", bundle), \
+                    patch.dict(worker.os.environ, {"DIS_RECOVERY_SOURCE_EXPECTED_HOST": self.source_host}), \
+                    patch.dict("sys.modules", {"psycopg": SimpleNamespace(connect=connect)}):
+                worker.db_connect(f"postgresql://synthetic_user@{self.source_host}/neondb", source=True)
+            self.assertEqual(connect.call_args.kwargs["sslmode"], "verify-full")
+            self.assertEqual(connect.call_args.kwargs["sslrootcert"], str(bundle))
+
+    def test_native_tools_override_inherited_ca_path(self):
+        with tempfile.TemporaryDirectory() as name:
+            work = Path(name)
+            bundle = work / "synthetic-ca.crt"
+            bundle.write_text("synthetic trust-store fixture; no TLS handshake")
+            with patch.object(worker, "SOURCE_CA_BUNDLE", bundle), \
+                    patch.dict(worker.os.environ, {"PGSSLROOTCERT": "/unapproved/root.crt"}):
+                env = worker.native_env(f"postgresql://synthetic_user@{self.source_host}/neondb", work)
+            self.assertEqual(env["PGSSLMODE"], "verify-full")
+            self.assertEqual(env["PGSSLROOTCERT"], str(bundle))
+
+    def test_destination_keeps_existing_tls_scope(self):
+        connect = Mock()
+        with patch.dict("sys.modules", {"psycopg": SimpleNamespace(connect=connect)}):
+            worker.db_connect("postgresql://synthetic_user@postgres.railway.internal/railway")
+        self.assertEqual(connect.call_args.kwargs["sslmode"], "require")
+        self.assertNotIn("sslrootcert", connect.call_args.kwargs)
 
 
 if __name__ == "__main__":

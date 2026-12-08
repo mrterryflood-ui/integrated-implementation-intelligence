@@ -199,8 +199,8 @@
     "baseRevision": "7aabfac59fb43de2f97096ddd87466b16c64b87f",
     "path": "tools/recovery/preparation/dis-current-data-20261208",
     "scope": "Separate draft review artifact only; no application branch changes, merge, deployment, source activation, export, restore or cutover",
-    "reviewedWorkerSourceUnchanged": true,
-    "reviewedSyntheticTestsUnchanged": true,
+    "reviewedWorkerSourceUnchanged": false,
+    "reviewedSyntheticTestsUnchanged": false,
     "baseImagePin": {
       "reference": "ghcr.io/railwayapp-templates/postgres-ssl:18@sha256:58db2cf85929b832458a19d6b6f2cde349726cc4bcddc04fcef529cca9de5d63",
       "publisherMetadataUrl": "https://github.com/railwayapp-templates/postgres-ssl/pkgs/container/postgres-ssl/1713517076?tag=18",
@@ -217,17 +217,13 @@
     "ownerScopeAmendmentPresent": false,
     "credentialValuesIncluded": false,
     "localVerification": {
-      "observedAt": "2026-12-08T16:23:17.184582+00:00",
+      "observedAt": "2026-12-08T16:28:09.392520+00:00",
       "python": "3.12.16",
       "cryptography": "50.0.0",
       "syntaxCommand": "python -m py_compile worker.py test_crypto.py",
       "syntaxExit": 0,
       "testCommand": "python -m unittest -v test_crypto.py",
       "syntheticCryptoTestsPassed": 4,
-      "sourceByteEquality": [
-        "worker.py",
-        "test_crypto.py"
-      ],
       "boundedSecretPatternScan": "PASS; checked private-key headers, credential-bearing PostgreSQL URLs, AWS access-key literal pattern; not a complete security certification",
       "unverified": [
         "container build",
@@ -239,12 +235,22 @@
         "restore",
         "restricted-role reconciliation",
         "application cutover"
-      ]
+      ],
+      "syntheticSourceTlsTestsPassed": 4,
+      "totalSyntheticTestsPassed": 8,
+      "priorSourceByteEqualitySupersededByReviewedTlsCorrection": true
     },
     "engineeringPolicy": {
       "id": "IRON-ENG-001",
       "version": "1.0.0",
       "sha256": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3"
+    },
+    "reviewCorrection": {
+      "finding": "Source verify-full omitted explicit libpq trust-root selection",
+      "reportedBy": "root repair agent independent source review",
+      "priorDraftHead": "d32ff59625e1c9375c5306795bb59ab534c9e36f",
+      "change": "Bind installed Debian CA bundle to source psycopg sslrootcert and native PGSSLROOTCERT; preflight fails before I/O if unavailable; preserve verify-full and destination configuration",
+      "liveConnectionAttempted": false
     }
   }
 }

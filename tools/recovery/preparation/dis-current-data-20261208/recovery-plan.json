@@ -32,6 +32,15 @@
       "registryPullVerified": false,
       "containerBuildVerified": false,
       "remotePreflightVerified": false
+    },
+    "sourceTls": {
+      "mode": "verify-full",
+      "caBundle": "/etc/ssl/certs/ca-certificates.crt",
+      "psycopgParameter": "sslrootcert",
+      "nativeEnvironmentVariable": "PGSSLROOTCERT",
+      "preflightRequiresReadableNonemptyFileBeforeIO": true,
+      "destinationTlsChanged": false,
+      "remoteTlsHandshakeVerified": false
     }
   },
   "secretReferences": {

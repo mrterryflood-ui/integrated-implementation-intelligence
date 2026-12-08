@@ -33,6 +33,7 @@ PROJECT = "shy-term-41145132"
 ORIGINAL_BRANCH = "br-restless-fire-b8qxk6ah"
 BUCKET = "privateoriginals-23xrka0j"
 ENDPOINT = "https://t3.storageapi.dev"
+SOURCE_CA_BUNDLE = Path("/etc/ssl/certs/ca-certificates.crt")
 EXPECTED_FINGERPRINT = "3dbb6e4ba9f1aee59dbdbee45f4020210aafc7f3013dc090a8d925b8f2d80e06"
 START = time.monotonic()
 
@@ -180,6 +181,14 @@ def upload_and_verify(client, source, object_key, key, work, plain_hash):
             "keyFingerprint": EXPECTED_FINGERPRINT}
 
 
+def source_ca_bundle():
+    require(SOURCE_CA_BUNDLE.is_file()
+            and os.access(SOURCE_CA_BUNDLE, os.R_OK)
+            and SOURCE_CA_BUNDLE.stat().st_size > 0,
+            "SOURCE_CA_BUNDLE_UNAVAILABLE")
+    return str(SOURCE_CA_BUNDLE)
+
+
 def db_connect(url, *, source=False):
     import psycopg
     require(url.startswith(("postgres://", "postgresql://")), "DATABASE_URL_FORMAT")
@@ -190,7 +199,8 @@ def db_connect(url, *, source=False):
         require(parsed.hostname != ORIGINAL_HOST and parsed.hostname.endswith(".neon.tech"),
                 "ORIGINAL_ENDPOINT_FORBIDDEN")
         require("-pooler" not in parsed.hostname, "POOLED_EXPORT_FORBIDDEN")
-        return psycopg.connect(url, sslmode="verify-full", connect_timeout=15,
+        return psycopg.connect(url, sslmode="verify-full", sslrootcert=source_ca_bundle(),
+                               connect_timeout=15,
                                application_name="dis-current-copy-recovery", autocommit=True)
     require(parsed.hostname and parsed.hostname.endswith(".railway.internal"),
             "DESTINATION_MUST_BE_PRIVATE")
@@ -212,6 +222,7 @@ def destination_preflight():
 
 
 def native_env(url, work):
+    ca_bundle = source_ca_bundle()
     parsed = urlparse(url)
     password = unquote(parsed.password or "")
     host, port = parsed.hostname, str(parsed.port or 5432)
@@ -222,6 +233,7 @@ def native_env(url, work):
     os.chmod(passfile, 0o600)
     env = {**os.environ, "PGHOST": host, "PGPORT": port, "PGDATABASE": database,
            "PGUSER": user, "PGPASSFILE": str(passfile), "PGSSLMODE": "verify-full",
+           "PGSSLROOTCERT": ca_bundle,
            "PGAPPNAME": "dis-current-copy-recovery", "PGCONNECT_TIMEOUT": "15"}
     env.pop("PGPASSWORD", None)
     return env
@@ -326,6 +338,9 @@ def export_source(work, provenance):
 def main():
     phase = os.environ.get("DIS_RECOVERY_PHASE", "preflight")
     require(phase in ("preflight", "export"), "PHASE_NOT_IMPLEMENTED")
+    # Check the installed trust store before any preflight I/O or source access.
+    # libpq verify-full does not select the Debian CA bundle automatically.
+    source_ca_bundle()
     key = key_bytes()
     native_version = subprocess.run(["pg_dump", "--version"], capture_output=True,
                                     text=True, check=True, timeout=10).stdout.strip()
