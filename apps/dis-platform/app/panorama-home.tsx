@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useUser} from '@clerk/nextjs';
 import CommunityVoicesPanel from './community-voices-panel';
-import {CHANNELS,HERO_PHOTO,ROLES,STATUS_LABEL,STORY,type Channel,type RoleId} from '../lib/panorama-channels';
+import {CHANNELS,CHANNELS_ES,HERO_PHOTO,ROLES,ROLES_ES,STATUS_LABEL,STORY,STORY_ES,UI,type Channel,type Lang,type RoleId} from '../lib/panorama-channels';
 
 /** Panorama home: Roku-style channels, a personal board the visitor arranges
  * (MySpace), and a status/intelligence rail (Bloomberg). Preferences stay in
@@ -12,13 +12,14 @@ const KEY='panorama:home:v1';
 const EMPTY:Prefs={role:null,place:'',board:['ask','find-help','wrap-demo']};
 function load():Prefs{try{const raw=localStorage.getItem(KEY);if(!raw)return EMPTY;const p=JSON.parse(raw);return{role:ROLES.some(r=>r.id===p.role)?p.role:null,place:typeof p.place==='string'?p.place.slice(0,60):'',board:Array.isArray(p.board)?p.board.filter((id:unknown)=>CHANNELS.some(c=>c.id===id)).slice(0,8):EMPTY.board};}catch{return EMPTY;}}
 
-function Tile({c,pinned,onPin}:{c:Channel,pinned:boolean,onPin:(id:string)=>void}){
+function Tile({c:base,pinned,onPin,lang}:{c:Channel,pinned:boolean,onPin:(id:string)=>void,lang:Lang}){
+ const c=lang==='es'?{...base,...CHANNELS_ES[base.id]}:base;const u=UI[lang];
  return <article className="pw-tile">
-  <a href={c.href} {...(c.external?{target:'_blank',rel:'noopener'}:{})} aria-label={`${c.title} — ${STATUS_LABEL[c.status]}${c.external?' (opens partner site)':''}`}>
-   <div className="pw-tile-img"><img src={c.photo} alt={c.alt} loading="lazy" width={640} height={400}/><span className={`pw-badge pw-${c.status}`}>{STATUS_LABEL[c.status]}</span></div>
+  <a href={c.href} {...(c.external?{target:'_blank',rel:'noopener'}:{})} aria-label={`${c.title} — ${u.status[c.status]}${c.external?(lang==='es'?' (abre un sitio aliado)':' (opens partner site)'):''}`}>
+   <div className="pw-tile-img"><img src={c.photo} alt={c.alt} loading="lazy" width={640} height={400}/><span className={`pw-badge pw-${c.status}`}>{u.status[c.status]}</span></div>
    <h3>{c.title}{c.external&&<span aria-hidden="true"> ↗</span>}</h3><p>{c.blurb}</p>{c.note&&<small>{c.note}</small>}
   </a>
-  <button type="button" className="pw-pin" aria-pressed={pinned} onClick={()=>onPin(c.id)}>{pinned?'✓ On my board':'+ Add to my board'}</button>
+  <button type="button" className="pw-pin" aria-pressed={pinned} onClick={()=>onPin(c.id)}>{pinned?u.on:u.add}</button>
  </article>;
 }
 
@@ -53,7 +54,9 @@ function Tour({onClose}:{onClose:()=>void}){
 }
 
 export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=false}:{privateReady:boolean,syncEnabled?:boolean,signedIn?:boolean}){
- const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState('');
+ const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState(''),[lang,setLang]=useState<Lang>('en');
+ useEffect(()=>{const read=()=>setLang(document.documentElement.lang==='es'?'es':'en');read();const on=(e:Event)=>setLang((e as CustomEvent).detail==='es'?'es':'en');addEventListener('panorama:lang',on);return()=>removeEventListener('panorama:lang',on);},[]);
+ const u=UI[lang],story=lang==='es'?STORY_ES:STORY;
  useEffect(()=>{setPrefs(load());setReady(true);},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}},[prefs,ready]);
  const role=ROLES.find(r=>r.id===prefs.role)||null;
@@ -70,36 +73,36 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
    <img className="pw-hero-bg" src={HERO_PHOTO.src} alt={HERO_PHOTO.alt} width={1800} height={1000}/>
    <div className="pw-hero-shade" aria-hidden="true"/>
    <div className="pw-hero-copy">
-    <span className="pw-kicker">PANORAMA WRAPAROUND</span>
-    <h1 id="pw-hero-title">Every part of a life.<br/><span>One picture. One plan.</span></h1>
-    <p>Panorama brings the people, services and evidence around a person or community into one view — health, family, money, work, housing, safety — so the right help is chosen, delivered, and followed until the need is met.</p>
-    <div className="pw-roles" role="group" aria-label="I am here as">
-     <span>I’m here as</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id}))}>{r.label}</button>)}
+    <span className="pw-kicker">{u.kicker}</span>
+    <h1 id="pw-hero-title">{u.h1a}<br/><span>{u.h1b}</span></h1>
+    <p>{u.lede}</p>
+    <div className="pw-roles" role="group" aria-label={u.hereAs}>
+     <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
     </div>
-    <div className="pw-cta"><a className="pw-primary" href="#council">Ask a question — no sign-in</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>Take the 30-second tour</button><a className="pw-ghost" href="#pw-channels">Browse channels</a></div>
+    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#pw-channels">{u.browse}</a></div>
    </div>
   </section>
 
   <section className="pw-story" aria-label="Panorama in 30 seconds">
-   {STORY.map(s=><div key={s.k}><strong>{s.k}</strong><p>{s.v}</p></div>)}
+   {story.map(s=><div key={s.k}><strong>{s.k}</strong><p>{s.v}</p></div>)}
   </section>
 
   <section id="pw-channels" className="pw-row-wrap" aria-labelledby="pw-foryou">
-   <div className="pw-row-head"><h2 id="pw-foryou">{role?role.headline:'Popular channels'}</h2><span>{role?`Picked for: ${role.label}`:'Choose who you are above to personalize'}</span></div>
-   <div className="pw-row" role="list">{forYou.map(c=><div role="listitem" key={c.id}><Tile c={c} pinned={prefs.board.includes(c.id)} onPin={pin}/></div>)}</div>
+   <div className="pw-row-head"><h2 id="pw-foryou">{role?(lang==='es'?ROLES_ES[role.id].headline:role.headline):u.popular}</h2><span>{role?`${u.pickedFor} ${lang==='es'?ROLES_ES[role.id].label:role.label}`:u.choose}</span></div>
+   <div className="pw-row" role="list">{forYou.map(c=><div role="listitem" key={c.id}><Tile c={c} pinned={prefs.board.includes(c.id)} onPin={pin} lang={lang}/></div>)}</div>
   </section>
 
   <section className="pw-board" aria-labelledby="pw-board-title">
    <div className="pw-board-main">
-    <div className="pw-row-head"><h2 id="pw-board-title">My board</h2><span className={syncState?'pw-sync':undefined}>{syncState||(syncEnabled?'Arrange it your way. Syncing to your account…':'Arrange it your way. Saved in this browser — sign in to keep it on every device.')}</span></div>
-    <label className="pw-place">My place <input value={prefs.place} maxLength={60} placeholder="City or county (optional)" onChange={e=>setPrefs(p=>({...p,place:e.target.value}))}/></label>
-    {board.length===0?<p className="pw-empty">Your board is empty. Use “+ Add to my board” on any channel.</p>:
-    <ol className="pw-board-list">{board.map((c,i)=><li key={c.id}><a href={c.href} {...(c.external?{target:'_blank',rel:'noopener'}:{})}><img src={c.photo} alt="" width={96} height={64}/><span><strong>{c.title}</strong><small>{c.blurb}</small></span><em className={`pw-badge pw-${c.status}`}>{STATUS_LABEL[c.status]}</em></a>
+    <div className="pw-row-head"><h2 id="pw-board-title">{u.board}</h2><span className={syncState?'pw-sync':undefined}>{syncState||(syncEnabled?'Arrange it your way. Syncing to your account…':'Arrange it your way. Saved in this browser — sign in to keep it on every device.')}</span></div>
+    <label className="pw-place">{u.place} <input value={prefs.place} maxLength={60} placeholder={u.placePh} onChange={e=>setPrefs(p=>({...p,place:e.target.value}))}/></label>
+    {board.length===0?<p className="pw-empty">{u.empty}</p>:
+    <ol className="pw-board-list">{board.map((c,i)=><li key={c.id}><a href={c.href} {...(c.external?{target:'_blank',rel:'noopener'}:{})}><img src={c.photo} alt="" width={96} height={64}/><span><strong>{lang==='es'?CHANNELS_ES[c.id]?.title||c.title:c.title}</strong><small>{lang==='es'?CHANNELS_ES[c.id]?.blurb||c.blurb:c.blurb}</small></span><em className={`pw-badge pw-${c.status}`}>{u.status[c.status]}</em></a>
      <div className="pw-board-ctl"><button type="button" aria-label={`Move ${c.title} up`} disabled={i===0} onClick={()=>move(c.id,-1)}>↑</button><button type="button" aria-label={`Move ${c.title} down`} disabled={i===board.length-1} onClick={()=>move(c.id,1)}>↓</button><button type="button" aria-label={`Remove ${c.title}`} onClick={()=>pin(c.id)}>✕</button></div></li>)}</ol>}
     {prefs.place&&<p className="pw-note">Place-aware results use “{prefs.place}” where a channel supports it. Always confirm eligibility and availability with the provider.</p>}
    </div>
    <aside className="pw-rail" aria-label="What works today">
-    <h3>What works today</h3>
+    <h3>{u.works}</h3>
     <ul>
      <li><span className="pw-badge pw-live">Live</span>{counts.live||0} channels open now, no sign-in</li>
      <li><span className="pw-badge pw-preview">Preview</span>Research search works; AI answers switched off until a model is configured</li>
@@ -112,8 +115,8 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
   </section>
 
   <section className="pw-row-wrap" aria-labelledby="pw-all">
-   <div className="pw-row-head"><h2 id="pw-all">All channels</h2><span>{CHANNELS.length} channels · badges show what works today</span></div>
-   <div className="pw-row" role="list">{CHANNELS.map(c=><div role="listitem" key={c.id}><Tile c={c} pinned={prefs.board.includes(c.id)} onPin={pin}/></div>)}</div>
+   <div className="pw-row-head"><h2 id="pw-all">{u.all}</h2><span>{CHANNELS.length} {u.allNote}</span></div>
+   <div className="pw-row" role="list">{CHANNELS.map(c=><div role="listitem" key={c.id}><Tile c={c} pinned={prefs.board.includes(c.id)} onPin={pin} lang={lang}/></div>)}</div>
   </section>
  </div>;
 }

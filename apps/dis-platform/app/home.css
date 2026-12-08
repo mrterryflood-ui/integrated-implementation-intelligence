@@ -280,3 +280,28 @@
 .pw-voice-form{display:grid;gap:10px}.pw-voice-form label{display:grid;gap:6px;font-size:13px;color:#C9D2E0}
 .pw-voice-form input,.pw-voice-form select,.pw-voice-form textarea{min-height:44px;background:#0B1019;border:1px solid #232C3B;border-radius:10px;color:#fff;padding:10px;font:inherit}
 .pw-voice-form textarea{min-height:110px;resize:vertical}
+
+/* Accessibility and assistance dock (every page) */
+.pw-skip{position:absolute;left:12px;top:-60px;z-index:100;background:#2DD4BF;color:#04121A;padding:12px 16px;border-radius:10px;font-weight:800;text-decoration:none}
+.pw-skip:focus{top:12px}
+.pw-dock{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+.pw-dock-bar{display:flex;gap:8px;background:rgba(8,11,18,.92);border:1px solid #2B3647;border-radius:999px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.4);backdrop-filter:blur(10px)}
+.pw-dock-bar button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid #2B3647;background:#111723;color:#F4F6FA;font-size:14px;font-weight:700;cursor:pointer}
+.pw-dock-bar .pw-dock-ai{background:linear-gradient(135deg,#2DD4BF,#22A6F2);color:#04121A;border:0}
+.pw-dock-bar button[aria-pressed="true"]{background:#FF7A59;color:#1A0A04;border-color:#FF7A59}
+.pw-dock-panel{width:min(380px,calc(100vw - 32px));background:#0E1522;color:#F4F6FA;border:1px solid #2DD4BF;border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.55);display:grid;gap:10px}
+.pw-dock-panel h2{font-size:18px;margin:0}.pw-dock-panel p{margin:0;font-size:14px;color:#C9D2E0;line-height:1.45}
+.pw-dock-panel textarea{min-height:90px;background:#0B1019;border:1px solid #2B3647;border-radius:10px;color:#fff;padding:10px;font:inherit;resize:vertical}
+.pw-dock-row{display:flex;gap:8px;align-items:center;justify-content:flex-end}.pw-dock-row>span{margin-right:auto;font-size:14px}
+.pw-dock-row button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid #2B3647;background:transparent;color:#fff;cursor:pointer}
+.pw-dock-row .pw-next{background:#2DD4BF;color:#04121A;border-color:#2DD4BF;font-weight:700}
+.pw-dock-toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}.pw-dock-toggle input{width:22px;height:22px;accent-color:#2DD4BF}
+.pw-dock-toggle select{margin-left:auto;min-height:40px;background:#0B1019;color:#fff;border:1px solid #2B3647;border-radius:8px;padding:0 8px}
+html[data-contrast="high"] body,html[data-contrast="high"] .dis-home,html[data-contrast="high"] .pw{background:#000!important;color:#fff!important}
+html[data-contrast="high"] .pw-tile,html[data-contrast="high"] .pw-story>div,html[data-contrast="high"] .pw-board-main,html[data-contrast="high"] .pw-rail{background:#000!important;border-color:#fff!important}
+html[data-contrast="high"] .pw-tile p,html[data-contrast="high"] .pw-tile small,html[data-contrast="high"] .pw-story p,html[data-contrast="high"] .pw-row-head span,html[data-contrast="high"] .pw-rail p,html[data-contrast="high"] .pw-rail li{color:#fff!important}
+html[data-contrast="high"] a:focus-visible,html[data-contrast="high"] button:focus-visible{outline:3px solid #FFD400!important;outline-offset:3px}
+html[data-calm="on"] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-spacing="on"] body{letter-spacing:.04em;word-spacing:.12em;line-height:1.75}
+@media(max-width:560px){.pw-dock{right:10px;bottom:10px}.pw-dock-bar button{padding:0 10px;font-size:13px}}
+@media print{.pw-dock,.pw-skip{display:none}}

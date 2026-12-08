@@ -49,3 +49,41 @@ export const STORY=[
  {k:'How',v:'Ask → see the connections → choose the next step together → follow it until the need is met or we know why it isn’t.'},
  {k:'What’s new',v:'A referral is not an outcome. Panorama compares what was intended, what actually happened and what people experienced — and labels every fact by its evidence.'},
 ];
+
+/** Español. Translated by ISS staff tooling; partner sites may remain in English. */
+export type Lang='en'|'es';
+export const ROLES_ES:Record<RoleId,{label:string,headline:string}>={
+ family:{label:'Yo y mi familia',headline:'Toda su situación, un plan que usted controla.'},
+ veteran:{label:'Veterano/a',headline:'Del servicio a la vida civil, cada necesidad conectada.'},
+ care:{label:'Equipo de salud',headline:'Vea qué más afecta a su paciente y quién se encarga.'},
+ community:{label:'Organización comunitaria',headline:'Coordine con aliados sin perder su identidad.'},
+ government:{label:'Gobierno y financiadores',headline:'Vea dónde fallan los servicios y qué financiar.'},
+ research:{label:'Investigador/a',headline:'Lleve la evidencia a la práctica en meses, no décadas.'},
+ employer:{label:'Empleador',headline:'Apoye la vida detrás de su fuerza laboral.'},
+};
+export const STORY_ES=[
+ {k:'Quién',v:'Las personas y las organizaciones que las atienden: familias, veteranos, equipos de salud, grupos comunitarios, gobierno, investigadores y empleadores.'},
+ {k:'Qué',v:'Una sola imagen de toda la situación de una persona —salud, familia, dinero, trabajo, vivienda, seguridad— y un plan con un responsable para cada paso.'},
+ {k:'Por qué',v:'La ayuda está repartida entre muchas puertas. Cada una hace su parte, pero las personas caen entre ellas y nadie sigue el resultado completo.'},
+ {k:'Cómo',v:'Pregunte → vea las conexiones → elijan juntos el siguiente paso → síganlo hasta resolver la necesidad o entender por qué no se resolvió.'},
+ {k:'Qué es nuevo',v:'Una referencia no es un resultado. Panorama compara lo que se planeó, lo que realmente pasó y lo que vivieron las personas, y etiqueta cada dato según su evidencia.'},
+];
+export const CHANNELS_ES:Record<string,{title:string,blurb:string,note?:string}>={
+ ask:{title:'Pregunte lo que sea',blurb:'Escriba su pregunta con sus palabras. Reciba fuentes, perspectivas y próximos pasos.',note:'La búsqueda de investigación funciona ahora; las respuestas de IA se activan cuando el modelo esté configurado.'},
+ 'wrap-demo':{title:'Vea un plan integral',blurb:'Siga a una persona desde sus necesidades hasta servicios con responsables y resultados medidos.',note:'Caso sintético de Wichita, no son datos de clientes.'},
+ 'find-help':{title:'Ayuda local',blurb:'Vivienda, comida, transporte, trabajo y beneficios cerca de usted.',note:'Los resultados son pistas que debe confirmar con el proveedor; no se envía ninguna referencia.'},
+ veterans:{title:'Transición de veteranos',blurb:'Beneficios, trabajo y salud para la vida después del servicio.'},
+ mind:{title:'Bienestar mental',blurb:'Opciones de apoyo y cómo llegar a ellas.',note:'En una crisis, llame o envíe un texto al 988.'},
+ her:{title:'Salud de la mujer',blurb:'Condiciones, caminos de atención y respuestas más tempranas.'},
+ his:{title:'Salud del hombre',blurb:'Prevención y atención que se ajustan a la vida real.'},
+ community:{title:'Comunidades prósperas',blurb:'Programas locales, empleo y recursos comunitarios.'},
+ meetings:{title:'Reuniones y decisiones',blurb:'Agenda, resumen, preguntas abiertas y luego la decisión humana.',note:'Requiere una cuenta verificada y ser miembro de la organización.'},
+ implement:{title:'Planee la implementación',blurb:'Lugar, adopción, entrega, medidas y adaptación.',note:'Requiere una cuenta verificada.'},
+ evidence:{title:'Explorador de evidencia',blurb:'Compare lo que mide cada fuente y lo que no mide.'},
+ research:{title:'De la investigación a la práctica',blurb:'Siga un estudio desde el hallazgo hasta su implementación local.'},
+ place:{title:'Mapa del lugar y contexto',blurb:'Vea el vecindario: servicios, condiciones y brechas.'},
+};
+export const UI={
+ en:{kicker:'PANORAMA WRAPAROUND',h1a:'Every part of a life.',h1b:'One picture. One plan.',lede:'Panorama brings the people, services and evidence around a person or community into one view — health, family, money, work, housing, safety — so the right help is chosen, delivered, and followed until the need is met.',hereAs:'I’m here as',askCta:'Ask a question — no sign-in',tour:'Take the 30-second tour',browse:'Browse channels',popular:'Popular channels',pickedFor:'Picked for:',choose:'Choose who you are above to personalize',board:'My board',place:'My place',placePh:'City or county (optional)',empty:'Your board is empty. Use “+ Add to my board” on any channel.',all:'All channels',allNote:'channels · badges show what works today',add:'+ Add to my board',on:'✓ On my board',works:'What works today',status:{live:'Live',preview:'Preview',demo:'Demo',pending:'Sign-in'}},
+ es:{kicker:'PANORAMA WRAPAROUND · ATENCIÓN INTEGRAL',h1a:'Cada parte de una vida.',h1b:'Una imagen. Un plan.',lede:'Panorama reúne a las personas, los servicios y la evidencia alrededor de una persona o comunidad en una sola vista —salud, familia, dinero, trabajo, vivienda, seguridad— para elegir la ayuda correcta, entregarla y darle seguimiento hasta resolver la necesidad.',hereAs:'Estoy aquí como',askCta:'Haga una pregunta, sin iniciar sesión',tour:'Recorrido de 30 segundos',browse:'Ver canales',popular:'Canales populares',pickedFor:'Elegidos para:',choose:'Elija quién es usted arriba para personalizar',board:'Mi tablero',place:'Mi lugar',placePh:'Ciudad o condado (opcional)',empty:'Su tablero está vacío. Use “+ Agregar a mi tablero” en cualquier canal.',all:'Todos los canales',allNote:'canales · las etiquetas muestran lo que funciona hoy',add:'+ Agregar a mi tablero',on:'✓ En mi tablero',works:'Lo que funciona hoy',status:{live:'Activo',preview:'Vista previa',demo:'Demostración',pending:'Iniciar sesión'}},
+} as const;
