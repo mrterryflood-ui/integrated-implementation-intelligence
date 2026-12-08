@@ -21,7 +21,7 @@ import tarfile
 import tempfile
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, parse_qsl
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
@@ -83,6 +83,13 @@ def key_bytes():
     return key
 
 
+def context_digest(context):
+    # AAD is authenticated but visible in the stored file. Keep full provenance
+    # inside the encrypted tar; only its canonical digest belongs in the header.
+    return hashlib.sha256(json.dumps(context, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
 def encrypt_file(src, dst, key, context):
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
     require(Path(src).stat().st_size <= MAX_ARCHIVE, "ARCHIVE_SIZE_LIMIT")
@@ -90,7 +97,7 @@ def encrypt_file(src, dst, key, context):
     header = json.dumps({"version": 1, "keyVersion": "v1-20261208-r2",
                          "algorithm": "AES-256-GCM", "nonce": nonce.hex(),
                          "keyFingerprint": hashlib.sha256(key).hexdigest(),
-                         "createdAt": timestamp(), "context": context},
+                         "createdAt": timestamp(), "contextSha256": context_digest(context)},
                         sort_keys=True, separators=(",", ":")).encode()
     enc = Cipher(algorithms.AES(key), modes.GCM(nonce)).encryptor()
     enc.authenticate_additional_data(header)
@@ -189,23 +196,55 @@ def source_ca_bundle():
     return str(SOURCE_CA_BUNDLE)
 
 
-def db_connect(url, *, source=False):
-    import psycopg
-    require(url.startswith(("postgres://", "postgresql://")), "DATABASE_URL_FORMAT")
-    parsed = urlparse(url)
+def connection_fields(url, *, source=False):
+    """Parse once; never pass a raw URI or unreviewed libpq options onward."""
+    require(isinstance(url, str) and url.startswith(("postgres://", "postgresql://"))
+            and len(url) <= 16384 and not any(ord(c) < 32 or ord(c) == 127 for c in url),
+            "DATABASE_URL_FORMAT")
+    try:
+        parsed = urlparse(url)
+        port = parsed.port or 5432
+        query = parse_qsl(parsed.query, keep_blank_values=True, strict_parsing=True)
+        user = unquote(parsed.username or "", errors="strict")
+        password = unquote(parsed.password or "", errors="strict")
+        database = unquote(parsed.path.lstrip("/"), errors="strict")
+    except (ValueError, UnicodeError):
+        raise RecoveryHold("DATABASE_URL_FORMAT") from None
+    require(not parsed.fragment and port == 5432 and user and password
+            and not any(ord(c) < 32 or ord(c) == 127 for c in user + password + database),
+            "DATABASE_CONNECTION_FIELDS")
+    require(len({key for key, _ in query}) == len(query)
+            and all(key in ("sslmode", "channel_binding") for key, _ in query),
+            "DATABASE_QUERY_OVERRIDE_FORBIDDEN")
+    options = dict(query)
+    require(options.get("sslmode", "require") in ("require", "verify-full")
+            and options.get("channel_binding", "prefer") in ("prefer", "require"),
+            "DATABASE_TLS_QUERY_UNSUPPORTED")
     if source:
         expected = os.environ.get("DIS_RECOVERY_SOURCE_EXPECTED_HOST")
         require(expected and parsed.hostname == expected, "SOURCE_HOST_BINDING")
         require(parsed.hostname != ORIGINAL_HOST and parsed.hostname.endswith(".neon.tech"),
                 "ORIGINAL_ENDPOINT_FORBIDDEN")
         require("-pooler" not in parsed.hostname, "POOLED_EXPORT_FORBIDDEN")
-        return psycopg.connect(url, sslmode="verify-full", sslrootcert=source_ca_bundle(),
-                               connect_timeout=15,
-                               application_name="dis-current-copy-recovery", autocommit=True)
-    require(parsed.hostname and parsed.hostname.endswith(".railway.internal"),
-            "DESTINATION_MUST_BE_PRIVATE")
-    return psycopg.connect(url, sslmode="require", connect_timeout=15,
-                           application_name="dis-recovery-preflight", autocommit=True)
+        require(database == "neondb", "SOURCE_DATABASE_BINDING")
+    else:
+        require(parsed.hostname == "postgres.railway.internal" and database == "railway",
+                "DESTINATION_MUST_BE_APPROVED_PRIVATE_DATABASE")
+    return {"host": parsed.hostname, "port": port, "dbname": database, "user": user,
+            "password": password, "channel_binding": options.get("channel_binding", "prefer")}
+
+
+def db_connect(url, *, source=False):
+    import psycopg
+    fields = connection_fields(url, source=source)
+    # Explicit host does not cancel an inherited PGHOSTADDR or PGSERVICE. The
+    # worker is single-purpose: image metadata is allowed, libpq defaults are not.
+    require(not any(name.startswith("PG") and name not in ("PGDATA", "PG_MAJOR", "PG_VERSION")
+                    for name in os.environ), "INHERITED_LIBPQ_CONFIGURATION")
+    tls = {"sslmode": "verify-full", "sslrootcert": source_ca_bundle()} if source else {"sslmode": "require"}
+    return psycopg.connect(**fields, **tls, connect_timeout=15,
+                           application_name="dis-current-copy-recovery" if source else "dis-recovery-preflight",
+                           autocommit=True)
 
 
 def destination_preflight():
@@ -223,19 +262,24 @@ def destination_preflight():
 
 def native_env(url, work):
     ca_bundle = source_ca_bundle()
-    parsed = urlparse(url)
-    password = unquote(parsed.password or "")
-    host, port = parsed.hostname, str(parsed.port or 5432)
-    database, user = unquote(parsed.path.lstrip("/")), unquote(parsed.username or "")
+    fields = connection_fields(url, source=True)
+    host, port = fields["host"], str(fields["port"])
+    database, user, password = fields["dbname"], fields["user"], fields["password"]
     escape = lambda s: s.replace("\\", "\\\\").replace(":", "\\:")
     passfile = work / "source.pgpass"
-    passfile.write_text(":".join(map(escape, (host, port, database, user, password))) + "\n")
-    os.chmod(passfile, 0o600)
-    env = {**os.environ, "PGHOST": host, "PGPORT": port, "PGDATABASE": database,
+    descriptor = os.open(passfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w") as output:
+        output.write(":".join(map(escape, (host, port, database, user, password))) + "\n")
+    # Do not give pg_dump the archive key, bucket credentials, destination URL,
+    # loader overrides or ambient libpq configuration. PATH selects the reviewed
+    # image's PG18 tools; no account home/service/password file is inherited.
+    env = {"PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+           "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+           "PGHOST": host, "PGPORT": port, "PGDATABASE": database,
            "PGUSER": user, "PGPASSFILE": str(passfile), "PGSSLMODE": "verify-full",
            "PGSSLROOTCERT": ca_bundle,
+           "PGCHANNELBINDING": fields["channel_binding"],
            "PGAPPNAME": "dis-current-copy-recovery", "PGCONNECT_TIMEOUT": "15"}
-    env.pop("PGPASSWORD", None)
     return env
 
 
