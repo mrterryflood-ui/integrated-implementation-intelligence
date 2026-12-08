@@ -58,6 +58,17 @@ test('registered public inference separates callers, preserves depth and refuses
    for(const [patch,status] of [[{allowExternalResearch:false},403],[{prompt:'Patient MRN: A219303 treatment question'},400],[{requestId:'invalid'},400],[{depth:'Quick',prompt:'a'.repeat(1001)},400]] as Array<[Record<string,unknown>,number]>)assert.equal((await post(patch)).status,status);
    assert.equal((await post({},newCookie(),'https://foreign.test')).status,403);assert.equal(gets+posts+catalogs,0);assert.equal(authCalls,0);
   });
+  await t.test('general grant-process question receives reviewed official guidance without external consent or egress',async()=>{
+   const before=gets+posts+catalogs;
+   const prompt='How could a small organization find, win, and sustainably deliver more competitive grant opportunities?';
+   const response=await post({prompt,allowExternalResearch:false}),body=await response.json();
+   assert.equal(response.status,200);assert.equal(body.state,'REVIEWED_GENERAL_GUIDANCE');
+   assert.equal(body.guidance.sources.length,4);assert.equal(body.guidance.steps.length,4);
+   assert.match(body.guidance.limits,/No current grant opportunities were searched or verified/);
+   assert.equal(body.deliberation,undefined);assert.equal(body.modelProvenance.models.length,0);
+   assert.equal(gets+posts+catalogs,before);
+   assert.equal((await post({prompt:'Which grants are currently open in Texas?',allowExternalResearch:false})).status,403);
+  });
   await t.test('two browsers receive independent allowances and retries do not invoke twice',async()=>{
    const firstCookie=newCookie(),secondCookie=newCookie(),requestId=randomUUID();
    const first=await post({requestId},firstCookie),answer=await first.json();assert.equal(answer.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');assert.equal(answer.cost.reportedUsd,0);assert.equal(answer.quota.callerRemainingAtReservation,1);
