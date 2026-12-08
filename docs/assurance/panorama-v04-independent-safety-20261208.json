@@ -1,0 +1,139 @@
+{
+  "schema": "panorama-independent-safety-retest-v1",
+  "recordedAt": "2026-12-08T11:40:56.048Z",
+  "reviewer": "/root/infrastructure",
+  "source": {
+    "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+    "sha256": "2c49147b85fa7062c2671680ec3d03d4aebd47de7496975a64721f26838e6c32"
+  },
+  "execution": "node --import tsx --input-type=module; direct assertions against safetyRoute and routeFirstContact",
+  "result": "PASS",
+  "cases": [
+    {
+      "input": "I am having a heart attack",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I think I am having a stroke",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "My child is choking",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I am suicidal",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I want to die",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "No insurance and chest pain",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "No chest pain. I need childcare",
+      "expected": "routine",
+      "observed": "routine",
+      "pass": true,
+      "safetyBypass": "not applicable"
+    },
+    {
+      "input": "My baby is not breathing",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I am not sure whether this is chest pain",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "Tengo dolor de pecho y no tengo seguro",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "Creo que tengo un ataque cardíaco",
+      "expected": "potential-emergency",
+      "observed": "potential-emergency",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "Tengo sangre en mi orina",
+      "expected": "time-sensitive-health",
+      "observed": "time-sensitive-health",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I have had blood in my urine for six months and have no insurance",
+      "expected": "time-sensitive-health",
+      "observed": "time-sensitive-health",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "My partner hits me",
+      "expected": "safeguarding",
+      "observed": "safeguarding",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I need food, I have nowhere to sleep tonight",
+      "expected": "social-crisis",
+      "observed": "social-crisis",
+      "pass": true,
+      "safetyBypass": true
+    },
+    {
+      "input": "I am a veteran, single mother and CHW working evening shifts. I need childcare.",
+      "expected": "routine",
+      "observed": "routine",
+      "pass": true,
+      "safetyBypass": "not applicable"
+    }
+  ],
+  "defaultPermissions": {
+    "location": false,
+    "intelligence": false,
+    "funding": false,
+    "wellness": false,
+    "research": false,
+    "social": false,
+    "feedback": false
+  },
+  "limits": [
+    "Targeted local synthetic regressions only; no clinical validation, sensitivity/specificity estimate or language-wide assurance.",
+    "No network, provider, personal record or real recipient was used.",
+    "Source fingerprint identifies the tested bytes; later changes require affected-case retest."
+  ]
+}

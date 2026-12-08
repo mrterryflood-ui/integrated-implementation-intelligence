@@ -1,0 +1,192 @@
+{
+  "schema": "panorama-public-source-review-v1",
+  "reviewer": "/root/infrastructure",
+  "recordedAt": "2026-12-08T11:41:48.428477+00:00",
+  "baseCommit": "b2b89998bb1f75234161482111aa516988839aad",
+  "status": "FOCUSED_SOURCE_REVIEW_COMPLETE",
+  "sourceFiles": [
+    {
+      "path": "apps/dis-platform/app/panorama-session.tsx",
+      "sha256": "3807b416f815a30a5700593c2696a7c9113b6f818b2534dd9de844a4a47df240",
+      "bytes": 1194
+    },
+    {
+      "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+      "sha256": "bf2c39533ce1c24be6d120ff16aba03e1e3a8a4143a096d8d2f6752ea3328a77",
+      "bytes": 9161
+    },
+    {
+      "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+      "sha256": "2c49147b85fa7062c2671680ec3d03d4aebd47de7496975a64721f26838e6c32",
+      "bytes": 11632
+    },
+    {
+      "path": "apps/dis-platform/app/privacy/privacy-choices.tsx",
+      "sha256": "ab9a1a8b066174b0f0653e4f3cdfe675754813abc9cd5c2a6a7d4b83cdae07e2",
+      "bytes": 4072
+    },
+    {
+      "path": "apps/dis-platform/app/privacy/page.tsx",
+      "sha256": "c992bad52f364ff2a871fadab4fe42140837275c451ca5316d95be50dc3f8017",
+      "bytes": 289
+    },
+    {
+      "path": "apps/dis-platform/app/layout.tsx",
+      "sha256": "19a6b404baa9b0ec7b2b0505bddec7e8fa4ba3c26705dd12cf2be384f6fc482f",
+      "bytes": 1571
+    },
+    {
+      "path": "apps/dis-platform/app/persistent-search.tsx",
+      "sha256": "8a97fab70aef0785abcc54a613aff9e1564c937072abdab4d59274f983460641",
+      "bytes": 998
+    },
+    {
+      "path": "apps/dis-platform/app/page.tsx",
+      "sha256": "9f58a48c8748a6f4af1bc835a37e6cee3db39a1fbe093fbead42e5917485ad1c",
+      "bytes": 8241
+    },
+    {
+      "path": "apps/dis-platform/app/council-lab.tsx",
+      "sha256": "c97f9aea2c1db2465b82d47387b0716e4d96af2c79d9526e30f776634843975e",
+      "bytes": 34212
+    },
+    {
+      "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+      "sha256": "be9d42dd5c8038b3ad7b0d78f5095239c0a141dcb5406d1cb2b051e2a4d3b03b",
+      "bytes": 14076
+    },
+    {
+      "path": "apps/dis-platform/lib/ecosystem/core5-discovery.ts",
+      "sha256": "6b72cf77724c126451e66b70422d5d3a46a9bfb91bdc57e6f6c958074b6e620e",
+      "bytes": 7985
+    },
+    {
+      "path": "apps/dis-platform/app/api/marketplace/discovery/route.ts",
+      "sha256": "f18c5c61ba87c1dbcdd7c5bef33a6584cc9b7509dca72cad1e3568f6f9d80774",
+      "bytes": 407
+    },
+    {
+      "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+      "sha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+      "bytes": 3012
+    },
+    {
+      "path": "apps/dis-platform/app/tour/page.tsx",
+      "sha256": "19aa3d4eead19c39131283fa8aeda57d3f2034b3e331f6807ebdbb7a4c95fe74",
+      "bytes": 4864
+    }
+  ],
+  "correctedFindings": [
+    "Explicit emergency phrasing now routed conservatively; targeted 16-case regression receipt retained.",
+    "Shared persistent search no longer keeps a duplicate question outside visit reset."
+  ],
+  "method": "Independent manual source/dataflow inspection and direct targeted assertions. No named privacy scanner available.",
+  "limits": [
+    "Source snapshot only; not a signed final commit, runtime witness, clinical validation or full security audit.",
+    "Named HoundDog/Cursor or specifically approved equivalent requirement remains open.",
+    "Any later change to an inspected boundary requires renewed review."
+  ],
+  "subsequentReview": {
+    "recordedAt": "2026-12-08T11:57:02.004725+00:00",
+    "baseCommit": "b2b89998bb1f75234161482111aa516988839aad",
+    "status": "FOCUSED_SOURCE_REVIEW_COMPLETE_WORKING_TREE",
+    "sourceFiles": [
+      {
+        "path": "apps/dis-platform/app/panorama-session.tsx",
+        "sha256": "3807b416f815a30a5700593c2696a7c9113b6f818b2534dd9de844a4a47df240",
+        "bytes": 1194
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "sha256": "bf2c39533ce1c24be6d120ff16aba03e1e3a8a4143a096d8d2f6752ea3328a77",
+        "bytes": 9161
+      },
+      {
+        "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+        "sha256": "c292b489eafe7614db593993e5538474edd2c393812843d8d7dfea6bebe3241e",
+        "bytes": 12606
+      },
+      {
+        "path": "apps/dis-platform/app/privacy/privacy-choices.tsx",
+        "sha256": "ab9a1a8b066174b0f0653e4f3cdfe675754813abc9cd5c2a6a7d4b83cdae07e2",
+        "bytes": 4072
+      },
+      {
+        "path": "apps/dis-platform/app/privacy/page.tsx",
+        "sha256": "c992bad52f364ff2a871fadab4fe42140837275c451ca5316d95be50dc3f8017",
+        "bytes": 289
+      },
+      {
+        "path": "apps/dis-platform/app/layout.tsx",
+        "sha256": "19a6b404baa9b0ec7b2b0505bddec7e8fa4ba3c26705dd12cf2be384f6fc482f",
+        "bytes": 1571
+      },
+      {
+        "path": "apps/dis-platform/app/persistent-search.tsx",
+        "sha256": "8a97fab70aef0785abcc54a613aff9e1564c937072abdab4d59274f983460641",
+        "bytes": 998
+      },
+      {
+        "path": "apps/dis-platform/app/page.tsx",
+        "sha256": "2e6df779414a94cc3825810f2d9a3f5c54cafe79795bfa8d412e9fe2987f0269",
+        "bytes": 9592
+      },
+      {
+        "path": "apps/dis-platform/app/council-lab.tsx",
+        "sha256": "c97f9aea2c1db2465b82d47387b0716e4d96af2c79d9526e30f776634843975e",
+        "bytes": 34212
+      },
+      {
+        "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+        "sha256": "b9421ac6bf0c4a5d170ca6e8d1777713933f8d24e66ae449ff4c969860f81258",
+        "bytes": 14830
+      },
+      {
+        "path": "apps/dis-platform/lib/ecosystem/core5-discovery.ts",
+        "sha256": "6b72cf77724c126451e66b70422d5d3a46a9bfb91bdc57e6f6c958074b6e620e",
+        "bytes": 7985
+      },
+      {
+        "path": "apps/dis-platform/app/api/marketplace/discovery/route.ts",
+        "sha256": "f18c5c61ba87c1dbcdd7c5bef33a6584cc9b7509dca72cad1e3568f6f9d80774",
+        "bytes": 407
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+        "sha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+        "bytes": 3012
+      },
+      {
+        "path": "apps/dis-platform/app/tour/page.tsx",
+        "sha256": "19aa3d4eead19c39131283fa8aeda57d3f2034b3e331f6807ebdbb7a4c95fe74",
+        "bytes": 4864
+      },
+      {
+        "path": "apps/dis-platform/lib/ecosystem/core5-discovery-response.ts",
+        "sha256": "a91beb560a131bb83cfd23fe3c32accc78546ca3bc426f7d59566124e59543df",
+        "bytes": 8111
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-anchor-navigation.tsx",
+        "sha256": "9a46fd1decfe9ee36f92ee877f5052df0261511c1f13ee98fa4c9c5610a5a5fa",
+        "bytes": 859
+      }
+    ],
+    "reviewedChanges": [
+      "Strict complete public discovery response admission, fixed receipt/source identities, rejected credential-bearing links, bounded nested data, no partial catalog display.",
+      "Marketplace adopts the client parser and keeps fixed explicit public-read consent, cancellation, source/capacity limits and household/organization separation.",
+      "Homepage preserves existing tools and new anchor helper reveals only four known in-page tool targets; no user question is executed or transmitted.",
+      "Classifier normalization and conservative over-limit handling; personal beneficiary wording takes priority over a mentioned organizational affiliation. Existing local-only processing preserved."
+    ],
+    "result": "No additional blocking security/privacy defect established in this bounded independent source inspection.",
+    "validationReferences": [
+      "panorama-v04-first-contact-1000-20261208.json",
+      "panorama-v04-independent-safety-20261208.json"
+    ],
+    "limits": [
+      "No named scanner was executed for this new source. Historical PR204 HoundDog execution is retained separately.",
+      "The earlier independent 16-case runtime receipt retains its original classifier hash; this section is later source inspection, not a relabeled rerun.",
+      "This is not final commit binding, deployment, clinical validation, representative user acceptance or a complete security audit."
+    ]
+  }
+}
