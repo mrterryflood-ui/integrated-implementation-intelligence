@@ -89,7 +89,7 @@ export function routeFirstContact(question:string,intent?:ContactIntent):Contact
  if(fundingRequest&&personalBeneficiary)primary=paths.assistance;
  else if(organizationalApplicant&&fundingRequest)primary=paths.funding;
  else if(/\b(?:childcare|child care|daycare|day care|cuidado infantil)\b/.test(q))primary=paths.childcare;
- else if(intent==='research'||/\b(?:research|recruit|participants|study|studies)\b/.test(q))primary=paths.research;
+ else if(intent==='research'||/\b(?:research(?:er|ers|ing)?|recruit|participants|study|studies|studying)\b/.test(q))primary=paths.research;
  else if(intent==='understand'||/\b(?:why|understand|discharge|readmission|implementation)\b/.test(q))primary=paths.understand;
  else if(fundingRequest)primary=/\b(?:my|i|family|household|personal|rent|bills)\b/.test(q)?paths.assistance:paths.opportunities;
  else if(intent==='opportunities'||/\b(?:benefit|benefits|scholarship|training|assistance|opportunities)\b/.test(q))primary=paths.assistance;

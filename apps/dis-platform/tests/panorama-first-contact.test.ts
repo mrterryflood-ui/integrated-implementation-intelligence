@@ -162,7 +162,7 @@ test('food-program and allergy phrases do not create an immediate food crisis', 
 });
 
 test('an explicitly studied stroke topic does not conceal a separate current emergency', () => {
-  assert.equal(routeFirstContact('I am a researcher studying stroke prevention.', 'research').primary?.id, 'research');
+  assert.equal(routeFirstContact('I am a researcher studying stroke prevention.').primary?.id, 'research');
   assert.equal(safetyRoute('I teach stroke prevention.'), 'routine');
   for (const input of [
     'I research stroke prevention and now I have chest pain.',
@@ -170,6 +170,15 @@ test('an explicitly studied stroke topic does not conceal a separate current eme
     'I am having a stroke and research stroke prevention.',
     'I think this is a stroke.',
   ]) assert.equal(routeFirstContact(input, 'research').safety, 'potential-emergency', input);
+});
+
+test('research wording selects the research route without an explicit intent', () => {
+  for (const input of [
+    'I am a researcher exploring community partnerships.',
+    'We are researchers exploring community partnerships.',
+    'I am researching implementation methods.',
+    'I am studying implementation methods.',
+  ]) assert.equal(routeFirstContact(input).primary?.id, 'research', input);
 });
 
 test('the other blueprint examples select coherent public starting points', () => {
