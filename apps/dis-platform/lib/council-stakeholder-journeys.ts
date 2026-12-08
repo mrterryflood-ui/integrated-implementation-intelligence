@@ -1,6 +1,6 @@
 /** Fictional decision prompts, never patient records, stakeholder testimony or outcomes. */
 export type CouncilJourneyId = 'marcus' | 'danielle' | 'bennetts';
-export type CouncilStakeholderId = 'family' | 'care' | 'research' | 'implementation' | 'hospital' | 'community' | 'payer' | 'policy' | 'funder' | 'school-employer' | 'veterans';
+export type CouncilStakeholderId = 'family' | 'care' | 'research' | 'implementation' | 'hospital' | 'community' | 'payer' | 'policy' | 'funder' | 'school-employer' | 'veterans' | 'chw' | 'primary-care' | 'specialist' | 'nursing' | 'dentist' | 'vision' | 'pharmacist' | 'rehab' | 'home-health' | 'behavioral' | 'social-worker' | 'transport' | 'school' | 'employer' | 'technology' | 'public-health' | 'other';
 
 export type CouncilJourney = Readonly<{
   id: CouncilJourneyId;
@@ -209,12 +209,639 @@ export const COUNCIL_STAKEHOLDERS: readonly CouncilStakeholder[] = [
   },
 ];
 
+/** Extended public perspective registry. The original cohort remains pinned for historical pressure-test comparability. */
+export const PANORAMA_STAKEHOLDERS: readonly CouncilStakeholder[] = [
+ ...COUNCIL_STAKEHOLDERS,
+ ...([
+  {
+    "id": "chw",
+    "label": "Community health worker",
+    "decision": "Identify and remove practical access barriers.",
+    "questions": {
+      "marcus": "How could a CHW help Marcus locate affordable medical and dental assessment and confirm transport or cost barriers?",
+      "danielle": "How could a CHW coordinate Danielle’s chosen practical supports without taking clinical decisions?",
+      "bennetts": "How could a CHW help the Bennetts verify benefits, childcare and accessible local supports?"
+    },
+    "usefulOutput": "Verified resource leads, eligibility questions, referral acceptance and follow-up.",
+    "contribution": "Local resource knowledge and outreach.",
+    "authority": "The person chooses support; receiving services confirm capacity.",
+    "collaborators": "Family, clinics, social workers and community agencies.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "primary-care",
+    "label": "Primary care clinician",
+    "decision": "Coordinate appropriate general medical assessment and continuity.",
+    "questions": {
+      "marcus": "How can primary care arrange prompt assessment of Marcus’s persistent visible urinary blood and a separate dental referral?",
+      "danielle": "How can primary care coordinate general medical needs with Danielle’s obstetric team?",
+      "bennetts": "How can primary care protect appropriate preventive and chronic care through the Bennetts’ transition?"
+    },
+    "usefulOutput": "Relevant evidence, authorized records and appropriate referral follow-up.",
+    "contribution": "Clinical assessment and longitudinal care plan.",
+    "authority": "Treating clinicians and patient retain clinical decisions.",
+    "collaborators": "Family, specialists, dentistry and CHWs.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "specialist",
+    "label": "Specialist clinician",
+    "decision": "Assess indicated specialty needs and return recommendations.",
+    "questions": {
+      "marcus": "What would an indicated urologic assessment require from Marcus’s referring clinician?",
+      "danielle": "How can Danielle’s obstetric or maternal-fetal medicine team coordinate indicated clinical follow-up?",
+      "bennetts": "How can indicated developmental or other specialty care continue without assuming coverage loss?"
+    },
+    "usefulOutput": "Specialty evidence, referral intake requirements and return-to-care plan.",
+    "contribution": "Specialty assessment and recommendations.",
+    "authority": "Only qualified clinicians and the patient decide treatment.",
+    "collaborators": "Referring clinician, nurse, family and care coordinator.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "nursing",
+    "label": "Nurse / care coordinator",
+    "decision": "Support safe care, education and transitions within scope.",
+    "questions": {
+      "marcus": "How can nursing support Marcus’s agreed medical and dental follow-up and understanding?",
+      "danielle": "How can nursing support Danielle’s clinician-directed care education and safe transitions?",
+      "bennetts": "How can nursing coordinate agreed family care needs with permission?"
+    },
+    "usefulOutput": "Care education, escalation pathway and follow-up tasks.",
+    "contribution": "Nursing observations and care coordination.",
+    "authority": "Nurses and other clinicians act within professional scope; patient chooses participation.",
+    "collaborators": "Clinical teams, family and receiving services.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "dentist",
+    "label": "Dentist / oral health team",
+    "decision": "Assess oral conditions and coordinate appropriate dental care.",
+    "questions": {
+      "marcus": "How can a dental team assess Marcus’s severe tooth pain and coordinate separately indicated medical care?",
+      "danielle": "What dental support is appropriate if Danielle identifies a need, and how should it connect with obstetric care?",
+      "bennetts": "How can the Bennetts maintain indicated dental care and affordability during the transition?"
+    },
+    "usefulOutput": "Dental evidence, appointment requirements and medical-context questions.",
+    "contribution": "Oral assessment, treatment and availability.",
+    "authority": "Qualified dental clinicians and the patient decide dental care.",
+    "collaborators": "Patient, medical clinician, CHW and coverage assister.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "vision",
+    "label": "Optometrist / vision care",
+    "decision": "Address identified vision needs without unnecessary referrals.",
+    "questions": {
+      "marcus": "What vision resources would be relevant only if Marcus identifies a vision need?",
+      "danielle": "How should a relevant vision concern be coordinated with Danielle’s clinical team?",
+      "bennetts": "How can identified vision needs affecting a child’s daily life be assessed and supported?"
+    },
+    "usefulOutput": "Vision referral criteria and access resources.",
+    "contribution": "Vision assessment and appropriate recommendations.",
+    "authority": "Qualified vision clinicians and patient decide care; urgent medical concerns retain clinical pathways.",
+    "collaborators": "Family, clinicians and schools when authorized.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "pharmacist",
+    "label": "Pharmacist",
+    "decision": "Support safe and accessible medication use.",
+    "questions": {
+      "marcus": "If prescriptions are issued, how can affordability and medication questions be resolved for Marcus?",
+      "danielle": "How can a pharmacist coordinate medication safety questions with Danielle’s treating clinicians?",
+      "bennetts": "How can prescribed medication access continue during a coverage change if one occurs?"
+    },
+    "usefulOutput": "Medication reconciliation and formulary or affordability questions.",
+    "contribution": "Medication review and dispensing information.",
+    "authority": "Prescribers, pharmacists and patients retain their respective decisions.",
+    "collaborators": "Family, prescribers and payer.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "rehab",
+    "label": "Rehabilitation therapist",
+    "decision": "Help people achieve meaningful functional goals when therapy is indicated.",
+    "questions": {
+      "marcus": "If Marcus has an assessed functional limitation, how could appropriate rehabilitation fit his priorities?",
+      "danielle": "If indicated, how could recovery or pelvic-health therapy fit Danielle’s chosen goals?",
+      "bennetts": "How can indicated physical, occupational or speech therapy support each child’s distinct goals?"
+    },
+    "usefulOutput": "Functional assessment, therapy access and person-valued goal measures.",
+    "contribution": "Functional assessment and therapy planning.",
+    "authority": "Qualified therapists and treating clinicians determine appropriate care with the person.",
+    "collaborators": "Family, clinical teams and schools as relevant.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "home-health",
+    "label": "Home health provider",
+    "decision": "Deliver indicated, eligible home services within actual capacity.",
+    "questions": {
+      "marcus": "If home services are indicated, what eligibility and receiving capacity would need confirmation for Marcus?",
+      "danielle": "If post-discharge home care is indicated, how can Danielle’s team confirm acceptance and first visit?",
+      "bennetts": "If a family member needs home-based services, how can eligibility, staffing and scheduling be confirmed?"
+    },
+    "usefulOutput": "Intake criteria, home-care plan, capacity and visit follow-up.",
+    "contribution": "Actual staffing, accepted referral and delivered visits.",
+    "authority": "Ordering clinician, payer and provider each decide within authority; family consents.",
+    "collaborators": "Discharge team, clinician, payer and family.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "behavioral",
+    "label": "Behavioral health professional",
+    "decision": "Address identified mental or behavioral health needs with consent.",
+    "questions": {
+      "marcus": "If Marcus requests help with distress, how can appropriate behavioral support be offered privately?",
+      "danielle": "How can Danielle’s team offer appropriate perinatal mental-health support if desired?",
+      "bennetts": "How can the family access appropriate behavioral support without presuming diagnosis or needs?"
+    },
+    "usefulOutput": "Private referral, evidence and agreed care pathway.",
+    "contribution": "Clinical assessment and appropriate care recommendations.",
+    "authority": "Qualified clinicians and the person decide care and disclosure.",
+    "collaborators": "Family and authorized treatment/support teams.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "social-worker",
+    "label": "Social worker",
+    "decision": "Support psychosocial needs and benefits within scope.",
+    "questions": {
+      "marcus": "How can Marcus and a social worker identify practical or financial barriers without assuming his needs?",
+      "danielle": "How can Danielle identify desired psychosocial support and practical resources?",
+      "bennetts": "How can a social worker support the family’s stated stability goals during job transition?"
+    },
+    "usefulOutput": "Case planning, benefits resources and safety-aware referrals.",
+    "contribution": "Psychosocial assessment and local system knowledge.",
+    "authority": "Participant controls involvement; relevant authorities decide eligibility and care.",
+    "collaborators": "Family, CHWs and service agencies.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "transport",
+    "label": "Transportation provider",
+    "decision": "Enable reliable access without collecting unnecessary clinical data.",
+    "questions": {
+      "marcus": "If needed, how can a ride to Marcus’s medical or dental appointment be confirmed?",
+      "danielle": "If Danielle needs transportation, how can an agreed trip be coordinated with appointment timing?",
+      "bennetts": "If needed, how can accessible travel for school, work or care be arranged?"
+    },
+    "usefulOutput": "Ride resource, accessibility and availability confirmation.",
+    "contribution": "Capacity, accessibility and trip delivery evidence.",
+    "authority": "Rider chooses; transport service confirms availability and trip.",
+    "collaborators": "Family, CHW and scheduling teams.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "school",
+    "label": "Educator / school support team",
+    "decision": "Protect each learner’s participation and educational goals.",
+    "questions": {
+      "marcus": "What adult learning resources, if any, would Marcus choose?",
+      "danielle": "What professional learning resources could Danielle choose as her career develops?",
+      "bennetts": "How can school teams support each Bennett child’s individual goals with appropriate permission?"
+    },
+    "usefulOutput": "Learning supports, accessibility and transition planning.",
+    "contribution": "Educational context and agreed support plans.",
+    "authority": "Learners, families and authorized school teams retain decisions.",
+    "collaborators": "Family, teachers and permitted support professionals.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "employer",
+    "label": "Employer / workforce partner",
+    "decision": "Support work participation without intruding on health privacy.",
+    "questions": {
+      "marcus": "If Marcus chooses workforce assistance, what scheduling or employment resources could help?",
+      "danielle": "If Danielle chooses workplace involvement, what practical supports could protect care and career goals?",
+      "bennetts": "How can job transition and benefit continuity be supported without exposing family records?"
+    },
+    "usefulOutput": "Voluntary workforce resources, scheduling and benefit information.",
+    "contribution": "Actual workforce policies and resources.",
+    "authority": "Employee controls participation; employer makes authorized employment decisions.",
+    "collaborators": "Employee, HR, workforce and benefits teams.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "technology",
+    "label": "Technology / data partner",
+    "decision": "Make authorized exchange reliable and interoperable.",
+    "questions": {
+      "marcus": "What authorized medical, dental and resource interfaces would support Marcus’s pathway?",
+      "danielle": "Which consented information exchanges could support Danielle’s care-to-home transition?",
+      "bennetts": "Which minimal authorized exchanges could support family and service coordination?"
+    },
+    "usefulOutput": "Interface contracts, provenance, permission and verification evidence.",
+    "contribution": "Verified interfaces, reliability and access controls.",
+    "authority": "Source-system and data authorities approve each exchange.",
+    "collaborators": "Institutional owners, privacy staff and users.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "public-health",
+    "label": "Public health practitioner",
+    "decision": "Investigate population access and contextual risk without individual inference.",
+    "questions": {
+      "marcus": "Which population evidence could clarify access barriers in Jackson without inferring Marcus’s outcomes?",
+      "danielle": "Which population and local service measures could illuminate maternal access in Houston?",
+      "bennetts": "Which aggregate data could clarify family support and coverage continuity in Connecticut?"
+    },
+    "usefulOutput": "Population evidence, GIS, capacity and implementation measures.",
+    "contribution": "Permitted aggregate data and public-health expertise.",
+    "authority": "Authorized public health and data stewards retain authority.",
+    "collaborators": "Residents, agencies, clinicians and researchers.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  },
+  {
+    "id": "other",
+    "label": "Other stakeholder / tell us your role",
+    "decision": "Frame the specific responsibility and context before selecting tools.",
+    "questions": {
+      "marcus": "What responsibility, resources and authority could your role contribute to Marcus’s chosen plan?",
+      "danielle": "What responsibility, resources and authority could your role contribute to Danielle’s chosen plan?",
+      "bennetts": "What responsibility, resources and authority could your role contribute to the Bennetts’ chosen plan?"
+    },
+    "usefulOutput": "Define your role, setting, beneficiaries, resources and decision before choosing a tool.",
+    "contribution": "Role-specific knowledge and verified constraints.",
+    "authority": "No authority is inferred from selecting a role.",
+    "collaborators": "The person and relevant authorized partners.",
+    "systems": "Existing authorized systems retain responsibility. Listed tools are discovery or planning aids, not proof of live institutional exchange."
+  }
+] as const)
+];
+export type PerspectiveDetail={group:string;homeRole:"family"|"veteran"|"care"|"community"|"government"|"research"|"employer";channels:readonly string[];usual:string;proposed:string;measure:string};
+export const PERSPECTIVE_DETAILS:Readonly<Record<CouncilStakeholderId,PerspectiveDetail>>={
+  "family": {
+    "group": "person",
+    "homeRole": "family",
+    "channels": [
+      "ask",
+      "find-help",
+      "wrap-demo",
+      "community"
+    ],
+    "usual": "Separate portals and repeated coordination can burden the family.",
+    "proposed": "Keep a person-controlled plan and confirm actual support.",
+    "measure": "Unresolved agreed needs among needs due for follow-up; family report and service confirmation; monthly."
+  },
+  "care": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "evidence",
+      "find-help",
+      "research",
+      "ask"
+    ],
+    "usual": "Separate clinical or service workflows may obscure external barriers.",
+    "proposed": "Clarify responsible teams and practical barriers with consent.",
+    "measure": "Appropriate follow-up among indicated next steps due; authorized care record; monthly."
+  },
+  "research": {
+    "group": "science",
+    "homeRole": "research",
+    "channels": [
+      "evidence",
+      "research",
+      "place",
+      "ask"
+    ],
+    "usual": "Evidence sources and outcome definitions can differ.",
+    "proposed": "Preserve measures, comparators, and uncertainty across settings.",
+    "measure": "Effect estimate with confidence intervals among defined study population; approved study data; protocol interval."
+  },
+  "implementation": {
+    "group": "science",
+    "homeRole": "research",
+    "channels": [
+      "implement",
+      "research",
+      "evidence",
+      "ask"
+    ],
+    "usual": "Adoption and workflow conditions vary.",
+    "proposed": "Test local feasibility, fidelity and adaptation with stakeholders.",
+    "measure": "Adoption and reach among eligible settings and people; implementation records; agreed interval."
+  },
+  "hospital": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "implement",
+      "evidence",
+      "place",
+      "ask"
+    ],
+    "usual": "Department success can hide downstream transition gaps.",
+    "proposed": "Track accepted transitions and actual capacity across receiving teams.",
+    "measure": "Safe completed transitions among eligible discharges; authorized records; monthly."
+  },
+  "community": {
+    "group": "community",
+    "homeRole": "community",
+    "channels": [
+      "find-help",
+      "community",
+      "place",
+      "ask"
+    ],
+    "usual": "Requests can arrive without confirmed resources.",
+    "proposed": "Track capacity, acceptance, delivery and participant-valued benefit.",
+    "measure": "Delivered accepted services among accepted requests due; service records and recipient feedback; monthly."
+  },
+  "payer": {
+    "group": "institution",
+    "homeRole": "government",
+    "channels": [
+      "evidence",
+      "place",
+      "implement",
+      "ask"
+    ],
+    "usual": "Coverage, authorization and network capacity can be separate.",
+    "proposed": "Expose authorized benefits and network barriers to the appropriate owners.",
+    "measure": "Appropriate access among eligible requests; payer operations and member report; quarterly."
+  },
+  "policy": {
+    "group": "institution",
+    "homeRole": "government",
+    "channels": [
+      "place",
+      "evidence",
+      "community",
+      "research"
+    ],
+    "usual": "Aggregate indicators can obscure local service gaps.",
+    "proposed": "Reconcile local context, permitted aggregate evidence and experience.",
+    "measure": "Unmet need among defined eligible population; authorized data; quarterly."
+  },
+  "funder": {
+    "group": "institution",
+    "homeRole": "government",
+    "channels": [
+      "evidence",
+      "implement",
+      "community",
+      "ask"
+    ],
+    "usual": "Program outputs may conceal delivery dependencies and recurring costs.",
+    "proposed": "Link funded resources to delivery and measured benefit.",
+    "measure": "Verified milestones and sustained benefits among funded participants; program records and independent assessment; agreed interval."
+  },
+  "school-employer": {
+    "group": "institution",
+    "homeRole": "employer",
+    "channels": [
+      "community",
+      "find-help",
+      "place",
+      "ask"
+    ],
+    "usual": "School and workplace plans may operate separately.",
+    "proposed": "Protect participant choice and minimize disclosure.",
+    "measure": "Participation among consenting people with agreed supports; authorized role-specific data; quarterly."
+  },
+  "veterans": {
+    "group": "institution",
+    "homeRole": "veteran",
+    "channels": [
+      "veterans",
+      "find-help",
+      "community",
+      "ask"
+    ],
+    "usual": "VA and civilian eligibility and operating processes differ.",
+    "proposed": "Confirm appropriate pathways, authority and accepted next steps.",
+    "measure": "Completed eligible transitions among accepted referrals; authorized agency records; monthly."
+  },
+  "chw": {
+    "group": "community",
+    "homeRole": "community",
+    "channels": [
+      "find-help",
+      "community",
+      "place",
+      "ask"
+    ],
+    "usual": "Separate directories and follow-up calls can leave access unresolved.",
+    "proposed": "Track accepted referrals, delivery and unresolved barriers in one permissioned plan.",
+    "measure": "Resolved needs among agreed needs due for follow-up; CHW service log plus participant confirmation; monthly."
+  },
+  "primary-care": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "evidence",
+      "research",
+      "find-help",
+      "ask"
+    ],
+    "usual": "An appropriate referral may leave receiving capacity or follow-up unclear.",
+    "proposed": "Confirm the receiving team and necessary authorized context, then track completion.",
+    "measure": "Appropriate follow-up completed among clinically indicated follow-ups due; clinical records and patient report; monthly."
+  },
+  "specialist": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "evidence",
+      "research",
+      "ask",
+      "implement"
+    ],
+    "usual": "Incomplete referral context or scheduling may delay appropriate assessment.",
+    "proposed": "Expose referral requirements and confirmed receiving responsibility without replacing the EHR.",
+    "measure": "Time to appropriate specialty assessment among accepted indicated referrals; specialty intake records; monthly."
+  },
+  "nursing": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "evidence",
+      "find-help",
+      "implement",
+      "ask"
+    ],
+    "usual": "Different settings may use separate follow-up and task queues.",
+    "proposed": "Make responsibility, education and escalation status visible to authorized teams.",
+    "measure": "Completed due follow-up tasks and participant understanding among agreed transitions; care log and participant report; monthly."
+  },
+  "dentist": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "evidence",
+      "research",
+      "find-help",
+      "ask"
+    ],
+    "usual": "Dental and medical records, coverage and referrals may be separate.",
+    "proposed": "Clarify dental intake, relevant authorized context and treatment follow-through.",
+    "measure": "Completed indicated dental treatment among accepted treatment plans due; dental record and patient confirmation; monthly."
+  },
+  "vision": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "find-help",
+      "evidence",
+      "ask"
+    ],
+    "usual": "Vision care may be coordinated independently of other services.",
+    "proposed": "Connect indicated vision referrals and relevant feedback without unnecessary disclosure.",
+    "measure": "Completed appropriate vision referrals among accepted referrals due; vision service records; quarterly."
+  },
+  "pharmacist": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "evidence",
+      "find-help",
+      "ask"
+    ],
+    "usual": "Prescription, dispensing and coverage information may sit in separate systems.",
+    "proposed": "Track authorized medication-access barriers and discrepancy resolution.",
+    "measure": "Resolved actionable discrepancies among discrepancies identified; pharmacist log; monthly."
+  },
+  "rehab": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "evidence",
+      "research",
+      "find-help",
+      "ask"
+    ],
+    "usual": "Function and participation goals may be disconnected from transitions and other supports.",
+    "proposed": "Link agreed functional goals to authorized teams and follow-through.",
+    "measure": "Change in appropriate validated functional or goal-attainment measure among consenting therapy participants; therapist assessment; baseline and follow-up."
+  },
+  "home-health": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "find-help",
+      "implement",
+      "evidence",
+      "ask"
+    ],
+    "usual": "Referral approval does not establish staffing, acceptance or first visit.",
+    "proposed": "Confirm eligibility, receiving ownership and visit status; escalate an unresolved capacity gap.",
+    "measure": "Timely start of indicated eligible care among accepted referrals; agency visit record; monthly."
+  },
+  "behavioral": {
+    "group": "clinical",
+    "homeRole": "care",
+    "channels": [
+      "mind",
+      "evidence",
+      "find-help",
+      "ask"
+    ],
+    "usual": "Behavioral and physical care may use separate coordination pathways.",
+    "proposed": "Coordinate consented next actions while limiting sensitive information.",
+    "measure": "Access and appropriate person-reported outcomes among consenting participants; clinical and participant measures; agreed follow-up."
+  },
+  "social-worker": {
+    "group": "community",
+    "homeRole": "community",
+    "channels": [
+      "find-help",
+      "community",
+      "place",
+      "ask"
+    ],
+    "usual": "Separate agency case plans may obscure dependencies.",
+    "proposed": "Track agreed social supports and who can accept each next step.",
+    "measure": "Person-valued goals achieved among agreed goals due for review; case log plus participant report; quarterly."
+  },
+  "transport": {
+    "group": "community",
+    "homeRole": "community",
+    "channels": [
+      "find-help",
+      "place",
+      "community",
+      "ask"
+    ],
+    "usual": "Transport bookings may not reflect appointment changes.",
+    "proposed": "Link agreed trips and appointment timing with minimal information.",
+    "measure": "On-time delivered rides among accepted rides due; trip log and rider confirmation; monthly."
+  },
+  "school": {
+    "group": "institution",
+    "homeRole": "community",
+    "channels": [
+      "community",
+      "find-help",
+      "place",
+      "ask"
+    ],
+    "usual": "Education and other support plans can be managed separately.",
+    "proposed": "Coordinate agreed supports around the learner while preserving education-record boundaries.",
+    "measure": "Participation and attendance among learners with agreed supports, measured separately by learner; authorized school data; termly."
+  },
+  "employer": {
+    "group": "institution",
+    "homeRole": "employer",
+    "channels": [
+      "community",
+      "find-help",
+      "place",
+      "ask"
+    ],
+    "usual": "Workforce and benefits programs may not reflect whole-life barriers.",
+    "proposed": "Connect voluntary supports without sharing individual clinical data.",
+    "measure": "Retention, participation and reported burden among consenting eligible workers; aggregate HR and participant data; quarterly."
+  },
+  "technology": {
+    "group": "institution",
+    "homeRole": "research",
+    "channels": [
+      "evidence",
+      "implement",
+      "research",
+      "ask"
+    ],
+    "usual": "Independent systems have distinct data and access rules.",
+    "proposed": "Connect verified interfaces and preserve source authority with auditable errors.",
+    "measure": "Successful valid authorized exchanges among attempted authorized exchanges; integration logs; monthly."
+  },
+  "public-health": {
+    "group": "institution",
+    "homeRole": "government",
+    "channels": [
+      "place",
+      "evidence",
+      "research",
+      "community"
+    ],
+    "usual": "Aggregate counts can obscure local variation and exclusion.",
+    "proposed": "Compare appropriate population denominators, context and community experience.",
+    "measure": "Access and unmet need among defined eligible population; authorized aggregate data; quarterly."
+  },
+  "other": {
+    "group": "institution",
+    "homeRole": "community",
+    "channels": [
+      "ask",
+      "evidence",
+      "community"
+    ],
+    "usual": "An unrepresented role or setting may conceal a dependency.",
+    "proposed": "Invite a contextual role description and reviewed contribution through existing inquiry.",
+    "measure": "Define a meaningful outcome, population and instrument with stakeholders; baseline not established."
+  }
+};
+export function perspectiveDetail(id:CouncilStakeholderId):PerspectiveDetail{return PERSPECTIVE_DETAILS[id];}
+
 export function findCouncilJourney(id: string): CouncilJourney | undefined {
   return COUNCIL_JOURNEYS.find(item => item.id === id);
 }
 
 export function findCouncilStakeholder(id: string): CouncilStakeholder | undefined {
-  return COUNCIL_STAKEHOLDERS.find(item => item.id === id);
+  return PANORAMA_STAKEHOLDERS.find(item => item.id === id);
 }
 
 /** Keep the fictional context and limits attached when a question enters either existing journey. */
