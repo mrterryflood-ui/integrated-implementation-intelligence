@@ -1,0 +1,30 @@
+'use client';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+
+/** Keeps the homepage short: the full workbench (Wraparound method, tools,
+ * consultation, perspectives, council) stays closed until a visitor opens it.
+ * Any link into it (#council, #consult, #perspectives, #wraparound, ?focus=)
+ * opens it automatically and scrolls to the target, so no existing link breaks. */
+export default function WorkbenchDrawer({children,initiallyOpen=false}:{children:ReactNode,initiallyOpen?:boolean}){
+ const ref=useRef<HTMLDivElement>(null),[open,setOpen]=useState(initiallyOpen);
+ useEffect(()=>{
+  const reveal=()=>{
+   const hash=decodeURIComponent(location.hash.slice(1)).split('=')[0];
+   const wanted=new URLSearchParams(location.search).has('focus')||/^(community-research|panorama)/.test(hash)||(hash&&ref.current?.querySelector('#'+CSS.escape(hash)));
+   if(!wanted)return;
+   setOpen(true);
+   requestAnimationFrame(()=>{const target=hash?document.getElementById(hash):null;target?.scrollIntoView({block:'start'});});
+  };
+  const ask=()=>{setOpen(true);requestAnimationFrame(()=>document.getElementById('council')?.scrollIntoView({block:'start'}));};
+  reveal();window.addEventListener('hashchange',reveal);window.addEventListener('dis:public-question',ask);
+  return()=>{window.removeEventListener('hashchange',reveal);window.removeEventListener('dis:public-question',ask);};
+ },[]);
+ return <section className="pw-drawer" aria-labelledby="pw-drawer-title">
+  <div className="pw-drawer-head">
+   <div><span className="eyebrow">THE FULL WORKBENCH</span><h2 id="pw-drawer-title">How Panorama works, and every tool underneath</h2>
+   <p>Ask with sources, compare perspectives, plan delivery and follow the outcome. The channels above use these tools for you, so you never need their names.</p></div>
+   <button type="button" className="pw-primary" aria-expanded={open} aria-controls="pw-workbench" onClick={()=>setOpen(o=>!o)}>{open?'Close the workbench':'Open the workbench'}</button>
+  </div>
+  <div id="pw-workbench" ref={ref} hidden={!open}>{children}</div>
+ </section>;
+}

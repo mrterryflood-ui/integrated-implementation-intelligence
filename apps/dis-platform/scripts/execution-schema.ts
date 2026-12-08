@@ -8,7 +8,7 @@ import {Client} from 'pg';
 import type {Queryable} from '../lib/organizations/database';
 import {approvedDatabaseUrl} from '../lib/database-policy';
 
-const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql'] as const;
+const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_community_voices.sql'] as const;
 const TABLES=['dis_ecosystem_runs','dis_public_inquiry_budgets','dis_public_inquiry_requests','dis_public_inquiry_control'];
 const FEDERATION_TABLES=['dis_federation_links','dis_federation_grants','dis_federation_transfers','dis_federation_receipts','dis_federation_consent_checks','dis_federation_receipt_deliveries'];
 const POLICIES=['dis_ecosystem_owner','dis_public_budget_server','dis_public_request_server','dis_public_control_server'];
@@ -22,10 +22,10 @@ export function executionSchemaMode(args:readonly string[],env:Record<string,str
  insist(mode==='plan'||mode==='apply'||mode==='verify','SCHEMA_MODE_INVALID');
  return mode;
 }
-export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true){
+export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeCommunityVoices=true){
  // Historical prefixes remain byte-identical for receipt-verified upgrades.
  // The CLI and current release always use the complete default bundle.
- const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:FILES.length;
+ const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeCommunityVoices?5:FILES.length;
  const migrations=FILES.slice(0,count).map(name=>{const sql=readFileSync(resolve(directory,name),'utf8');return{name,sha256:digest(sql),sql}});
  return{sha256:digest(JSON.stringify(migrations.map(({name,sha256})=>({name,sha256})))),migrations};
 }
@@ -57,6 +57,7 @@ export async function verifyExecutionSchema(db:Queryable,bundle:ReturnType<typeo
   insist(retained?.policy_sha256===await currentPolicyDigest(db,retention),'SCHEMA_POLICY_FINGERPRINT_MISMATCH');
  }
  if(councilUsage)await verifyCouncilUsageSchema(db);
+ if(bundle.migrations.some(m=>m.name==='011_community_voices.sql'))await verifyCommunityVoicesSchema(db);
  await db.query("SELECT set_config('dis.subject_id','dis:public:quota:v1',true)");
  const control=(await db.query('SELECT singleton FROM dis_public_inquiry_control')).rows;
  insist(control.length===1&&control[0].singleton===true,'QUOTA_CONTROL_ROW_REQUIRED');
@@ -64,6 +65,14 @@ export async function verifyExecutionSchema(db:Queryable,bundle:ReturnType<typeo
 }
 
 /** Catalog-only readiness: no subject records are read or quota calls consumed. */
+export async function verifyCommunityVoicesSchema(db:Queryable){
+ const tables=(await db.query("SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class WHERE relnamespace='public'::regnamespace AND relname IN ('dis_community_voices','dis_community_moderators')")).rows;
+ insist(tables.length===2&&tables.every(t=>t.relrowsecurity&&t.relforcerowsecurity),'COMMUNITY_VOICES_RLS_REQUIRED');
+ const policies=(await db.query("SELECT policyname,roles::text[] AS roles FROM pg_policies WHERE schemaname='public' AND tablename IN ('dis_community_voices','dis_community_moderators')")).rows;
+ insist(policies.length===6&&policies.every(p=>p.roles.length===1&&p.roles[0]==='dis_app_safe'),'COMMUNITY_VOICES_POLICY_MISMATCH');
+ const grants=(await db.query("SELECT has_table_privilege('dis_app_safe','public.dis_community_voices','DELETE') AS d,has_column_privilege('dis_app_safe','public.dis_community_voices','body','UPDATE') AS b")).rows[0];
+ insist(grants&&!grants.d&&!grants.b,'COMMUNITY_VOICES_PRIVILEGE_MISMATCH');
+}
 export async function verifyCouncilUsageSchema(db:Queryable){
  const table=(await db.query(`SELECT c.relkind,c.relispartition,c.relrowsecurity,c.relforcerowsecurity,
   has_table_privilege('dis_app_safe',c.oid,'SELECT') AS can_read,
