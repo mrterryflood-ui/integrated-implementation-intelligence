@@ -4,6 +4,13 @@ import PersistentSearch from "./persistent-search";
 import {ClerkProvider} from "@clerk/nextjs";
 import {productionIdentityBlocked} from "../lib/release-gates";
 import type {ReactNode} from "react";
+import type {Metadata} from "next";
+
+export const metadata:Metadata={title:{default:"DIS — Dynamic Intelligence | Panorama Wraparound",template:"%s"},description:"Understand the question and decide what comes next: explore evidence, coordinate services around a person's whole situation, and follow the outcome."};
+
+// Visitor-facing sign-in wording. The hosted accounts page also needs the
+// application name changed in the Clerk dashboard.
+const CLERK_LOCALIZATION={signIn:{start:{title:"Sign in to DIS",subtitle:"Welcome back. Sign in to continue to your workspace."}},signUp:{start:{title:"Create your DIS account",subtitle:"Your questions and saved work stay private to you."}}};
 
 // The root layout must not be statically precomputed in an environment other
 // than the production request. Otherwise ClerkProvider may be serialized
@@ -17,5 +24,5 @@ export default function Layout({children}:{children:ReactNode}){
  // When the owner provisions a real live key pair and redeploys, ClerkProvider
  // is restored without disabling the private-route/tenant authorization gates.
  const identityBlocked=productionIdentityBlocked(process.env);
- return <html lang="en"><body data-dis-identity={identityBlocked?"public-only":"clerk-enabled"} style={{fontFamily:"system-ui",margin:0,background:"#f6f8fc",color:"#1b3048"}}>{identityBlocked?<><PersistentSearch/>{children}</>:<ClerkProvider><PersistentSearch/>{children}</ClerkProvider>}</body></html>;
+ return <html lang="en"><body data-dis-identity={identityBlocked?"public-only":"clerk-enabled"} style={{fontFamily:"system-ui",margin:0,background:"#f6f8fc",color:"#1b3048"}}>{identityBlocked?<><PersistentSearch/>{children}</>:<ClerkProvider localization={CLERK_LOCALIZATION}><PersistentSearch/>{children}</ClerkProvider>}</body></html>;
 }

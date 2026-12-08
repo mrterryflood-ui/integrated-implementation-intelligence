@@ -46,6 +46,12 @@ export default function CouncilLab({privateReady=false,authenticated=false,publi
  const latestContext=useRef(contextSignature);latestContext.current=contextSignature;
  useEffect(()=>{requestRevision.current++;request.current?.abort();setLoading(false);setResult(null);setAllowExternalResearch(false);setAllowRpliceReview(false)},[contextSignature]);
  useEffect(()=>()=>{requestRevision.current++;request.current?.abort()},[]);
+ // A question typed in the site-wide bar ("Ask now, no sign-in") arrives here.
+ // It only fills the question box; nothing is sent until the person convenes.
+ useEffect(()=>{const take=(value:unknown)=>{if(typeof value==="string"&&value.trim())setPrompt(value.trim().slice(0,10000));};
+  try{const pending=sessionStorage.getItem("dis:public-question");if(pending){sessionStorage.removeItem("dis:public-question");take(pending);}}catch{}
+  const listen=(event:Event)=>{take((event as CustomEvent).detail);try{sessionStorage.removeItem("dis:public-question");}catch{}};
+  window.addEventListener("dis:public-question",listen);return()=>window.removeEventListener("dis:public-question",listen);},[]);
  const groups=[...new Set(members.map(m=>m.group))].sort();
  useEffect(()=>{
   if(window.location.hash.startsWith(PANORAMA_INQUIRY_PREFIX)){
