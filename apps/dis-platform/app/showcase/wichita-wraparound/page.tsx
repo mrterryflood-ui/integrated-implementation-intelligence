@@ -6,12 +6,12 @@ export const metadata = {
 };
 
 const pathways = [
-  {name:"Tobacco treatment",lead:"Michelle's qualified cessation team",action:"Individualized coaching, Kansas Quitline navigation, clinician-directed treatment where indicated",source:"https://www.kdhe.ks.gov/1800/Quitting-Tobacco"},
-  {name:"Healthcare access",lead:"Authorized community health navigator",action:"Coverage and screening navigation, verified care connection and follow-up",source:"https://thrivingcommunitiesforall.com"},
-  {name:"Behavioral health",lead:"Qualified providers and authorized navigator",action:"Participant-led care navigation, safe escalation and confirmation of connection",source:"https://lifetransitionsaid.org/resources"},
+  {name:"Tobacco treatment",lead:"Qualified tobacco-treatment team",action:"Individualized coaching, Kansas Quitline navigation, clinician-directed treatment where indicated",source:"https://www.kdhe.ks.gov/1800/Quitting-Tobacco"},
+  {name:"Healthcare access",lead:"Authorized community health navigator",action:"Coverage and screening navigation, verified care connection and follow-up",source:"https://www.healthcare.gov/find-local-help/"},
+  {name:"Behavioral health",lead:"Qualified providers and authorized navigator",action:"Participant-led care navigation, safe escalation and confirmation of connection",source:"https://findtreatment.gov/"},
   {name:"Childcare and family",lead:"Community resource navigator",action:"Eligibility support and verified linkage to appropriate local programs",source:"https://www.211kansas.org"},
-  {name:"Work and income",lead:"Workforce partner",action:"Training pathway, employment referral, and participant-reported progress with employer verification where authorized",source:"https://lifetransitionsaid.org/find-help?q=employment&state=KS"},
-  {name:"Financial capability",lead:"Financial education navigator",action:"Budgeting and financial literacy, without financial-product sales or assumptions about creditworthiness",source:"https://finlitspark.vercel.app/"},
+  {name:"Work and income",lead:"Workforce partner",action:"Training pathway, employment referral, and participant-reported progress with employer verification where authorized",source:"https://www.kansasworks.com/"},
+  {name:"Financial capability",lead:"Financial education navigator",action:"Budgeting and financial literacy, without financial-product sales or assumptions about creditworthiness",source:"https://www.consumerfinance.gov/consumer-tools/educator-tools/your-money-your-goals/"},
 ];
 
 const indicators = [
@@ -47,7 +47,7 @@ export default function WichitaWraparound() {
    <section aria-labelledby="journey" style={{marginBottom:30}}>
      <h2 id="journey">Synthetic participant journey</h2>
      <div style={panel}>
-       <p><strong>Illustrative scenario:</strong> A Wichita mother joins a tobacco cessation program and identifies unstable work shifts, childcare obstacles, overdue preventive care, and financial pressure. These are hypothetical, not observations about Michelle's clients.</p>
+       <p><strong>Illustrative scenario:</strong> A Wichita mother joins a tobacco cessation program and identifies unstable work shifts, childcare obstacles, overdue preventive care, and financial pressure. These are hypothetical, not observations about any organization's participants.</p>
        <ol style={{lineHeight:1.9,paddingLeft:22}}>
          <li><strong>Orient:</strong> Ask the person what matters to them, gather strengths and goals, and request specific, revocable consent.</li>
          <li><strong>Audit:</strong> Identify actual available programs, partner capacity, waiting lists, geographic coverage, and service constraints.</li>
