@@ -15,6 +15,7 @@ import {approvedDatabaseUrl} from '../lib/database-policy';
 import {applyExecutionSchema,executionSchemaBundle,verifyExecutionSchemaAsApplication} from './execution-schema';
 
 export const FRESH_ORDER=['000_fresh_bootstrap.sql','001_live_schema_baseline.sql','001a_fresh_runtime_tables.sql','002_document_delete_policy.sql','003_organization_workflow.sql','004_verified_email_invites.sql','005_decisions_connections.sql'] as const;
+export const FOUNDATION_TABLES=['dis_subjects','dis_workspaces','dis_knowledge_nodes','dis_knowledge_edges','dis_casework','dis_case_events','dis_documents','dis_consult_sessions','dis_consult_usage','dis_organizations','dis_organization_email_invites','dis_organization_decisions_connections'];
 function insist(condition:unknown,code:string):asserts condition{if(!condition)throw Error(code)}
 
 async function main(){
@@ -29,8 +30,15 @@ async function main(){
  await db.connect();
  try{
   const existing=(await db.query("SELECT count(*)::int AS n FROM pg_class WHERE relnamespace='public'::regnamespace AND relname LIKE 'dis\\_%'")).rows[0].n;
-  insist(existing===0,'DATABASE_NOT_EMPTY');
-  for(const file of FRESH_ORDER)await db.query(readFileSync(resolve('db',file),'utf8'));
+  // Resume only the exact state an interrupted run of THIS job leaves: every
+  // 000-005 table present, no execution-bundle tables, no recorded receipt.
+  const foundation=(await db.query("SELECT count(*)::int AS n FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",[FOUNDATION_TABLES])).rows[0].n;
+  const bundleTables=(await db.query("SELECT count(*)::int AS n FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",[['dis_ecosystem_runs','dis_public_inquiry_budgets','dis_federation_links','dis_council_usage']])).rows[0].n;
+  const receiptTable=(await db.query("SELECT to_regclass('public.dis_execution_schema_migrations') IS NOT NULL AS present")).rows[0].present;
+  const receipts=receiptTable?(await db.query('SELECT count(*)::int AS n FROM dis_execution_schema_migrations')).rows[0].n:0;
+  const resume=existing>0&&foundation===FOUNDATION_TABLES.length&&bundleTables===0&&receipts===0;
+  insist(existing===0||resume,'DATABASE_NOT_EMPTY');
+  if(!resume)for(const file of FRESH_ORDER)await db.query(readFileSync(resolve('db',file),'utf8'));
   await db.query(`ALTER ROLE dis_app_safe LOGIN PASSWORD ${db.escapeLiteral(password)}`);
   await db.query(`GRANT CONNECT ON DATABASE ${db.escapeIdentifier((await db.query('SELECT current_database() AS d')).rows[0].d)} TO dis_app_safe`);
   const bundle=executionSchemaBundle();
@@ -39,8 +47,8 @@ async function main(){
   const check=new Client({connectionString:app.toString(),connectionTimeoutMillis:8000});
   await check.connect();
   try{await check.query('BEGIN READ ONLY');const verified=await verifyExecutionSchemaAsApplication(check,bundle);await check.query('COMMIT');
-   console.log(JSON.stringify({schema:'dis-fresh-bootstrap-v1',status:'PASS',sourceRevision:source,bundleSha256:bundle.sha256,files:FRESH_ORDER,applied:applied.applied,schemaReady:(verified as {schemaReady?:boolean}).schemaReady===true,neonDataRecovered:false,credentialValuesReturned:false}));
+   console.log(JSON.stringify({schema:'dis-fresh-bootstrap-v1',status:'PASS',sourceRevision:source,bundleSha256:bundle.sha256,files:FRESH_ORDER,applied:applied.applied,resumed:resume,schemaReady:(verified as {schemaReady?:boolean}).schemaReady===true,neonDataRecovered:false,credentialValuesReturned:false}));
   }finally{await check.end().catch(()=>{})}
  }finally{await db.end().catch(()=>{})}
 }
-main().catch(error=>{const code=error?.message;console.error(JSON.stringify({schema:'dis-fresh-bootstrap-v1',status:'FAIL',code:/^[A-Z0-9_]{1,100}$/.test(code||'')?code:'FRESH_BOOTSTRAP_FAILED',credentialValuesReturned:false}));process.exitCode=1});
+main().catch(error=>{if(process.env.DIS_BOOTSTRAP_DEBUG==="1")console.error(error);const code=error?.message;console.error(JSON.stringify({schema:'dis-fresh-bootstrap-v1',status:'FAIL',code:/^[A-Z0-9_]{1,100}$/.test(code||'')?code:'FRESH_BOOTSTRAP_FAILED',credentialValuesReturned:false}));process.exitCode=1});

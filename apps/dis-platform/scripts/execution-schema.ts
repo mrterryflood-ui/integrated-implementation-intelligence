@@ -97,7 +97,7 @@ export async function verifyCouncilUsageSchema(db:Queryable){
   constraints.filter(c=>c.contype==='p'&&normalized(c.definition)==='PRIMARYKEYsubject_id,usage_day').length===1&&
   constraints.some(c=>c.conname==='dis_council_usage_subject_valid'&&c.contype==='c'&&normalized(c.definition)==='CHECKlengthsubject_id>=1ANDlengthsubject_id<=200')&&
   constraints.some(c=>c.conname==='dis_council_usage_calls_nonnegative'&&c.contype==='c'&&normalized(c.definition)==='CHECKcalls>=0'),'COUNCIL_USAGE_CONSTRAINT_MISMATCH');
- const policies=(await db.query("SELECT permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_council_usage'")).rows;
+ const policies=(await db.query("SELECT permissive,roles::text[] AS roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_council_usage'")).rows;
  insist(policies.length>0&&policies.every(p=>p.permissive==='PERMISSIVE'&&p.cmd==='ALL'&&p.roles.length===1&&p.roles[0]==='dis_app_safe'&&
   normalized(p.qual)==="subject_id=current_setting'dis.subject_id',true"&&normalized(p.with_check)==="subject_id=current_setting'dis.subject_id',true"),'COUNCIL_USAGE_ROW_POLICY_MISMATCH');
  const hooks=(await db.query(`SELECT
@@ -108,10 +108,10 @@ export async function verifyCouncilUsageSchema(db:Queryable){
  insist(hooks&&hooks.inheritance===0&&hooks.triggers===0&&hooks.rules===0&&hooks.invalid_indexes===0,'COUNCIL_USAGE_UNREVIEWED_BEHAVIOR');
 }
 async function currentPolicyDigest(db:Queryable,retention=false){
- const policies=(await db.query("SELECT tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[]) ORDER BY tablename,policyname",[[...TABLES,...FEDERATION_TABLES]])).rows;
+ const policies=(await db.query("SELECT tablename,policyname,permissive,roles::text[] AS roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[]) ORDER BY tablename,policyname",[[...TABLES,...FEDERATION_TABLES]])).rows;
  const functions=(await db.query("SELECT pg_get_functiondef(p.oid) AS definition,p.proacl FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='dis_federation_lock_link' ORDER BY p.oid")).rows;
  if(!retention)return digest(JSON.stringify({policies,functions})); // Preserve historical 008 receipt semantics.
- const retentionPolicies=(await db.query("SELECT tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_federation_retention_runs' ORDER BY policyname")).rows;
+ const retentionPolicies=(await db.query("SELECT tablename,policyname,permissive,roles::text[] AS roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_federation_retention_runs' ORDER BY policyname")).rows;
  const retentionFunctions=(await db.query("SELECT pg_get_functiondef(p.oid) AS definition,p.proacl,pg_get_userbyid(p.proowner) AS owner FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('dis_purge_federation_payloads','dis_federation_retention_audit_immutable') ORDER BY p.proname")).rows;
  const roles=(await db.query("SELECT rolname,rolcanlogin,rolinherit,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname IN ('dis_federation_retention_owner','dis_federation_maintenance') ORDER BY rolname")).rows;
  const acl=(await db.query("SELECT c.relname,c.relacl,pg_get_userbyid(c.relowner) AS owner FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('dis_federation_transfers','dis_federation_retention_runs') ORDER BY c.relname")).rows;
@@ -148,9 +148,9 @@ export async function verifyFederationRetentionSchema(db:Queryable){
  insist(fn?.prosecdef&&fn.owner==='dis_federation_retention_owner'&&fn.maintenance_execute&&!fn.app_execute&&fn.proconfig?.includes('row_security=on')&&fn.proconfig?.includes('search_path=pg_catalog, public'),'RETENTION_FUNCTION_AUTHORITY_INVALID');
  const audit=(await db.query("SELECT relrowsecurity,relforcerowsecurity,has_table_privilege('dis_app_safe',oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') AS app_access FROM pg_class WHERE oid=to_regclass('public.dis_federation_retention_runs')")).rows[0];
  insist(audit?.relrowsecurity&&audit.relforcerowsecurity&&!audit.app_access,'RETENTION_AUDIT_BOUNDARY_INVALID');
- const policies=(await db.query("SELECT policyname,roles FROM pg_policies WHERE schemaname='public' AND (tablename='dis_federation_retention_runs' OR policyname IN ('dis_federation_retention_read','dis_federation_retention_update'))")).rows;
+ const policies=(await db.query("SELECT policyname,roles::text[] AS roles FROM pg_policies WHERE schemaname='public' AND (tablename='dis_federation_retention_runs' OR policyname IN ('dis_federation_retention_read','dis_federation_retention_update'))")).rows;
  insist(policies.length===4&&policies.every(p=>p.roles.length===1&&p.roles[0]==='dis_federation_retention_owner'),'RETENTION_POLICY_AUTHORITY_INVALID');
- const applicationPolicy=(await db.query("SELECT roles FROM pg_policies WHERE schemaname='public' AND policyname='dis_federation_transfer_owner'")).rows[0];
+ const applicationPolicy=(await db.query("SELECT roles::text[] AS roles FROM pg_policies WHERE schemaname='public' AND policyname='dis_federation_transfer_owner'")).rows[0];
  insist(applicationPolicy?.roles.length===1&&applicationPolicy.roles[0]==='dis_app_safe','RETENTION_APPLICATION_POLICY_INVALID');
  const columns=(await db.query("SELECT attname,has_column_privilege('dis_federation_retention_owner',attrelid,attnum,'SELECT') AS r,has_column_privilege('dis_federation_retention_owner',attrelid,attnum,'UPDATE') AS u,has_column_privilege('dis_federation_retention_owner',attrelid,attnum,'INSERT') AS i FROM pg_attribute WHERE attrelid='public.dis_federation_transfers'::regclass AND attnum>0 AND NOT attisdropped")).rows;
  for(const c of columns)insist(c.r===['id','direction','state','payload','payload_retention_until','payload_purge_reason'].includes(c.attname)&&c.u===['payload','payload_purged_at','payload_purge_reason'].includes(c.attname)&&!c.i,'RETENTION_COLUMN_PRIVILEGE_INVALID');
