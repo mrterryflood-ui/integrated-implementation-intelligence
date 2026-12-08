@@ -1,0 +1,14 @@
+{
+  "kind": "SYNTHETIC_BROWSER_INPUT_EXERCISE",
+  "revision": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+  "device": "desktop",
+  "scenarios": [
+    "percent-alias",
+    "conflicting-source-identity",
+    "forged-trust-field",
+    "invalid-delivery-calendar"
+  ],
+  "clientErrors": [],
+  "mutations": [],
+  "clinicalOutcomeVerified": false
+}

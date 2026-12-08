@@ -1,0 +1,124 @@
+{
+  "schema": "panorama-mobile-account-immutable-remote-reconciliation-v1",
+  "recordedAt": "2026-12-08T12:51:32.754313+00:00",
+  "reviewer": "/root/infrastructure",
+  "status": "VERIFIED_WITH_SCOPE_LIMITS",
+  "remoteCommit": "5e94bb47ab6e1014212100536d57fb4e7877556b",
+  "remoteTree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+  "remoteParents": [
+    "7b99c6ae32936f4358ed0dddd7a5ea923ecdcfdc"
+  ],
+  "remoteCommitVerification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  },
+  "localReviewedCommit": "f9fccd5a19e255d3d8e68a71166d38fc35fddd2e",
+  "reviewReceipt": "docs/assurance/panorama-v04-mobile-account-delta-review-20261208.json",
+  "reviewReceiptSha256": "b81d73893913edacbee02f49f161b73b95deabc5a0722f757c46753c35663a98",
+  "sourceComparison": {
+    "filesDirectlyFetchedNow": 1,
+    "mismatches": [],
+    "file": {
+      "path": "apps/dis-platform/app/panorama.css",
+      "bytes": 23779,
+      "sha256": "cfb686d4f0435b926d22f40f64f13d4e59cbd1d5b66ad2a9c53c7135b8f001a1",
+      "gitBlobSha": "54a1aab2a18dafbfbddcee867c79b7b054c2933b",
+      "apiBlobAndReviewedSourceMatch": true
+    }
+  },
+  "priorEvidenceRelation": {
+    "receipt": "docs/assurance/panorama-v04-navigation-remote-comparison-20261208.json",
+    "sha256": "8cf8038a1442bcda0792887eded8906e321d8067015aaa2b7db4c164f57f6da1",
+    "remoteCommit": "7b99c6ae32936f4358ed0dddd7a5ea923ecdcfdc",
+    "unchangedOtherPreviouslyReviewedFiles": 19,
+    "unchangedFiles": [
+      {
+        "path": "apps/dis-platform/app/api/marketplace/discovery/route.ts",
+        "sha256": "f18c5c61ba87c1dbcdd7c5bef33a6584cc9b7509dca72cad1e3568f6f9d80774"
+      },
+      {
+        "path": "apps/dis-platform/app/council-lab.tsx",
+        "sha256": "c97f9aea2c1db2465b82d47387b0716e4d96af2c79d9526e30f776634843975e"
+      },
+      {
+        "path": "apps/dis-platform/app/journey-navigation.tsx",
+        "sha256": "a8e9c95e10cb25754b65ea72849ffa0e795038ce5c963eeee9f6a2ecd0879cae"
+      },
+      {
+        "path": "apps/dis-platform/app/layout.tsx",
+        "sha256": "19a6b404baa9b0ec7b2b0505bddec7e8fa4ba3c26705dd12cf2be384f6fc482f"
+      },
+      {
+        "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+        "sha256": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c"
+      },
+      {
+        "path": "apps/dis-platform/app/page.tsx",
+        "sha256": "6443a3820140642186f1d66de9a9e49bde1a9c36534dde65ba91eeb46f69449d"
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-anchor-navigation.tsx",
+        "sha256": "9a46fd1decfe9ee36f92ee877f5052df0261511c1f13ee98fa4c9c5610a5a5fa"
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+        "sha256": "addf3c79aca5233c7ebcc24e5471b24adb99ebe3334b5c39806c1bf27a56d6d7"
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "sha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18"
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-session.tsx",
+        "sha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6"
+      },
+      {
+        "path": "apps/dis-platform/app/persistent-search.tsx",
+        "sha256": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0"
+      },
+      {
+        "path": "apps/dis-platform/app/planning/terminal.tsx",
+        "sha256": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271"
+      },
+      {
+        "path": "apps/dis-platform/app/privacy/page.tsx",
+        "sha256": "c992bad52f364ff2a871fadab4fe42140837275c451ca5316d95be50dc3f8017"
+      },
+      {
+        "path": "apps/dis-platform/app/privacy/privacy-choices.tsx",
+        "sha256": "ab9a1a8b066174b0f0653e4f3cdfe675754813abc9cd5c2a6a7d4b83cdae07e2"
+      },
+      {
+        "path": "apps/dis-platform/app/tour/page.tsx",
+        "sha256": "19aa3d4eead19c39131283fa8aeda57d3f2034b3e331f6807ebdbb7a4c95fe74"
+      },
+      {
+        "path": "apps/dis-platform/lib/ecosystem/core5-discovery-response.ts",
+        "sha256": "a91beb560a131bb83cfd23fe3c32accc78546ca3bc426f7d59566124e59543df"
+      },
+      {
+        "path": "apps/dis-platform/lib/ecosystem/core5-discovery.ts",
+        "sha256": "6b72cf77724c126451e66b70422d5d3a46a9bfb91bdc57e6f6c958074b6e620e"
+      },
+      {
+        "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+        "sha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615"
+      },
+      {
+        "path": "apps/dis-platform/tests/e2e/organization-native.mjs",
+        "sha256": "f62525b03c90fbfff60c53453cb62fd8ecaee4641670449c33902030484bd893"
+      }
+    ],
+    "method": "The independently read final remote Git tree matches local f9fccd5a. The complete file diff from prior reviewed local313ce7f contains only panorama.css. All nineteen other distinct files in the accumulated source-comparison chain retain their latest reviewed byte hashes."
+  },
+  "hounddogProvenance": "No HoundDog rerun for the CSS-only correction. Previously scanned supported TypeScript inputs are unchanged; existing scanner reports retain their scope/revision and are not relabeled as a CSS analysis.",
+  "method": "Independently read immutable remote commit metadata and the changed CSS file through the existing GitHub connector, decode base64, calculate SHA-256/Git blob, and compare with the exact reviewed local source and tree.",
+  "limits": [
+    "Only the exact CSS delta was reviewed/scanned. No broader tests, browser checks or new HoundDog execution were performed by this reviewer.",
+    "Final hosted CI remains separate. No clinical/accessibility certification, release permission, deployment or live E5-T/E5-H benefit is inferred.",
+    "Post-publication evidence only. No app edits, commit, push or CI cancellation performed."
+  ]
+}

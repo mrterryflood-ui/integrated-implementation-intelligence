@@ -1,0 +1,51 @@
+{
+  "recordedAt": "2026-12-08T12:49:17.581817+00:00",
+  "userDate": "2026-12-08",
+  "timeZone": "America/Chicago",
+  "productHead": "7b99c6ae32936f4358ed0dddd7a5ea923ecdcfdc",
+  "localBuildSource": "313ce7f40eae2efd4021690acd000ec4ba9e0072",
+  "tree": "29c4afffb6fb426bbfccd4504a19b758d7db967d",
+  "applicationTree": "a9cc71da71f9e24ca2d3b77b6595a495f5891317",
+  "mode": "actual Next production build in temporary managed local preview",
+  "origin": "http://127.0.0.1:4173",
+  "observations": [
+    "Anonymous homepage renders question-first experience",
+    "Three connected homepage entry cards visible with legible text",
+    "Coverage -> contribution -> connected story -> marketplace shared-navigation links actually clicked and correct pages rendered",
+    "Expanded homepage design rationale and six original-source entries rendered",
+    "No external inquiry, research execution, private account or referral was invoked in this visual observation"
+  ],
+  "files": [
+    {
+      "path": "docs/assurance/panorama-v04-visuals/homepage-release.jpg",
+      "bytes": 93645,
+      "sha256": "0b9e10f92072c27f5e1533977a04aef38d35b47c87727a079c0b518be991ffd7"
+    },
+    {
+      "path": "docs/assurance/panorama-v04-visuals/connected-entry-release.jpg",
+      "bytes": 106497,
+      "sha256": "b27d808a6d2f37458bc37a671edacc5b77a88c4e534c9a8eeb94a014ad93ded7"
+    },
+    {
+      "path": "docs/assurance/panorama-v04-visuals/shared-navigation-release.jpg",
+      "bytes": 109965,
+      "sha256": "d7bbf2eb710d2b7e28a910875445afff0df8230f0b5b80cae12c7bed3bf75af5"
+    },
+    {
+      "path": "docs/assurance/panorama-v04-visuals/marketplace-release.jpg",
+      "bytes": 106186,
+      "sha256": "09d064beb16bd7ab9b81988df7fe21a14033fdfc950d1961d1dc86b6776df984"
+    },
+    {
+      "path": "docs/assurance/panorama-v04-visuals/evidence-footer-release.jpg",
+      "bytes": 98602,
+      "sha256": "f9406e9875deefa7b146bc1ee0b22b081016c756d45c6dea3f6dab9c5d922bdd"
+    }
+  ],
+  "limits": [
+    "Developer browser observation, not independent first-time participant acceptance",
+    "Desktop viewport only in this CUA observation; hosted Chromium/mobile/WebKit tests have separate receipts",
+    "Loopback preview is temporary, not a public production deployment",
+    "Existing optional CMS previews disclose not connected; existing AI inquiry discloses no provider configured in this preview"
+  ]
+}

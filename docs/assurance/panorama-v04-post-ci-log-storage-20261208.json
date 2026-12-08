@@ -1,0 +1,50 @@
+{
+  "format": "lossless-compression-receipt",
+  "records": [
+    {
+      "originalLogicalPath": "docs/assurance/panorama-v04-ci-ab6185f/candidate-browser-48060591482-147457331579.log",
+      "storedPath": "docs/assurance/panorama-v04-ci-ab6185f/candidate-browser-48060591482-147457331579.log.gz",
+      "originalBytes": 36983,
+      "originalSha256": "d00a57af992cea43ea140e951aaa019ba6ed7c66dbf2d1da3d0e58b31f04d4c8",
+      "storedBytes": 9668,
+      "storedSha256": "75aa929c3937fe1e96fb693462bd3ee1be52020030e4ff5a6d4b1741357fcff8",
+      "encoding": "lossless gzip; original bytes are unchanged after decompression"
+    },
+    {
+      "originalLogicalPath": "docs/assurance/panorama-v04-ci-191d6c3/candidate-browser-48062056789-147462391159.log",
+      "storedPath": "docs/assurance/panorama-v04-ci-191d6c3/candidate-browser-48062056789-147462391159.log.gz",
+      "originalBytes": 36155,
+      "originalSha256": "9498ba81c7323ef99a249b5510057c9c95441c31e32d6cc0a34d5ce37904b2f6",
+      "storedBytes": 9492,
+      "storedSha256": "975863d2626b517f00bbf47bc4b5a8ee7f98937883df0c8e6996503a3c902c45",
+      "encoding": "lossless gzip; original bytes are unchanged after decompression"
+    },
+    {
+      "originalLogicalPath": "docs/assurance/panorama-v04-ci-7b99c6a/candidate-browser-48062959723-147465493235.log",
+      "storedPath": "docs/assurance/panorama-v04-ci-7b99c6a/candidate-browser-48062959723-147465493235.log.gz",
+      "originalBytes": 44370,
+      "originalSha256": "8c42807022d9985c6f88accfd2693db99489fe1ce60c23613422d166374616ba",
+      "storedBytes": 11483,
+      "storedSha256": "f40107f1426a2330f200721345801caadae3c9711c70a43aba4bd1c7e494f9de",
+      "encoding": "lossless gzip; original bytes are unchanged after decompression"
+    },
+    {
+      "originalLogicalPath": "docs/assurance/panorama-v04-ci-5e94bb4/candidate-browser-48063784807-147468368409.log",
+      "storedPath": "docs/assurance/panorama-v04-ci-5e94bb4/candidate-browser-48063784807-147468368409.log.gz",
+      "originalBytes": 53061,
+      "originalSha256": "eed99ad011b555e0b353cdf93ea786cd1f22746eec9fb366505c7532a1a787c0",
+      "storedBytes": 13453,
+      "storedSha256": "4519fbe547af8b085370e61e7a03094ad92af257e2380954e41d50fbe88d4415",
+      "encoding": "lossless gzip; original bytes unchanged after decompression"
+    },
+    {
+      "originalLogicalPath": "docs/assurance/panorama-v04-ci-5e94bb4/typecheck-48063784807-147468368114.log",
+      "storedPath": "docs/assurance/panorama-v04-ci-5e94bb4/typecheck-48063784807-147468368114.log.gz",
+      "originalBytes": 671873,
+      "originalSha256": "8c87b3d576183b2a4aab9772f9b5822780b4310f855950c31ca344a2490ac647",
+      "storedBytes": 131371,
+      "storedSha256": "ebbf6e04854fb495961c6e180ccb6cb1020e1e9d9dd87d5aff1d735dd1fe33db",
+      "encoding": "lossless gzip; original bytes unchanged after decompression"
+    }
+  ]
+}

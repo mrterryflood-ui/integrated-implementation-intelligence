@@ -1,0 +1,445 @@
+{
+  "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+  "sourceRevision": "b40da9734a9ed97534534a32cb6f1598607aeb2c",
+  "workingTreeInputs": {
+    "app/planning/terminal.tsx": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271",
+    "app/planning/meeting-workspace.tsx": "46a248ba2230cd6df9eb622831f661983e66b821c31cb8223fded53f98deac29",
+    "app/planning/implementation-editor.tsx": "380ebafa9ab106a63ceac1cbdc28945cbcd1cebe6327720e19cd0241801ed308",
+    "app/planning/task-workspace.tsx": "04101bcf693df1aaf6f3dd76406348bc6d85f4552a060c2932028da41f6efefd",
+    "app/planning/federation-connections.tsx": "42f32a685d67c4a78c2cc9fef3a22de23ef683282896741224133ceb6ce3eb2a",
+    "app/planning/referral-evidence.tsx": "459e1870cbb4f006ab3a78c7b5f6d2910768081e63799b172d9c583c06a22688",
+    "lib/task-accountability.ts": "c66d4cf60aa1fab392523b3519150f779ef8411d1a1a98828e0ae356e2a93d15",
+    "db/008_federation_accountability.sql": "8f151308c4d48fca3b06a21c31f91c3b8eda2004a612b904f03bed5513ed2c92",
+    "db/009_federation_retention.sql": "96c6e0a45024828bd2de4d74ebfb7f2d7f6f34b9a9e75974454a6fee30d8d874",
+    "app/planning/knowledge-panel.tsx": "04b69e7d0dd5c1c91989cbbd38b191e0b74279c4040d58bd677d7055c675659b",
+    "app/planning/decisions-connection.tsx": "04c3df86d1ce20a3d2a216f0c54ab08008ab78c91cccb93e43999d3291b0678e",
+    "app/planning/planning.css": "1bd7ffd3cccfc66f2ebf00e30159c8dc5a53e7a16ab6b5eb79dffb9027aead3f",
+    "app/home.css": "f7cc39878ae52713b1b0e423dfde776827457cae9873337cbc3ba36561428a67",
+    "app/persistent-search.tsx": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0",
+    "app/panorama-session.tsx": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+    "lib/panorama-first-contact.ts": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+    "lib/organizations/service.ts": "e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3",
+    "lib/organizations/council.ts": "dddf9195dfca3a9900144e3181a77df9b8769b9a3a11ddf4fc9823576a9b2bfa",
+    "lib/organizations/knowledge.ts": "44b6f36029ccee4f9ed78c49b2bc7c5582cd4e9a3e97f386bab4ff0bc5039451",
+    "lib/organizations/knowledge-passages.ts": "ad1ebccf008318dfe1f9a42b41681c08b33d56cde7e51736b88ed2c6517cc4f5",
+    "lib/organizations/knowledge-provider.ts": "aea268e8ff4b645fb8d22663e65160cf7eb649bf33afc9eb8f779c327dee4b9b",
+    "lib/organizations/presentation.ts": "9fdd02aef14b3e81803bf9eac0e5711073ce0f422179fa2ab31f837c4bfad11b",
+    "lib/implementation-science.ts": "6ff9d640a95f51d29339941e84529521f0a86b2c79ba1d74810286ed493e09b7",
+    "lib/meeting-guide.ts": "d2024398033eff19d7f6b4ddceae0cf7304176f206c1f73406b669112b304469",
+    "lib/planning-contract.ts": "68b58f48a35d8f0a6e1a45b2689483ed78ac3eb1953a8015782403eb56b37071",
+    "lib/planning-fields.ts": "31fb440c0551c3a99a13b18389aeeb7b5d218d27207518b5b5a315d7b19649cc",
+    "db/003_organization_workflow.sql": "161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3",
+    "package.json": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2",
+    "tests/e2e/organization-native.mjs": "f62525b03c90fbfff60c53453cb62fd8ecaee4641670449c33902030484bd893"
+  },
+  "iron": {
+    "version": "1.0.0",
+    "sha256": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3"
+  },
+  "bundleSha256": "4ec0819deee927b469c6d63e18552838a0a1a1dcb4f46e604a1f3abb83c7e85c",
+  "observedAt": "2026-12-08T12:47:22.992Z",
+  "clerkAcceptance": false,
+  "productionDeploymentAcceptance": false,
+  "liveDatabase": false,
+  "database": "Persistent synthetic PGlite with schema003+008+009 and SET LOCAL ROLE dis_app_safe",
+  "providerCalls": 0,
+  "outsideRequests": [],
+  "unexpected": [],
+  "serverErrors": [],
+  "requests": [
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "save-draft",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "f167b382-a88d-4a23-a7b9-d663a06994fd"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "save-draft",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "f167b382-a88d-4a23-a7b9-d663a06994fd"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "submit",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "2b5396d1-134b-454b-8b34-0a8cb2ebcc57"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "reconcile",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "9dc4bdfc-ad0c-4b0c-b092-a3462f46d40a"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "save-proposal",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "9dc4bdfc-ad0c-4b0c-b092-a3462f46d40a"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "confirm-governance",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "072a2c67-dbeb-4baa-a9d0-ea1dcf5a05e9"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "publish-baseline",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 409
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "vote",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "publish-baseline",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 409
+    },
+    {
+      "subject": "fixture-desktop-voter",
+      "action": "vote",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "publish-baseline",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "39b27a1a-558d-4a58-a1bd-cb3a33aa2ff5"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "save-task",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "07dcbd12-aaff-481d-8b81-c2d5e93d0964"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "save-task",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "07dcbd12-aaff-481d-8b81-c2d5e93d0964"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "accept-task",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "07dcbd12-aaff-481d-8b81-c2d5e93d0964"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "report-task-delivery",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "status": 200,
+      "recordId": "07dcbd12-aaff-481d-8b81-c2d5e93d0964"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "ask-prepare",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "provider": "gpt"
+    },
+    {
+      "subject": "fixture-desktop-owner",
+      "action": "ask-prepare",
+      "org": "f6d7977e-2267-474a-8010-dc46838fdf7a",
+      "provider": "gemini"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "save-draft",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "0a9c9c9a-9a12-420d-9f31-ff214c835c5f"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "save-draft",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "0a9c9c9a-9a12-420d-9f31-ff214c835c5f"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "submit",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "5d72c2f6-beee-4a58-a8ea-8b8f9068ee07"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "reconcile",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "e6b9ecf3-aeb8-4aa3-8244-50e6ecc287fb"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "save-proposal",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "e6b9ecf3-aeb8-4aa3-8244-50e6ecc287fb"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "confirm-governance",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "b0b3e090-7971-4165-b925-71b1ebf0da70"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "publish-baseline",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 409
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "vote",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "publish-baseline",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 409
+    },
+    {
+      "subject": "fixture-mobile-voter",
+      "action": "vote",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "publish-baseline",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "ddb35a6a-6fa1-439b-b398-55f1f96f0710"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "save-task",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "05c1c27c-6071-4caa-9fd1-de2b1e467075"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "save-task",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "05c1c27c-6071-4caa-9fd1-de2b1e467075"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "accept-task",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "05c1c27c-6071-4caa-9fd1-de2b1e467075"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "report-task-delivery",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "status": 200,
+      "recordId": "05c1c27c-6071-4caa-9fd1-de2b1e467075"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "ask-prepare",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "provider": "gpt"
+    },
+    {
+      "subject": "fixture-mobile-owner",
+      "action": "ask-prepare",
+      "org": "7ed3c04a-6f6e-4836-904c-4f0cc800e977",
+      "provider": "gemini"
+    }
+  ],
+  "receipts": [
+    {
+      "label": "desktop",
+      "state": "PASSED",
+      "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+      "engine": "chromium",
+      "device": "desktop",
+      "checks": [
+        "persistent_quick_search_stays_in_authorized_workspace",
+        "persistent_deep_question_is_prepared_without_execution",
+        "new_deep_question_resets_both_transfer_permissions",
+        "before_decision_questions_resources_and_safeguards_are_visible",
+        "question_discussion_saved_as_private_draft",
+        "second_member_cannot_read_private_draft",
+        "unsaved_change_blocks_submission",
+        "explicit_save_creates_next_version",
+        "submit_exact_version",
+        "reconciliation_retains_source_and_dissent",
+        "all_twelve_implementation_fields_persist",
+        "implementation_and_beneficiary_outcomes_remain_distinct",
+        "real_presentation_helper_download_preserves_version_sources_and_implementation",
+        "zero_ballots_cannot_publish",
+        "one_ballot_cannot_satisfy_two_person_quorum",
+        "two_browser_members_cast_exact_proposal_ballots",
+        "authorized_quorum_creates_immutable_baseline",
+        "database_restart_and_page_reload_preserve_baseline_and_proposal_history",
+        "baseline_is_read_only_in_native_workflow",
+        "baseline_handoff_creates_work_linked_to_immutable_source",
+        "reload_and_edit_preserve_work_source_and_unknown_baseline",
+        "assigned_member_explicitly_accepts_complete_saved_agreement",
+        "delivery_binds_exact_evidence_without_fabricating_independent_outcome",
+        "gpt_and_gemini_source_preview_uses_real_authorized_retrieval",
+        "provenance_only_sections_do_not_displace_substantive_implementation_passages",
+        "unconfigured_provider_remains_disabled_after_consent"
+      ],
+      "dimensions": [
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        }
+      ],
+      "screenshots": [
+        "native-desktop-implementation.png",
+        "native-desktop-baseline.png",
+        "native-desktop-knowledge.png"
+      ],
+      "proposal": {
+        "id": "9dc4bdfc-ad0c-4b0c-b092-a3462f46d40a",
+        "version": 2,
+        "digest": "4849605d8efdc4713245d0cf841a4d388d9abb391cbe4eb12e5adbcfb606b8ca"
+      },
+      "baseline": {
+        "id": "39b27a1a-558d-4a58-a1bd-cb3a33aa2ff5",
+        "version": 1,
+        "digest": "80c5d7fe44db20fbed3d21b5953c4891aaffd13bdbd1708d5957466a639eca4e"
+      },
+      "clientErrors": []
+    },
+    {
+      "label": "mobile",
+      "state": "PASSED",
+      "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+      "engine": "chromium",
+      "device": "Pixel 7 emulation",
+      "checks": [
+        "persistent_quick_search_stays_in_authorized_workspace",
+        "persistent_deep_question_is_prepared_without_execution",
+        "new_deep_question_resets_both_transfer_permissions",
+        "before_decision_questions_resources_and_safeguards_are_visible",
+        "question_discussion_saved_as_private_draft",
+        "second_member_cannot_read_private_draft",
+        "unsaved_change_blocks_submission",
+        "explicit_save_creates_next_version",
+        "submit_exact_version",
+        "reconciliation_retains_source_and_dissent",
+        "all_twelve_implementation_fields_persist",
+        "implementation_and_beneficiary_outcomes_remain_distinct",
+        "real_presentation_helper_download_preserves_version_sources_and_implementation",
+        "zero_ballots_cannot_publish",
+        "one_ballot_cannot_satisfy_two_person_quorum",
+        "two_browser_members_cast_exact_proposal_ballots",
+        "authorized_quorum_creates_immutable_baseline",
+        "database_restart_and_page_reload_preserve_baseline_and_proposal_history",
+        "baseline_is_read_only_in_native_workflow",
+        "baseline_handoff_creates_work_linked_to_immutable_source",
+        "reload_and_edit_preserve_work_source_and_unknown_baseline",
+        "assigned_member_explicitly_accepts_complete_saved_agreement",
+        "delivery_binds_exact_evidence_without_fabricating_independent_outcome",
+        "gpt_and_gemini_source_preview_uses_real_authorized_retrieval",
+        "provenance_only_sections_do_not_displace_substantive_implementation_passages",
+        "unconfigured_provider_remains_disabled_after_consent"
+      ],
+      "dimensions": [
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        }
+      ],
+      "screenshots": [
+        "native-mobile-implementation.png",
+        "native-mobile-baseline.png",
+        "native-mobile-knowledge.png"
+      ],
+      "proposal": {
+        "id": "e6b9ecf3-aeb8-4aa3-8244-50e6ecc287fb",
+        "version": 2,
+        "digest": "272f8f8cce6276d25dd382256615ab87979bd274cbada4ca113049fc3ed80712"
+      },
+      "baseline": {
+        "id": "ddb35a6a-6fa1-439b-b398-55f1f96f0710",
+        "version": 1,
+        "digest": "6b501bab32161ac25932f9e9d9290df790dbf42e1d1c52c75a4bb3821a5d12f8"
+      },
+      "clientErrors": []
+    }
+  ]
+}

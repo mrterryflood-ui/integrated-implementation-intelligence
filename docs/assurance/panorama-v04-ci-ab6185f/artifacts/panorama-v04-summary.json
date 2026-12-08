@@ -1,0 +1,317 @@
+{
+  "schemaVersion": "panorama-v04-browser/v1",
+  "gitHead": "541fc8f2351eff2d6f676f76e9532ae3fb38b7d1",
+  "sourceDigests": {
+    "app/panorama-first-contact.tsx": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+    "app/panorama-session.tsx": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+    "app/marketplace/marketplace.tsx": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c",
+    "app/privacy/privacy-choices.tsx": "ab9a1a8b066174b0f0653e4f3cdfe675754813abc9cd5c2a6a7d4b83cdae07e2",
+    "lib/panorama-first-contact.ts": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+    "lib/ecosystem/core5-discovery-response.ts": "a91beb560a131bb83cfd23fe3c32accc78546ca3bc426f7d59566124e59543df"
+  },
+  "sourceChangedDuringRun": false,
+  "profiles": [
+    {
+      "label": "desktop-chromium",
+      "engine": "chromium",
+      "scope": "REAL_CANDIDATE_UI_WITH_SYNTHETIC_INTERCEPTED_DIRECTORY_RESPONSES",
+      "startedAt": "2026-12-08T12:33:43.113Z",
+      "cases": [
+        {
+          "name": "Public first contact and emergency, time-sensitive, social, safeguarding and uncertain paths",
+          "status": "PASSED"
+        },
+        {
+          "name": "Elena retains chosen roles, changes clarity, and navigates without implicit transfer",
+          "status": "PASSED"
+        },
+        {
+          "name": "Postal ZIP, county filters, empty local coverage, source detail and Four-Reality MAP–GAP",
+          "status": "PASSED"
+        },
+        {
+          "name": "Synthetic empty, malformed and unavailable directory receipts preserve truthful fallbacks",
+          "status": "PASSED"
+        },
+        {
+          "name": "Synthetic delayed transport cannot restore a receipt after consent revocation or category change",
+          "status": "PASSED"
+        },
+        {
+          "name": "Relevant evidence remains inspectable and optional permissions reset without data transfer",
+          "status": "PASSED"
+        },
+        {
+          "name": "Organizational and personal funding requests select separate applicant tracks",
+          "status": "PASSED"
+        },
+        {
+          "name": "Tour distinguishes public, pilot, co-build and technical versus human evidence",
+          "status": "PASSED"
+        }
+      ],
+      "directoryRequests": [
+        {
+          "fixtureMode": "empty",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "malformed",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "unavailable",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "late",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "late",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "returned",
+          "method": "POST",
+          "body": {
+            "category": "veteran",
+            "externalConsent": true
+          }
+        }
+      ],
+      "unexpectedWrites": [],
+      "failure": null,
+      "browserVersion": "141.0.7390.37",
+      "browserFaults": {
+        "pageErrors": 0,
+        "domFaults": 0,
+        "fatalErrors": 0
+      },
+      "completedAt": "2026-12-08T12:33:46.167Z"
+    },
+    {
+      "label": "mobile-chromium",
+      "engine": "chromium",
+      "scope": "REAL_CANDIDATE_UI_WITH_SYNTHETIC_INTERCEPTED_DIRECTORY_RESPONSES",
+      "startedAt": "2026-12-08T12:33:46.168Z",
+      "cases": [
+        {
+          "name": "Public first contact and emergency, time-sensitive, social, safeguarding and uncertain paths",
+          "status": "PASSED"
+        },
+        {
+          "name": "Elena retains chosen roles, changes clarity, and navigates without implicit transfer",
+          "status": "PASSED"
+        },
+        {
+          "name": "Postal ZIP, county filters, empty local coverage, source detail and Four-Reality MAP–GAP",
+          "status": "PASSED"
+        },
+        {
+          "name": "Synthetic empty, malformed and unavailable directory receipts preserve truthful fallbacks",
+          "status": "PASSED"
+        },
+        {
+          "name": "Synthetic delayed transport cannot restore a receipt after consent revocation or category change",
+          "status": "PASSED"
+        },
+        {
+          "name": "Relevant evidence remains inspectable and optional permissions reset without data transfer",
+          "status": "PASSED"
+        },
+        {
+          "name": "Organizational and personal funding requests select separate applicant tracks",
+          "status": "PASSED"
+        },
+        {
+          "name": "Tour distinguishes public, pilot, co-build and technical versus human evidence",
+          "status": "PASSED"
+        }
+      ],
+      "directoryRequests": [
+        {
+          "fixtureMode": "empty",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "malformed",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "unavailable",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "late",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "late",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "returned",
+          "method": "POST",
+          "body": {
+            "category": "veteran",
+            "externalConsent": true
+          }
+        }
+      ],
+      "unexpectedWrites": [],
+      "failure": null,
+      "browserVersion": "141.0.7390.37",
+      "browserFaults": {
+        "pageErrors": 0,
+        "domFaults": 0,
+        "fatalErrors": 0
+      },
+      "completedAt": "2026-12-08T12:33:49.210Z"
+    },
+    {
+      "label": "iphone-webkit",
+      "engine": "webkit",
+      "scope": "REAL_CANDIDATE_UI_WITH_SYNTHETIC_INTERCEPTED_DIRECTORY_RESPONSES",
+      "startedAt": "2026-12-08T12:33:49.210Z",
+      "cases": [
+        {
+          "name": "Public first contact and emergency, time-sensitive, social, safeguarding and uncertain paths",
+          "status": "PASSED"
+        },
+        {
+          "name": "Elena retains chosen roles, changes clarity, and navigates without implicit transfer",
+          "status": "PASSED"
+        },
+        {
+          "name": "Postal ZIP, county filters, empty local coverage, source detail and Four-Reality MAP–GAP",
+          "status": "PASSED"
+        },
+        {
+          "name": "Synthetic empty, malformed and unavailable directory receipts preserve truthful fallbacks",
+          "status": "PASSED"
+        },
+        {
+          "name": "Synthetic delayed transport cannot restore a receipt after consent revocation or category change",
+          "status": "PASSED"
+        },
+        {
+          "name": "Relevant evidence remains inspectable and optional permissions reset without data transfer",
+          "status": "PASSED"
+        },
+        {
+          "name": "Organizational and personal funding requests select separate applicant tracks",
+          "status": "PASSED"
+        },
+        {
+          "name": "Tour distinguishes public, pilot, co-build and technical versus human evidence",
+          "status": "PASSED"
+        }
+      ],
+      "directoryRequests": [
+        {
+          "fixtureMode": "empty",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "malformed",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "unavailable",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "late",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "late",
+          "method": "POST",
+          "body": {
+            "category": "childcare",
+            "externalConsent": true
+          }
+        },
+        {
+          "fixtureMode": "returned",
+          "method": "POST",
+          "body": {
+            "category": "veteran",
+            "externalConsent": true
+          }
+        }
+      ],
+      "unexpectedWrites": [],
+      "failure": null,
+      "browserVersion": "26.0",
+      "browserFaults": {
+        "pageErrors": 0,
+        "domFaults": 0,
+        "fatalErrors": 0
+      },
+      "completedAt": "2026-12-08T12:33:56.988Z"
+    }
+  ],
+  "limitations": [
+    "Directory responses and adverse transports are synthetic; no provider availability, live federation or referral was tested.",
+    "No clinical accuracy, comprehensive multilingual safety, screen-reader conformance, production availability or human benefit is established.",
+    "These checks do not replace the existing private identity, consent, tenant-isolation or release gates."
+  ]
+}

@@ -1,0 +1,518 @@
+{
+  "schemaVersion": "panorama-v04-hosted-acceptance/v1",
+  "status": "PASSED",
+  "productHead": "5e94bb47ab6e1014212100536d57fb4e7877556b",
+  "testedMergeRevision": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+  "workflowRun": 48063784807,
+  "candidateJob": 147468368409,
+  "typecheckJob": 147468368114,
+  "unitTests": {
+    "passed": 1554,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "panoramaBrowser": {
+    "groupsPassed": 24,
+    "profiles": [
+      {
+        "label": "desktop-chromium",
+        "groupsPassed": 8,
+        "browserVersion": "141.0.7390.37",
+        "browserFaults": {
+          "pageErrors": 0,
+          "domFaults": 0,
+          "fatalErrors": 0
+        },
+        "unexpectedWrites": 0
+      },
+      {
+        "label": "mobile-chromium",
+        "groupsPassed": 8,
+        "browserVersion": "141.0.7390.37",
+        "browserFaults": {
+          "pageErrors": 0,
+          "domFaults": 0,
+          "fatalErrors": 0
+        },
+        "unexpectedWrites": 0
+      },
+      {
+        "label": "iphone-webkit",
+        "groupsPassed": 8,
+        "browserVersion": "26.0",
+        "browserFaults": {
+          "pageErrors": 0,
+          "domFaults": 0,
+          "fatalErrors": 0
+        },
+        "unexpectedWrites": 0
+      }
+    ],
+    "sourceChangedDuringRun": false
+  },
+  "continuity": {
+    "checks": 18,
+    "failures": [],
+    "clientErrors": [],
+    "unexpectedRequests": [],
+    "modelCalls": 0
+  },
+  "retainedArtifact": {
+    "id": 16169477421,
+    "bytes": 23239837,
+    "sha256": "9c439f2c33978e39a3a5f6cf11c940faf07919b21cc76dc9d01ed0b3e6ab6023",
+    "files": 128
+  },
+  "sourceComparison": {
+    "compared": 67,
+    "mismatches": [],
+    "files": [
+      {
+        "path": "app/coverage/coverage-fields.tsx",
+        "recordedSha256": "9a044e808102573e6d3c5097685b9156172a51ab3e91b6b81eee9724d2e081c5",
+        "localSha256": "9a044e808102573e6d3c5097685b9156172a51ab3e91b6b81eee9724d2e081c5",
+        "matches": true
+      },
+      {
+        "path": "app/coverage/coverage.module.css",
+        "recordedSha256": "6805fbb4da90f7e1a076cd4c9e435c41cbb20eb34ddde09931baf1c4338744f4",
+        "localSha256": "6805fbb4da90f7e1a076cd4c9e435c41cbb20eb34ddde09931baf1c4338744f4",
+        "matches": true
+      },
+      {
+        "path": "app/coverage/helper-contact-fields.tsx",
+        "recordedSha256": "6c75de63bc2fc8762ffd4ba1a42e6bbd85145061426fe0586b7af186ef5ca457",
+        "localSha256": "6c75de63bc2fc8762ffd4ba1a42e6bbd85145061426fe0586b7af186ef5ca457",
+        "matches": true
+      },
+      {
+        "path": "app/coverage/marketplace-preview.tsx",
+        "recordedSha256": "198b2b095455b20048c5bf2e16596ea5893abae4d1e83db5016971cd3e82eecb",
+        "localSha256": "198b2b095455b20048c5bf2e16596ea5893abae4d1e83db5016971cd3e82eecb",
+        "matches": true
+      },
+      {
+        "path": "app/coverage/navigator.tsx",
+        "recordedSha256": "9045b89bf13282bec86367e1e3c967c5b63c17f64a9ed780e8a1a2243c94b986",
+        "localSha256": "9045b89bf13282bec86367e1e3c967c5b63c17f64a9ed780e8a1a2243c94b986",
+        "matches": true
+      },
+      {
+        "path": "app/home.css",
+        "recordedSha256": "f7cc39878ae52713b1b0e423dfde776827457cae9873337cbc3ba36561428a67",
+        "localSha256": "f7cc39878ae52713b1b0e423dfde776827457cae9873337cbc3ba36561428a67",
+        "matches": true
+      },
+      {
+        "path": "app/journey.css",
+        "recordedSha256": "77cf372a860e4d040f3870e39e993d77839131d2544437e4b2071555481d5e46",
+        "localSha256": "77cf372a860e4d040f3870e39e993d77839131d2544437e4b2071555481d5e46",
+        "matches": true
+      },
+      {
+        "path": "app/marketplace/marketplace.tsx",
+        "recordedSha256": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c",
+        "localSha256": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c",
+        "matches": true
+      },
+      {
+        "path": "app/panorama-first-contact.tsx",
+        "recordedSha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+        "localSha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+        "matches": true
+      },
+      {
+        "path": "app/panorama-session.tsx",
+        "recordedSha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+        "localSha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+        "matches": true
+      },
+      {
+        "path": "app/persistent-search.tsx",
+        "recordedSha256": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0",
+        "localSha256": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0",
+        "matches": true
+      },
+      {
+        "path": "app/planning/contributions-workspace.tsx",
+        "recordedSha256": "a2eb4e9031b49c83b0f2f53216b1f71890af99a2d0b76245d01ab26e8a1bd8d1",
+        "localSha256": "a2eb4e9031b49c83b0f2f53216b1f71890af99a2d0b76245d01ab26e8a1bd8d1",
+        "matches": true
+      },
+      {
+        "path": "app/planning/coverage-workspace.tsx",
+        "recordedSha256": "16bc1be4d35dc700851a85bafd627842cfe9b2f49cfaaf34a17ce4d0c9279016",
+        "localSha256": "16bc1be4d35dc700851a85bafd627842cfe9b2f49cfaaf34a17ce4d0c9279016",
+        "matches": true
+      },
+      {
+        "path": "app/planning/decisions-connection.tsx",
+        "recordedSha256": "04c3df86d1ce20a3d2a216f0c54ab08008ab78c91cccb93e43999d3291b0678e",
+        "localSha256": "04c3df86d1ce20a3d2a216f0c54ab08008ab78c91cccb93e43999d3291b0678e",
+        "matches": true
+      },
+      {
+        "path": "app/planning/federation-connections.tsx",
+        "recordedSha256": "42f32a685d67c4a78c2cc9fef3a22de23ef683282896741224133ceb6ce3eb2a",
+        "localSha256": "42f32a685d67c4a78c2cc9fef3a22de23ef683282896741224133ceb6ce3eb2a",
+        "matches": true
+      },
+      {
+        "path": "app/planning/implementation-editor.tsx",
+        "recordedSha256": "380ebafa9ab106a63ceac1cbdc28945cbcd1cebe6327720e19cd0241801ed308",
+        "localSha256": "380ebafa9ab106a63ceac1cbdc28945cbcd1cebe6327720e19cd0241801ed308",
+        "matches": true
+      },
+      {
+        "path": "app/planning/integration-acceptance-workspace.tsx",
+        "recordedSha256": "d2f899799dd09549c983a5391a3755704ba5a109d7c9c19c8a98dba7c410cc14",
+        "localSha256": "d2f899799dd09549c983a5391a3755704ba5a109d7c9c19c8a98dba7c410cc14",
+        "matches": true
+      },
+      {
+        "path": "app/planning/knowledge-panel.tsx",
+        "recordedSha256": "04b69e7d0dd5c1c91989cbbd38b191e0b74279c4040d58bd677d7055c675659b",
+        "localSha256": "04b69e7d0dd5c1c91989cbbd38b191e0b74279c4040d58bd677d7055c675659b",
+        "matches": true
+      },
+      {
+        "path": "app/planning/meeting-workspace.tsx",
+        "recordedSha256": "46a248ba2230cd6df9eb622831f661983e66b821c31cb8223fded53f98deac29",
+        "localSha256": "46a248ba2230cd6df9eb622831f661983e66b821c31cb8223fded53f98deac29",
+        "matches": true
+      },
+      {
+        "path": "app/planning/planning.css",
+        "recordedSha256": "1bd7ffd3cccfc66f2ebf00e30159c8dc5a53e7a16ab6b5eb79dffb9027aead3f",
+        "localSha256": "1bd7ffd3cccfc66f2ebf00e30159c8dc5a53e7a16ab6b5eb79dffb9027aead3f",
+        "matches": true
+      },
+      {
+        "path": "app/planning/referral-evidence.tsx",
+        "recordedSha256": "459e1870cbb4f006ab3a78c7b5f6d2910768081e63799b172d9c583c06a22688",
+        "localSha256": "459e1870cbb4f006ab3a78c7b5f6d2910768081e63799b172d9c583c06a22688",
+        "matches": true
+      },
+      {
+        "path": "app/planning/task-workspace.tsx",
+        "recordedSha256": "04101bcf693df1aaf6f3dd76406348bc6d85f4552a060c2932028da41f6efefd",
+        "localSha256": "04101bcf693df1aaf6f3dd76406348bc6d85f4552a060c2932028da41f6efefd",
+        "matches": true
+      },
+      {
+        "path": "app/planning/terminal.tsx",
+        "recordedSha256": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271",
+        "localSha256": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271",
+        "matches": true
+      },
+      {
+        "path": "app/privacy/privacy-choices.tsx",
+        "recordedSha256": "ab9a1a8b066174b0f0653e4f3cdfe675754813abc9cd5c2a6a7d4b83cdae07e2",
+        "localSha256": "ab9a1a8b066174b0f0653e4f3cdfe675754813abc9cd5c2a6a7d4b83cdae07e2",
+        "matches": true
+      },
+      {
+        "path": "db/003_organization_workflow.sql",
+        "recordedSha256": "161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3",
+        "localSha256": "161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3",
+        "matches": true
+      },
+      {
+        "path": "db/008_federation_accountability.sql",
+        "recordedSha256": "8f151308c4d48fca3b06a21c31f91c3b8eda2004a612b904f03bed5513ed2c92",
+        "localSha256": "8f151308c4d48fca3b06a21c31f91c3b8eda2004a612b904f03bed5513ed2c92",
+        "matches": true
+      },
+      {
+        "path": "db/009_federation_retention.sql",
+        "recordedSha256": "96c6e0a45024828bd2de4d74ebfb7f2d7f6f34b9a9e75974454a6fee30d8d874",
+        "localSha256": "96c6e0a45024828bd2de4d74ebfb7f2d7f6f34b9a9e75974454a6fee30d8d874",
+        "matches": true
+      },
+      {
+        "path": "db/011_governed_contributions.sql",
+        "recordedSha256": "2dc5e88c9b987bcdfab8b093614fd88569bf6035fc8fe9479f55825916638dc6",
+        "localSha256": "2dc5e88c9b987bcdfab8b093614fd88569bf6035fc8fe9479f55825916638dc6",
+        "matches": true
+      },
+      {
+        "path": "db/012_family_coverage.sql",
+        "recordedSha256": "df9357caf58f38fbe66532eb412be57a85a0cab6a062b47a9ec946274533cf8a",
+        "localSha256": "df9357caf58f38fbe66532eb412be57a85a0cab6a062b47a9ec946274533cf8a",
+        "matches": true
+      },
+      {
+        "path": "db/013_integration_acceptance.sql",
+        "recordedSha256": "e9d8a93a3dfe06282516ecbccc03c41730d76cf4b7a6cd772585ca53b27b6829",
+        "localSha256": "e9d8a93a3dfe06282516ecbccc03c41730d76cf4b7a6cd772585ca53b27b6829",
+        "matches": true
+      },
+      {
+        "path": "db/014_contribution_documents.sql",
+        "recordedSha256": "ca2cb213fbff020639a3625f08e11cedc5d7a72ff616183c41978cd9ccbeac7e",
+        "localSha256": "ca2cb213fbff020639a3625f08e11cedc5d7a72ff616183c41978cd9ccbeac7e",
+        "matches": true
+      },
+      {
+        "path": "db/015_coverage_helper_contact.sql",
+        "recordedSha256": "442d0ad858c3cff8c1b24b01cec9dddf5ec38554563c5bdaa3f2eb8241c769c9",
+        "localSha256": "442d0ad858c3cff8c1b24b01cec9dddf5ec38554563c5bdaa3f2eb8241c769c9",
+        "matches": true
+      },
+      {
+        "path": "lib/contributions-owner-setup.ts",
+        "recordedSha256": "71ebe643539e3e9ac9789fb064aad860a137d79a18445efb48c4c918edd6e984",
+        "localSha256": "71ebe643539e3e9ac9789fb064aad860a137d79a18445efb48c4c918edd6e984",
+        "matches": true
+      },
+      {
+        "path": "lib/coverage/contracts.ts",
+        "recordedSha256": "cbf026149fa16ca3690a6aaba5629d4c9cc750a2e3dead6f768301be8b69d8f7",
+        "localSha256": "cbf026149fa16ca3690a6aaba5629d4c9cc750a2e3dead6f768301be8b69d8f7",
+        "matches": true
+      },
+      {
+        "path": "lib/coverage/handoff.ts",
+        "recordedSha256": "0eb37ef24d708dcf3e3a955b20fa6d53431e561241b4ec4fd7c2210779012f45",
+        "localSha256": "0eb37ef24d708dcf3e3a955b20fa6d53431e561241b4ec4fd7c2210779012f45",
+        "matches": true
+      },
+      {
+        "path": "lib/coverage/helper-contact.ts",
+        "recordedSha256": "447a1e47b00d9fd7e968c72170a339dd7b0497514ece78b3be633b951eec3b3a",
+        "localSha256": "447a1e47b00d9fd7e968c72170a339dd7b0497514ece78b3be633b951eec3b3a",
+        "matches": true
+      },
+      {
+        "path": "lib/coverage/marketplace-contract.ts",
+        "recordedSha256": "226f7fd004b36ab6ed855445ffaa1596c0b1749e66abd7d74cfd3aa5d9cfefe7",
+        "localSha256": "226f7fd004b36ab6ed855445ffaa1596c0b1749e66abd7d74cfd3aa5d9cfefe7",
+        "matches": true
+      },
+      {
+        "path": "lib/coverage/navigation.ts",
+        "recordedSha256": "b6a117dfede21e311439f7688536485fd159427e6d6688b822c08de104ee2c3f",
+        "localSha256": "b6a117dfede21e311439f7688536485fd159427e6d6688b822c08de104ee2c3f",
+        "matches": true
+      },
+      {
+        "path": "lib/coverage/storage.ts",
+        "recordedSha256": "50b8e53c5501a91c6e537ca2a24ce5e13cafbbd416292f8b303440dfa1bd6c08",
+        "localSha256": "50b8e53c5501a91c6e537ca2a24ce5e13cafbbd416292f8b303440dfa1bd6c08",
+        "matches": true
+      },
+      {
+        "path": "lib/ecosystem/core5-discovery-response.ts",
+        "recordedSha256": "a91beb560a131bb83cfd23fe3c32accc78546ca3bc426f7d59566124e59543df",
+        "localSha256": "a91beb560a131bb83cfd23fe3c32accc78546ca3bc426f7d59566124e59543df",
+        "matches": true
+      },
+      {
+        "path": "lib/implementation-science.ts",
+        "recordedSha256": "6ff9d640a95f51d29339941e84529521f0a86b2c79ba1d74810286ed493e09b7",
+        "localSha256": "6ff9d640a95f51d29339941e84529521f0a86b2c79ba1d74810286ed493e09b7",
+        "matches": true
+      },
+      {
+        "path": "lib/integrations/acceptance-contract.ts",
+        "recordedSha256": "82d33d115ba1a421b363b74e486027656768eb0a8f04d7f4d2144b1c6658e11e",
+        "localSha256": "82d33d115ba1a421b363b74e486027656768eb0a8f04d7f4d2144b1c6658e11e",
+        "matches": true
+      },
+      {
+        "path": "lib/integrations/acceptance.ts",
+        "recordedSha256": "4c22b99215405f1ac8093d4ad3afb2c1149bf0fa35aefa116e884b949f81a0ae",
+        "localSha256": "4c22b99215405f1ac8093d4ad3afb2c1149bf0fa35aefa116e884b949f81a0ae",
+        "matches": true
+      },
+      {
+        "path": "lib/integrations/google-drive.ts",
+        "recordedSha256": "579c512c3a34839acd01cda5c72286656861ff7d775711aae999cc54d9588707",
+        "localSha256": "579c512c3a34839acd01cda5c72286656861ff7d775711aae999cc54d9588707",
+        "matches": true
+      },
+      {
+        "path": "lib/integrations/marketplace.ts",
+        "recordedSha256": "68c6dfc4149d1e0c2b001d5e97ca2fc2fb3891a4731b7086326870cb8b0359a5",
+        "localSha256": "68c6dfc4149d1e0c2b001d5e97ca2fc2fb3891a4731b7086326870cb8b0359a5",
+        "matches": true
+      },
+      {
+        "path": "lib/meeting-guide.ts",
+        "recordedSha256": "d2024398033eff19d7f6b4ddceae0cf7304176f206c1f73406b669112b304469",
+        "localSha256": "d2024398033eff19d7f6b4ddceae0cf7304176f206c1f73406b669112b304469",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/contribution-document-download.ts",
+        "recordedSha256": "98ba7450baa8b8d6f3fe1f7c1036b5f2af43dd0afefc3c0bcc149f6a1d60c3af",
+        "localSha256": "98ba7450baa8b8d6f3fe1f7c1036b5f2af43dd0afefc3c0bcc149f6a1d60c3af",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/contribution-documents.ts",
+        "recordedSha256": "991463dea47f9eee70ebdecfe00f92df02ca684d338be2fe61b9a86fc16ff665",
+        "localSha256": "991463dea47f9eee70ebdecfe00f92df02ca684d338be2fe61b9a86fc16ff665",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/contribution-drive-intake.ts",
+        "recordedSha256": "00e160c8621d58da819dba25b23aa5010c480deb5aec5c17b7a11dd38b07f71d",
+        "localSha256": "00e160c8621d58da819dba25b23aa5010c480deb5aec5c17b7a11dd38b07f71d",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/contributions.ts",
+        "recordedSha256": "6def2c98ea06549820282c9a85990141c11b59340725c397bc75422576e56073",
+        "localSha256": "6def2c98ea06549820282c9a85990141c11b59340725c397bc75422576e56073",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/council.ts",
+        "recordedSha256": "dddf9195dfca3a9900144e3181a77df9b8769b9a3a11ddf4fc9823576a9b2bfa",
+        "localSha256": "dddf9195dfca3a9900144e3181a77df9b8769b9a3a11ddf4fc9823576a9b2bfa",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/document-scan-worker.ts",
+        "recordedSha256": "6e609fa33a1e17ae665622e58141d79677b231b9f3ab6b16d75d307a2b2c0173",
+        "localSha256": "6e609fa33a1e17ae665622e58141d79677b231b9f3ab6b16d75d307a2b2c0173",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/document-scan.ts",
+        "recordedSha256": "e2807a05d49fb84aa1d3e99be24f6ef87f4ad32054a4960a95fd663298077749",
+        "localSha256": "e2807a05d49fb84aa1d3e99be24f6ef87f4ad32054a4960a95fd663298077749",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/knowledge-passages.ts",
+        "recordedSha256": "ad1ebccf008318dfe1f9a42b41681c08b33d56cde7e51736b88ed2c6517cc4f5",
+        "localSha256": "ad1ebccf008318dfe1f9a42b41681c08b33d56cde7e51736b88ed2c6517cc4f5",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/knowledge-provider.ts",
+        "recordedSha256": "aea268e8ff4b645fb8d22663e65160cf7eb649bf33afc9eb8f779c327dee4b9b",
+        "localSha256": "aea268e8ff4b645fb8d22663e65160cf7eb649bf33afc9eb8f779c327dee4b9b",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/knowledge.ts",
+        "recordedSha256": "44b6f36029ccee4f9ed78c49b2bc7c5582cd4e9a3e97f386bab4ff0bc5039451",
+        "localSha256": "44b6f36029ccee4f9ed78c49b2bc7c5582cd4e9a3e97f386bab4ff0bc5039451",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/presentation.ts",
+        "recordedSha256": "9fdd02aef14b3e81803bf9eac0e5711073ce0f422179fa2ab31f837c4bfad11b",
+        "localSha256": "9fdd02aef14b3e81803bf9eac0e5711073ce0f422179fa2ab31f837c4bfad11b",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/service.ts",
+        "recordedSha256": "e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3",
+        "localSha256": "e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3",
+        "matches": true
+      },
+      {
+        "path": "lib/organizations/storage.ts",
+        "recordedSha256": "e525597e3b2aae2399ebc64e6f0b02be65eea5a94c78983d760379f8cbd87519",
+        "localSha256": "e525597e3b2aae2399ebc64e6f0b02be65eea5a94c78983d760379f8cbd87519",
+        "matches": true
+      },
+      {
+        "path": "lib/panorama-first-contact.ts",
+        "recordedSha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+        "localSha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+        "matches": true
+      },
+      {
+        "path": "lib/planning-contract.ts",
+        "recordedSha256": "68b58f48a35d8f0a6e1a45b2689483ed78ac3eb1953a8015782403eb56b37071",
+        "localSha256": "68b58f48a35d8f0a6e1a45b2689483ed78ac3eb1953a8015782403eb56b37071",
+        "matches": true
+      },
+      {
+        "path": "lib/planning-fields.ts",
+        "recordedSha256": "31fb440c0551c3a99a13b18389aeeb7b5d218d27207518b5b5a315d7b19649cc",
+        "localSha256": "31fb440c0551c3a99a13b18389aeeb7b5d218d27207518b5b5a315d7b19649cc",
+        "matches": true
+      },
+      {
+        "path": "lib/planning-navigation.ts",
+        "recordedSha256": "816927f9322de9482d3c8e0e2a438a57ed95e6642c7623cf3c201a7643f906bf",
+        "localSha256": "816927f9322de9482d3c8e0e2a438a57ed95e6642c7623cf3c201a7643f906bf",
+        "matches": true
+      },
+      {
+        "path": "lib/task-accountability.ts",
+        "recordedSha256": "c66d4cf60aa1fab392523b3519150f779ef8411d1a1a98828e0ae356e2a93d15",
+        "localSha256": "c66d4cf60aa1fab392523b3519150f779ef8411d1a1a98828e0ae356e2a93d15",
+        "matches": true
+      },
+      {
+        "path": "package.json",
+        "recordedSha256": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2",
+        "localSha256": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2",
+        "matches": true
+      },
+      {
+        "path": "tests/e2e/connected-workstreams.mjs",
+        "recordedSha256": "165d01b89fe491d6d521fb1d35ecf7030f4a386be3fd807e7597d3c495adc48b",
+        "localSha256": "165d01b89fe491d6d521fb1d35ecf7030f4a386be3fd807e7597d3c495adc48b",
+        "matches": true
+      },
+      {
+        "path": "tests/e2e/organization-native.mjs",
+        "recordedSha256": "f62525b03c90fbfff60c53453cb62fd8ecaee4641670449c33902030484bd893",
+        "localSha256": "f62525b03c90fbfff60c53453cb62fd8ecaee4641670449c33902030484bd893",
+        "matches": true
+      }
+    ]
+  },
+  "limits": [
+    "Directory responses and adverse transports are synthetic; no provider availability, live federation or referral was tested.",
+    "No clinical accuracy, comprehensive multilingual safety, screen-reader conformance, production availability or human benefit is established.",
+    "These checks do not replace the existing private identity, consent, tenant-isolation or release gates."
+  ],
+  "treeBinding": {
+    "schemaVersion": "panorama-v04-merge-tree-binding/v1",
+    "product": {
+      "commit": "5e94bb47ab6e1014212100536d57fb4e7877556b",
+      "tree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+      "source": "https://api.github.com/repos/mrterryflood-ui/integrated-implementation-intelligence/git/commits/5e94bb47ab6e1014212100536d57fb4e7877556b"
+    },
+    "testedMerge": {
+      "commit": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+      "tree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+      "parents": [
+        "83ee339433180d4220854da5cbbdaadcaa620472",
+        "5e94bb47ab6e1014212100536d57fb4e7877556b"
+      ],
+      "source": "https://api.github.com/repos/mrterryflood-ui/integrated-implementation-intelligence/git/commits/bab5bf00bfb4a72b2c9b491f74fb026f02c6a535"
+    },
+    "local": {
+      "commit": "f9fccd5a19e255d3d8e68a71166d38fc35fddd2e",
+      "tree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+      "method": "git rev-parse HEAD HEAD^{tree}"
+    },
+    "result": "IDENTICAL_GIT_TREES",
+    "scope": "The tested PR merge checkout, published product head and local frozen source have identical Git trees. This does not establish deployment or production runtime identity.",
+    "observedDate": "2026-12-08"
+  },
+  "configuredPublicBrowserProgramsCompleted": 19,
+  "additionalObservedCounts": {
+    "ecosystemPlanning": [
+      14,
+      14
+    ],
+    "operatingContract": [
+      14,
+      13,
+      13
+    ],
+    "ecosystemContinuation": 4
+  }
+}

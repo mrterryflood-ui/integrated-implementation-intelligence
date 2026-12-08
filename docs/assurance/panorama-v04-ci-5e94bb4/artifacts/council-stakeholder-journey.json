@@ -1,0 +1,33 @@
+{
+  "kind": "SYNTHETIC_CASE_BROWSER_ACCEPTANCE",
+  "receipts": [
+    {
+      "environment": "desktop",
+      "roleStoryViews": 33,
+      "postRequests": 0,
+      "pageErrors": [],
+      "viewport": {
+        "client": 1280,
+        "scroll": 1280
+      },
+      "replaceKeptUntilConfirmed": true,
+      "consentReset": true,
+      "providerExecution": "NOT_RUN",
+      "humanComprehension": "NOT_MEASURED"
+    },
+    {
+      "environment": "iphone-webkit",
+      "roleStoryViews": 33,
+      "postRequests": 0,
+      "pageErrors": [],
+      "viewport": {
+        "client": 390,
+        "scroll": 390
+      },
+      "replaceKeptUntilConfirmed": true,
+      "consentReset": true,
+      "providerExecution": "NOT_RUN",
+      "humanComprehension": "NOT_MEASURED"
+    }
+  ]
+}

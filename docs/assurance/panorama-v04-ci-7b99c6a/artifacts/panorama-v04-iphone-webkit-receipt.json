@@ -1,0 +1,99 @@
+{
+  "label": "iphone-webkit",
+  "engine": "webkit",
+  "scope": "REAL_CANDIDATE_UI_WITH_SYNTHETIC_INTERCEPTED_DIRECTORY_RESPONSES",
+  "startedAt": "2026-12-08T12:47:31.179Z",
+  "cases": [
+    {
+      "name": "Public first contact and emergency, time-sensitive, social, safeguarding and uncertain paths",
+      "status": "PASSED"
+    },
+    {
+      "name": "Elena retains chosen roles, changes clarity, and navigates without implicit transfer",
+      "status": "PASSED"
+    },
+    {
+      "name": "Postal ZIP, county filters, empty local coverage, source detail and Four-Reality MAP–GAP",
+      "status": "PASSED"
+    },
+    {
+      "name": "Synthetic empty, malformed and unavailable directory receipts preserve truthful fallbacks",
+      "status": "PASSED"
+    },
+    {
+      "name": "Synthetic delayed transport cannot restore a receipt after consent revocation or category change",
+      "status": "PASSED"
+    },
+    {
+      "name": "Relevant evidence remains inspectable and optional permissions reset without data transfer",
+      "status": "PASSED"
+    },
+    {
+      "name": "Organizational and personal funding requests select separate applicant tracks",
+      "status": "PASSED"
+    },
+    {
+      "name": "Tour distinguishes public, pilot, co-build and technical versus human evidence",
+      "status": "PASSED"
+    }
+  ],
+  "directoryRequests": [
+    {
+      "fixtureMode": "empty",
+      "method": "POST",
+      "body": {
+        "category": "childcare",
+        "externalConsent": true
+      }
+    },
+    {
+      "fixtureMode": "malformed",
+      "method": "POST",
+      "body": {
+        "category": "childcare",
+        "externalConsent": true
+      }
+    },
+    {
+      "fixtureMode": "unavailable",
+      "method": "POST",
+      "body": {
+        "category": "childcare",
+        "externalConsent": true
+      }
+    },
+    {
+      "fixtureMode": "late",
+      "method": "POST",
+      "body": {
+        "category": "childcare",
+        "externalConsent": true
+      }
+    },
+    {
+      "fixtureMode": "late",
+      "method": "POST",
+      "body": {
+        "category": "childcare",
+        "externalConsent": true
+      }
+    },
+    {
+      "fixtureMode": "returned",
+      "method": "POST",
+      "body": {
+        "category": "veteran",
+        "externalConsent": true
+      }
+    }
+  ],
+  "unexpectedWrites": [],
+  "failure": null,
+  "browserVersion": "26.0",
+  "browserFaults": {
+    "pageErrors": 0,
+    "domFaults": 0,
+    "fatalErrors": 0
+  },
+  "completedAt": "2026-12-08T12:47:40.505Z"
+}

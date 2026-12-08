@@ -1,0 +1,100 @@
+{
+  "schema": "panorama-shared-navigation-delta-review-v1",
+  "recordedAt": "2026-12-08T12:45:49.766108+00:00",
+  "reviewer": "/root/infrastructure",
+  "status": "NO_BLOCKING_DEFECT_ESTABLISHED_IN_REVIEWED_DELTA",
+  "sourceCommit": "313ce7f40eae2efd4021690acd000ec4ba9e0072",
+  "sourceTree": "29c4afffb6fb426bbfccd4504a19b758d7db967d",
+  "parentCommit": "442a2e56771a0a76d01d8b32c7c5fb6c377938cb",
+  "file": {
+    "path": "apps/dis-platform/app/journey-navigation.tsx",
+    "bytes": 1019,
+    "sha256": "a8e9c95e10cb25754b65ea72849ffa0e795038ce5c963eeee9f6a2ecd0879cae",
+    "previousSha256": "fc44daf8bffa9155ad077c49baf2c3301f854ddc782a9012ea16f15b42257461",
+    "gitBlobSha": "ad73192b1dcaf3f4411170ed1efb041b1ab982c8"
+  },
+  "sourceReview": {
+    "scope": "Exactly one links-array line changed; replacing that line with its parent value reproduces the parent bytes exactly.",
+    "originalThreeTuplesRestored": true,
+    "originalSource": "ca294ef6373f550447b9112544c01a6975121645",
+    "currentLinks": [
+      {
+        "id": "marketplace",
+        "href": "/marketplace",
+        "label": "Find support"
+      },
+      {
+        "id": "coverage",
+        "href": "/coverage",
+        "label": "Find coverage support"
+      },
+      {
+        "id": "collaborate",
+        "href": "/collaborate",
+        "label": "Contribute to the work"
+      },
+      {
+        "id": "story",
+        "href": "/showcase/connected-wraparound",
+        "label": "See the whole journey"
+      },
+      {
+        "id": "tour",
+        "href": "/tour",
+        "label": "Guided tour"
+      }
+    ],
+    "uniqueIds": true,
+    "allDestinationPagesExist": true,
+    "privacy": "All destinations are fixed internal routes with no personal values or query string. No new external action, event handler, storage or data transfer is introduced.",
+    "accessibility": "Existing labeled navigation, skip link, brand and aria-current logic remain unchanged; restored story ID is already admitted by the current prop type. No rendered accessibility pass is inferred."
+  },
+  "gitleaks": {
+    "version": "8.30.1",
+    "binarySha256": "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509",
+    "command": [
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks",
+      "dir",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/313ce7f4-delta",
+      "--config",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks-config.toml",
+      "--gitleaks-ignore-path",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/empty-ignore",
+      "--ignore-gitleaks-allow",
+      "--redact=100",
+      "--no-banner",
+      "--no-color",
+      "--timeout",
+      "45",
+      "--report-format",
+      "json",
+      "--report-path",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/313ce7f4-delta-report.json",
+      "--log-level",
+      "debug"
+    ],
+    "filesProvided": 1,
+    "rawExitCode": 0,
+    "findings": 0,
+    "reportSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "consoleSha256": "e3c4e1564fc0a70028b68308b1303fbb36367580e8be1b08e20a11c96e726379",
+    "controls": "Previously retained known-positive and negative controls; verified unchanged pinned binary and configuration. No control reexecution required for this one-file delta.",
+    "priorFullScanReceipt": "panorama-v04-gitleaks-20261208.json"
+  },
+  "limits": [
+    "Only this exact changed file was reviewed and rescanned. No broader test or browser execution was performed.",
+    "Prior source/test/build/scan receipts remain bound to their original revisions; no new hosted-check result is asserted.",
+    "No source merge, production promotion, live E5-T referral, clinical validation or E5-H recipient benefit is inferred.",
+    "Local post-publication evidence only; no application edit or push performed."
+  ],
+  "archive": {
+    "file": "panorama-v04-navigation-delta-raw-20261208.tar.gz",
+    "sha256": "8711e3359cee371cce68a10bc1eb7a6f5450aa52efc00ecef3659fe56f976cf3",
+    "bytes": 2343,
+    "contents": [
+      "313ce7f4-delta-run.json",
+      "313ce7f4-delta-report.json",
+      "313ce7f4-delta-console.txt"
+    ]
+  }
+}

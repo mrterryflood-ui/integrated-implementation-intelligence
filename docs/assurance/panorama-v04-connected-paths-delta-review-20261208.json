@@ -1,0 +1,101 @@
+{
+  "schema": "panorama-connected-paths-delta-review-v1",
+  "recordedAt": "2026-12-08T12:40:42.975616+00:00",
+  "reviewer": "/root/infrastructure",
+  "status": "NO_BLOCKING_DEFECT_ESTABLISHED_IN_REVIEWED_DELTA",
+  "sourceCommit": "442a2e56771a0a76d01d8b32c7c5fb6c377938cb",
+  "parentCommit": "ab6185f27eedfcde550225ad9b68f3e0c038e778",
+  "sourceTree": "183d71bbe2310ad7e2565cd310a310da71a319f5",
+  "files": [
+    {
+      "path": "apps/dis-platform/app/page.tsx",
+      "bytes": 10496,
+      "sha256": "6443a3820140642186f1d66de9a9e49bde1a9c36534dde65ba91eeb46f69449d",
+      "previousSha256": "ccb0eddb369d7a570f0bff9a2bc8f3d299e4878006c34f04ab66c724ba8d8a66",
+      "gitBlobSha": "d8bb847ce2fe4c044eb9f3c8f916f2924f75ea6a"
+    },
+    {
+      "path": "apps/dis-platform/app/panorama.css",
+      "bytes": 23762,
+      "sha256": "4e513c43fae6777b1338198dfd3a5d4831ad12ec16765d01a9ce1497e44cfcd1",
+      "previousSha256": "4d2048fcd1230757add58704955218dfe8eb019567fde67e3965efbf7b4ba7ab",
+      "gitBlobSha": "f32a7ddec69b61e1047a9aa2729597ef046e5fdf"
+    },
+    {
+      "path": "apps/dis-platform/tests/e2e/organization-native.mjs",
+      "bytes": 42363,
+      "sha256": "f62525b03c90fbfff60c53453cb62fd8ecaee4641670449c33902030484bd893",
+      "previousSha256": "bb03fdb8f3cebe4cc1af111fa1eecac83ca97c38bb33fc2bc15a34ede5204b9b",
+      "gitBlobSha": "021a9753f79ebda0f426adbbd5c778aeae156288"
+    }
+  ],
+  "sourceReview": {
+    "diffScope": "Exactly three files, twelve inserted lines and one deleted line.",
+    "restoredLinks": {
+      "originalSource": "ca294ef6373f550447b9112544c01a6975121645",
+      "originalBlockMatchesIgnoringWhitespace": true,
+      "destinations": [
+        "/coverage",
+        "/collaborate",
+        "/showcase/connected-wraparound"
+      ],
+      "allDestinationPagesExistAtCommit": true,
+      "privacy": "Fixed internal navigation only. No question, identity, role, sensitive query string or new external destination is added by these links."
+    },
+    "css": "One descendant rule within .panorama-home .home-connected-paths changes link color and text-decoration. Inherited dark-card layout, child colors and focus rules remain intact. No behavior or new network asset is introduced. Visual contrast still belongs to browser/accessibility evidence.",
+    "nativeFixture": "Scopes to the existing evidence card heading and actual maxLength=1200 textarea, checks the actual associated label with descendant form-control values removed, then asserts the prepared question and existing consent defaults. This changes lookup of the same control; it does not delete the question/label/consent assertion.",
+    "syntaxCheck": {
+      "command": "node --check exact-commit tests/e2e/organization-native.mjs",
+      "exitCode": 0
+    }
+  },
+  "gitleaks": {
+    "version": "8.30.1",
+    "binarySha256": "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509",
+    "command": [
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks",
+      "dir",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/442a2e56-delta",
+      "--config",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/gitleaks-config.toml",
+      "--gitleaks-ignore-path",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/empty-ignore",
+      "--ignore-gitleaks-allow",
+      "--redact=100",
+      "--no-banner",
+      "--no-color",
+      "--timeout",
+      "45",
+      "--report-format",
+      "json",
+      "--report-path",
+      "/workspace/scratch/dfd592e85f76/gitleaks-v04-review-20261208/442a2e56-delta-report.json",
+      "--log-level",
+      "debug"
+    ],
+    "filesProvided": 3,
+    "sourceRead": "git show at exact source commit; no working-tree substitution",
+    "rawExitCode": 0,
+    "findings": 0,
+    "reportSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "consoleSha256": "d69f0d1ffe86b54d9d55a5f108245eafdbe8d644e224c339ffc4b2d5d61a3b68",
+    "controls": "Previously retained positive/negative controls and unchanged verified binary/config; controls not repeated for this three-file delta.",
+    "priorFullScanReceipt": "panorama-v04-gitleaks-20261208.json"
+  },
+  "limits": [
+    "Scoped source review and source-secret scan of exactly these three changed files; no new full-application scan or browser run was performed by this reviewer.",
+    "Parent-reported prior browser groups belong to their prior source and are not represented as current execution here.",
+    "No live private workflow, clinical validation, production deployment, mandatory provider-review approval or human outcome is inferred.",
+    "Post-publication evidence only; no commit or push was performed. Final remote reconciliation can be added separately after its immutable SHA is known."
+  ],
+  "archive": {
+    "file": "panorama-v04-connected-paths-delta-raw-20261208.tar.gz",
+    "bytes": 2852,
+    "sha256": "5611d198d73f1dc62747bff57724e46eda8cc66b7a2a0d39db991eff9189f6fd",
+    "contents": [
+      "442a2e56-delta-run.json",
+      "442a2e56-delta-report.json",
+      "442a2e56-delta-console.txt"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "panorama-v04-merge-tree-binding/v1",
+  "product": {
+    "commit": "5e94bb47ab6e1014212100536d57fb4e7877556b",
+    "tree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+    "source": "https://api.github.com/repos/mrterryflood-ui/integrated-implementation-intelligence/git/commits/5e94bb47ab6e1014212100536d57fb4e7877556b"
+  },
+  "testedMerge": {
+    "commit": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+    "tree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+    "parents": [
+      "83ee339433180d4220854da5cbbdaadcaa620472",
+      "5e94bb47ab6e1014212100536d57fb4e7877556b"
+    ],
+    "source": "https://api.github.com/repos/mrterryflood-ui/integrated-implementation-intelligence/git/commits/bab5bf00bfb4a72b2c9b491f74fb026f02c6a535"
+  },
+  "local": {
+    "commit": "f9fccd5a19e255d3d8e68a71166d38fc35fddd2e",
+    "tree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+    "method": "git rev-parse HEAD HEAD^{tree}"
+  },
+  "result": "IDENTICAL_GIT_TREES",
+  "scope": "The tested PR merge checkout, published product head and local frozen source have identical Git trees. This does not establish deployment or production runtime identity.",
+  "observedDate": "2026-12-08"
+}

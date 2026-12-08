@@ -1,0 +1,1050 @@
+{
+  "state": "FAILED",
+  "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+  "sourceRevision": "541fc8f2351eff2d6f676f76e9532ae3fb38b7d1",
+  "workingTreeInputs": {
+    "app/planning/terminal.tsx": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271",
+    "app/panorama-session.tsx": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+    "lib/panorama-first-contact.ts": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+    "app/planning/contributions-workspace.tsx": "a2eb4e9031b49c83b0f2f53216b1f71890af99a2d0b76245d01ab26e8a1bd8d1",
+    "app/planning/coverage-workspace.tsx": "16bc1be4d35dc700851a85bafd627842cfe9b2f49cfaaf34a17ce4d0c9279016",
+    "app/planning/integration-acceptance-workspace.tsx": "d2f899799dd09549c983a5391a3755704ba5a109d7c9c19c8a98dba7c410cc14",
+    "app/planning/planning.css": "1bd7ffd3cccfc66f2ebf00e30159c8dc5a53e7a16ab6b5eb79dffb9027aead3f",
+    "app/home.css": "f7cc39878ae52713b1b0e423dfde776827457cae9873337cbc3ba36561428a67",
+    "app/journey.css": "77cf372a860e4d040f3870e39e993d77839131d2544437e4b2071555481d5e46",
+    "app/coverage/coverage-fields.tsx": "9a044e808102573e6d3c5097685b9156172a51ab3e91b6b81eee9724d2e081c5",
+    "app/coverage/coverage.module.css": "6805fbb4da90f7e1a076cd4c9e435c41cbb20eb34ddde09931baf1c4338744f4",
+    "app/coverage/navigator.tsx": "9045b89bf13282bec86367e1e3c967c5b63c17f64a9ed780e8a1a2243c94b986",
+    "app/coverage/marketplace-preview.tsx": "198b2b095455b20048c5bf2e16596ea5893abae4d1e83db5016971cd3e82eecb",
+    "lib/organizations/service.ts": "e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3",
+    "lib/organizations/contributions.ts": "6def2c98ea06549820282c9a85990141c11b59340725c397bc75422576e56073",
+    "lib/contributions-owner-setup.ts": "71ebe643539e3e9ac9789fb064aad860a137d79a18445efb48c4c918edd6e984",
+    "lib/integrations/google-drive.ts": "579c512c3a34839acd01cda5c72286656861ff7d775711aae999cc54d9588707",
+    "lib/organizations/contribution-documents.ts": "991463dea47f9eee70ebdecfe00f92df02ca684d338be2fe61b9a86fc16ff665",
+    "lib/organizations/contribution-document-download.ts": "98ba7450baa8b8d6f3fe1f7c1036b5f2af43dd0afefc3c0bcc149f6a1d60c3af",
+    "lib/organizations/contribution-drive-intake.ts": "00e160c8621d58da819dba25b23aa5010c480deb5aec5c17b7a11dd38b07f71d",
+    "lib/organizations/document-scan.ts": "e2807a05d49fb84aa1d3e99be24f6ef87f4ad32054a4960a95fd663298077749",
+    "lib/organizations/document-scan-worker.ts": "6e609fa33a1e17ae665622e58141d79677b231b9f3ab6b16d75d307a2b2c0173",
+    "lib/organizations/storage.ts": "e525597e3b2aae2399ebc64e6f0b02be65eea5a94c78983d760379f8cbd87519",
+    "lib/coverage/contracts.ts": "cbf026149fa16ca3690a6aaba5629d4c9cc750a2e3dead6f768301be8b69d8f7",
+    "lib/coverage/navigation.ts": "b6a117dfede21e311439f7688536485fd159427e6d6688b822c08de104ee2c3f",
+    "lib/coverage/storage.ts": "50b8e53c5501a91c6e537ca2a24ce5e13cafbbd416292f8b303440dfa1bd6c08",
+    "lib/coverage/handoff.ts": "0eb37ef24d708dcf3e3a955b20fa6d53431e561241b4ec4fd7c2210779012f45",
+    "lib/coverage/helper-contact.ts": "447a1e47b00d9fd7e968c72170a339dd7b0497514ece78b3be633b951eec3b3a",
+    "app/coverage/helper-contact-fields.tsx": "6c75de63bc2fc8762ffd4ba1a42e6bbd85145061426fe0586b7af186ef5ca457",
+    "lib/coverage/marketplace-contract.ts": "226f7fd004b36ab6ed855445ffaa1596c0b1749e66abd7d74cfd3aa5d9cfefe7",
+    "lib/integrations/marketplace.ts": "68c6dfc4149d1e0c2b001d5e97ca2fc2fb3891a4731b7086326870cb8b0359a5",
+    "lib/integrations/acceptance.ts": "4c22b99215405f1ac8093d4ad3afb2c1149bf0fa35aefa116e884b949f81a0ae",
+    "lib/integrations/acceptance-contract.ts": "82d33d115ba1a421b363b74e486027656768eb0a8f04d7f4d2144b1c6658e11e",
+    "lib/planning-navigation.ts": "816927f9322de9482d3c8e0e2a438a57ed95e6642c7623cf3c201a7643f906bf",
+    "db/003_organization_workflow.sql": "161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3",
+    "db/008_federation_accountability.sql": "8f151308c4d48fca3b06a21c31f91c3b8eda2004a612b904f03bed5513ed2c92",
+    "db/009_federation_retention.sql": "96c6e0a45024828bd2de4d74ebfb7f2d7f6f34b9a9e75974454a6fee30d8d874",
+    "db/011_governed_contributions.sql": "2dc5e88c9b987bcdfab8b093614fd88569bf6035fc8fe9479f55825916638dc6",
+    "db/012_family_coverage.sql": "df9357caf58f38fbe66532eb412be57a85a0cab6a062b47a9ec946274533cf8a",
+    "db/013_integration_acceptance.sql": "e9d8a93a3dfe06282516ecbccc03c41730d76cf4b7a6cd772585ca53b27b6829",
+    "db/014_contribution_documents.sql": "ca2cb213fbff020639a3625f08e11cedc5d7a72ff616183c41978cd9ccbeac7e",
+    "db/015_coverage_helper_contact.sql": "442d0ad858c3cff8c1b24b01cec9dddf5ec38554563c5bdaa3f2eb8241c769c9",
+    "tests/e2e/connected-workstreams.mjs": "165d01b89fe491d6d521fb1d35ecf7030f4a386be3fd807e7597d3c495adc48b",
+    "package.json": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2"
+  },
+  "sourceChangedDuringRun": [],
+  "policyHashes": {
+    "IRON-ENG-001.md": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3",
+    "ISS-EBEAS-1.1.md": "7119522c4db4b7e388fb52fe47e55c8267c8fabd59adcb855767cb9d8ede4c7a",
+    "ISS-UCD-IS-SUPPLEMENT-2026-12-03.md": "7c5c8572fc72eb23c351268d75b5d455bbe9516e405cf77ba3c16afdb8f2b4b8"
+  },
+  "bundleSha256": "39996c08b02978b97eb9d640f85d5e8047ad9b8b4ae783e913cb47aa7e5f885f",
+  "cssSha256": "55e9b1ab38242d0b0e1e266962c2f29c1de8d30909006a52fc3226017bc66686",
+  "observedAt": "2026-12-08T12:34:18.178Z",
+  "clerkAcceptance": false,
+  "productionDeploymentAcceptance": false,
+  "liveDatabase": false,
+  "realUserParticipation": false,
+  "accessibilityConformanceClaim": false,
+  "providerCalls": 0,
+  "externalPublication": false,
+  "paidServicesUsed": false,
+  "database": "Persistent synthetic PGlite with actual migrations003+008+009+011+012+013+014+015 and SET LOCAL ROLE dis_app_safe",
+  "scope": "Actual native React terminal, contribution and coverage components, production service functions and SQL/RLS; fixture HTTP transport and synthetic identity. Public candidate only if explicitly supplied.",
+  "outsideRequests": [],
+  "unexpected": [],
+  "serverErrors": [],
+  "requests": [
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "import-drive",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 503
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 409
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "submit",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/contributions",
+      "action": "review",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "approve",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/contributions",
+      "action": "approve",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/contributions",
+      "action": "release",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/contributions",
+      "action": "delegate",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-reviewer",
+      "path": "/api/organizations/contributions",
+      "action": "delegate",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/contributions",
+      "action": "revoke-delegation",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-reviewer",
+      "path": "/api/organizations/contributions",
+      "action": "release",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-desktop-viewer",
+      "path": "/api/organizations/contributions",
+      "action": "feedback",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/contributions",
+      "action": "suspend",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "attach-original",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "submit",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 409
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "submit",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/contributions",
+      "action": "request-document-scan",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations",
+      "action": "create",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "create",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/coverage",
+      "action": "create",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-viewer",
+      "path": "/api/organizations/coverage",
+      "action": "create",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 409
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 400
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 400
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 400
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-admin",
+      "path": "/api/organizations/integrations",
+      "action": "probe",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/integrations",
+      "action": "probe",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/integrations",
+      "action": "accept",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-desktop-root",
+      "path": "/api/organizations/integrations",
+      "action": "revoke",
+      "organizationId": "14b64584-bc5e-4290-b319-3034b345189b",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "import-drive",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 503
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 409
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "submit",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/contributions",
+      "action": "review",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "approve",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/contributions",
+      "action": "approve",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/contributions",
+      "action": "release",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/contributions",
+      "action": "delegate",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-reviewer",
+      "path": "/api/organizations/contributions",
+      "action": "delegate",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/contributions",
+      "action": "revoke-delegation",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-reviewer",
+      "path": "/api/organizations/contributions",
+      "action": "release",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-mobile-viewer",
+      "path": "/api/organizations/contributions",
+      "action": "feedback",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/contributions",
+      "action": "suspend",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "save-draft",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "attach-original",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "submit",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 409
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "submit",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/contributions",
+      "action": "request-document-scan",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations",
+      "action": "create",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "create",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/coverage",
+      "action": "create",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-viewer",
+      "path": "/api/organizations/coverage",
+      "action": "create",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 409
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 400
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 400
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 400
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-family",
+      "path": "/api/organizations/coverage",
+      "action": "save",
+      "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-admin",
+      "path": "/api/organizations/integrations",
+      "action": "probe",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 403
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/integrations",
+      "action": "probe",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/integrations",
+      "action": "accept",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    },
+    {
+      "actor": "fixture-connected-mobile-root",
+      "path": "/api/organizations/integrations",
+      "action": "revoke",
+      "organizationId": "cd29d806-b9b0-45a7-a390-80b73452340a",
+      "status": 200
+    }
+  ],
+  "receipts": [
+    {
+      "label": "native-desktop",
+      "state": "PASSED",
+      "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+      "engine": "chromium",
+      "device": "desktop",
+      "checks": [
+        "real_ui_saves_private_contribution",
+        "root_cannot_read_another_members_private_draft",
+        "outsider_cannot_read_workspace",
+        "technical_admin_cannot_change_owner_root",
+        "missing_drive_credentials_show_recoverable_error_without_fake_capture",
+        "drive_error_preserves_saved_and_local_material",
+        "unsaved_edits_block_submission",
+        "stale_save_cannot_overwrite_current_revision",
+        "submission_binds_exact_saved_snapshot",
+        "technical_admin_has_no_approval_control_or_service_authority",
+        "verified_fixture_root_records_named_exact_version_approval",
+        "internal_distribution_is_separate_and_not_external_publication",
+        "later_author_edits_do_not_rewrite_approved_snapshot_or_release",
+        "root_ui_can_issue_bounded_named_delegation",
+        "delegate_cannot_delegate_onward",
+        "revocation_blocks_a_later_distribution_request",
+        "reader_can_record_concern_without_becoming_approver",
+        "maintainer_hold_preserves_review_distribution_and_feedback_history",
+        "actual_document_selector_attaches_exact_private_original",
+        "queued_scan_does_not_allow_shared_submission_or_download",
+        "protocol_fixture_clean_receipt_allows_exact_byte_private_download",
+        "root_cannot_download_another_members_private_draft",
+        "explicit_submission_allows_current_member_download_of_exact_scanned_bytes",
+        "outside_member_cannot_download_shared_document",
+        "later_rejected_protocol_scan_withholds_existing_shared_document_in_ui_and_service",
+        "storage_denial_retains_public_choices_and_offers_bounded_preparation_export",
+        "public_component_carries_only_explicit_validated_nonidentifying_choices",
+        "handoff_uses_opaque_nonce_and_twenty_minute_expiry",
+        "handoff_does_not_autosave_a_checklist",
+        "first_time_family_creates_private_space_without_joining_team",
+        "fresh_space_creation_reachable_with_keyboard",
+        "private_space_creation_invites_no_other_person",
+        "private_handoff_requires_review_and_explicit_acceptance",
+        "saving_before_handoff_review_is_blocked_and_error_recovers",
+        "acceptance_consumes_temporary_copy_without_saving",
+        "coverage_priorities_and_member_group_routes_save_without_identifiers",
+        "connecticut_uses_official_state_marketplace",
+        "same_space_administrator_cannot_read_another_private_checklist",
+        "viewer_cannot_create_checklist",
+        "outsider_cannot_read_family_space",
+        "stale_write_rejected_without_overwriting_local_draft",
+        "conflict_draft_export_keeps_unaccepted_planned_responsibility",
+        "explicit_reload_adopts_current_saved_revision",
+        "reported_navigation_does_not_imply_eligibility_activation_or_access",
+        "care_access_cannot_be_labeled_independently_confirmed",
+        "unlisted_household_financial_data_rejected",
+        "saved_coverage_history_is_append_only_for_application_role",
+        "invalid_official_confirmation_identified_in_text_without_network_write",
+        "validation_error_preserves_valid_family_choices",
+        "consumed_preparation_cannot_be_replayed_into_another_draft",
+        "discarding_a_second_preparation_changes_no_saved_checklist",
+        "saved_export_binds_current_revision_with_qualification",
+        "reload_and_resume_preserve_real_saved_progress",
+        "household_checklist_avoids_hidden_browser_storage",
+        "private_coverage_and_helper_checkboxes_remain_adjacent_to_words_with_usable_label_targets",
+        "helper_contact_requires_explicit_household_choice",
+        "preparing_or_exporting_a_brief_does_not_send_or_complete_help",
+        "conversation_brief_excludes_private_progress_and_reply_details",
+        "waitlist_remains_unresolved_capacity_and_household_followup",
+        "unaccepted_helper_cannot_be_assigned_next_action",
+        "recorded_reply_does_not_claim_authenticated_partner_acceptance",
+        "stopped_contact_retains_reply_history_and_disables_new_brief",
+        "connection_acceptance_is_owner_only_in_actual_component_and_service",
+        "controlled_probe_requires_explicit_synthetic_consent",
+        "successful_fixture_exchange_remains_review_pending",
+        "fixture_owner_attestation_is_separate_from_exchange_observation",
+        "withdrawal_persists_and_invalidates_scoped_acceptance",
+        "persistent_database_restart_retains_private_checklist_and_exact_digest",
+        "persistent_restart_retains_immutable_approval_release_and_maintenance_hold"
+      ],
+      "dimensions": [
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "name": "A manageable monthly premium",
+          "control": {
+            "width": 20,
+            "height": 20,
+            "top": -193.171875,
+            "right": 366.1875
+          },
+          "text": {
+            "top": -195.5625,
+            "left": 379.578125
+          },
+          "label": {
+            "height": 44
+          }
+        },
+        {
+          "name": "I choose to contact a helper and decide what information to share with them.",
+          "control": {
+            "width": 20,
+            "height": 20,
+            "top": 483.203125,
+            "right": 366.1875
+          },
+          "text": {
+            "top": 480.8125,
+            "left": 379.578125
+          },
+          "label": {
+            "height": 44
+          }
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        },
+        {
+          "width": 1440,
+          "document": 1440,
+          "body": 1440
+        }
+      ],
+      "screenshots": [
+        "connected-desktop-private-contribution.png",
+        "connected-desktop-authorized-release.png",
+        "connected-desktop-maintainer-hold.png",
+        "connected-desktop-complete-document.png",
+        "connected-desktop-private-coverage.png",
+        "connected-desktop-coverage-follow-up.png",
+        "connected-desktop-helper-prepared.png",
+        "connected-desktop-helper-waitlisted.png",
+        "connected-desktop-helper-contact.png",
+        "connected-desktop-helper-stopped.png",
+        "connected-desktop-connection-evidence.png"
+      ],
+      "contribution": {
+        "draft": {
+          "id": "58bd0907-44a9-46f1-b6e4-172a0facaeeb",
+          "version": 3
+        },
+        "snapshot": {
+          "id": "c5c4807c-3989-4a43-bd5d-61683e9323ed",
+          "digest": "7412e76eee5e45066de10b33cac2aad6c64f06e323a1e75c433dfc5498d1aab8",
+          "state": "suspended"
+        },
+        "release": {
+          "id": "d9726ba5-f56b-435b-9949-0aa8a59271df",
+          "available": false
+        },
+        "title": "Synthetic desktop contribution — coordinated follow-up"
+      },
+      "document": {
+        "scanner": "INJECTED_SCANNER_PROTOCOL_FIXTURE_NOT_REAL_CLAMAV",
+        "objectStore": "IN_MEMORY_SYNTHETIC_BYTES_NOT_RAILWAY_ACCEPTANCE",
+        "uploadId": "b74b1671-5db2-4351-84b1-d8b62bb8244c",
+        "draftId": "f5aa3b42-c18d-490e-a59c-f9c12f4b6db3",
+        "snapshotId": "51f8de8b-9239-4e19-9b67-141ef5ba2df9",
+        "sha256": "7831ea7bd3833fa11ec63aac3d057e2ec94cd4daf49b2993cda923dbc0209fb9",
+        "state": "blocked_after_rejected_scan"
+      },
+      "coverage": {
+        "organizationId": "1a4529a9-3ceb-4ff0-9e6a-ca1714e9a6c1",
+        "id": "8107c107-20b4-4fb7-8d21-e07f70929d64",
+        "version": 7,
+        "digest": "b48fcbd84c7e2040a91f4b932191403468a3cccd41357856bcad12d5d380d437",
+        "export": "/__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/test-results/dis-candidate-browser/connected-desktop-coverage-saved.json",
+        "draftExport": "/__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/test-results/dis-candidate-browser/connected-desktop-coverage-conflict-draft.json",
+        "helperBrief": "/__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/test-results/dis-candidate-browser/connected-desktop-helper-brief.txt",
+        "dateContext": {
+          "localDay": "2026-12-08",
+          "utcDay": "2026-12-08",
+          "browserTimeZone": "UTC"
+        }
+      },
+      "integrationAcceptance": {
+        "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+        "providerExchange": "INJECTED_SYNTHETIC_ADAPTER_NOT_LIVE",
+        "humanReview": "FABRICATED_TEST_METADATA_NOT_OWNER_ACCEPTANCE",
+        "observationId": "1efb18d5-79e7-49ad-bad7-ba478172abf4",
+        "reviewId": "2b4cf528-86c5-4f81-a1f4-9f9fb21a814d",
+        "state": "revoked"
+      },
+      "clientErrors": []
+    },
+    {
+      "label": "native-mobile",
+      "state": "PASSED",
+      "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+      "engine": "chromium",
+      "device": "Pixel 7 emulation",
+      "checks": [
+        "real_ui_saves_private_contribution",
+        "root_cannot_read_another_members_private_draft",
+        "outsider_cannot_read_workspace",
+        "technical_admin_cannot_change_owner_root",
+        "missing_drive_credentials_show_recoverable_error_without_fake_capture",
+        "drive_error_preserves_saved_and_local_material",
+        "unsaved_edits_block_submission",
+        "stale_save_cannot_overwrite_current_revision",
+        "submission_binds_exact_saved_snapshot",
+        "technical_admin_has_no_approval_control_or_service_authority",
+        "verified_fixture_root_records_named_exact_version_approval",
+        "internal_distribution_is_separate_and_not_external_publication",
+        "later_author_edits_do_not_rewrite_approved_snapshot_or_release",
+        "root_ui_can_issue_bounded_named_delegation",
+        "delegate_cannot_delegate_onward",
+        "revocation_blocks_a_later_distribution_request",
+        "reader_can_record_concern_without_becoming_approver",
+        "maintainer_hold_preserves_review_distribution_and_feedback_history",
+        "actual_document_selector_attaches_exact_private_original",
+        "queued_scan_does_not_allow_shared_submission_or_download",
+        "protocol_fixture_clean_receipt_allows_exact_byte_private_download",
+        "root_cannot_download_another_members_private_draft",
+        "explicit_submission_allows_current_member_download_of_exact_scanned_bytes",
+        "outside_member_cannot_download_shared_document",
+        "later_rejected_protocol_scan_withholds_existing_shared_document_in_ui_and_service",
+        "storage_denial_retains_public_choices_and_offers_bounded_preparation_export",
+        "public_component_carries_only_explicit_validated_nonidentifying_choices",
+        "handoff_uses_opaque_nonce_and_twenty_minute_expiry",
+        "handoff_does_not_autosave_a_checklist",
+        "first_time_family_creates_private_space_without_joining_team",
+        "fresh_space_creation_reachable_with_keyboard",
+        "private_space_creation_invites_no_other_person",
+        "private_handoff_requires_review_and_explicit_acceptance",
+        "saving_before_handoff_review_is_blocked_and_error_recovers",
+        "acceptance_consumes_temporary_copy_without_saving",
+        "coverage_priorities_and_member_group_routes_save_without_identifiers",
+        "connecticut_uses_official_state_marketplace",
+        "same_space_administrator_cannot_read_another_private_checklist",
+        "viewer_cannot_create_checklist",
+        "outsider_cannot_read_family_space",
+        "stale_write_rejected_without_overwriting_local_draft",
+        "conflict_draft_export_keeps_unaccepted_planned_responsibility",
+        "explicit_reload_adopts_current_saved_revision",
+        "reported_navigation_does_not_imply_eligibility_activation_or_access",
+        "care_access_cannot_be_labeled_independently_confirmed",
+        "unlisted_household_financial_data_rejected",
+        "saved_coverage_history_is_append_only_for_application_role",
+        "invalid_official_confirmation_identified_in_text_without_network_write",
+        "validation_error_preserves_valid_family_choices",
+        "consumed_preparation_cannot_be_replayed_into_another_draft",
+        "discarding_a_second_preparation_changes_no_saved_checklist",
+        "saved_export_binds_current_revision_with_qualification",
+        "reload_and_resume_preserve_real_saved_progress",
+        "household_checklist_avoids_hidden_browser_storage",
+        "private_coverage_and_helper_checkboxes_remain_adjacent_to_words_with_usable_label_targets",
+        "helper_contact_requires_explicit_household_choice",
+        "preparing_or_exporting_a_brief_does_not_send_or_complete_help",
+        "conversation_brief_excludes_private_progress_and_reply_details",
+        "waitlist_remains_unresolved_capacity_and_household_followup",
+        "unaccepted_helper_cannot_be_assigned_next_action",
+        "recorded_reply_does_not_claim_authenticated_partner_acceptance",
+        "stopped_contact_retains_reply_history_and_disables_new_brief",
+        "connection_acceptance_is_owner_only_in_actual_component_and_service",
+        "controlled_probe_requires_explicit_synthetic_consent",
+        "successful_fixture_exchange_remains_review_pending",
+        "fixture_owner_attestation_is_separate_from_exchange_observation",
+        "withdrawal_persists_and_invalidates_scoped_acceptance",
+        "persistent_database_restart_retains_private_checklist_and_exact_digest",
+        "persistent_restart_retains_immutable_approval_release_and_maintenance_hold"
+      ],
+      "dimensions": [
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "name": "A manageable monthly premium",
+          "control": {
+            "width": 20,
+            "height": 20,
+            "top": -682.71875,
+            "right": 81.1875
+          },
+          "text": {
+            "top": -685.109375,
+            "left": 94.578125
+          },
+          "label": {
+            "height": 44
+          }
+        },
+        {
+          "name": "I choose to contact a helper and decide what information to share with them.",
+          "control": {
+            "width": 20,
+            "height": 20,
+            "top": 429.71875,
+            "right": 81.1875
+          },
+          "text": {
+            "top": 427.328125,
+            "left": 94.578125
+          },
+          "label": {
+            "height": 59.5
+          }
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        },
+        {
+          "width": 412,
+          "document": 412,
+          "body": 412
+        }
+      ],
+      "screenshots": [
+        "connected-mobile-private-contribution.png",
+        "connected-mobile-authorized-release.png",
+        "connected-mobile-maintainer-hold.png",
+        "connected-mobile-complete-document.png",
+        "connected-mobile-private-coverage.png",
+        "connected-mobile-coverage-follow-up.png",
+        "connected-mobile-helper-prepared.png",
+        "connected-mobile-helper-waitlisted.png",
+        "connected-mobile-helper-contact.png",
+        "connected-mobile-helper-stopped.png",
+        "connected-mobile-connection-evidence.png"
+      ],
+      "contribution": {
+        "draft": {
+          "id": "f8f7cfa3-9d30-48f8-9e9f-11e22ab50266",
+          "version": 3
+        },
+        "snapshot": {
+          "id": "f18ad3cf-c174-4baf-b7f2-7dcfbe9d0bea",
+          "digest": "43a3150206a8b1a1c251a5e729701a41b73306818d292816b1024947c705f7d9",
+          "state": "suspended"
+        },
+        "release": {
+          "id": "a80561ad-1a73-4c61-9af7-dab1bbeaa20c",
+          "available": false
+        },
+        "title": "Synthetic mobile contribution — coordinated follow-up"
+      },
+      "document": {
+        "scanner": "INJECTED_SCANNER_PROTOCOL_FIXTURE_NOT_REAL_CLAMAV",
+        "objectStore": "IN_MEMORY_SYNTHETIC_BYTES_NOT_RAILWAY_ACCEPTANCE",
+        "uploadId": "a5d6568b-5415-4a68-bc33-1d83acee8786",
+        "draftId": "ec2c2b61-7a66-4457-a83e-9c1bb11b9f5a",
+        "snapshotId": "1be8a022-835c-4ef3-ac18-c5cab44eac72",
+        "sha256": "8f8e5c36002ca9c56d2a40c9b59e5c41f7c25672365176908bb3eefb79a24080",
+        "state": "blocked_after_rejected_scan"
+      },
+      "coverage": {
+        "organizationId": "3cdcf4d7-7baa-461a-8870-bf5dfa853ddd",
+        "id": "ca2c1bc4-49ee-4690-afe9-1a73ff0b0365",
+        "version": 7,
+        "digest": "b48fcbd84c7e2040a91f4b932191403468a3cccd41357856bcad12d5d380d437",
+        "export": "/__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/test-results/dis-candidate-browser/connected-mobile-coverage-saved.json",
+        "draftExport": "/__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/test-results/dis-candidate-browser/connected-mobile-coverage-conflict-draft.json",
+        "helperBrief": "/__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/test-results/dis-candidate-browser/connected-mobile-helper-brief.txt",
+        "dateContext": {
+          "localDay": "2026-12-08",
+          "utcDay": "2026-12-08",
+          "browserTimeZone": "UTC"
+        }
+      },
+      "integrationAcceptance": {
+        "authBoundary": "FIXTURE_AUTH_NOT_CLERK_ACCEPTANCE",
+        "providerExchange": "INJECTED_SYNTHETIC_ADAPTER_NOT_LIVE",
+        "humanReview": "FABRICATED_TEST_METADATA_NOT_OWNER_ACCEPTANCE",
+        "observationId": "7e856025-29ad-4efa-b95a-de1caff4200f",
+        "reviewId": "81fe43fe-833f-4053-8bdc-1d7c70e75bd9",
+        "state": "revoked"
+      },
+      "clientErrors": []
+    },
+    {
+      "label": "public-desktop",
+      "state": "FAILED",
+      "checks": [],
+      "dimensions": [],
+      "screenshots": [
+        "connected-public-desktop-failure.png"
+      ],
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 1\n\n    at verifyPublicCandidate (file:///__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/tests/e2e/connected-workstreams.mjs:121:11)\n    at async file:///__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/tests/e2e/connected-workstreams.mjs:750:2",
+      "clientErrors": [],
+      "externalOriginsBlocked": []
+    }
+  ],
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0 !== 1\n\n    at verifyPublicCandidate (file:///__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/tests/e2e/connected-workstreams.mjs:121:11)\n    at async file:///__w/integrated-implementation-intelligence/integrated-implementation-intelligence/apps/dis-platform/tests/e2e/connected-workstreams.mjs:750:2"
+}

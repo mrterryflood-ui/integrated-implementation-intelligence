@@ -1,0 +1,31 @@
+{
+  "recordedAt": "2026-12-08T12:58:18.996888+00:00",
+  "productHead": "5e94bb47ab6e1014212100536d57fb4e7877556b",
+  "localBuildSource": "f9fccd5a19e255d3d8e68a71166d38fc35fddd2e",
+  "tree": "e04f28ab82bdb0f85e9df2804ac1e419f13a285a",
+  "applicationTree": "b87724fd2db67c5ae6ab9810471057745580dfd2",
+  "mode": "actual final Next production build in temporary managed local preview",
+  "origin": "http://127.0.0.1:4173",
+  "observations": [
+    "Final passing candidate opened after rebuilding latest exact source",
+    "Anonymous homepage, question and capability availability link rendered",
+    "Footer rationale and six original-source entries expanded by actual controls",
+    "Previous release screenshots retain their own7b99c6ae source identity; later delta changes narrow-screen CSS only"
+  ],
+  "files": [
+    {
+      "path": "docs/assurance/panorama-v04-visuals/homepage-passing.jpg",
+      "bytes": 93645,
+      "sha256": "0b9e10f92072c27f5e1533977a04aef38d35b47c87727a079c0b518be991ffd7"
+    },
+    {
+      "path": "docs/assurance/panorama-v04-visuals/evidence-footer-passing.jpg",
+      "bytes": 98602,
+      "sha256": "f9406e9875deefa7b146bc1ee0b22b081016c756d45c6dea3f6dab9c5d922bdd"
+    }
+  ],
+  "limits": [
+    "Desktop CUA observation only; actual mobile/WebKit acceptance is in the final hosted CI receipt",
+    "Not a public deployment, authenticated acceptance, clinical validation or E5-T/E5-H proof"
+  ]
+}

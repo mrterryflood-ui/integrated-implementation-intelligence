@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "panorama.coverage-draft.v1",
+  "saved": false,
+  "notice": "Preparation only. No application, estimate inputs or quotes are included.",
+  "body": {
+    "schemaVersion": "panorama.coverage-plan.v1",
+    "state": "CT",
+    "year": 2027,
+    "priorities": [
+      "current-care",
+      "monthly-cost"
+    ],
+    "paths": [
+      {
+        "group": "adults",
+        "pathway": "marketplace"
+      },
+      {
+        "group": "children",
+        "pathway": "medicaid-chip"
+      }
+    ],
+    "barriers": [],
+    "steps": {
+      "route": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "help": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "application": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "decision": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "selection": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "activation": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "access": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      }
+    },
+    "reviewDate": ""
+  }
+}

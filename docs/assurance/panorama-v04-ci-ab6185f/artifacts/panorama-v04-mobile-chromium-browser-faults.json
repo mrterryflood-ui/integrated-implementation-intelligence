@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "engine": "chromium",
+  "documents": [
+    {
+      "kind": "document",
+      "documentId": "1796733226263.8:ci49dxem84g",
+      "origin": "http://127.0.0.1:3000",
+      "mainFrame": true,
+      "sequence": 2
+    }
+  ],
+  "navigations": [
+    {
+      "id": 1,
+      "url": "http://127.0.0.1:3000/",
+      "started": 1,
+      "previousDocumentId": null,
+      "previousOrigin": null,
+      "beforeUnload": null,
+      "pageHide": null,
+      "completed": true,
+      "documentId": "1796733226263.8:ci49dxem84g",
+      "finalOrigin": "http://127.0.0.1:3000",
+      "status": 200,
+      "ended": 3
+    }
+  ],
+  "events": [
+    {
+      "kind": "document",
+      "documentId": "1796733226263.8:ci49dxem84g",
+      "origin": "http://127.0.0.1:3000",
+      "mainFrame": true,
+      "sequence": 2
+    }
+  ],
+  "pageErrors": [],
+  "domFaults": [],
+  "instrumentationFailures": [],
+  "fatalErrors": [],
+  "diagnosticCount": 0
+}

@@ -1,0 +1,65 @@
+{
+  "kind": "SYNTHETIC_COMPONENT_BROWSER_ACCEPTANCE",
+  "sourceHashes": {
+    "app/ecosystem-engagement-panel.tsx": "ff85537140e95e1c542e0aa645e4d4bc260a2fe4f6645cd819ed4b6fd93830be",
+    "app/implementation-assessment-panel.tsx": "8b6db67db2d8e6bdda5f44020868a72e60dd7a1f4b29e8de5f22bc7c8b8c4e29",
+    "app/council-lab.tsx": "c97f9aea2c1db2465b82d47387b0716e4d96af2c79d9526e30f776634843975e",
+    "lib/ecosystem/continuation.ts": "3a44627a402b12981f0922aa833b1e9de976eff220ffb39febf36746c3a61cd6",
+    "lib/ecosystem/continuation-store.ts": "6d561bfdfd221e1b25c559ea413f94993f1162caa764d9e35820b6355ae4d6c2",
+    "lib/ecosystem/catalog.ts": "4a6ec81823e2d34d3ce61bdec8e2a5ef04e5b921a4700ba9a337281dab3d8a31",
+    "lib/ecosystem/public-adapters.ts": "7fa4eacd1439485cfc11c7e5c2e49605c840d8c62fc86b75d9c7cbeb5bc5ded7",
+    "lib/ecosystem/public-resource-adapters.ts": "4a9e78eccb8ad8544a56823dc1b48f02d1f37989d8c6cff7f96b03f9ddbb034c",
+    "lib/ecosystem/public-scorecard-adapter.ts": "683bc22e1fdf559da196dde6806ccd6c9bab053d142093bae7558280bee56f62",
+    "lib/ecosystem/childcore-public-directory-adapter.ts": "0c52ce970d9c9c9314d5dc403b39fa198a8d163ee946474f1da6c25e7a9d4752",
+    "lib/ecosystem/finlit-public-curriculum-adapter.ts": "e352b868d6c463d8522df6b18ad9c79c4fdd2be304425b8e8a58696047218302"
+  },
+  "checks": [
+    {
+      "viewport": 1280,
+      "batches": 4,
+      "capabilities": 30,
+      "modelCalls": 0,
+      "realPartnerCalls": 0
+    },
+    {
+      "viewport": 1280,
+      "privateQuestionCharacters": 9931,
+      "lateAnswerDiscarded": true,
+      "smallerDepthRetainsOriginal": true,
+      "modelCalls": 0
+    },
+    {
+      "viewport": 390,
+      "batches": 4,
+      "capabilities": 30,
+      "modelCalls": 0,
+      "realPartnerCalls": 0
+    },
+    {
+      "viewport": 390,
+      "privateQuestionCharacters": 9931,
+      "lateAnswerDiscarded": true,
+      "smallerDepthRetainsOriginal": true,
+      "modelCalls": 0
+    }
+  ],
+  "publicReadFixtureRequests": [
+    "https://mentalwellnesssupport.net/api/resources/search?limit=20&offset=0&state=TX",
+    "https://vetmissiontransition.com/api/resources",
+    "https://acoustic-gull-63.convex.cloud/api/query",
+    "https://finlitspark.com/api/fn/query",
+    "https://finlitspark.com/api/knowledge/manifest",
+    "https://thecommunityvioleneceregister.org/api/public/v1/scorecard",
+    "https://mentalwellnesssupport.net/api/resources/search?limit=20&offset=0&state=TX",
+    "https://vetmissiontransition.com/api/resources",
+    "https://acoustic-gull-63.convex.cloud/api/query",
+    "https://finlitspark.com/api/fn/query",
+    "https://finlitspark.com/api/knowledge/manifest",
+    "https://thecommunityvioleneceregister.org/api/public/v1/scorecard"
+  ],
+  "failures": [],
+  "unexpected": [],
+  "errors": [],
+  "humanAcceptance": false,
+  "liveIdentityAcceptance": false
+}

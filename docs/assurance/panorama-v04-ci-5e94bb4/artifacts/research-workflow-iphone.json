@@ -1,0 +1,20 @@
+{
+  "kind": "SYNTHETIC_COMPONENT_BROWSER_FIXTURE",
+  "bundleSha256": "92d2c9f88497b477784f26b45ad0ca09a7d92390f01b43fc8691714bda3f2c3e",
+  "checks": [
+    "all_editors_in_complete_preview_without_authority_promotion",
+    "typed_create_records_entire_workflow_after_explicit_confirmation",
+    "reopen_restores_input_values_and_recomputes_descriptive_checks",
+    "uppercase_uuid_resumes_canonical_saved_case_and_exact_inputs",
+    "new_edit_requires_confirmation_and_preserves_original_source_revision",
+    "version_conflict_preserves_unsaved_editor_inputs",
+    "delayed_search_keeps_actual_retrieval_query_separate_from_new_editor_query",
+    "late_A_response_cannot_replace_returned_A_revision_or_unsaved_edits_after_B",
+    "mismatched_saved_case_response_does_not_open_an_editor"
+  ],
+  "clientErrors": [],
+  "recordedVersion": 3,
+  "clerkSignInVerified": false,
+  "liveDatabaseUsed": false,
+  "modelCalls": 0
+}

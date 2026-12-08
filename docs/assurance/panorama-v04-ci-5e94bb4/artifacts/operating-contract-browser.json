@@ -1,0 +1,78 @@
+[
+  {
+    "device": "desktop-keyboard",
+    "status": "PASS",
+    "contractSha256": "c7cb1302ec1a9efb3662177666ef91a77a699a2fb83160bd88f25c9f4859cfca",
+    "sourceRevision": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+    "checks": [
+      "served contract metadata",
+      "public standard retrieved with two verified SHA-256 documents",
+      "initial input waits for editor readiness",
+      "keyboard or touch draft entry",
+      "sequential multi-ID typing preserves text",
+      "unknown citation blocks Markdown",
+      "source limitation explanation",
+      "actual draft download",
+      "successive research imports retain distinct IDs and export",
+      "local inquiry method and competing-explanation editor exercised",
+      "public identity denial",
+      "no model call",
+      "no page error",
+      "viewport fit"
+    ],
+    "identityDenialChecked": true,
+    "authenticatedAcceptance": false,
+    "modelComplianceVerified": false,
+    "realOutcomeMeasured": false
+  },
+  {
+    "device": "iphone-touch",
+    "status": "PASS",
+    "contractSha256": "c7cb1302ec1a9efb3662177666ef91a77a699a2fb83160bd88f25c9f4859cfca",
+    "sourceRevision": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+    "checks": [
+      "served contract metadata",
+      "public standard retrieved with two verified SHA-256 documents",
+      "keyboard or touch draft entry",
+      "sequential multi-ID typing preserves text",
+      "unknown citation blocks Markdown",
+      "source limitation explanation",
+      "actual draft download",
+      "successive research imports retain distinct IDs and export",
+      "local inquiry method and competing-explanation editor exercised",
+      "public identity denial",
+      "no model call",
+      "no page error",
+      "viewport fit"
+    ],
+    "identityDenialChecked": true,
+    "authenticatedAcceptance": false,
+    "modelComplianceVerified": false,
+    "realOutcomeMeasured": false
+  },
+  {
+    "device": "tablet-touch",
+    "status": "PASS",
+    "contractSha256": "c7cb1302ec1a9efb3662177666ef91a77a699a2fb83160bd88f25c9f4859cfca",
+    "sourceRevision": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+    "checks": [
+      "served contract metadata",
+      "public standard retrieved with two verified SHA-256 documents",
+      "keyboard or touch draft entry",
+      "sequential multi-ID typing preserves text",
+      "unknown citation blocks Markdown",
+      "source limitation explanation",
+      "actual draft download",
+      "successive research imports retain distinct IDs and export",
+      "local inquiry method and competing-explanation editor exercised",
+      "public identity denial",
+      "no model call",
+      "no page error",
+      "viewport fit"
+    ],
+    "identityDenialChecked": true,
+    "authenticatedAcceptance": false,
+    "modelComplianceVerified": false,
+    "realOutcomeMeasured": false
+  }
+]

@@ -1,0 +1,301 @@
+{
+  "kind": "SYNTHETIC_BROWSER_OBSERVER_CONTROLS",
+  "engine": "chromium",
+  "realNetworkRequests": 0,
+  "observedAt": "2026-12-08T12:52:46.651Z",
+  "positiveControls": {
+    "schemaVersion": 1,
+    "engine": "chromium",
+    "documents": [
+      {
+        "kind": "document",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "mainFrame": true,
+        "sequence": 2
+      }
+    ],
+    "navigations": [
+      {
+        "id": 1,
+        "url": "https://www.dynamicintel.io/__fault-fixture/first",
+        "started": 1,
+        "previousDocumentId": null,
+        "previousOrigin": null,
+        "beforeUnload": null,
+        "pageHide": null,
+        "completed": true,
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "finalOrigin": "https://www.dynamicintel.io",
+        "status": 200,
+        "ended": 3
+      }
+    ],
+    "events": [
+      {
+        "kind": "document",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "mainFrame": true,
+        "sequence": 2
+      },
+      {
+        "kind": "error",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Uncaught Error: Intentional exception observer control",
+        "filename": "",
+        "line": 2,
+        "column": 27,
+        "stack": "Error: Intentional exception observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+        "mainFrame": true,
+        "sequence": 4
+      },
+      {
+        "kind": "unhandledrejection",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Intentional rejection observer control",
+        "stack": "Error: Intentional rejection observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:3:41)",
+        "mainFrame": true,
+        "sequence": 6
+      }
+    ],
+    "pageErrors": [
+      {
+        "name": "Error",
+        "message": "Intentional exception observer control",
+        "stack": "Error: Intentional exception observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+        "sequence": 5,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      },
+      {
+        "name": "Error",
+        "message": "Intentional rejection observer control",
+        "stack": "Error: Intentional rejection observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:3:41)",
+        "sequence": 7,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      }
+    ],
+    "domFaults": [
+      {
+        "kind": "error",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Uncaught Error: Intentional exception observer control",
+        "filename": "",
+        "line": 2,
+        "column": 27,
+        "stack": "Error: Intentional exception observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+        "mainFrame": true,
+        "sequence": 4
+      },
+      {
+        "kind": "unhandledrejection",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Intentional rejection observer control",
+        "stack": "Error: Intentional rejection observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:3:41)",
+        "mainFrame": true,
+        "sequence": 6
+      }
+    ],
+    "instrumentationFailures": [],
+    "fatalErrors": [
+      {
+        "kind": "DOM_FAULT",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Uncaught Error: Intentional exception observer control",
+        "filename": "",
+        "line": 2,
+        "column": 27,
+        "stack": "Error: Intentional exception observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+        "mainFrame": true,
+        "sequence": 4,
+        "eventKind": "error"
+      },
+      {
+        "kind": "DOM_FAULT",
+        "documentId": "1796734366749.5:dbn3fkvtjcb",
+        "origin": "https://www.dynamicintel.io",
+        "message": "Intentional rejection observer control",
+        "stack": "Error: Intentional rejection observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:3:41)",
+        "mainFrame": true,
+        "sequence": 6,
+        "eventKind": "unhandledrejection"
+      },
+      {
+        "name": "Error",
+        "message": "Intentional exception observer control",
+        "stack": "Error: Intentional exception observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+        "sequence": 5,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      },
+      {
+        "name": "Error",
+        "message": "Intentional rejection observer control",
+        "stack": "Error: Intentional rejection observer control\n    at eval (eval at evaluate (:290:30), <anonymous>:3:41)",
+        "sequence": 7,
+        "navigationId": null,
+        "classification": "UNRECOGNIZED_PAGE_ERROR"
+      }
+    ],
+    "diagnosticCount": 0
+  },
+  "finalOperationControl": {
+    "beforeFinalOperation": {
+      "schemaVersion": 1,
+      "engine": "chromium",
+      "documents": [
+        {
+          "kind": "document",
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "navigations": [
+        {
+          "id": 1,
+          "url": "https://www.dynamicintel.io/__fault-fixture/first",
+          "started": 1,
+          "previousDocumentId": null,
+          "previousOrigin": null,
+          "beforeUnload": null,
+          "pageHide": null,
+          "completed": true,
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 3
+        }
+      ],
+      "events": [
+        {
+          "kind": "document",
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "pageErrors": [],
+      "domFaults": [],
+      "instrumentationFailures": [],
+      "fatalErrors": [],
+      "diagnosticCount": 0
+    },
+    "width": {
+      "client": 1280,
+      "scroll": 1280
+    },
+    "report": {
+      "schemaVersion": 1,
+      "engine": "chromium",
+      "documents": [
+        {
+          "kind": "document",
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        }
+      ],
+      "navigations": [
+        {
+          "id": 1,
+          "url": "https://www.dynamicintel.io/__fault-fixture/first",
+          "started": 1,
+          "previousDocumentId": null,
+          "previousOrigin": null,
+          "beforeUnload": null,
+          "pageHide": null,
+          "completed": true,
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "finalOrigin": "https://www.dynamicintel.io",
+          "status": 200,
+          "ended": 3
+        }
+      ],
+      "events": [
+        {
+          "kind": "document",
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "origin": "https://www.dynamicintel.io",
+          "mainFrame": true,
+          "sequence": 2
+        },
+        {
+          "kind": "error",
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "origin": "https://www.dynamicintel.io",
+          "message": "Uncaught Error: Intentional final page operation control",
+          "filename": "",
+          "line": 2,
+          "column": 27,
+          "stack": "Error: Intentional final page operation control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+          "mainFrame": true,
+          "sequence": 4
+        }
+      ],
+      "pageErrors": [
+        {
+          "name": "Error",
+          "message": "Intentional final page operation control",
+          "stack": "Error: Intentional final page operation control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+          "sequence": 5,
+          "navigationId": null,
+          "classification": "UNRECOGNIZED_PAGE_ERROR"
+        }
+      ],
+      "domFaults": [
+        {
+          "kind": "error",
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "origin": "https://www.dynamicintel.io",
+          "message": "Uncaught Error: Intentional final page operation control",
+          "filename": "",
+          "line": 2,
+          "column": 27,
+          "stack": "Error: Intentional final page operation control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+          "mainFrame": true,
+          "sequence": 4
+        }
+      ],
+      "instrumentationFailures": [],
+      "fatalErrors": [
+        {
+          "kind": "DOM_FAULT",
+          "documentId": "1796734366814.2:57zb4zdfb6b",
+          "origin": "https://www.dynamicintel.io",
+          "message": "Uncaught Error: Intentional final page operation control",
+          "filename": "",
+          "line": 2,
+          "column": 27,
+          "stack": "Error: Intentional final page operation control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+          "mainFrame": true,
+          "sequence": 4,
+          "eventKind": "error"
+        },
+        {
+          "name": "Error",
+          "message": "Intentional final page operation control",
+          "stack": "Error: Intentional final page operation control\n    at eval (eval at evaluate (:290:30), <anonymous>:2:27)",
+          "sequence": 5,
+          "navigationId": null,
+          "classification": "UNRECOGNIZED_PAGE_ERROR"
+        }
+      ],
+      "diagnosticCount": 0
+    }
+  },
+  "navigationControl": null,
+  "fetchNavigationControl": null,
+  "stationaryFetchFailureControl": null,
+  "failure": null
+}

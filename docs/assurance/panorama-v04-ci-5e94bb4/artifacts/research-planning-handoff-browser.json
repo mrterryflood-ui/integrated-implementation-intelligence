@@ -1,0 +1,19 @@
+{
+  "kind": "SYNTHETIC_COMPONENT_BROWSER_FIXTURE",
+  "bundleSha256": "919f7cfd9a393d230009afd02871c87ddf844b27e02a9c93070c75463ffc8346",
+  "checks": [
+    "no_fetch_or_write_before_user_action",
+    "confirmation_required_and_destination_change_resets_it",
+    "new_case_version_resets_entire_confirmation",
+    "explicit_copy_uses_ids_and_exact_version_only",
+    "saved_private_draft_receipt_and_exports_visible",
+    "stale_version_error_has_no_success_receipt",
+    "late_response_cannot_attach_to_returned_case_generation",
+    "parent_unsaved_edit_gate_disables_transfer"
+  ],
+  "clientErrors": [],
+  "postCount": 3,
+  "clerkSignInVerified": false,
+  "liveDatabaseUsed": false,
+  "modelCalls": 0
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "SYNTHETIC_COMPONENT_BROWSER_FIXTURE",
+  "revision": "bab5bf00bfb4a72b2c9b491f74fb026f02c6a535",
+  "device": "desktop",
+  "bundleSha256": "ad93c39aa80be4863b5b2d2f677c1bcd4eb73c94cc6c8c27b963f78ca011912a",
+  "checks": [
+    "cancel_does_not_write",
+    "restore_uses_only_ids_and_expected_version",
+    "new_revision_and_history_refresh",
+    "unsaved_action_plan_preserved",
+    "selected_assessment_is_current",
+    "conflict_preserves_current_assessment_and_draft",
+    "successful_restore_with_failed_history_is_explicit",
+    "late_response_cannot_replace_other_case",
+    "late_response_cannot_replace_returned_case_generation",
+    "current_gap_guidance_requires_explicit_draft_adoption",
+    "changed_guidance_requires_renewed_completion",
+    "task_owner_and_evidence_retained",
+    "saved_guidance_and_prior_wording_survive_reload",
+    "task_edit_conflict_preserves_unsaved_draft",
+    "save_locks_all_edits_while_pending_and_unlocks_after_confirmed_response",
+    "save_locks_all_edits_while_pending_and_unlocks_without_losing_draft_on_failure",
+    "recheck_locks_all_edits_while_pending_and_unlocks_after_confirmed_response",
+    "recheck_locks_all_edits_while_pending_and_unlocks_without_losing_draft_on_failure",
+    "recheck_requires_saved_revision_permission",
+    "consent_selection_does_not_dispatch",
+    "recheck_consent_resets_after_success_and_failure"
+  ],
+  "clientErrors": [],
+  "clerkSignInVerified": false,
+  "productionDatabaseUsed": false
+}

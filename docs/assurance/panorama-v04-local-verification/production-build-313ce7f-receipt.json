@@ -1,0 +1,22 @@
+{
+  "recordedAt": "2026-12-08T12:49:17.581817+00:00",
+  "localSource": "313ce7f40eae2efd4021690acd000ec4ba9e0072",
+  "publishedEquivalent": "7b99c6ae32936f4358ed0dddd7a5ea923ecdcfdc",
+  "tree": "29c4afffb6fb426bbfccd4504a19b758d7db967d",
+  "applicationTree": "a9cc71da71f9e24ca2d3b77b6595a495f5891317",
+  "command": "DIS_HOST_PRODUCTION=1 NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next build",
+  "exitCode": 0,
+  "observedExecSession": 39899,
+  "log": {
+    "storedPath": "docs/assurance/panorama-v04-local-verification/production-build-313ce7f.log.gz",
+    "storedBytes": 995,
+    "storedSha256": "9479492114c9ffd05141660bcb38be69433590cdcd4e132799459429ad2ccf08",
+    "originalBytes": 3249,
+    "originalSha256": "f7b6d152d8a28acc082f85f81dc29c63e4733f4ece6ead641ddb33ee8aa9b84d",
+    "encoding": "lossless gzip; original bytes preserved"
+  },
+  "limits": [
+    "Source equality verified; published commit metadata differs from local commit",
+    "Not a production deployment or live connected acceptance test"
+  ]
+}

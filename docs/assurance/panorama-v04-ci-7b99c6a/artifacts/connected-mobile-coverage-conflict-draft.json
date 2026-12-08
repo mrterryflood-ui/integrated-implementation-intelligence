@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "panorama.coverage-draft.v1",
+  "saved": false,
+  "notice": "Account-holder draft, not independently verified, submitted or enrolled. Contains no CMS preview request or quote.",
+  "body": {
+    "schemaVersion": "panorama.coverage-plan.v1",
+    "state": "CT",
+    "year": 2027,
+    "priorities": [
+      "current-care",
+      "monthly-cost"
+    ],
+    "paths": [
+      {
+        "group": "adults",
+        "pathway": "marketplace"
+      },
+      {
+        "group": "children",
+        "pathway": "medicaid-chip"
+      }
+    ],
+    "barriers": [],
+    "steps": {
+      "route": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "help": {
+        "state": "pending",
+        "responsibleRole": "assister",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "application": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "decision": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "selection": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "activation": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      },
+      "access": {
+        "state": "pending",
+        "responsibleRole": "unassigned",
+        "dueDate": "",
+        "eventDate": "",
+        "evidenceKind": "none"
+      }
+    },
+    "reviewDate": ""
+  },
+  "route": {
+    "state": "CT",
+    "year": 2027,
+    "sourceUrl": "https://www.cms.gov/marketplace/in-person-assisters/training-webinars/training/marketplaces-map",
+    "reviewedAt": "2026-12-07",
+    "name": "Access Health CT",
+    "url": "https://www.accesshealthct.com/",
+    "kind": "STATE_MARKETPLACE",
+    "notice": "Use this state Marketplace for 2027 applications and official eligibility decisions. Federal plan previews here do not cover this route."
+  },
+  "sources": {
+    "stateSelector": "https://www.healthcare.gov/marketplace-in-your-state/",
+    "stateMap": "https://www.cms.gov/marketplace/in-person-assisters/training-webinars/training/marketplaces-map",
+    "exchanges": "https://www.cms.gov/CCIIO/Resources/Fact-Sheets-and-FAQs/state-marketplaces",
+    "preview": "https://www.healthcare.gov/apply-and-enroll/health-insurance-plans-estimator-overview/",
+    "assistance": "https://www.healthcare.gov/find-assistance/",
+    "localHelp": "https://localhelp.healthcare.gov/",
+    "costs": "https://www.healthcare.gov/choose-a-plan/comparing-plans/",
+    "providers": "https://www.healthcare.gov/using-marketplace-coverage/getting-medical-care/",
+    "prescriptions": "https://www.healthcare.gov/using-marketplace-coverage/prescription-medications/",
+    "api": "https://developer.cms.gov/marketplace-api",
+    "specification": "https://developer.cms.gov/marketplace-api/api-spec",
+    "enrollment": "https://www.cms.gov/marketplace-private-insurance/agents-brokers/direct-enrollment-partners"
+  }
+}
