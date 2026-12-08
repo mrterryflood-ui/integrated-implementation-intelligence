@@ -18,8 +18,8 @@ function load():Prefs{try{return{...DEFAULT,...JSON.parse(localStorage.getItem(K
 
 export default function AccessDock(){
  const [p,setP]=useState<Prefs>(DEFAULT),[ready,setReady]=useState(false),[panel,setPanel]=useState<'none'|'ask'|'access'>('none'),[speaking,setSpeaking]=useState(false),[q,setQ]=useState('');
- const canSpeak=typeof window!=='undefined'&&'speechSynthesis' in window;const inputRef=useRef<HTMLTextAreaElement>(null);
- useEffect(()=>{setP(load());setReady(true);
+ const [canSpeak,setCanSpeak]=useState(false);const inputRef=useRef<HTMLTextAreaElement>(null);
+ useEffect(()=>{setP(load());setReady(true);setCanSpeak('speechSynthesis' in window);
   // Give the skip link a target on every page.
   if(!document.getElementById('main-content')){const m=document.querySelector('main');if(m){m.id='main-content';m.tabIndex=-1;}}},[]);
  useEffect(()=>{if(!ready)return;try{localStorage.setItem(KEY,JSON.stringify(p));}catch{}
