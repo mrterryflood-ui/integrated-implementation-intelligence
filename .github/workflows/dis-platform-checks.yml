@@ -89,7 +89,8 @@ jobs:
       - name: Run real candidate Chromium and iPhone WebKit journeys
         # Independent public evidence remains observable after a native fixture
         # failure. That failure still fails this job; no gate is bypassed.
-        if: ${{ always() && steps.candidate-build.conclusion == 'success' }}
+        # Stop this long-running step when a newer candidate cancels the run.
+        if: ${{ !cancelled() && steps.candidate-build.conclusion == 'success' }}
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/dis-candidate.log 2>&1 &
           SERVER_PID=$!

@@ -1,5 +1,83 @@
 # ISS-EBEAS v1.1 enforcement package
 
+## Local research loopback — additive evidence.5 candidate
+
+The [December 8 local-research supplement](../../docs/engineering/ISS-EBEAS-LOCAL-RESEARCH-2026-12-08.md)
+defines `LOCAL_RESEARCH_LOOPBACK` with interpretation
+`1.1.0-evidence.5-local-research-loopback`. Use this profile only for an exclusive
+public/synthetic-fixture CLI and browser laboratory listening on `127.0.0.1`, with
+explicit plaintext HTTP, no application identity and operator-managed unencrypted
+local files. It rejects mixed runtime targets, sensitive data, uploads, remote
+service/publication and operational hardware or telemetry paths. Existing profiles
+and G8/G9 remain unchanged.
+
+`platform.localResearch` is a strict declaration; see the schema for its fixed
+values. Every actual CLI/web/legacy launcher must be listed in `entrypoints`,
+including root files such as `app.py`. They automatically enter the validation
+inventory and must appear in both independent reviews. Declaration checks and
+file hashes do not prove that the runtime obeys the boundary.
+
+`traceability.reviewedEquivalent` requires:
+
+```json
+{
+  "mode": "CANDIDATE_SPECIFIC_OWNER_AUTHORIZED",
+  "ownerAuthorizationPath": "docs/reviews/local-research-owner-authorization.json",
+  "reviewPath": "audit/local-research-reviewed-equivalent.json"
+}
+```
+
+The retained owner record has `version: 1`, `kind: SESSION_OWNER_AUTHORIZATION`,
+the manifest's `repository` and `owner`, an actual recording date (`recordedOn`,
+not an invented approval timestamp), `recordedBy`, `basis: SESSION_MESSAGES`, and
+the original `statements`. Its `scope` contains `runtimeTarget`,
+`interpretationVersion`, `procedure: CANDIDATE_SPECIFIC_REVIEWED_EQUIVALENT` and
+`namedInstruments: ["HoundDog", "Bugbot"]`. `approvedProposal` contains its original
+`repository`, full `revision`, repository `path`, local `retainedPath`, raw-byte
+`sha256` and exact GitHub `url` at that revision. The record explicitly has
+`candidateReviewGranted: false`, `deploymentGranted: false` and
+`signature: UNSIGNED_SESSION_RECORD`. These false values distinguish procedure
+authorization from evidence the owner has not supplied. Neither source strings nor
+this validator authenticate the owner; retain the actual session authority.
+
+Configuration may state unfinished experience/audit controls honestly; G7 still
+blocks them. The owner record and retained original proposal are mandatory byte
+inputs, while the two candidate review outputs below must remain outside
+`validationInputs` and source roots. A directory containing either output is also
+rejected to prevent self-referential digests.
+
+Evidence must include `REQ-EBEAS-LOCAL-RESEARCH-BOUNDARY` and
+`REQ-EBEAS-REVIEWED-EQUIVALENT`, alongside every existing requirement. The strict
+`audit/local-research-applicability.json` review binds the repository, candidate
+revision, source/validation/boundary digests, independent reviewer and time,
+reviewed source references, zero unresolved scope findings and all nine executed
+cases exported as `LOCAL_CASES`. Local runtime execution uses the existing
+`staging` mode; this does not claim an external deployment. The applicability
+check and local-boundary check must hash-bind the review, and every case artifact
+must be hash-bound by the local-boundary check.
+
+The strict reviewed-equivalent record binds the same candidate identity and the
+owner-authorization artifact. It keeps HoundDog and Bugbot execution `NOT_RUN`
+and results `NOT_VERIFIED`. Each actual instrument has an ID, name, version,
+kind, runner, method, mode, reviewed file references, original artifacts and
+limitations. All six `COVERAGE_KINDS` areas require a substantive independent
+coverage disposition; executable boundary/regression instruments cannot be
+static-only. Privacy, language/dependency and independent candidate review must
+cover every declared entrypoint. The exact-candidate review instrument's runner
+must be the final independent reviewer, distinct from the builder. Its check
+uses `manual` mode and hash-binds the review, authorization and instrument
+artifacts. Any missing, duplicate, stale, unknown or unresolved record fails.
+`meaning: REVIEW_RECORD_CONSISTENCY_ONLY` is mandatory. This process substitutes
+specific reviewed coverage; it never asserts that the named vendors ran.
+
+Run the existing test command; it imports `local-research.test.mjs` with synthetic
+acceptance-shaped fixtures and adversarial mutations. They test tooling behavior,
+not actual product, vendor, human, security or release acceptance. The supplement
+records the historical Lunar Sentinel authorization; adoption elsewhere requires
+its own owner authority and candidate evidence. Build still reports release
+`NOT_EVALUATED`; actual human tests, implementation evidence, authority, IRON and
+valid signed provenance retain their existing gates.
+
 This portable Node package implements the versioned ISS requirements contract. It
 uses locked AJV dependencies without changing an application's dependency graph.
 `iron_gate.py` is a byte-for-byte copy of the canonical IRON-ENG-001 receipt validator;

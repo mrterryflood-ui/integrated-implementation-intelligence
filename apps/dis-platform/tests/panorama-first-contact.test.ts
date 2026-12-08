@@ -103,6 +103,75 @@ test('Elena keeps all stated roles while childcare remains the primary task', ()
   assert.doesNotMatch(result.message, /you (?:qualify|are eligible|have a disability)/i);
 });
 
+test('maternal warnings cannot fall through when pregnancy is mentioned after the symptoms', () => {
+  for (const input of [
+    'I am pregnant and have a severe headache and blurred vision.',
+    'I have a severe headache and blurred vision while pregnant.',
+    'My vision is blurry and I am pregnant.',
+    'I am pregnant with no headache but blurred vision.',
+    'I have no severe headache but I am pregnant with vision changes.',
+    'I have a persistent headache and I am postpartum.',
+    'I have severe headaches while pregnant.',
+    'I am pregnant with persistent headaches.',
+    'I have headaches that will not go away and I am pregnant.',
+    'I gave birth two weeks ago and have a severe headache.',
+    'I have severe headaches and gave birth 12 months ago.',
+    'I gave birth yesterday and have blurred vision.',
+    'I have blurred vision and had my baby six months ago.',
+    'I am post-partum and seeing spots.',
+    'I am not sure if I am pregnant and have blurred vision.',
+  ]) {
+    const result = routeFirstContact(input, 'research');
+    assert.equal(result.safety, 'urgent-maternal', input);
+    assert.equal(result.primary, null, input);
+    assert.deepEqual(result.related, [], input);
+    assert.match(result.message, /medical care immediately/);
+    assert.match(result.message, /Do not wait/);
+    assert.match(result.limits, /not clinical triage/);
+  }
+});
+
+test('maternal wording retains direct denials, cautious headache guidance and emergency precedence', () => {
+  assert.equal(safetyRoute('I have a headache and I am pregnant.'), 'uncertain');
+  assert.equal(safetyRoute('I am pregnant and have a headache.'), 'uncertain');
+  assert.equal(safetyRoute('I am pregnant with no headache and need childcare.'), 'routine');
+  assert.equal(safetyRoute('I am pregnant with no blurred vision and need childcare.'), 'routine');
+  assert.equal(safetyRoute('I am pregnant with no severe headache and no blurred vision.'), 'routine');
+  assert.equal(safetyRoute('I am pregnant with no severe headaches and no blurred vision.'), 'routine');
+  assert.equal(safetyRoute('I am not currently pregnant and need childcare.'), 'routine');
+  assert.equal(safetyRoute('I am pregnant with blurred vision and chest pain.'), 'potential-emergency');
+  assert.equal(safetyRoute('I have blurred vision while pregnant and cannot breathe.'), 'potential-emergency');
+  assert.equal(safetyRoute('I gave birth two weeks ago and now have chest pain.'), 'potential-emergency');
+  assert.equal(safetyRoute('I gave birth 13 months ago and have a severe headache.'), 'uncertain');
+  assert.equal(safetyRoute('I gave birth 53 weeks ago and have severe headaches.'), 'uncertain');
+  assert.equal(safetyRoute('I gave birth 366 days ago and have a severe headache.'), 'uncertain');
+});
+
+test('food-program and allergy phrases do not create an immediate food crisis', () => {
+  for (const input of [
+    'I have no food allergies and need childcare.',
+    'I have no food allergy and need childcare.',
+    'I have no food stamps and need help applying.',
+    'I have no food benefits and need help applying.',
+  ]) assert.equal(safetyRoute(input), 'routine', input);
+  for (const input of [
+    'I have no food stamps and no food tonight.',
+    'I have no food allergies but no food for my family.',
+    'I have no food today.',
+  ]) assert.equal(safetyRoute(input), 'social-crisis', input);
+});
+
+test('an explicitly studied stroke topic does not conceal a separate current emergency', () => {
+  assert.equal(routeFirstContact('I am a researcher studying stroke prevention.', 'research').primary?.id, 'research');
+  assert.equal(safetyRoute('I teach stroke prevention.'), 'routine');
+  for (const input of [
+    'I research stroke prevention and now I have chest pain.',
+    'I study stroke prevention but think I am having a stroke.',
+    'I am having a stroke and research stroke prevention.',
+    'I think this is a stroke.',
+  ]) assert.equal(routeFirstContact(input, 'research').safety, 'potential-emergency', input);
+});
+
 test('the other blueprint examples select coherent public starting points', () => {
   assert.equal(routeFirstContact('Why do patients keep returning after discharge even when insured?').primary?.id, 'understand');
   assert.equal(routeFirstContact('What grants could our Manor maternal-health nonprofit pursue?').primary?.id, 'funding');

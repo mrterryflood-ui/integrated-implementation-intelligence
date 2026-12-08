@@ -2,7 +2,7 @@
  * Guidance sources are documented in panorama-page-evidence; clinical validation is pending. */
 export type ContactDepth = 'simple' | 'guided' | 'professional';
 export type ContactIntent = 'help' | 'understand' | 'opportunities' | 'research';
-export type SafetyRoute = 'potential-emergency' | 'time-sensitive-health' | 'social-crisis' | 'safeguarding' | 'uncertain' | 'routine';
+export type SafetyRoute = 'potential-emergency' | 'urgent-maternal' | 'time-sensitive-health' | 'social-crisis' | 'safeguarding' | 'uncertain' | 'routine';
 export const CONTACT_LIMIT = 2400;
 export const SELF_DESCRIBED_ROLES = ['Veteran', 'Parent or caregiver', 'Single parent', 'Community health worker', 'Researcher', 'Community organization', 'Healthcare professional', 'Funder or policymaker'] as const;
 export const OPTIONAL_PERMISSIONS = [
@@ -34,24 +34,44 @@ const normalized=(value:string)=>value.normalize('NFKD').replace(/[\u0300-\u036f
 function active(text:string,patterns:RegExp[]):boolean{
  return patterns.some(pattern=>{const all=new RegExp(pattern.source,'g');for(const match of text.matchAll(all)){
   const before=text.slice(Math.max(0,match.index!-44),match.index);
+  // Discount only this explicitly educational occurrence. A separate current
+  // symptom in the same question must still take precedence over research.
+  if(match[0]==='stroke'&&/\b(?:study|studying|research|researching|teach|teaching|learn about|learning about)\s+(?:about\s+)?$/.test(before)&&/^\s+(?:prevention|research|rehabilitation|education|awareness)\b/.test(text.slice(match.index!+match[0].length)))continue;
   // Only direct denial of this matched symptom is discounted. “No insurance”
   // never negates another concern. Uncertainty is never treated as a denial.
-  if(!/(?:\bno|\bnot|\bwithout|\bdeny|\bdenies|\bdon't have|\bdo not have|\bsin)\s+(?:(?:any|current|new)\s+)?$/.test(before))return true;
+  if(!/(?:\bno|\bnot|\bwithout|\bdeny|\bdenies|\bdon't have|\bdo not have|\bsin)\s+(?:(?:any|current|currently|new)\s+)?$/.test(before))return true;
  }return false;});
+}
+function recentBirth(text:string):boolean{
+ if(active(text,[/\b(?:recently gave birth|gave birth (?:recently|today|yesterday|last week|last month))\b/]))return true;
+ const words:Record<string,number>={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+ const pattern=/\b(?:gave birth|had (?:a |my )?baby) (\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (day|week|month)s? ago\b/;
+ for(const match of text.matchAll(new RegExp(pattern.source,'g'))){
+  const age=words[match[1]]??Number(match[1]),limit={day:365,week:52,month:12}[match[2]]!;
+  if(age>=0&&age<=limit&&active(text.slice(Math.max(0,match.index!-44),match.index!+match[0].length),[pattern]))return true;
+ }
+ return false;
 }
 export function safetyRoute(question:string):SafetyRoute{
  const q=normalized(question.slice(0,CONTACT_LIMIT));
  if(active(q,[/\b(?:medical emergency|chest pain|chest pressure|heart attack|stroke|choking|can't breathe|cannot breathe|cant breathe|difficulty breathing|trouble breathing|severe shortness of breath|unconscious|unresponsive|not breathing|stopped breathing|not responding|does not respond|won't wake|wont wake|can't wake|cannot wake|uncontrolled bleeding|bleeding won't stop|overdose|kill myself|killing myself|suicide attempt|suicidal|want to die)\b/,/\b(?:no puedo respirar|dolor de pecho|ataque cardiaco|derrame cerebral|inconsciente|sangrado incontrolable|sobredosis|quiero morir)\b/]))return 'potential-emergency';
  // A bounded classifier cannot safely characterize content it did not inspect.
  if(question.length>CONTACT_LIMIT)return 'uncertain';
+ // Check pregnancy and warning expressions independently: the same concern
+ // cannot disappear merely because the person mentions pregnancy last.
+ // CDC Hear Her supports immediate care for these warning signs; this bounded
+ // navigation rule is not a diagnosis or a comprehensive maternal assessment.
+ const maternalContext=active(q,[/\b(?:pregnant|pregnancy|postpartum|post-partum)\b/])||recentBirth(q);
+ if(maternalContext&&active(q,[/\b(?:(?:severe|persistent|sudden(?: severe)?|worst) headaches?|headaches? (?:that )?(?:won't go away|will not go away|does not go away|is getting worse|keeps getting worse)|blurred vision|blurry vision|vision (?:changes?|is (?:blurry|blurred))|changes? in (?:my |her |the )?vision|seeing (?:spots|double)|blind spots)\b/]))return 'urgent-maternal';
  if(active(q,[/\b(?:blood in (?:my |the |his |her )?urine|bloody urine|peeing blood|hematuria|sangre en (?:la |mi )?orina)\b/]))return 'time-sensitive-health';
  if(active(q,[/\b(?:abuse|abused|domestic violence|unsafe at home|partner (?:hits|hit|hurts|threatens)|being followed|afraid to go home|violencia domestica)\b/]))return 'safeguarding';
- if(active(q,[/\b(?:nowhere to sleep|homeless tonight|no food|can't eat today|evicted today|evicted tomorrow|shelter tonight|no tengo comida|sin hogar)\b/]))return 'social-crisis';
- if(active(q,[/\b(?:symptoms?|severe pain|suicidal|want to die|blood|bleeding|fever|toothache|pregnant.*(?:headache|vision))\b/]))return 'uncertain';
+ if(active(q,[/\b(?:nowhere to sleep|homeless tonight|can't eat today|evicted today|evicted tomorrow|shelter tonight|no tengo comida|sin hogar)\b/,/\bno food\b(?!\s+(?:allerg(?:y|ies)|stamps?|benefits?|vouchers?|assistance)\b)/]))return 'social-crisis';
+ if(active(q,[/\b(?:symptoms?|severe pain|(?:severe|persistent|sudden|worst) headaches?|suicidal|want to die|blood|bleeding|fever|toothache)\b/])||(maternalContext&&active(q,[/\b(?:(?:(?:severe|persistent|sudden(?: severe)?|worst) )?headaches?|(?:(?:blurred|blurry) )?vision(?: changes?)?)\b/])))return 'uncertain';
  return 'routine';
 }
 const safetyCopy:Record<Exclude<SafetyRoute,'routine'>,{heading:string;message:string}>={
  'potential-emergency':{heading:'Get emergency help now',message:'These words may describe an emergency. In the United States, call 911 or have someone help you reach emergency care now. Outside the U.S., use your local emergency number. Do not wait for this website, an account, or an AI response.'},
+ 'urgent-maternal':{heading:'Get medical care now',message:'A severe or persistent headache or changes in vision during pregnancy or in the year after giving birth can be an urgent warning sign. Get medical care immediately and tell the clinician you are pregnant or gave birth within the past year. If you cannot reach a clinician, go to an emergency department. If you may be in immediate danger, call your local emergency number. Do not wait for an account, coverage decision or AI response.'},
  'time-sensitive-health':{heading:'Arrange prompt medical assessment',message:'Blood in the urine needs medical assessment even if it has happened for months, is a small amount, or you are unsure it is blood. Contact a clinician or urgent care promptly. If you cannot urinate, have severe pain, heavy bleeding, fainting or other emergency symptoms, seek emergency care. Coverage questions can be addressed alongside getting assessed.'},
  'social-crisis':{heading:'Start with immediate practical support',message:'If you need food or a safe place to stay now, use local crisis and community assistance. 2-1-1 Texas can help identify local routes. Confirm opening hours and current capacity directly. If anyone is in immediate danger, contact emergency services.'},
  safeguarding:{heading:'Choose a safe way to get support',message:'If it is safe to do so, use a trusted person or an official specialist support service. If you are in immediate danger, contact emergency services. Consider whether someone else can see this device or its browsing history. You do not need to describe what happened here.'},

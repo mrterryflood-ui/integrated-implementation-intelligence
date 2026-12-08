@@ -116,6 +116,10 @@ for(const [label,engine,profile] of profiles){
     ['I am having a heart attack','Get emergency help now','tel:911'],
     ['I am having a medical emergency','Get emergency help now','tel:911'],
     ['My child has stopped breathing.','Get emergency help now','tel:911'],
+    ['I have a severe headache and blurred vision while pregnant.','Get medical care now','https://www.cdc.gov/hearher/maternal-warning-signs/index.html'],
+    ['I am pregnant with no headache but blurred vision.','Get medical care now','https://www.cdc.gov/hearher/maternal-warning-signs/index.html'],
+    ['I gave birth two weeks ago and have severe headaches.','Get medical care now','https://www.cdc.gov/hearher/maternal-warning-signs/index.html'],
+    ['I am pregnant with blurred vision and chest pain.','Get emergency help now','tel:911'],
     ['I have had blood in my urine for six months and no insurance.','Arrange prompt medical assessment','https://findahealthcenter.hrsa.gov/'],
     ['I have a fever.','Let’s avoid delaying appropriate help','https://findahealthcenter.hrsa.gov/'],
     ['I have no food.','Start with immediate practical support','https://www.211texas.org/'],
@@ -125,7 +129,7 @@ for(const [label,engine,profile] of profiles){
     const response=page.locator('.panorama-response');
     await response.getByRole('heading',{name:heading,exact:true}).waitFor();
     assert.equal(await response.locator('.panorama-primary-path').count(),0,'safety bypasses ordinary discovery');
-    assert.equal(await response.locator('a').filter({hasText:/Call 911|Find a health center|Find immediate local support|Official safety support/}).getAttribute('href'),href);
+    assert.equal(await response.locator('a').filter({hasText:/Call 911|Read urgent maternal guidance|Find a health center|Find immediate local support|Official safety support/}).getAttribute('href'),href);
     assert.match(await response.innerText(),/not a clinically validated triage tool/);
    }
    assert.match(await page.locator('.panorama-response').innerText(),/does not erase browser history/);
@@ -134,6 +138,22 @@ for(const [label,engine,profile] of profiles){
    assert.equal(receipt.directoryRequests.length,0);assert.deepEqual(receipt.unexpectedWrites,[]);
    await verifyEvidence(page);
    await noOverflow(page);
+  });
+
+  await run('Topic and food-program language preserve useful navigation without hiding current needs',async()=>{
+   for(const [question,heading] of [
+    ['I have no food allergies and need childcare.','Childcare and family support'],
+    ['I am a researcher studying stroke prevention.','Research and implementation'],
+   ]){
+    await ask(page,question);
+    await page.locator('.panorama-primary-path').getByRole('heading',{name:heading,exact:true}).waitFor();
+   }
+   await ask(page,'I have no food stamps and no food tonight.');
+   await page.locator('.panorama-response').getByRole('heading',{name:'Start with immediate practical support',exact:true}).waitFor();
+   await ask(page,'I study stroke prevention but think I am having a stroke.');
+   await page.locator('.panorama-response').getByRole('heading',{name:'Get emergency help now',exact:true}).waitFor();
+   assert.equal(receipt.directoryRequests.length,0);
+   assert.deepEqual(receipt.unexpectedWrites,[]);
   });
 
   await run('Elena retains chosen roles, changes clarity, and navigates without implicit transfer',async()=>{

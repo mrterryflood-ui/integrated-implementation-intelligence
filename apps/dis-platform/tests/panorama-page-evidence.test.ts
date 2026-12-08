@@ -47,6 +47,9 @@ test("public design evidence separates supported rationale, source limits and ca
   assert.match(PANORAMA_EVIDENCE_SOURCES.deidentification.limits, /not an HHS safe harbor/);
   assert.match(PANORAMA_EVIDENCE_SOURCES.identity.limits, /link alone does not verify/);
   assert.match(PANORAMA_EVIDENCE_SOURCES.hematuria.limits, /not a diagnosis/);
+  assert.match(PANORAMA_EVIDENCE_SOURCES.maternalWarningSigns.supports, /immediate medical care/);
+  assert.match(PANORAMA_EVIDENCE_SOURCES.maternalWarningSigns.limits, /does not validate/);
+  assert.ok(getPageEvidence('/').sources.includes(PANORAMA_EVIDENCE_SOURCES.maternalWarningSigns));
   assert.match(PANORAMA_EVIDENCE_SOURCES.emergencyGuidance.limits, /not exhaustive/);
   assert.match(PANORAMA_EVIDENCE_SOURCES.safeguarding.limits, /cannot erase browsing history/);
 });

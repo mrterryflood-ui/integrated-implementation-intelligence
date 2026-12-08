@@ -10,10 +10,10 @@ const REQUIRED_TOOL_FILES = ['gate.mjs', 'gate.test.mjs', 'fixture.mjs', 'iron_g
   'package.json', 'package-lock.json', 'README.md', 'static-delivery.test.mjs',
   'validation-inputs.test.mjs', 'mirror-integrity.mjs', 'mirror-integrity.test.mjs',
   'ucd-implementation.mjs', 'ucd-implementation.test.mjs',
-  'portable-release.mjs', 'portable-release.test.mjs'];
+  'portable-release.mjs', 'portable-release.test.mjs', 'local-research.mjs', 'local-research.test.mjs'];
 const REQUIRED_REPOSITORY_FILES = ['schemas/iss-manifest.schema.json',
   'docs/engineering/ISS-EBEAS-1.1.md', 'docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md',
-  'docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md'];
+  'docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md', 'docs/engineering/ISS-EBEAS-LOCAL-RESEARCH-2026-12-08.md'];
 const HASH = /^[a-f0-9]{64}$/;
 
 export function verifyMirror(root = path.resolve(HERE, '../..')) {

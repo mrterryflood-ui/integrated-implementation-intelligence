@@ -50,6 +50,22 @@ export function validRate(s:Stratum):number|null{
  if(rateRefusal(s)!==null)return null;
  return Math.round((Number(s.observed.trim())/Number(s.eligible.trim()))*1000)/10;
 }
+// A printed one-decimal rate is a band, not a point estimate: 0.1 percent covers
+// 50 to 150 per 100,000, so a rate at the bottom of the band is overstated twofold
+// by the printed figure. The band is computed in integer per-100,000 units so its
+// edges are exact. Below 1 percent the band is shown beside the rate; at and above
+// 1 percent the half-width is under 5 percent of the value and the band is omitted.
+export type RateBand={percent:number;per100k:number;per100kLow:number;per100kHigh:number;low:number;high:number;material:boolean};
+export function rateBand(pct:number):RateBand{
+ const per100k=Math.round(pct*1000),per100kLow=Math.max(0,per100k-50),per100kHigh=per100k+50;
+ return {percent:pct,per100k,per100kLow,per100kHigh,low:per100kLow/1000,high:per100kHigh/1000,material:pct>0&&pct<1};
+}
+export function rateText(s:Stratum):string{
+ const pct=validRate(s);
+ if(pct===null)return "No valid comparable rate";
+ const band=rateBand(pct);
+ return band.material?pct+"% ("+band.per100kLow+" to "+band.per100kHigh+" per 100,000)":pct+"%";
+}
 export function auditInquiry(q:Inquiry):Audit{
  const active=q.observations.filter(o=>o.enabled);
  const complete=active.filter(o=>o.name.trim()&&o.reading.trim());
@@ -69,7 +85,7 @@ export function auditInquiry(q:Inquiry):Audit{
   "non-integer entry":"Enter these numerator/denominator pairs as whole-number counts before interpreting nested rates: this worksheet reports counts over an eligible denominator and does not convert a rate written as a decimal.",
   "denominator not positive":"These eligible denominators are not positive whole numbers, so no rate can be computed from them.",
   "numerator exceeds denominator":"These numerators exceed their own eligible denominators, so no rate can be computed from them.",
-  "below display resolution":"These non-zero counts round to 0.0 percent at this worksheet's one decimal place (below 0.05 percent, or 50 per 100,000), so they are refused rather than shown as 0%.",
+  "below display resolution":"These non-zero counts round to 0.0 percent at this worksheet's one decimal place (below 0.05 percent, or 50 per 100,000), so they are refused rather than shown as 0%. A rate at or just above that boundary is printed as 0.1 percent, which covers 50 to 150 per 100,000: the printed figure is the middle of that band, so it doubles a rate sitting on the boundary.",
  };
  const refusalNames:Partial<Record<NonNullable<RateRefusal>,string[]>>={};
  for(const s of q.strata){
@@ -119,7 +135,7 @@ export function createBrief(q:Inquiry):string{
   "Comparison boundary: "+IMPLEMENTATION_TERMS[0].boundary,
   "",
   "NESTED GROUPS AND DENOMINATORS",
-  ...(q.strata.length?q.strata.map(s=>"- "+(s.name.trim()||"Unnamed layer")+": observed="+(s.observed.trim()||"not supplied")+"; eligible="+(s.eligible.trim()||"not supplied")+"; "+(validRate(s)===null?"No valid comparable rate":validRate(s)+"% of the user-entered eligible denominator")+"; "+(s.finding.trim()||"no accompanying interpretation")+"; source: "+(s.source.trim()||"not provided")):["No nested data supplied."]),
+  ...(q.strata.length?q.strata.map(s=>"- "+(s.name.trim()||"Unnamed layer")+": observed="+(s.observed.trim()||"not supplied")+"; eligible="+(s.eligible.trim()||"not supplied")+"; "+(validRate(s)===null?"No valid comparable rate":rateText(s)+" of the user-entered eligible denominator")+"; "+(s.finding.trim()||"no accompanying interpretation")+"; source: "+(s.source.trim()||"not provided")):["No nested data supplied."]),
   "",
   "CROSS-DOMAIN HYPOTHESIS â TRANSFER NOT PROVEN",
   "Candidate mechanism: "+(q.mechanism.trim()||"Not proposed"),
@@ -178,7 +194,7 @@ export async function buildRosettaInquiryTransfer(q:Inquiry,options:{bundleId?:s
    o,[],o.enabled?limits:'This instrument was deselected by the user. The retained original preserves its complete content; the review summary does not transfer its reading. '+limits)),
   ...snapshot.strata.map((s,index)=>record('rosetta-layer-'+(index+1),'context','Nested group '+(index+1)+' â '+supplied(s.name),[
    'USER-ENTERED COUNTS; NOT INDEPENDENTLY VERIFIED.','Group: '+supplied(s.name),'Observed numerator: '+supplied(s.observed),
-   'Eligible denominator: '+supplied(s.eligible),'Displayed rate: '+(validRate(s)===null?'No valid comparable rate':validRate(s)+'%'),
+   'Eligible denominator: '+supplied(s.eligible),'Displayed rate: '+rateText(s),
    'Source supplied: '+supplied(s.source),'Reported interpretation: '+supplied(s.finding),'Missing counts are not zero. These counts alone do not establish causation.',
   ].join('\n'),s)),
   record('rosetta-hypotheses','connection','Hypotheses, alternative conditions and transfer limits',[

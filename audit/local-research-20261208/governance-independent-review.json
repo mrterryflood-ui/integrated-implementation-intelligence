@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "kind": "INDEPENDENT_GOVERNANCE_SOURCE_REVIEW",
+  "recordedAt": "2026-12-08T12:57:09.544008+00:00",
+  "reviewer": "/root/governance_independent",
+  "builder": "/root/official_packet",
+  "decision": "ALLOW_SOURCE_INTEGRATION",
+  "repository": "mrterryflood-ui/integrated-implementation-intelligence",
+  "canonicalBaseRevision": "83ee339433180d4220854da5cbbdaadcaa620472",
+  "canonicalBaseTree": "65e4cacf236197af1b30670bbd62cd15e3f315d3",
+  "candidateRevision": null,
+  "candidateIdentityKind": "EXACT_13_FILE_INVENTORY_BEFORE_COMMIT",
+  "candidateInventorySha256": "b93da346faae92f1f629bab1dcabf273e2e64085879e53aa10514eaaf78ee71e",
+  "changedFiles": [
+    {
+      "path": "docs/build-ledger.md",
+      "mode": "100644",
+      "baseGitBlob": "649c637d5eb164051632d2b6eafb7de89be7233f",
+      "candidateSha256": "47c17a28c0ab19f37b69d7593a29af4c6886ce4926176e9f2cc69823861f1be7",
+      "candidateGitBlob": "2fb7f9a92fe9433bc7ecf51223df3093d9823241"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-1.1.md",
+      "mode": "100644",
+      "baseGitBlob": "2e13a5a2e879989c392756cfb70c7e8073d7b879",
+      "candidateSha256": "9db8a846633f46a95d8c6c346b86791c204d86c3c0a4d066721f05e944522712",
+      "candidateGitBlob": "55bd4c4bcbdf89fdb0e94ec9a6f3a51b6eea0739"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md",
+      "mode": "100644",
+      "baseGitBlob": "ba18dc4f4d73d1afd4a65480e6d244ff98b45ff8",
+      "candidateSha256": "96c77902670bdf23a0853b821c0bc7721ee423e693b26ced624e71ffd092cd89",
+      "candidateGitBlob": "2256c98515b10c0884cfd84e375b38677193dfa6"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md",
+      "mode": "100644",
+      "baseGitBlob": "935d22362e49af3e33b44bba709662afdb41e802",
+      "candidateSha256": "d31e70f1615d27ca314e1d4063c8b26766be0dd78d5c7507fcc3563c53c0feaa",
+      "candidateGitBlob": "35b6133f2945724881cfc76d79abec3a84bfdab7"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-LOCAL-RESEARCH-2026-12-08.md",
+      "mode": "100644",
+      "baseGitBlob": null,
+      "candidateSha256": "3121c463d3ad56417255c0dec7bd281bb4c45faf38d083fc4ef8854fc66fe137",
+      "candidateGitBlob": "42eb05d2dae362773051c2c707fa085d8454bb6e"
+    },
+    {
+      "path": "schemas/iss-manifest.schema.json",
+      "mode": "100644",
+      "baseGitBlob": "7bc0a775f4d510e7e52707032fdd894aed6a8089",
+      "candidateSha256": "377931baf78207b24edd1ec3507c4aabb4182e1c2768556edfa7e728a16ce0f8",
+      "candidateGitBlob": "a83a36e9bce197c42c077ef07b0b93c6c949ace0"
+    },
+    {
+      "path": "tools/iss-ebeas/README.md",
+      "mode": "100644",
+      "baseGitBlob": "69a79dc8a7c21b6d7c972e6d7d91f75dff153d06",
+      "candidateSha256": "57967aff80cdd3c87cd67bfb2940ead3655e0cd10a045e170be0fcd9f9f56661",
+      "candidateGitBlob": "8d35e98a16de44c29c4296071ad09feeb06525ea"
+    },
+    {
+      "path": "tools/iss-ebeas/gate.mjs",
+      "mode": "100644",
+      "baseGitBlob": "eb9e7ce5a7e955a23b4a335df247479c6340be91",
+      "candidateSha256": "53d459550419f8736f2670a1195aa7ae5c7d88386b761c9cf3277895201fe08a",
+      "candidateGitBlob": "a1cafdec6819bb97ba15c87657f921e73b361bc0"
+    },
+    {
+      "path": "tools/iss-ebeas/gate.test.mjs",
+      "mode": "100644",
+      "baseGitBlob": "51e8db02aa3167bdd91220f3fa75dfe077517311",
+      "candidateSha256": "96adafccb32d72cb9ec44b761c547dfcb556461317dc000189e523a5a1d0299a",
+      "candidateGitBlob": "2a37eb68134d51352ec4d348cd090ceb8936ac21"
+    },
+    {
+      "path": "tools/iss-ebeas/local-research.mjs",
+      "mode": "100644",
+      "baseGitBlob": null,
+      "candidateSha256": "a4adcc8af4b7b7b771641fa23755454949dc98e52ce095128d9f6b7fd344a8e0",
+      "candidateGitBlob": "4702d6ef830317cb90d12b9eb2e4531368dbecc6"
+    },
+    {
+      "path": "tools/iss-ebeas/local-research.test.mjs",
+      "mode": "100644",
+      "baseGitBlob": null,
+      "candidateSha256": "8cb80a0df78198c4f5796546ac86fae06d297e40a97495fc15cb92b4c6840833",
+      "candidateGitBlob": "52caa0fdd344f8a7ee4de1ab2568751d66e75992"
+    },
+    {
+      "path": "tools/iss-ebeas/mirror-integrity.mjs",
+      "mode": "100644",
+      "baseGitBlob": "6c292b7a205a04cbe50c2c81defda5ab74db03db",
+      "candidateSha256": "e942c75120b30cd2b25aecf6f52eb4014896bae378b62638b583106a18228864",
+      "candidateGitBlob": "8ee155ba2a15535ae9a284a26e6c279f4c744443"
+    },
+    {
+      "path": "tools/iss-ebeas/origin.json",
+      "mode": "100644",
+      "baseGitBlob": "895d0eabf578ace48581a661790c7689c23e364f",
+      "candidateSha256": "0f4f55c5bf2405ef2d338ea51757ba589a1cba1878b7a497fcb124774f5248c4",
+      "candidateGitBlob": "61b3c9c86fc46b1feb835b997383fbcca088dc75"
+    }
+  ],
+  "independentBaseVerification": {
+    "method": "Read GitHub Git commit and recursive tree; matched10 pre-existing local baseline blob IDs and identified3 new files.",
+    "matchedExistingBlobs": 10,
+    "newFiles": 3
+  },
+  "tests": {
+    "fullSuite": {
+      "executed": 353,
+      "passed": 352,
+      "failed": 0,
+      "skipped": 1,
+      "skipReason": "Existing optional actual-cosign negative; configured cosign binary unavailable."
+    },
+    "independentAdversarial": {
+      "executed": 26,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    "boundedPressure": {
+      "version": 1,
+      "reviewer": "/root/governance_independent",
+      "node": "v24.22.3",
+      "protocolSha256": "ec45e35b9b34cac528a8cc20c3583ab5821e0dbc5766f94dd629c02947c2f144",
+      "sourceScope": "Exact canonical 13-file candidate inventoried in governance-independent-review.json",
+      "attemptsSha256": "86610ae67c31d5d05f5a29e3cde20e2be98ddd3bd61242500e41ab3ba2aa31a2",
+      "batches": [
+        {
+          "mode": "SIMULATED_IN_PROCESS",
+          "batch": 1,
+          "seed": 163517,
+          "executed": 100,
+          "passed": 100,
+          "failed": 0,
+          "skipped": 0,
+          "firstAttemptRate": 1
+        },
+        {
+          "mode": "SIMULATED_IN_PROCESS",
+          "batch": 2,
+          "seed": 390761,
+          "executed": 100,
+          "passed": 100,
+          "failed": 0,
+          "skipped": 0,
+          "firstAttemptRate": 1
+        },
+        {
+          "mode": "SIMULATED_IN_PROCESS",
+          "batch": 3,
+          "seed": 608497,
+          "executed": 100,
+          "passed": 100,
+          "failed": 0,
+          "skipped": 0,
+          "firstAttemptRate": 1
+        },
+        {
+          "mode": "ACTUAL_LOCAL_CLI",
+          "batch": 1,
+          "seed": 214519,
+          "executed": 100,
+          "passed": 100,
+          "failed": 0,
+          "skipped": 0,
+          "firstAttemptRate": 1
+        },
+        {
+          "mode": "ACTUAL_LOCAL_CLI",
+          "batch": 2,
+          "seed": 431993,
+          "executed": 100,
+          "passed": 100,
+          "failed": 0,
+          "skipped": 0,
+          "firstAttemptRate": 1
+        },
+        {
+          "mode": "ACTUAL_LOCAL_CLI",
+          "batch": 3,
+          "seed": 829037,
+          "executed": 100,
+          "passed": 100,
+          "failed": 0,
+          "skipped": 0,
+          "firstAttemptRate": 1
+        }
+      ],
+      "executed": 600,
+      "failed": 0,
+      "status": "PASSED_DECLARED_GOVERNANCE_CONFORMANCE_SCOPE",
+      "limitations": [
+        "Observed software-conformance rates. Expected malformed/scope-violating inputs must fail. This is not mission effectiveness, product acceptance or statistical reliability.",
+        "Actual local CLI is the non-browser runtime equivalent only. No external hosting, production user, paid service or signing operation was invoked.",
+        "Fixture generation shares the builder valid-input constructor; the varied attack cases, expectations and actual CLI verification were independently authored.",
+        "These 600 synthetic software cases do not establish independence or representativeness for a population reliability estimate."
+      ]
+    }
+  },
+  "legacyBranches": {
+    "staticIfThen": "IDENTICAL",
+    "authenticatedSpaIfThen": "IDENTICAL",
+    "legacyFallback": "IDENTICAL",
+    "implementationControlThenElse": "IDENTICAL"
+  },
+  "unresolvedImplementationFindings": [],
+  "observations": [
+    {
+      "id": "GOV-REVIEW-01",
+      "status": "VERIFIED_SOFTWARE",
+      "finding": "Exclusive fixed loopback/public-synthetic contract rejects mixed runtimes, network expansion, protected data, hardware and false cryptography claims."
+    },
+    {
+      "id": "GOV-REVIEW-02",
+      "status": "VERIFIED_SOFTWARE",
+      "finding": "Declared root/CLI/web/legacy entries plus authorization/proposal bytes enter the validation inventory; missing files, tampering and unsafe links fail."
+    },
+    {
+      "id": "GOV-REVIEW-03",
+      "status": "VERIFIED_SOFTWARE",
+      "finding": "Independent reviews bind exact repository/revision/source/validation/boundary and artifact hashes. Self-review, missing coverage and unbound artifacts fail."
+    },
+    {
+      "id": "GOV-REVIEW-04",
+      "status": "VERIFIED_SOFTWARE",
+      "finding": "Named vendors remain NOT_RUN/NOT_VERIFIED. Procedure authorization cannot assert final-head review, deployment or signature."
+    },
+    {
+      "id": "GOV-REVIEW-05",
+      "status": "VERIFIED_SOFTWARE",
+      "finding": "Build remains NOT_EVALUATED. Actual-human, unresolved implementation, IRON and signature failures retain existing stage blocks."
+    }
+  ],
+  "integrationConditions": [
+    "Apply only the13 reviewed files to the complete authoritative canonical tree; do not use the scoped checkout as a replacement tree.",
+    "Re-read canonical head and reconcile concurrent append-only ledger changes; any material changed byte requires scoped re-review.",
+    "Root must obtain actual hosted CI for the resulting candidate and verify source-only hosting consequences before merging.",
+    "Lunar adoption needs its own truthful manifest, declared entrypoint inventory and actual candidate-specific instruments/reviews. This record is not that application review."
+  ],
+  "limitations": [
+    "This is an unsigned independent agent source review, not authenticated human approval or external certification.",
+    "The gate validates record consistency and hashes, not the original truth of observations or identity of a claimed owner/reviewer. Actual records remain required.",
+    "Automatic inventory covers declared paths; a reviewer must discover omissions and verify every actual runtime entrypoint.",
+    "The extra tests reuse the builder valid-fixture constructor, while their adversarial mutations, expectations and actual CLI execution checks were independently authored.",
+    "The600 pressure cases are bounded synthetic software-conformance trials, not production, user experience, mission effectiveness or population reliability evidence.",
+    "No real cosign negative ran; no signing, HoundDog, Bugbot, deployment, real-user acceptance or physical mission validation is claimed.",
+    "The complete repository application/hosting state and canonical script parity outside the scoped materialization remain root integration checks."
+  ],
+  "signature": "UNSIGNED_REVIEW_RECORD",
+  "deploymentGranted": false,
+  "applicationReleaseAccepted": false,
+  "artifacts": [
+    {
+      "path": "independent-base-observation.json",
+      "sha256": "9fe827f7e66bae01b66e833a332ebf08ea344b21fa3ddc53a9afd56570480154"
+    },
+    {
+      "path": "independent-reviewed-inventory.json",
+      "sha256": "3ca9ed8fed6e95a4c0b7800d92cd329cdb3b506d95f356960b81ce4bf38c798d"
+    },
+    {
+      "path": "independent-suite.tap",
+      "sha256": "5aa3de94bb392482db3455bfd354c05f37346a2738c1f266bf987135da90f848"
+    },
+    {
+      "path": "independent-adversarial.test.mjs",
+      "sha256": "bc0aac0f570734010aaed6e87f5468c56ac0dcb59847a7b8be74774016c865da"
+    },
+    {
+      "path": "independent-adversarial.tap",
+      "sha256": "473a70b1d0d15a13d48eebfd2cf860ce764d806788829a3dd782a45305570e0c"
+    },
+    {
+      "path": "independent-fixture-loader.mjs",
+      "sha256": "099d7f3e931906e12632b315124a8f180e95c291799e9005e571952984f0454c"
+    },
+    {
+      "path": "independent-pressure.mjs",
+      "sha256": "e39ad472e4642089eb818a6e110f94df6be91ffba23c4d1e20ed8be47ab35480"
+    },
+    {
+      "path": "independent-pressure-protocol.json",
+      "sha256": "ec45e35b9b34cac528a8cc20c3583ab5821e0dbc5766f94dd629c02947c2f144"
+    },
+    {
+      "path": "independent-pressure-attempts.jsonl",
+      "sha256": "86610ae67c31d5d05f5a29e3cde20e2be98ddd3bd61242500e41ab3ba2aa31a2"
+    },
+    {
+      "path": "independent-pressure-report.json",
+      "sha256": "31cbf4f123a82ab0ef85011e94f85b5bcfd198b801f50959a0f4da26fe8e106d"
+    },
+    {
+      "path": "independent-pressure.log",
+      "sha256": "96f523bf74bc60884fefc6804f66e82a09bcda736baf1903e65a847f6fee3c8d"
+    }
+  ]
+}

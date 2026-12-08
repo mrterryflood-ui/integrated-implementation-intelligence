@@ -1,0 +1,98 @@
+{
+  "canonicalBase": "83ee339433180d4220854da5cbbdaadcaa620472",
+  "canonicalTree": "65e4cacf236197af1b30670bbd62cd15e3f315d3",
+  "files": [
+    {
+      "path": "docs/build-ledger.md",
+      "mode": "100644",
+      "baseGitBlob": "649c637d5eb164051632d2b6eafb7de89be7233f",
+      "candidateSha256": "47c17a28c0ab19f37b69d7593a29af4c6886ce4926176e9f2cc69823861f1be7",
+      "candidateGitBlob": "2fb7f9a92fe9433bc7ecf51223df3093d9823241"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-1.1.md",
+      "mode": "100644",
+      "baseGitBlob": "2e13a5a2e879989c392756cfb70c7e8073d7b879",
+      "candidateSha256": "9db8a846633f46a95d8c6c346b86791c204d86c3c0a4d066721f05e944522712",
+      "candidateGitBlob": "55bd4c4bcbdf89fdb0e94ec9a6f3a51b6eea0739"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md",
+      "mode": "100644",
+      "baseGitBlob": "ba18dc4f4d73d1afd4a65480e6d244ff98b45ff8",
+      "candidateSha256": "96c77902670bdf23a0853b821c0bc7721ee423e693b26ced624e71ffd092cd89",
+      "candidateGitBlob": "2256c98515b10c0884cfd84e375b38677193dfa6"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md",
+      "mode": "100644",
+      "baseGitBlob": "935d22362e49af3e33b44bba709662afdb41e802",
+      "candidateSha256": "d31e70f1615d27ca314e1d4063c8b26766be0dd78d5c7507fcc3563c53c0feaa",
+      "candidateGitBlob": "35b6133f2945724881cfc76d79abec3a84bfdab7"
+    },
+    {
+      "path": "docs/engineering/ISS-EBEAS-LOCAL-RESEARCH-2026-12-08.md",
+      "mode": "100644",
+      "baseGitBlob": null,
+      "candidateSha256": "3121c463d3ad56417255c0dec7bd281bb4c45faf38d083fc4ef8854fc66fe137",
+      "candidateGitBlob": "42eb05d2dae362773051c2c707fa085d8454bb6e"
+    },
+    {
+      "path": "schemas/iss-manifest.schema.json",
+      "mode": "100644",
+      "baseGitBlob": "7bc0a775f4d510e7e52707032fdd894aed6a8089",
+      "candidateSha256": "377931baf78207b24edd1ec3507c4aabb4182e1c2768556edfa7e728a16ce0f8",
+      "candidateGitBlob": "a83a36e9bce197c42c077ef07b0b93c6c949ace0"
+    },
+    {
+      "path": "tools/iss-ebeas/README.md",
+      "mode": "100644",
+      "baseGitBlob": "69a79dc8a7c21b6d7c972e6d7d91f75dff153d06",
+      "candidateSha256": "57967aff80cdd3c87cd67bfb2940ead3655e0cd10a045e170be0fcd9f9f56661",
+      "candidateGitBlob": "8d35e98a16de44c29c4296071ad09feeb06525ea"
+    },
+    {
+      "path": "tools/iss-ebeas/gate.mjs",
+      "mode": "100644",
+      "baseGitBlob": "eb9e7ce5a7e955a23b4a335df247479c6340be91",
+      "candidateSha256": "53d459550419f8736f2670a1195aa7ae5c7d88386b761c9cf3277895201fe08a",
+      "candidateGitBlob": "a1cafdec6819bb97ba15c87657f921e73b361bc0"
+    },
+    {
+      "path": "tools/iss-ebeas/gate.test.mjs",
+      "mode": "100644",
+      "baseGitBlob": "51e8db02aa3167bdd91220f3fa75dfe077517311",
+      "candidateSha256": "96adafccb32d72cb9ec44b761c547dfcb556461317dc000189e523a5a1d0299a",
+      "candidateGitBlob": "2a37eb68134d51352ec4d348cd090ceb8936ac21"
+    },
+    {
+      "path": "tools/iss-ebeas/local-research.mjs",
+      "mode": "100644",
+      "baseGitBlob": null,
+      "candidateSha256": "a4adcc8af4b7b7b771641fa23755454949dc98e52ce095128d9f6b7fd344a8e0",
+      "candidateGitBlob": "4702d6ef830317cb90d12b9eb2e4531368dbecc6"
+    },
+    {
+      "path": "tools/iss-ebeas/local-research.test.mjs",
+      "mode": "100644",
+      "baseGitBlob": null,
+      "candidateSha256": "8cb80a0df78198c4f5796546ac86fae06d297e40a97495fc15cb92b4c6840833",
+      "candidateGitBlob": "52caa0fdd344f8a7ee4de1ab2568751d66e75992"
+    },
+    {
+      "path": "tools/iss-ebeas/mirror-integrity.mjs",
+      "mode": "100644",
+      "baseGitBlob": "6c292b7a205a04cbe50c2c81defda5ab74db03db",
+      "candidateSha256": "e942c75120b30cd2b25aecf6f52eb4014896bae378b62638b583106a18228864",
+      "candidateGitBlob": "8ee155ba2a15535ae9a284a26e6c279f4c744443"
+    },
+    {
+      "path": "tools/iss-ebeas/origin.json",
+      "mode": "100644",
+      "baseGitBlob": "895d0eabf578ace48581a661790c7689c23e364f",
+      "candidateSha256": "0f4f55c5bf2405ef2d338ea51757ba589a1cba1878b7a497fcb124774f5248c4",
+      "candidateGitBlob": "61b3c9c86fc46b1feb835b997383fbcca088dc75"
+    }
+  ],
+  "inventorySha256": "b93da346faae92f1f629bab1dcabf273e2e64085879e53aa10514eaaf78ee71e"
+}

@@ -1,18 +1,18 @@
 {
   "standard": "ISS-EBEAS",
   "version": "1.1.0",
-  "interpretationVersion": "1.1.0-evidence.4-authenticated-spa",
+  "interpretationVersion": "1.1.0-evidence.5-local-research-loopback",
   "canonicalRepository": "mrterryflood-ui/integrated-implementation-intelligence",
   "governingBaselineRevision": "92da411efb255183ebf7bfec3c99a095c76c4256",
   "ironVersion": "1.0.0",
   "ironPolicySha256": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3",
   "sourceFiles": {
-    "README.md": "609faa13df2a258b44c56bd06d98b2eeb7b67a864ecd3229740177b25d93a87f",
+    "README.md": "57967aff80cdd3c87cd67bfb2940ead3655e0cd10a045e170be0fcd9f9f56661",
     "fixture.mjs": "75d9dbd293b87bd8fea910b5fc2b403dcc596ea842f8e99a9c6af65cbc32e8a4",
-    "gate.mjs": "e1829ce1a4a0d5332c45392548cea56352442bac45e8edcc5e2d61d2583ed736",
-    "gate.test.mjs": "8985911da29c1e973dad8dacf3aafa3cda3dbc43dd8dc5b232540acf2d887893",
+    "gate.mjs": "53d459550419f8736f2670a1195aa7ae5c7d88386b761c9cf3277895201fe08a",
+    "gate.test.mjs": "96adafccb32d72cb9ec44b761c547dfcb556461317dc000189e523a5a1d0299a",
     "iron_gate.py": "e9c7b16d4427564c4a2797e1583fd39742993ac22d746227fdab6917f7449a14",
-    "mirror-integrity.mjs": "7e35b228dbabad31c5638b6d95e55a4370953204a55367c5bd14ec8a502ee09f",
+    "mirror-integrity.mjs": "e942c75120b30cd2b25aecf6f52eb4014896bae378b62638b583106a18228864",
     "mirror-integrity.test.mjs": "c5f986f872e70521d82c5d705d7be099ebe2544a166ea195d985d8716f2bb2fb",
     "package-lock.json": "ea8a607eb3abbedfe1bd37b18d2ff8bd6a844c837b5c2955547997cd603574b7",
     "package.json": "1b5b3bbaa7828ded0bfeafabf62d9a16d55309c5722b50a1a9face283a11d9d3",
@@ -21,24 +21,29 @@
     "ucd-implementation.mjs": "0bfdac35f24bb1e4ee73529a8e15548e3f33c985f3b50e6012ce19586ff65029",
     "ucd-implementation.test.mjs": "c0c65f65c8a1367ca8865b860fccc6f2e733b8d7f5d16b235be2de1256474612",
     "portable-release.mjs": "35df743ae640c5a51500544aa3275f17fa304c74ee06c1f8a7b4d609b3df9a79",
-    "portable-release.test.mjs": "0b7fc59921a8956553945f8f5e3ead2944721b7cc92ec41cb72752c1ba6d7764"
+    "portable-release.test.mjs": "0b7fc59921a8956553945f8f5e3ead2944721b7cc92ec41cb72752c1ba6d7764",
+    "local-research.mjs": "a4adcc8af4b7b7b771641fa23755454949dc98e52ce095128d9f6b7fd344a8e0",
+    "local-research.test.mjs": "8cb80a0df78198c4f5796546ac86fae06d297e40a97495fc15cb92b4c6840833"
   },
   "meaning": "File integrity and source attribution only. Not a signature, deployment, or product acceptance.",
   "supportedInterpretations": [
     "1.1.0-evidence.1",
     "1.1.0-evidence.2-static",
     "1.1.0-evidence.3-validation",
-    "1.1.0-evidence.4-authenticated-spa"
+    "1.1.0-evidence.4-authenticated-spa",
+    "1.1.0-evidence.5-local-research-loopback"
   ],
-  "sourceParentRevision": "bf7423b2d0a7a082dd6aa240dbccc08446e93738",
+  "sourceParentRevision": "83ee339433180d4220854da5cbbdaadcaa620472",
   "repositoryFiles": {
-    "schemas/iss-manifest.schema.json": "0851440cd1eafe0e0278277ca7b6e016f09adb1f4b41002fd86b60390e3983f7",
-    "docs/engineering/ISS-EBEAS-1.1.md": "7119522c4db4b7e388fb52fe47e55c8267c8fabd59adcb855767cb9d8ede4c7a",
-    "docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md": "ecb21b3ef4aed9bdf16c9650a39b032b0269b6523977d6675cf912bf74de69c4",
-    "docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md": "fa71dcc9cec0d11bec4d075c5d79e595266c5cce7601da42645c03c11611f26c",
-    "docs/engineering/ISS-UCD-IS-SUPPLEMENT-2026-12-03.md": "7c5c8572fc72eb23c351268d75b5d455bbe9516e405cf77ba3c16afdb8f2b4b8"
+    "schemas/iss-manifest.schema.json": "377931baf78207b24edd1ec3507c4aabb4182e1c2768556edfa7e728a16ce0f8",
+    "docs/engineering/ISS-EBEAS-1.1.md": "9db8a846633f46a95d8c6c346b86791c204d86c3c0a4d066721f05e944522712",
+    "docs/engineering/ISS-EBEAS-RELEASE-CHECKLIST.md": "96c77902670bdf23a0853b821c0bc7721ee423e693b26ced624e71ffd092cd89",
+    "docs/engineering/ISS-EBEAS-VALIDATION-MIRROR.md": "d31e70f1615d27ca314e1d4063c8b26766be0dd78d5c7507fcc3563c53c0feaa",
+    "docs/engineering/ISS-UCD-IS-SUPPLEMENT-2026-12-03.md": "7c5c8572fc72eb23c351268d75b5d455bbe9516e405cf77ba3c16afdb8f2b4b8",
+    "docs/engineering/ISS-EBEAS-LOCAL-RESEARCH-2026-12-08.md": "3121c463d3ad56417255c0dec7bd281bb4c45faf38d083fc4ef8854fc66fe137"
   },
   "supplements": [
-    "ISS-UCD-IS-2026-12-03"
+    "ISS-UCD-IS-2026-12-03",
+    "ISS-EBEAS-LOCAL-RESEARCH-2026-12-08"
   ]
 }

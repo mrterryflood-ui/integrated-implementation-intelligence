@@ -13,6 +13,7 @@ import './static-delivery.test.mjs';
 import './validation-inputs.test.mjs';
 import './mirror-integrity.test.mjs';
 import './ucd-implementation.test.mjs';
+import './local-research.test.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const schema=JSON.parse(fs.readFileSync(path.join(here,'../../schemas/iss-manifest.schema.json'),'utf8'));
