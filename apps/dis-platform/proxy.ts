@@ -37,6 +37,17 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
     destination.pathname = req.nextUrl.pathname; destination.search = req.nextUrl.search;
     return NextResponse.redirect(destination, 308);
   }
+  // panoramawraparound.com is the Wraparound entry domain. Sign-in, sessions and
+  // writes stay on the one configured origin, so safe navigation is sent there:
+  // the bare domain opens the Wraparound section, any path keeps its path.
+  const panoramaHost = req.headers.get('host');
+  if ((req.method === 'GET' || req.method === 'HEAD') && (panoramaHost === 'panoramawraparound.com' || panoramaHost === 'www.panoramawraparound.com') &&
+      (process.env.DIS_PUBLIC_ORIGIN === 'https://www.dynamicintel.io' || process.env.DIS_PUBLIC_ORIGIN === 'https://www.dynamicintel.io/')) {
+    const destination = new URL('https://www.dynamicintel.io');
+    destination.pathname = req.nextUrl.pathname; destination.search = req.nextUrl.search;
+    if (destination.pathname === '/' && !destination.search) destination.hash = 'wraparound';
+    return NextResponse.redirect(destination, 308);
+  }
   // Vendor metadata is public and contains no user, organization, or token data.
   if (req.method === "GET" && req.nextUrl.pathname === "/api/integrations/decisions/client") return NextResponse.next();
   if (productionIdentityBlocked(process.env)) {
