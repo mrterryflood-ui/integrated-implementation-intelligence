@@ -1,5 +1,6 @@
 import {BARRIERS,COVERAGE_STEPS,EVIDENCE_KINDS,HOUSEHOLD_GROUPS,PATHWAYS,PRIORITIES,RESPONSIBLE_ROLES,STATES} from './navigation';
 import {validateHelperContact,type HelperContact} from './helper-contact';
+import {coverageUtcDay} from './calendar';
 export const COVERAGE_PLAN_SCHEMA='panorama.coverage-plan.v1';
 export const COVERAGE_HELPER_PLAN_SCHEMA='panorama.coverage-plan.v2';
 export type CoverageStepId=typeof COVERAGE_STEPS[number][0];
@@ -32,7 +33,7 @@ export function validateCoveragePlan(input:unknown,now=new Date()):CoveragePlan 
     const state=choice(raw.state,['pending','reported','confirmation-recorded'],'Choose the reported evidence state.') as CoverageStep['state'];
     const evidenceKind=choice(raw.evidenceKind,EVIDENCE_KINDS.map(x=>x[0]),'Choose the evidence reviewed.');
     const eventDate=day(raw.eventDate),dueDate=day(raw.dueDate);
-    if(eventDate&&eventDate>now.toISOString().slice(0,10))throw new CoverageInputError('An event cannot be recorded as having happened in the future.');
+    if(eventDate&&eventDate>coverageUtcDay(now))throw new CoverageInputError('An event cannot be recorded as having happened in the future.');
     if(state==='pending'&&(evidenceKind!=='none'||eventDate))throw new CoverageInputError('Pending steps cannot claim evidence or an event date.');
     if(state!=='pending'&&(!eventDate||evidenceKind==='none'))throw new CoverageInputError('Add the event date and evidence source for reported progress.');
     if(state==='confirmation-recorded'&&!['partner-contact','official-notice','insurer-contact'].includes(evidenceKind))throw new CoverageInputError('A confirmation needs a partner, official notice or insurer source. Household experience remains a report.');

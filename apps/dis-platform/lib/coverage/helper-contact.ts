@@ -1,6 +1,7 @@
 /** A household's private record of a manual contact. No partner authentication,
  * dispatch, appointment booking or eligibility decision is performed here. */
 import {PRIORITIES,RESPONSIBLE_ROLES,type CoverageRoute} from './navigation';
+import {coverageUtcDay} from './calendar';
 
 export const HELPER_CHANNELS=[['none','Choose a contact method'],['phone','Phone'],['in-person','In person'],['secure-service','The helper’s secure service']] as const;
 export const HELPER_RESPONSES=[['not-recorded','No reply recorded'],['can-help','The helper said they could help'],['waitlisted','The helper reported a waiting list'],['unavailable','The helper reported no capacity'],['declined','The helper could not take this request']] as const;
@@ -24,7 +25,7 @@ export function validateHelperContact(input:unknown,now=new Date()):HelperContac
   nextActor:choice(input.nextActor,['unassigned','household','helper'],'Choose who will act next.') as HelperContact['nextActor'],
   nextStep:choice(input.nextStep,HELPER_NEXT_STEPS.map(x=>x[0]),'Choose a listed next step.'),followUpDate:date(input.followUpDate),stoppedDate:date(input.stoppedDate),
  };
- const today=now.toISOString().slice(0,10);
+ const today=coverageUtcDay(now);
  for(const day of [h.choiceDate,h.contactDate,h.responseDate,h.stoppedDate])if(day&&day>today)throw new HelperContactInputError('A choice, contact, reply or stop date cannot be recorded in the future.');
  if(h.sharingChoice==='not-chosen'&&(h.choiceDate||h.contactDate||h.response!=='not-recorded'||h.stoppedDate))throw new HelperContactInputError('Choose to contact a helper before recording contact or a reply.');
  if(h.sharingChoice==='contact-chosen'&&(!h.choiceDate||h.helperRole==='unassigned'||h.channel==='none'))throw new HelperContactInputError('Record your choice date, the helper’s role and how you plan to contact them.');
@@ -40,7 +41,7 @@ export function validateHelperContact(input:unknown,now=new Date()):HelperContac
  return h;
 }
 export function helperContactStatus(h:HelperContact,now=new Date()):{label:string;capacity:string;next:string;overdue:boolean}{
- const overdue=!!h.followUpDate&&h.followUpDate<now.toISOString().slice(0,10)&&!h.stoppedDate;
+ const overdue=!!h.followUpDate&&h.followUpDate<coverageUtcDay(now)&&!h.stoppedDate;
  const next=HELPER_NEXT_STEPS.find(x=>x[0]===h.nextStep)?.[1]??'Choose a next step';
  if(h.stoppedDate)return {label:'Contact plan stopped',capacity:'No active help arrangement is claimed.',next:'Use the official route or choose a new helper when you are ready.',overdue:false};
  if(h.sharingChoice!=='contact-chosen')return {label:'Helper contact not chosen',capacity:'Availability is unknown.',next:'Decide whether you want help, then choose whom to contact.',overdue:false};

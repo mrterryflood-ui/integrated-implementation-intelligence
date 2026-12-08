@@ -12,6 +12,7 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {chromium,webkit,devices} from 'playwright';
 import {installBrowserFaultObserver,finalizeBrowserFaultObservation} from './browser-fault-observer.mjs';
+import {routeAccessibilitySources,verifyPanoramaRouteAccessibility} from './panorama-route-accessibility.mjs';
 
 const base=(process.env.DIS_E2E_BASE_URL||'http://127.0.0.1:3000').replace(/\/$/,'');
 const out=process.env.DIS_E2E_ARTIFACT_DIR||'test-results/dis-candidate-browser';
@@ -68,7 +69,7 @@ async function verifyEvidence(page){
  assert.match(await footer.innerText(),/Technical tests, actual service delivery and recipient-confirmed benefit are separate/);
 }
 
-const sourceFiles=['app/panorama-first-contact.tsx','app/panorama-session.tsx','app/marketplace/marketplace.tsx','app/privacy/privacy-choices.tsx','lib/panorama-first-contact.ts','lib/ecosystem/core5-discovery-response.ts'];
+const sourceFiles=['app/panorama-first-contact.tsx','app/panorama-session.tsx','app/marketplace/marketplace.tsx','app/privacy/privacy-choices.tsx','lib/panorama-first-contact.ts','lib/ecosystem/core5-discovery-response.ts',...routeAccessibilitySources];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const sourceDigests=()=>Object.fromEntries(sourceFiles.map(file=>[file,digest(readFileSync(new URL('../../'+file,import.meta.url)))]));
 const sourceBefore=sourceDigests();
@@ -314,6 +315,10 @@ for(const [label,engine,profile] of profiles){
    assert.deepEqual(requests,[],'the synthetic question never enters a request URL');
    assert.deepEqual(receipt.unexpectedWrites,[],'no model, referral, account or other write request is made');
    await page.screenshot({path:join(out,'panorama-v04-'+label+'-tour.png'),fullPage:false});
+  });
+  await run('Public route titles and disclosed tools preserve browser and keyboard orientation',async()=>{
+   receipt.routeAccessibility=await verifyPanoramaRouteAccessibility(page,navigate);
+   assert.deepEqual(receipt.unexpectedWrites,[],'title and keyboard navigation must not send a model, referral or account write');
   });
  }catch(error){
   receipt.failure={name:error.name,message:error.message,stack:error.stack};

@@ -178,7 +178,7 @@ const sourceFiles=[
  'app/planning/planning.css','app/home.css','app/journey.css','app/coverage/coverage-fields.tsx','app/coverage/coverage.module.css','app/coverage/navigator.tsx','app/coverage/marketplace-preview.tsx',
  'lib/organizations/service.ts','lib/organizations/contributions.ts','lib/contributions-owner-setup.ts','lib/integrations/google-drive.ts',
  'lib/organizations/contribution-documents.ts','lib/organizations/contribution-document-download.ts','lib/organizations/contribution-drive-intake.ts','lib/organizations/document-scan.ts','lib/organizations/document-scan-worker.ts','lib/organizations/storage.ts',
- 'lib/coverage/contracts.ts','lib/coverage/navigation.ts','lib/coverage/storage.ts','lib/coverage/handoff.ts','lib/coverage/helper-contact.ts','app/coverage/helper-contact-fields.tsx','lib/coverage/marketplace-contract.ts','lib/integrations/marketplace.ts','lib/integrations/acceptance.ts','lib/integrations/acceptance-contract.ts','lib/planning-navigation.ts',
+ 'lib/coverage/contracts.ts','lib/coverage/calendar.ts','lib/coverage/navigation.ts','lib/coverage/storage.ts','lib/coverage/handoff.ts','lib/coverage/helper-contact.ts','app/coverage/helper-contact-fields.tsx','lib/coverage/marketplace-contract.ts','lib/integrations/marketplace.ts','lib/integrations/acceptance.ts','lib/integrations/acceptance-contract.ts','lib/planning-navigation.ts',
  'db/003_organization_workflow.sql','db/008_federation_accountability.sql','db/009_federation_retention.sql',
  'db/011_governed_contributions.sql','db/012_family_coverage.sql','db/013_integration_acceptance.sql','db/014_contribution_documents.sql','db/015_coverage_helper_contact.sql','tests/e2e/connected-workstreams.mjs','package.json',
 ];
@@ -615,9 +615,10 @@ async function verifyDocumentJourney(pages,contexts,fixture,label,checks,dimensi
 }
 
 async function verifyManualHelperJourney(page,context,coverage,label,checks,dimensions,images){
- const today=await page.evaluate(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;});
+ const today=await page.evaluate(()=>new Date().toISOString().slice(0,10));
  await openDisclosure(page,'Plan and follow up with a helper');
  const section=page.locator('details').filter({has:page.locator('summary').filter({hasText:'Plan and follow up with a helper'})}).first();
+ assert.match(await section.innerText(),/Checklist dates use Coordinated Universal Time \(UTC\)/);
  dimensions.push(await checkboxLabelLayout(page,'A manageable monthly premium'),await checkboxLabelLayout(page,'I choose to contact a helper and decide what information to share with them.'));
  checks.push('private_coverage_and_helper_checkboxes_remain_adjacent_to_words_with_usable_label_targets');
  assert.equal(await page.getByRole('button',{name:'Download my conversation brief',exact:true}).isDisabled(),true);
@@ -669,7 +670,7 @@ async function verifyManualHelperJourney(page,context,coverage,label,checks,dime
  assert.match(await section.innerText(),/Contact plan stopped/);await checkBrowserStorage(page);
  await section.locator('summary').first().scrollIntoViewIfNeeded();images.push(await screenshot(page,'connected-'+label+'-helper-stopped.png'));
  checks.push('recorded_reply_does_not_claim_authenticated_partner_acceptance','stopped_contact_retains_reply_history_and_disables_new_brief');
- return {...coverage,version:saved.plan.version,digest:saved.plan.digest,helperBrief:path,dateContext:{localDay:today,utcDay:new Date().toISOString().slice(0,10),browserTimeZone:await page.evaluate(()=>Intl.DateTimeFormat().resolvedOptions().timeZone)}};
+ return {...coverage,version:saved.plan.version,digest:saved.plan.digest,helperBrief:path,dateContext:{recordDay:today,datePolicy:'UTC',localDay:await page.evaluate(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}),utcDay:new Date().toISOString().slice(0,10),browserTimeZone:await page.evaluate(()=>Intl.DateTimeFormat().resolvedOptions().timeZone)}};
 }
 
 async function verifyIntegrationAcceptanceJourney(pages,contexts,fixture,label,checks,dimensions,images){

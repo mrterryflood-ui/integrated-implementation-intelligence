@@ -5,6 +5,7 @@ import {driveReadiness} from '../../lib/integrations/google-drive';
 import {marketplaceCapability} from '../../lib/integrations/marketplace';
 
 export const dynamic='force-dynamic';
+export const metadata={title:'Connections and Integrations | Panorama Wraparound'};
 const labels={PUBLIC_NO_KEY:'Public source',OWN_OAUTH_REQUIRED:'Individual authorization',CHATGPT_PLUGIN_CONTEXT:'Separate ChatGPT workflow',PARTNER_CREDENTIALS_REQUIRED:'Platform connection'} as const;
 
 export default function Integrations(){
