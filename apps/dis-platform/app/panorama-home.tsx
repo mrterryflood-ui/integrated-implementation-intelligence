@@ -113,7 +113,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     <h3>{u.works}</h3>
     <ul>
      <li><span className="pw-badge pw-live">Live</span>{counts.live||0} channels open now, no sign-in</li>
-     <li><span className="pw-badge pw-preview">Preview</span>Research search works; AI answers switched off until a model is configured</li>
+     <li><span className="pw-badge pw-preview">Preview</span>Public source discovery and reviewed guidance; AI availability is checked in the Council</li>
      <li><span className="pw-badge pw-demo">Demo</span>Wraparound walkthrough uses a synthetic case</li>
      <li><span className="pw-badge pw-pending">Sign-in</span>{privateReady?'Private workspaces open with a verified account':'Private workspaces open once production sign-in is verified'}</li>
      <li><span className="pw-badge pw-pending">Partners</span>Live referrals start only when a receiving organization enrolls</li>
