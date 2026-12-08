@@ -3,7 +3,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {useUser} from '@clerk/nextjs';
 import CommunityVoicesPanel from './community-voices-panel';
 import PanoramaStoryExplorer from './panorama-story-explorer';
-import {perspectiveDetail,type CouncilStakeholderId} from '../lib/council-stakeholder-journeys';
+import {perspectiveDetail,findCouncilStakeholder,type CouncilStakeholderId} from '../lib/council-stakeholder-journeys';
 import {CHANNELS,CHANNELS_ES,HERO_PHOTO,ROLES,ROLES_ES,STATUS_LABEL,STORY,STORY_ES,UI,type Channel,type Lang,type RoleId} from '../lib/panorama-channels';
 
 /** Panorama home: Roku-style channels, a personal board the visitor arranges
@@ -37,6 +37,7 @@ function BoardSync({prefs,setPrefs,onState}:{prefs:Prefs,setPrefs:(p:Prefs)=>voi
  return null;
 }
 
+const DEFAULT_PERSPECTIVE:Record<RoleId,CouncilStakeholderId>={family:'family',veteran:'veterans',care:'care',community:'community',government:'policy',research:'research',employer:'employer'};
 const TOUR=[
  {sel:"#panorama-stories",title:"Follow three households",body:"Choose a story and a distinct stakeholder perspective. See the relevant responsibilities, tools and proposed outcome measures."},
  {sel:'.pw-roles',title:'Tell us who you are',body:'Pick a role. Every row below re-orders around what matters to you. Change it any time.'},
@@ -59,12 +60,13 @@ function Tour({onClose}:{onClose:()=>void}){
 export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=false}:{privateReady:boolean,syncEnabled?:boolean,signedIn?:boolean}){
  const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState(''),[lang,setLang]=useState<Lang>('en');
  useEffect(()=>{const read=()=>setLang(document.documentElement.lang==='es'?'es':'en');read();const on=(e:Event)=>setLang((e as CustomEvent).detail==='es'?'es':'en');addEventListener('panorama:lang',on);return()=>removeEventListener('panorama:lang',on);},[]);
- const [perspective,setPerspective]=useState<CouncilStakeholderId>('family');
+ const [selectedPerspective,setSelectedPerspective]=useState<CouncilStakeholderId|null>(null);
  const u=UI[lang],story=lang==='es'?STORY_ES:STORY;
  useEffect(()=>{setPrefs(load());setReady(true);},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}},[prefs,ready]);
  const role=ROLES.find(r=>r.id===prefs.role)||null;
- const forYou=useMemo(()=>role?CHANNELS.filter(c=>c.roles.includes(role.id)):CHANNELS.slice(0,7),[role]);
+ const perspective=selectedPerspective??(role?DEFAULT_PERSPECTIVE[role.id]:'family');
+ const forYou=useMemo(()=>selectedPerspective?perspectiveDetail(selectedPerspective).channels.map(id=>CHANNELS.find(c=>c.id===id)).filter((c):c is Channel=>Boolean(c)):role?CHANNELS.filter(c=>c.roles.includes(role.id)):CHANNELS.slice(0,7),[role,selectedPerspective]);
  const board=prefs.board.map(id=>CHANNELS.find(c=>c.id===id)).filter(Boolean) as Channel[];
  const pin=(id:string)=>setPrefs(p=>({...p,board:p.board.includes(id)?p.board.filter(x=>x!==id):[...p.board,id].slice(0,8)}));
  const move=(id:string,d:-1|1)=>setPrefs(p=>{const b=[...p.board],i=b.indexOf(id),j=i+d;if(i<0||j<0||j>=b.length)return p;[b[i],b[j]]=[b[j],b[i]];return{...p,board:b};});
@@ -81,20 +83,20 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     <h1 id="pw-hero-title">{u.h1a}<br/><span>{u.h1b}</span></h1>
     <p>{u.lede}</p>
     <div className="pw-roles" role="group" aria-label={u.hereAs}>
-     <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
+     <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>{setSelectedPerspective(null);setPrefs(p=>({...p,role:p.role===r.id?null:r.id}));}}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
     </div>
     <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#panorama-stories">{lang==='es'?'Historias y perspectivas':'Follow the stories'}</a><a className="pw-ghost" href="#pw-channels">{u.browse}</a></div>
    </div>
   </section>
 
-  <PanoramaStoryExplorer lang={lang} perspective={perspective} onPerspective={id=>{setPerspective(id);setPrefs(p=>({...p,role:perspectiveDetail(id).homeRole}));}}/>
+  <PanoramaStoryExplorer lang={lang} perspective={perspective} onPerspective={id=>{setSelectedPerspective(id);setPrefs(p=>({...p,role:perspectiveDetail(id).homeRole}));}}/>
 
   <section className="pw-story" aria-label="Panorama in 30 seconds">
    {story.map(s=><div key={s.k}><strong>{s.k}</strong><p>{s.v}</p></div>)}
   </section>
 
   <section id="pw-channels" className="pw-row-wrap" aria-labelledby="pw-foryou">
-   <div className="pw-row-head"><h2 id="pw-foryou">{role?(lang==='es'?ROLES_ES[role.id].headline:role.headline):u.popular}</h2><span>{role?`${u.pickedFor} ${lang==='es'?ROLES_ES[role.id].label:role.label}`:u.choose}</span></div>
+   <div className="pw-row-head"><h2 id="pw-foryou">{selectedPerspective?(lang==='es'?'Recursos para tu perspectiva':'Tools for your perspective'):role?(lang==='es'?ROLES_ES[role.id].headline:role.headline):u.popular}</h2><span>{selectedPerspective?`${u.pickedFor} ${findCouncilStakeholder(selectedPerspective)?.label}`:role?`${u.pickedFor} ${lang==='es'?ROLES_ES[role.id].label:role.label}`:u.choose}</span></div>
    <div className="pw-row" role="list">{forYou.map(c=><div role="listitem" key={c.id}><Tile c={c} pinned={prefs.board.includes(c.id)} onPin={pin} lang={lang}/></div>)}</div>
   </section>
 
