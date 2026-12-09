@@ -130,7 +130,7 @@ class SourceEvidenceWorkflowTests(unittest.TestCase):
         self.observer='refs/heads/fix/council-live-witness-20261207'
         self.original='refs/heads/fix/council-multimodel-stakeholder-20261207'
         self.repo='mrterryflood-ui/integrated-implementation-intelligence'
-        self.required={'typecheck','candidate-browser','engineering-receipt-validator-tests',
+        self.required={'typecheck','candidate-browser','codeql','engineering-receipt-validator-tests',
                        'Fail-closed schema and evidence boundaries',
                        'Synthetic component behavior (not production acceptance)'}
 
@@ -192,7 +192,7 @@ class SourceEvidenceWorkflowTests(unittest.TestCase):
         state=next(value for key,value in zip(operational.keys,operational.values) if isinstance(key,ast.Constant) and key.value=='state')
         return eval(compile(ast.Expression(state),'<actual-source-evidence-state>','eval'),{'operational':checks})
 
-    def test_panorama_signs_only_the_five_configured_candidate_jobs(self):
+    def test_panorama_requires_all_six_configured_candidate_jobs(self):
         policy=self.policy()
         self.assertEqual(policy['required'],self.required)
         self.assertEqual(policy['scope']['baseRevision'],'448324de2f64ac1be3b68d6c8e12d777cd8159dd')
@@ -200,6 +200,8 @@ class SourceEvidenceWorkflowTests(unittest.TestCase):
         result=self.collect(policy,self.checks(self.required))
         self.assertTrue(result['source_passed'])
         self.assertEqual(self.operational_state(result['operational']),'NOT_RUN')
+        with self.assertRaises(RuntimeError):
+            self.collect(self.policy(),self.checks(self.required-{'codeql'}))
 
     def test_unreviewed_and_omitted_paths_block_both_bounded_branches(self):
         for ref,variable in [(self.panorama,'panorama_candidate'),(self.observer,'observer_correction')]:
@@ -247,7 +249,7 @@ class SourceEvidenceWorkflowTests(unittest.TestCase):
 
     def test_historical_original_keeps_all_source_checks_and_terminal_monitor(self):
         policy=self.policy(self.original)
-        self.assertEqual(policy['required'],self.required|{'contract','public-read-only-witness','source-reproduction','grade-four-core','SPOC synthetic extraction and retirement'})
+        self.assertEqual(policy['required'],(self.required-{'codeql'})|{'contract','public-read-only-witness','source-reproduction','grade-four-core','SPOC synthetic extraction and retirement'})
         self.assertEqual(policy['operational_required'],{'public-mobile-e2e'})
         with self.assertRaises(RuntimeError):self.collect(policy,self.checks(policy['required']))
         policy=self.policy(self.original);checks=self.checks(policy['required']|{'public-mobile-e2e'})
@@ -255,5 +257,87 @@ class SourceEvidenceWorkflowTests(unittest.TestCase):
         result=self.collect(policy,checks)
         self.assertTrue(result['source_passed'])
         self.assertEqual(self.operational_state(result['operational']),'HOLD')
+
+
+class CodeQLResultTests(unittest.TestCase):
+    """Exercise the actual workflow parser; fixtures do not claim a CodeQL run."""
+    def setUp(self):
+        path=Path(__file__).resolve().parents[1]/'.github/workflows/dis-platform-checks.yml'
+        workflow=path.read_text()
+        blocks=re.findall(r"          python3 - <<'PY'\n(.*?)\n          PY",workflow,re.S)
+        self.assertEqual(len(blocks),1)
+        tree=ast.parse(textwrap.dedent(blocks[0]))
+        compile(tree,str(path),'exec')
+        names={'require','inspect_codeql_sarif','require_codeql_outcome'}
+        body=[node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in names]
+        self.assertEqual(len(body),3)
+        self.namespace={'CONTROL_RULE':'js/command-line-injection'}
+        exec(compile(ast.Module(body=body,type_ignores=[]),'<actual-codeql-result-parser>','exec'),self.namespace)
+        self.document={'version':'2.1.0','runs':[{
+            'tool':{'driver':{'name':'CodeQL','semanticVersion':'2.27.6','rules':[
+                {'id':'js/command-line-injection'},{'id':'js/path-injection'}]}},
+            'properties':{'sourceRevision':SHA,'sourceTree':'b'*40,'scope':'candidate'},'results':[]}]}
+        self.inspect=self.namespace['inspect_codeql_sarif']
+        self.outcome=self.namespace['require_codeql_outcome']
+
+    def evaluate(self,document=None,scope='candidate'):
+        value=self.inspect(self.document if document is None else document,'2.27.6',SHA,'b'*40,scope)
+        self.outcome(value,scope)
+        return value
+
+    def test_actual_positive_and_negative_results_are_required(self):
+        self.assertEqual(self.evaluate()['findings'],0)
+        with self.assertRaises(ValueError):self.evaluate(scope='positive')
+        self.document['runs'][0]['properties']['scope']='positive'
+        with self.assertRaises(ValueError):self.evaluate(scope='positive')
+        self.document['runs'][0]['results']=[{'ruleId':'js/command-line-injection'}]
+        self.assertEqual(self.evaluate(scope='positive')['findings'],1)
+        self.document['runs'][0]['properties']['scope']='negative'
+        with self.assertRaises(ValueError):self.evaluate(scope='negative')
+        self.document['runs'][0]['results']=[]
+        self.assertEqual(self.evaluate(scope='negative')['findings'],0)
+
+    def test_empty_or_wrong_tool_reports_cannot_count_as_clean(self):
+        invalid=[{},[],{'version':'2.1.0','runs':[]},{'version':'2.1.0','runs':[{}]}]
+        for field,value in [('name','Another scanner'),('semanticVersion','2.27.5'),('rules',[])]:
+            document=copy.deepcopy(self.document);document['runs'][0]['tool']['driver'][field]=value;invalid.append(document)
+        for document in invalid:
+            with self.subTest(document=document),self.assertRaises((ValueError,AttributeError,TypeError)):
+                self.evaluate(document)
+
+    def test_revision_tree_and_scope_must_match(self):
+        for field in ['sourceRevision','sourceTree','scope']:
+            document=copy.deepcopy(self.document);document['runs'][0]['properties'][field]='unmatched'
+            with self.subTest(field=field),self.assertRaises(ValueError):self.evaluate(document)
+
+    def test_missing_security_query_or_unbound_finding_is_rejected(self):
+        document=copy.deepcopy(self.document);document['runs'][0]['tool']['driver']['rules']=[{'id':'js/path-injection'}]
+        with self.assertRaises(ValueError):self.evaluate(document)
+        self.document['runs'][0]['results']=[{'ruleId':'unreported/query'}]
+        with self.assertRaises(ValueError):self.evaluate()
+
+    def test_failed_execution_and_error_diagnostics_are_not_clean(self):
+        for invocation in [{'executionSuccessful':False},
+                           {'toolExecutionNotifications':[{'level':'error','message':{'text':'Extraction failed'}}]},
+                           {'toolConfigurationNotifications':[{'level':'error','message':{'text':'Queries missing'}}]}]:
+            document=copy.deepcopy(self.document);document['runs'][0]['invocations']=[invocation]
+            with self.subTest(invocation=invocation),self.assertRaises(ValueError):self.evaluate(document)
+
+    def test_suppressed_and_lower_severity_findings_still_require_review(self):
+        for finding in [{'ruleId':'js/command-line-injection','level':'error'},
+                        {'ruleId':'js/path-injection','level':'warning'},
+                        {'ruleId':'js/command-line-injection','suppressions':[{'kind':'inSource','status':'accepted'}]}]:
+            self.document['runs'][0]['results']=[finding]
+            observation=self.inspect(self.document,'2.27.6',SHA,'b'*40,'candidate')
+            self.assertEqual(observation['findings'],1)
+            with self.subTest(finding=finding),self.assertRaises(ValueError):self.outcome(observation,'candidate')
+
+    def test_coverage_and_nonerror_diagnostics_are_reported_without_false_file_count(self):
+        self.document['runs'][0]['artifacts']=[{'location':{'uri':'sample.ts'}}]
+        self.document['runs'][0]['invocations']=[{'toolExecutionNotifications':[{'level':'warning','message':{'text':'Scope limitation'}}]}]
+        result=self.evaluate()
+        self.assertEqual(result['reportedArtifactCount'],1)
+        self.assertIsNone(result['analyzedFileCount'])
+        self.assertEqual(len(result['diagnostics']),1)
 
 if __name__=='__main__':unittest.main()

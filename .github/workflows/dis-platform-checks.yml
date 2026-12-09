@@ -129,7 +129,7 @@ jobs:
             sleep 1
           done
           node tests/e2e/public-site.mjs
-          node tests/e2e/public-inquiry-ui.mjs
+          node --import tsx tests/e2e/public-inquiry-ui.mjs
           node --import tsx tests/e2e/council-stakeholder-journey.mjs
           node tests/e2e/panorama-home-journey.mjs
           node tests/e2e/audience-home.mjs
@@ -159,4 +159,194 @@ jobs:
           name: dis-candidate-browser-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/dis-platform/test-results/dis-candidate-browser/
           if-no-files-found: ignore
+          retention-days: 14
+
+  codeql:
+    name: codeql
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Standalone CLI analysis needs no code-scanning upload/write permission.
+    permissions:
+      contents: read
+    env:
+      DIS_CODEQL_PUBLIC_REPOSITORY: ${{ github.event.repository.private == false }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute pinned CodeQL with real positive and negative controls
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime, hashlib, json, os, pathlib, subprocess, time
+
+          # Official github/codeql-action release asset metadata, verified before
+          # adoption. This immutable bundle includes matching CLI and query packs.
+          CODEQL_VERSION = '2.27.6'
+          BUNDLE_URL = 'https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-javascript-linux64.tar.zst'
+          BUNDLE_SHA256 = '872a02eaa11b6ed6dac33796d1b964827d12ab93582db5479de579ea8f6a3539'
+          CONTROL_RULE = 'js/command-line-injection'
+
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+
+          def inspect_codeql_sarif(document, version, revision, tree, scope):
+              """Inspect actual CLI output; missing/error reports cannot pass."""
+              require(isinstance(document, dict) and document.get('version') == '2.1.0', 'Invalid SARIF version')
+              runs = document.get('runs')
+              require(isinstance(runs, list) and len(runs) == 1 and isinstance(runs[0], dict), 'Expected one language run')
+              run = runs[0]
+              driver = run.get('tool', {}).get('driver', {})
+              require(driver.get('name') in ('CodeQL', 'CodeQL command-line toolchain') and (driver.get('semanticVersion') or driver.get('version')) == version, 'Unexpected tool identity/version')
+              properties = run.get('properties', {})
+              require(all(properties.get(key) == value for key, value in {
+                  'sourceRevision': revision, 'sourceTree': tree, 'scope': scope}.items()), 'SARIF source/scope mismatch')
+              rules = driver.get('rules')
+              require(isinstance(rules, list) and rules and all(isinstance(rule, dict) and isinstance(rule.get('id'), str) for rule in rules), 'Missing query metadata')
+              rule_ids = {rule['id'] for rule in rules}
+              require(CONTROL_RULE in rule_ids, 'Expected security query is absent')
+              results = run.get('results')
+              require(isinstance(results, list) and all(isinstance(result, dict) and result.get('ruleId') in rule_ids for result in results), 'Invalid or unbound findings')
+              notifications = []
+              for invocation in run.get('invocations', []):
+                  require(isinstance(invocation, dict) and invocation.get('executionSuccessful', True) is True, 'Unsuccessful CodeQL execution')
+                  for key in ('toolExecutionNotifications', 'toolConfigurationNotifications'):
+                      messages = invocation.get(key, [])
+                      require(isinstance(messages, list) and all(isinstance(message, dict) for message in messages), 'Invalid diagnostics')
+                      notifications.extend(messages)
+              require(not any(message.get('level') == 'error' for message in notifications), 'CodeQL extraction/analysis error')
+              return {'findings': len(results), 'findingRuleIds': sorted({result['ruleId'] for result in results}),
+                      'suppressedFindings': sum(bool(result.get('suppressions')) for result in results),
+                      'queryMetadataCount': len(rules), 'diagnostics': notifications,
+                      'reportedArtifactCount': len(run.get('artifacts', [])), 'analyzedFileCount': None,
+                      'coverageMeaning': 'Prepared files and SARIF artifacts are not a verified analyzed-file count; retain CLI coverage/diagnostic output.'}
+
+          def require_codeql_outcome(observation, scope):
+              if scope == 'positive':
+                  require(CONTROL_RULE in observation['findingRuleIds'] and observation['findings'] > 0, 'Known-positive injection was not detected')
+              else:
+                  require(scope in ('negative', 'candidate'), 'Unknown analysis scope')
+                  require(observation['findings'] == 0, scope + ' has findings requiring review; no automatic waiver')
+
+          repo = pathlib.Path.cwd()
+          base = pathlib.Path(os.environ['RUNNER_TEMP']) / 'dis-codeql'
+          out = base / 'evidence'
+          out.mkdir(parents=True)
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          def write(name, value):
+              (out / name).write_text(json.dumps(value, indent=2) + '\n')
+          def git(*args):
+              return subprocess.check_output(['git', *args], cwd=repo).decode().strip()
+          def inventory():
+              paths = subprocess.check_output(['git', 'ls-files', '-z', '--', 'apps/dis-platform'], cwd=repo).split(b'\0')
+              rows = []
+              for raw in filter(None, paths):
+                  relative = raw.decode('utf-8'); path = repo / relative
+                  require(path.is_file() and not path.is_symlink(), 'Unexpected non-file in source')
+                  rows.append({'path': relative, 'bytes': path.stat().st_size, 'sha256': digest(path)})
+              require(bool(rows), 'Source inventory is empty')
+              return rows
+          commands = []
+          deadline = time.monotonic() + 18 * 60
+          # No provider credentials or repository token are passed to the CLI.
+          environment = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG') if key in os.environ}
+          def execute(name, arguments, seconds):
+              record = {'name': name, 'command': list(map(str, arguments)), 'startedAtUtc': datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              commands.append(record); started = time.monotonic()
+              try:
+                  remaining = int(deadline - time.monotonic())
+                  require(remaining > 0, 'CodeQL execution budget exhausted')
+                  with (out / (name + '.stdout.txt')).open('wb') as stdout, (out / (name + '.stderr.txt')).open('wb') as stderr:
+                      result = subprocess.run(record['command'], cwd=repo, env=environment, stdout=stdout, stderr=stderr, timeout=min(seconds, remaining), check=False)
+                  record['exitCode'] = result.returncode
+                  require(result.returncode == 0, name + ' failed; inspect retained output')
+              except subprocess.TimeoutExpired:
+                  record['exitCode'] = None; record['failure'] = 'TIMEOUT'
+                  raise
+              finally:
+                  record.update(finishedAtUtc=datetime.datetime.now(datetime.timezone.utc).isoformat(), durationSeconds=round(time.monotonic() - started, 3))
+                  write('commands.json', commands)
+
+          summary = {'kind': 'EXECUTED_CODEQL_SOURCE_OBSERVATION_NOT_RELEASE_ACCEPTANCE', 'state': 'NOT_COMPLETED',
+                     'repository': os.environ.get('GITHUB_REPOSITORY'), 'expectedRevision': os.environ.get('DIS_SOURCE_EXPECTED_SHA'),
+                     'runId': os.environ.get('GITHUB_RUN_ID'), 'runAttempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
+                     'analyses': {}, 'bundleUrl': BUNDLE_URL, 'bundleSha256': BUNDLE_SHA256,
+                     'codeScanningUpload': False, 'databaseUpload': False,
+                     'scope': 'JavaScript/TypeScript in the tracked apps/dis-platform tree; no Git history or production execution',
+                     'limits': ['Static analysis is not human approval, Bugbot execution, runtime acceptance or proof of no vulnerabilities.',
+                                'Pinned bundled security-extended suite; no repository query exclusions, suppression or downloaded query override.']}
+          before = None
+          try:
+              require(os.environ.get('GITHUB_REPOSITORY') == 'mrterryflood-ui/integrated-implementation-intelligence', 'Unexpected repository')
+              require(os.environ.get('DIS_CODEQL_PUBLIC_REPOSITORY') == 'true', 'Public-repository scope not established')
+              revision, tree = git('rev-parse', 'HEAD'), git('rev-parse', 'HEAD^{tree}')
+              require(revision == summary['expectedRevision'] and not git('status', '--porcelain=v1', '--untracked-files=all'), 'Checkout is not the clean exact candidate')
+              before = inventory(); write('source-inventory.json', before)
+              summary.update(revision=revision, tree=tree, preparedTrackedFiles=len(before), sourceInventorySha256=digest(out / 'source-inventory.json'))
+              write('summary.json', summary)
+              archive = base / 'codeql-bundle.tar.zst'
+              execute('download', ['curl', '--fail', '--silent', '--show-error', '--location', '--retry', '2', '--connect-timeout', '15', '--max-time', '180', BUNDLE_URL, '--output', archive], 240)
+              require(digest(archive) == BUNDLE_SHA256, 'CodeQL bundle checksum mismatch')
+              tool_root = base / 'tools'; tool_root.mkdir()
+              execute('unpack', ['tar', '--zstd', '-xf', archive, '-C', tool_root], 90)
+              cli = tool_root / 'codeql' / 'codeql'
+              require(cli.is_file() and os.access(cli, os.X_OK), 'CodeQL missing from verified bundle')
+              execute('version', [cli, 'version', '--format=json'], 30)
+              version = json.loads((out / 'version.stdout.txt').read_text())
+              require(version.get('version') == CODEQL_VERSION, 'Unexpected installed CodeQL version')
+              suites = list(tool_root.rglob('javascript-security-extended.qls'))
+              require(len(suites) == 1, 'Expected one bundled security-extended suite')
+              suite = suites[0]
+              summary.update(toolVersion=version, querySuite=str(suite.relative_to(tool_root)), querySuiteSha256=digest(suite))
+              # Parsed by CodeQL only; these synthetic handlers are never executed.
+              fixture = "const http = require('http');\nconst cp = require('child_process');\nhttp.createServer((request, response) => {\n  %s\n  response.end('synthetic fixture');\n});\n"
+              fixture_sources = {'positive': fixture % 'cp.execSync(request.url);',
+                                 'negative': fixture % "cp.execFileSync('printf', ['%s', request.url]);"}
+              for scope, source in fixture_sources.items():
+                  directory = out / 'controls' / scope; directory.mkdir(parents=True)
+                  (directory / 'fixture.js').write_text(source)
+              summary['controlHashes'] = {scope: digest(out / 'controls' / scope / 'fixture.js') for scope in fixture_sources}
+              for scope in ('positive', 'negative', 'candidate'):
+                  source = repo / 'apps/dis-platform' if scope == 'candidate' else out / 'controls' / scope
+                  database = base / ('database-' + scope)
+                  execute(scope + '-create', [cli, 'database', 'create', database, '--language=javascript',
+                          '--source-root=' + str(source), '--build-mode=none', '--threads=2', '--ram=4096'], 360)
+                  report = out / (scope + '.sarif')
+                  execute(scope + '-analyze', [cli, 'database', 'analyze', database, suite, '--format=sarifv2.1.0',
+                          '--output=' + str(report), '--threads=2', '--ram=4096', '--no-download',
+                          '--no-sarif-add-file-contents', '--no-sarif-add-snippets', '--no-sarif-group-rules-by-pack',
+                          '--sarif-run-property=sourceRevision=' + revision, '--sarif-run-property=sourceTree=' + tree,
+                          '--sarif-run-property=scope=' + scope], 600)
+                  observation = inspect_codeql_sarif(json.loads(report.read_text()), CODEQL_VERSION, revision, tree, scope)
+                  observation['reportSha256'] = digest(report)
+                  summary['analyses'][scope] = observation; write('summary.json', summary)
+                  require_codeql_outcome(observation, scope)
+              require(set(summary['analyses']) == {'positive', 'negative', 'candidate'}, 'Analysis did not execute')
+              summary['state'] = 'SOURCE_SCAN_AND_CONTROLS_PASSED'
+          except Exception as error:
+              summary.update(state='HOLD', errorType=type(error).__name__, error=str(error))
+          finally:
+              summary['finishedAtUtc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+              if before is not None:
+                  try:
+                      summary['sourceUnchanged'] = before == inventory() and git('rev-parse', 'HEAD') == summary['expectedRevision'] and not git('status', '--porcelain=v1', '--untracked-files=all')
+                  except Exception:
+                      summary['sourceUnchanged'] = False
+                  if not summary['sourceUnchanged']:
+                      summary.update(state='HOLD', sourceIntegrityError='Source changed during analysis')
+              summary['artifactHashes'] = {str(path.relative_to(out)): digest(path) for path in sorted(out.rglob('*')) if path.is_file() and path.name != 'summary.json'}
+              write('summary.json', summary)
+              print(json.dumps(summary, indent=2))
+          require(summary['state'] == 'SOURCE_SCAN_AND_CONTROLS_PASSED', 'CodeQL evidence is incomplete or has findings; retained artifacts require review')
+          PY
+      - name: Retain actual CodeQL findings, controls and source receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dis-codeql-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dis-codeql/evidence/
+          if-no-files-found: error
           retention-days: 14

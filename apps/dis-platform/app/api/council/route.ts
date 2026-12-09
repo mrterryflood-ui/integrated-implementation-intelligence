@@ -19,9 +19,10 @@ import {convene as executeCouncil,infer} from '../../../lib/council-engine';
 import {integratedCouncilResearch} from '../../../lib/integrated-research';
 import {sameOriginRequestFailure} from '../../../lib/request-origin';
 import {publicInquiryCapacity} from '../../../lib/public-inquiry';
+import {publicLensName} from '../../../lib/council-lens-profiles';
 const convene=(input:Parameters<typeof executeCouncil>[0])=>executeCouncil(input,{research:integratedCouncilResearch,infer});
 export const runtime='nodejs';export const maxDuration=120;
-export async function GET(){return NextResponse.json({operatingContract:OPERATING_CONTRACT_RECEIPT,members:[...new Map(MEMBERS.map(m=>[m.id,m])).values()],defaultRed:DEFAULT_RED,runtime:privateCouncilConfiguration(),publicInquiry:publicInquiryConfiguration(),notice:'Configuration only; provider availability and the shared allowance have not been checked. No identity token, provider catalog or model answer was requested. Model configuration is not published.'},{headers:{'Cache-Control':'no-store'}})}
+export async function GET(){return NextResponse.json({operatingContract:OPERATING_CONTRACT_RECEIPT,members:[...new Map(MEMBERS.map(m=>[m.id,{...m,name:publicLensName(m.id,m.domain)}])).values()],defaultRed:DEFAULT_RED,runtime:privateCouncilConfiguration(),publicInquiry:publicInquiryConfiguration(),notice:'Configuration only; provider availability and the shared allowance have not been checked. No identity token, provider catalog or model answer was requested. Model configuration is not published.'},{headers:{'Cache-Control':'no-store'}})}
 export async function POST(req:Request){
  if(productionIdentityBlocked(process.env))return NextResponse.json({error:'Private identity not released'},{status:503});
  const originError=sameOriginRequestFailure(req,{allowMissingOrigin:true});if(originError)return originError;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,publicInquiryCapacity,publicPanoramaHandoff} from "../lib/public-inquiry";
+import {publicQuestion,publicInquiryIntent,publicAiModel,publicSourceLeads,publicResearchQueries,publicInquiryCapacity,publicPanoramaHandoff} from "../lib/public-inquiry";
 import {COUNCIL_JOURNEYS,PANORAMA_STAKEHOLDERS,councilJourneyQuestion,panoramaJourneyQuestion} from "../lib/council-stakeholder-journeys";
 
 test("anonymous public question accepts valid nonsensitive text without requiring an account",()=>{
@@ -118,7 +118,7 @@ test("existing public Council UI uses the public endpoint and permits deeper sav
  const page=readFileSync("app/page.tsx","utf8");
  assert.match(src,/usePrivate\?"\/api\/council":"\/api\/public-inquiry"/);
  assert.match(src,/\{usePrivate&&answerVisible&&<div className="case-save"/);
- assert.match(src,/async function saveCurrentCase\(\)\{if\(!result\|\|!answerVisible\)return;/);
+ assert.match(src,/async function saveCurrentCase\(\)\{if\(!usePrivate\|\|!result\|\|!answerVisible\)return;/);
  assert.match(page,/authenticated=\{Boolean\(userId\)\}/);
  assert.doesNotMatch(src,/loading\|\|!privateReady\|\|prompt/);
 });
@@ -144,8 +144,24 @@ test("public API performs no more than two scientific searches before model avai
  const source=readFileSync("app/api/public-inquiry/route.ts","utf8");
  assert.match(source,/publicResearchQueries\(question\)/);
  assert.match(source,/for\(const query of queries\)/);
- assert.match(source,/sources=publicSourceLeads\(unique,capacity.depth\)/);
+ assert.match(source,/admitPublicSources\(question,rawCandidates,capacity.depth,sourceAudit\)/);
  assert.match(source,/sources.length>=capacity.maxSources/);
- assert.match(source,/scholarlyQueries:attempted/);
+ assert.match(source,/scholarlyQueries:plan.route==='SCHOLARLY'\?attempted:\[\]/);
  assert.doesNotMatch(source,/research\(question\)/);
+});
+
+
+test("bounded source intent distinguishes official decisions from explanation, research and planning",()=>{
+ const examples:Array<[string,ReturnType<typeof publicInquiryIntent>]>=[
+  ["What is an implementation strategy?","GENERAL_EXPLANATION"],
+  ["What do studies show about school mental health access?","SCIENTIFIC_RESEARCH"],
+  ["Plan a feasible coordination pilot and name evidence needed.","DECISION_PLANNING"],
+  ["What grants can pay for dental equipment for a nonprofit in Georgia?","OFFICIAL_FUNDING"],
+  ["How does my nonprofit register for a federal grant?","OFFICIAL_FUNDING"],
+  ["Find U.S. federal grants for dental equipment.","OFFICIAL_FUNDING"],
+  ["Which clinics accept Medicaid in Harris County?","SERVICE_DISCOVERY"],
+  ["Browse unfiltered public veteran resources.","SERVICE_DISCOVERY"],
+  ["Search Federal Register notices about dental equipment.","OFFICIAL_RULES"],
+ ];
+ for(const [question,expected] of examples)assert.equal(publicInquiryIntent(question),expected,question);
 });

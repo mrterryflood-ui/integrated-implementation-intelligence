@@ -17,7 +17,7 @@ const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'
 const js=built.outputFiles.find(f=>f.path.endsWith('.js')).text,css=built.outputFiles.find(f=>f.path.endsWith('.css'))?.text||'';
 const files=['app/ecosystem-engagement-panel.tsx','app/implementation-assessment-panel.tsx','app/council-lab.tsx','lib/ecosystem/continuation.ts','lib/ecosystem/continuation-store.ts','lib/ecosystem/catalog.ts','lib/ecosystem/public-adapters.ts','lib/ecosystem/public-resource-adapters.ts','lib/ecosystem/public-scorecard-adapter.ts','lib/ecosystem/childcore-public-directory-adapter.ts','lib/ecosystem/finlit-public-curriculum-adapter.ts'];
 const sourceHashes=Object.fromEntries(files.map(f=>[f,createHash('sha256').update(readFileSync(f)).digest('hex')]));
-const checks=[],failures=[],unexpected=[],errors=[];
+const checks=[],failures=[],unexpected=[],errors=[],failureDiagnostics=[];
 const browser=await chromium.launch({headless:true,...(process.env.DIS_E2E_CHROMIUM_PATH?{executablePath:process.env.DIS_E2E_CHROMIUM_PATH}:{})});
 const publicReads=[];
 const fetcher=async(raw,init)=>{
@@ -79,16 +79,35 @@ async function fixture(viewport,view=''){
  });
  await page.goto(origin+(view?'/?'+view:''));return {context,page,state};
 }
+async function failureSnapshot(page,viewport,stage,state){
+ const diagnostic={viewport:viewport.width,stage,observedPosts:state.posts.length,councilState:state.councilState,councilRelease:state.councilRelease};
+ try{diagnostic.layout=await page.evaluate(()=>{
+  const button=document.querySelector('button.primary-cta'),question=document.querySelector('[data-testid="council-submitted-question"]'),rect=button?.getBoundingClientRect();
+  const point=rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
+  const hit=point?document.elementFromPoint(point.x,point.y):null;
+  return {documentWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,innerWidth,innerHeight,scrollX,scrollY,visualViewport:visualViewport?{width:visualViewport.width,height:visualViewport.height,scale:visualViewport.scale,offsetTop:visualViewport.offsetTop,offsetLeft:visualViewport.offsetLeft}:null,activeElement:document.activeElement?.id||document.activeElement?.tagName,button:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,disabled:button.disabled}:null,buttonCenter:point,hit:hit?{tag:hit.tagName,id:hit.id,className:hit.getAttribute('class'),text:hit.textContent?.slice(0,120)}:null,question:question?{clientWidth:question.clientWidth,scrollWidth:question.scrollWidth,overflowWrap:getComputedStyle(question).overflowWrap,whiteSpace:getComputedStyle(question).whiteSpace}:null};
+ });}catch(error){diagnostic.layoutError=String(error).slice(0,500);}
+ try{const screenshot='failure-'+viewport.width+'-'+stage.replace(/[^a-z0-9-]/gi,'-').slice(0,80)+'.png';await page.screenshot({path:join(out,screenshot),fullPage:false,timeout:4000});diagnostic.screenshot=screenshot;}catch(error){diagnostic.screenshotError=String(error).slice(0,500);}
+ failureDiagnostics.push(diagnostic);
+}
+async function assertQuestionDisplay(page,question,viewport){
+ const submitted=page.getByTestId('council-submitted-question');
+ assert.equal(await submitted.textContent(),question,'The submitted question must retain every character');
+ const dimensions=await submitted.evaluate(node=>({questionClient:node.clientWidth,questionScroll:node.scrollWidth,documentClient:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth,innerWidth,visualWidth:visualViewport?.width??null}));
+ assert.ok(dimensions.questionScroll<=dimensions.questionClient+1,'The unbroken question must wrap inside its paragraph: '+JSON.stringify(dimensions));
+ assert.ok(dimensions.documentScroll<=viewport.width+1,'The question must not expand the mobile document or its hit-test coordinates: '+JSON.stringify(dimensions));
+}
 try{
  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
   const {context,page,state}=await fixture(viewport);
+  let stage='ecosystem-start';
   try{
    const panel=page.getByRole('region',{name:'Coordinate the ecosystem'});
    await panel.getByLabel('Study boundary').selectOption('county');await panel.getByLabel('State FIPS',{exact:true}).fill('48');await panel.getByLabel('County FIPS for regional context').fill('48453');
    assert.equal(await panel.getByRole('button',{name:'Retrieve evidence and update the package'}).isEnabled(),false);
    await panel.getByRole('checkbox').check();state.failAdvance=true;await panel.getByRole('button',{name:'Retrieve evidence and update the package'}).click();
    await panel.getByRole('alert').filter({hasText:'saved progress retained'}).waitFor();assert.equal(state.posts.filter(p=>p.action==='start').length,1);assert.equal(state.saved.body.batches.length,0);
-   await panel.getByRole('button',{name:'Reopen saved status'}).click();await panel.getByRole('button',{name:'Continue the saved engagement'}).waitFor();assert.equal(await panel.getByRole('checkbox').isChecked(),false);
+   stage='ecosystem-resume';await panel.getByRole('button',{name:'Reopen saved status'}).click();await panel.getByRole('button',{name:'Continue the saved engagement'}).waitFor();assert.equal(await panel.getByRole('checkbox').isChecked(),false);
    await panel.getByRole('checkbox').check();await panel.getByRole('button',{name:'Continue the saved engagement'}).click();
    // A substring also matches the initial "30 remain." state. Wait for the
    // observed zero count, including a numeric boundary, before inspecting all batches.
@@ -104,7 +123,7 @@ try{
    assert.ok(await page.evaluate(()=>window.__retained.pkg.documents.some(d=>d.body.includes('RESOURCE-BROWSER-END'))));
    assert.ok(await page.evaluate(()=>window.__retained.pkg.documents.some(d=>d.body.includes('CHILDCORE-BROWSER-END'))));
    assert.ok(await page.evaluate(()=>window.__retained.pkg.documents.some(d=>d.body.includes('FINLIT-BROWSER-END')&&d.body.includes('learning outcomes have not been verified'))));
-   await panel.getByText('See which contributions worked and which still need attention').click();
+   stage='ecosystem-evidence';await panel.getByText('See which contributions worked and which still need attention').click();
    await panel.getByText('Public veteran resource directory',{exact:true}).last().waitFor({state:'visible'});
    await panel.getByText('Public ChildCORE provider directory',{exact:true}).last().waitFor({state:'visible'});
    await panel.getByText('Public financial-literacy curriculum catalog',{exact:true}).last().waitFor({state:'visible'});
@@ -112,44 +131,47 @@ try{
    assert.match(await panel.innerText(),/No directory records were returned; service need and service availability remain unknown/);
    assert.ok(await panel.getByRole('link',{name:'Download the complete evidence and attempt record'}).getAttribute('href'));
    // A full page reload reopens server-retained work and requires fresh consent.
-   await page.reload();const saved=page.getByText('Reopen a saved engagement for this question');await saved.click();await panel.getByRole('button',{name:/Reopen progress from/}).click();await panel.getByRole('link',{name:'Download the complete evidence and attempt record'}).waitFor();assert.equal(await panel.getByRole('checkbox').isChecked(),false);
+   stage='ecosystem-reload';await page.reload();const saved=page.getByText('Reopen a saved engagement for this question');await saved.click();await panel.getByRole('button',{name:/Reopen progress from/}).click();await panel.getByRole('link',{name:'Download the complete evidence and attempt record'}).waitFor();assert.equal(await panel.getByRole('checkbox').isChecked(),false);
+   stage='implementation-checklist';
    const assessment=page.getByRole('region',{name:'Review implementation steps'});await assessment.getByLabel('Plan steps, one per line').fill('Private local task wording\nConfirm review owner');
    await assessment.getByLabel('Completed',{exact:true}).first().check();await assessment.getByLabel('Core step',{exact:true}).nth(1).check();await assessment.getByLabel('An acceptance condition is on hold').check();
    await assessment.getByLabel('Send these generic checklist values and review triggers to RPLICE for this assessment.').check();await assessment.getByRole('button',{name:'Check implementation steps'}).click();await assessment.getByRole('status').waitFor();assert.match(await page.evaluate(()=>window.__assessment),/Private local task wording/);
    const dim=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));assert.ok(dim.scroll<=dim.width+1,JSON.stringify(dim));
    await page.screenshot({path:join(out,'continuation-'+viewport.width+'.png'),fullPage:true});checks.push({viewport:viewport.width,batches:state.saved.body.batches.length,capabilities:state.saved.body.order.length,modelCalls:0,realPartnerCalls:0});
-  }finally{state.release?.();await context.close()}
+  }catch(error){await failureSnapshot(page,viewport,stage,state);throw error;}finally{state.release?.();await context.close()}
   const privateFixture=await fixture(viewport,'council'),privatePage=privateFixture.page,privateState=privateFixture.state;
+  let privateStage='private-question-entry';
   try{
    const question='SYNTHETIC long inquiry '+ 'q'.repeat(9900),updated=question+' UPDATED';
    await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Research');
    await privatePage.locator('#mission').fill(question);assert.equal(await privatePage.locator('#mission').getAttribute('maxlength'),'10000');
    const consent=privatePage.getByRole('checkbox',{name:/Allow DIS to send this question/});await consent.check();
-   privateState.hold=true;await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
+   privateStage='private-pending-edit';privateState.hold=true;await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
    const pendingCouncil=privatePage.getByRole('button',{name:'Reviewing your question…',exact:true});
    await pendingCouncil.waitFor();assert.equal(await pendingCouncil.isDisabled(),true);
    for(let poll=0;privateState.posts.length===0&&poll<250;poll++)await privatePage.waitForTimeout(20);assert.ok(privateState.posts.length>0,'The private inquiry request must reach its declared boundary');
    await privatePage.locator('#mission').fill(updated);assert.equal(await consent.isChecked(),false);
    privateState.hold=false;privateState.release();await privatePage.waitForTimeout(100);
    assert.equal(await privatePage.getByText(/SYNTHETIC retained Council answer/).count(),0,'A delayed prior answer must not attach to an edited question');
-   await consent.check();await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
+   privateStage='private-positive-answer';await consent.check();await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
    await privatePage.getByText(/SYNTHETIC retained Council answer/).waitFor();assert.equal(privateState.posts.at(-1).prompt,updated);assert.equal(privateState.posts.at(-1).depth,'Research');
    await privatePage.waitForFunction(()=>document.activeElement?.id==='council-answer');
-   const answer=privatePage.locator('#council-answer');assert.match(await answer.innerText(),/Your answer — preliminary analysis/);assert.ok((await answer.innerText()).includes(updated),'The exact submitted question remains with the answer');
+   const answer=privatePage.locator('#council-answer');assert.match(await answer.innerText(),/Your answer — preliminary analysis/);await assertQuestionDisplay(privatePage,updated,viewport);
    for(const [stateName,releaseState] of [['SYNTHETIC_ONLY','DRAFT_REVIEW_REQUIRED'],['ANSWER_WITHHELD','WITHHELD'],['INCOMPLETE','INCOMPLETE'],['PRELIMINARY_DELIBERATION','WITHHELD']]){
+    privateStage='private-resubmit-'+stateName+'-'+releaseState;
     privateState.councilState=stateName;privateState.councilRelease=releaseState;
     await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
     await answer.getByRole('heading',{name:'Your question has not been answered'}).waitFor();
     assert.equal(await privatePage.getByText(/SYNTHETIC retained Council answer/).count(),0,'Unknown or withheld results cannot leak a synthesis');
     await privatePage.waitForFunction(()=>document.activeElement?.id==='council-answer');
-    assert.ok((await answer.innerText()).includes(updated));
+    await assertQuestionDisplay(privatePage,updated,viewport);
     assert.equal(await privatePage.getByRole('button',{name:'Save plan and checkpoints',exact:true}).count(),0,'An incomplete or withheld result cannot be offered as a saved plan');
    }
-   await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).isEnabled(),false);assert.equal(await consent.isChecked(),false);
-   await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,withheldStates:['SYNTHETIC_ONLY','ANSWER_WITHHELD','INCOMPLETE','PRELIMINARY_DELIBERATION/WITHHELD'],answerFocusVerified:true,modelCalls:0});
-  }finally{privateState.release?.();await privateFixture.context.close()}
+   privateStage='private-depth-reduction';await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).isEnabled(),false);assert.equal(await consent.isChecked(),false);
+   await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,withheldStates:['SYNTHETIC_ONLY','ANSWER_WITHHELD','INCOMPLETE','PRELIMINARY_DELIBERATION/WITHHELD'],answerFocusVerified:true,exactQuestionRetained:true,questionWidthBounded:true,modelCalls:0});
+  }catch(error){await failureSnapshot(privatePage,viewport,privateStage,privateState);throw error;}finally{privateState.release?.();await privateFixture.context.close()}
  }
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
 }catch(e){failures.push(e.stack||String(e));throw e}
-finally{await browser.close();writeFileSync(join(out,'ecosystem-continuation-browser.json'),JSON.stringify({kind:'SYNTHETIC_COMPONENT_BROWSER_ACCEPTANCE',sourceHashes,checks,publicReadFixtureRequests:publicReads,failures,unexpected,errors,humanAcceptance:false,liveIdentityAcceptance:false},null,2))}
+finally{writeFileSync(join(out,'ecosystem-continuation-browser.json'),JSON.stringify({kind:'SYNTHETIC_COMPONENT_BROWSER_ACCEPTANCE',sourceHashes,checks,publicReadFixtureRequests:publicReads,failures,failureDiagnostics,unexpected,errors,humanAcceptance:false,liveIdentityAcceptance:false},null,2));await browser.close()}
 console.log(JSON.stringify(checks));

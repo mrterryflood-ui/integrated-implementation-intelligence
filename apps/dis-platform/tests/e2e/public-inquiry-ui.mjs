@@ -3,6 +3,7 @@
  * The production HTTP boundary is witnessed separately after deployment.
  */
 import assert from "node:assert/strict";
+import {auditPublicAnswer} from "../../lib/public-inquiry-claim-audit.ts";
 import {createRequire} from "node:module";
 const {chromium,webkit,devices}=createRequire(import.meta.url)("playwright");
 import {mkdirSync} from "node:fs";
@@ -11,6 +12,8 @@ const base=(process.env.DIS_E2E_BASE_URL||"http://127.0.0.1:3000").replace(/\/$/
 const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-candidate-browser";
 mkdirSync(out,{recursive:true});
 const mobileChromium=process.env.DIS_E2E_MOBILE_ENGINE==="chromium";
+const claimAudit=auditPublicAnswer("SYNTHETIC UI ONLY [S1]",[{id:"S1",url:"https://example.org/dummy-source",passages:["Synthetic only; no retrieval occurred."]}],{format:"legacy"});
+assert.equal(claimAudit.state,"QUALIFIED_DRAFT");
 // Each case keeps the valid answer envelope and corrupts an optional display
 // structure. The whole response must fail before any draft or diagnostics render.
 const malformedOptional={
@@ -24,6 +27,8 @@ const malformedOptional={
  "malformed-handoff":{handoff:{from:"DIS",to:"RPLICE",requestId:"synthetic-request",state:"RETURNED",responseId:{id:"synthetic"}}},
  "malformed-source":{sources:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",year:{year:2025},abstract:"Synthetic only"}]},
  "malformed-notice":{notice:{text:"Synthetic status"}},
+ "malformed-claim-audit":{claimAudit:{...claimAudit,renderedAnswer:"An unaudited replacement claim."}},
+ "malformed-source-audit":{sourceAudit:{intent:"SCIENTIFIC_RESEARCH",scopeStatus:"DISCOVERY_ONLY",requestedScope:{jurisdiction:"NOT_REQUIRED",geography:null,population:null,referencePeriod:null,outcome:null},searchedScopes:null,limitations:[],candidates:[]}},
 };
 for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webkit,mobileChromium?"mobile-chromium":"iphone"]]){
  const browser=await engine.launch({headless:true});
@@ -53,9 +58,11 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
     stages:["Establish mission","Review evidence","Test hypotheses"],
     state:responseMode==="unknown"?"SYNTHETIC_ONLY":responseMode==="withheld"?"ANSWER_WITHHELD":"PUBLIC_AI_DRAFT_REVIEW_REQUIRED",
     sources:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",year:2025,abstract:"Synthetic only; no retrieval occurred."},{id:"S2",title:"Uncited fixture",url:"https://example.org/uncited",year:2025,abstract:"Unused test record."}],
-    citations:{citedIds:["S1"],unknownIds:[],checked:"IDENTIFIER_EXISTENCE_ONLY",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
+    claimAudit,
+    sourceAudit:{intent:"SCIENTIFIC_RESEARCH",scopeStatus:"DISCOVERY_ONLY",requestedScope:{jurisdiction:"NOT_REQUIRED",geography:null,population:null,referencePeriod:null,outcome:null},searchedScopes:[{provider:"Synthetic fixture source",query:"Synthetic implementation question",scope:"Browser fixture only; no retrieval",status:"RETURNED"}],limitations:["Synthetic source-screening display; no external request occurred."],candidates:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",decision:"ADMITTED",reasons:["LEXICAL_OVERLAP_NOT_SEMANTIC_VERIFICATION"],matchedTerms:["implementation"]},{id:"S2",title:"Uncited fixture",url:"https://example.org/uncited",decision:"ADMITTED",reasons:["LEXICAL_OVERLAP_NOT_SEMANTIC_VERIFICATION"],matchedTerms:["implementation"]},{id:"S3",title:"Synthetic unrelated metaverse record",url:"https://example.org/excluded",decision:"EXCLUDED",reasons:["NO_TOPIC_OVERLAP"],matchedTerms:[]}]},
+    citations:{citedIds:["S1"],unknownIds:[],checked:"IDENTIFIER_AND_PASSAGE_AUDIT",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
     modelProvenance:{models:["synthetic-fixture"],verifiedProviderCount:1,independentSystemsVerified:false},
-    deliberation:{primaryA:"SYNTHETIC UI ONLY [S1]",primaryB:"Not executed",challenge:"Not independent",synthesis:"SYNTHETIC UI ONLY [S1]"},
+    deliberation:{primaryA:claimAudit.renderedAnswer,primaryB:"Not executed",challenge:"Not independent",synthesis:claimAudit.renderedAnswer},
     assurance:"Fixture only; no model execution.",
     ...malformedOptional[responseMode]
    })});
@@ -68,7 +75,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await button.waitFor({state:"visible"});
   const publicStatus=section.getByRole("status",{name:"Public inquiry configuration"});
   assert.match(await publicStatus.innerText(),/No AI provider is configured for this public inquiry\./);
-  assert.match(await publicStatus.innerText(),/You can still search public scholarly sources with your consent\./);
+  assert.match(await publicStatus.innerText(),/You can still search public sources with your consent\./);
   assert.doesNotMatch(await publicStatus.innerText(),/Neon is the default/);
   assert.equal(await section.getByLabel("Research provider",{exact:true}).count(),0);
   const questionInput=section.getByRole("textbox",{name:/What are you trying to understand/});
@@ -83,7 +90,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await section.getByLabel("Answer depth").selectOption("Research");
   await reviewTip.waitFor({state:"visible"});
   assert.equal(await questionInput.getAttribute("maxlength"),"10000");
-  assert.match(await section.getByLabel("Public inquiry capacity").innerText(),/12 retrieved abstracts/);
+  assert.match(await section.getByLabel("Public inquiry capacity").innerText(),/12 source excerpts/);
   assert.equal(captured.length,0,"a review suggestion must not start a provider call");
   const longQuestion="How can a fictional community improve program adoption? "+"Public context should remain intact across the request. ".repeat(80);
   await questionInput.fill(longQuestion);
@@ -113,6 +120,20 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   const methodology=section.locator('details').filter({has:page.getByText('How this was investigated — evidence, analytical lenses and execution',{exact:true})});
   assert.equal(await methodology.getAttribute('open'),null,'Investigation details start collapsed');
   assert.equal(await section.getByRole("button",{name:"Save plan and checkpoints"}).count(),0,"private persistence must stay gated");
+  await section.getByText("Search scope and source selection",{exact:true}).click();
+  const scopeDetails=section.getByTestId("public-source-scope");
+  assert.match(await scopeDetails.innerText(),/Not specified or not established/);
+  assert.match(await scopeDetails.innerText(),/excluded from supporting evidence/);
+  assert.match(await scopeDetails.innerText(),/no matching topic terms/);
+  assert.equal(await scopeDetails.getByRole("link",{name:"Synthetic unrelated metaverse record",exact:true}).getAttribute("href"),"https://example.org/excluded");
+  assert.equal(await section.getByRole("region",{name:"End citations"}).getByRole("link",{name:/metaverse/}).count(),0,"an excluded record must not become supporting evidence");
+  await section.getByText("Search scope and source selection",{exact:true}).click();
+  await section.getByText("Inspect claim support and unresolved evidence",{exact:true}).click();
+  const claimDetails=section.getByTestId("public-claim-evidence");
+  assert.match(await claimDetails.innerText(),/Claim support has not been independently verified/);
+  assert.match(await claimDetails.innerText(),/No matching passage was supplied/);
+  assert.equal(await claimDetails.getByRole("link",{name:/Synthetic fixture literature/}).getAttribute("href"),"https://example.org/dummy-source");
+  await section.getByText("Inspect claim support and unresolved evidence",{exact:true}).click();
   const citations=section.getByRole("region",{name:"End citations"});
   assert.equal(await citations.getByRole("link").count(),1);
   assert.equal(await citations.getByRole("link").getAttribute("href"),"https://example.org/dummy-source");

@@ -35,7 +35,7 @@ const providerSelectCount=(html:string)=>[...html.matchAll(/<select\b[^>]*\bid="
 test("an unconfigured public inquiry offers scholarly sources without advertising a default AI provider",()=>{
  const html=render(empty);
  assert.ok(html.includes("No AI provider is configured for this public inquiry."),"the public status must describe the actual source-only configuration");
- assert.ok(html.includes("You can still search public scholarly sources with your consent."));
+ assert.ok(html.includes("You can still search public sources with your consent."));
  assert.ok(!html.includes("Neon is the default"),"an absent AI route must not be advertised as the default");
  assert.ok(html.includes("Explore this question"),"source discovery must remain actionable without claiming a multi-model Council");
  assert.equal(providerSelectCount(html),0);
@@ -95,7 +95,7 @@ test("rendered configured/default, alternate-only, unknown and private states re
  assert.ok(!alternatives.includes("If OpenRouter is"),"a nonexistent default route cannot offer OpenRouter recovery");
  assert.ok(!alternatives.includes("Backup research provider"),"backup is offered after an explicit provider selection");
  uncheckedPrivacyConsents(alternatives,1);
- assert.ok(alternatives.includes("Allow DIS to send this question to external scholarly search and AI model providers."));
+ assert.ok(alternatives.includes("Allow DIS to send this question to external public source search and AI model providers."));
 
  const unknown=render();
  assert.equal(providerSelectCount(unknown),0);
@@ -171,6 +171,8 @@ test("actual GET and standalone page read the same pure projection without ident
    assert.deepEqual(data.publicInquiry,publicInquiryConfiguration(fixture));
    assert.deepEqual(data.runtime,privateCouncilConfiguration(fixture));
    assert.ok(Array.isArray(data.members)&&data.members.length>0,"the existing council registry remains present");
+   assert.equal(data.members.find((member:any)=>member.id==="deming")?.name,"Quality systems lens","unreviewed biographies use a neutral method label without changing the ID");
+   assert.equal(data.members.find((member:any)=>member.id==="socrates")?.name,"Socrates","the reviewed canonical biography remains named with its original ID");
    assert.ok(Array.isArray(data.defaultRed)&&data.defaultRed.length>0);
    assert.ok(data.operatingContract);
    const serialized=JSON.stringify(data);

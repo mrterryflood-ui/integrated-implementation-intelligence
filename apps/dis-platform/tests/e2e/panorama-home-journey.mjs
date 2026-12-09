@@ -19,6 +19,10 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   assert.equal((await page.goto(base+'/#panorama-stories'))?.status(),200);
   await page.locator('[data-panorama-hydrated="true"]').waitFor();
   const home=page.getByTestId('panorama-story-explorer'),picker=home.getByTestId('panorama-perspective-picker');
+  const title=home.getByRole('heading',{name:'Three lives. One connected future.',exact:true});
+  await home.evaluate(node=>node.scrollIntoView({block:'start',behavior:'instant'}));
+  const entryGeometry=await title.evaluate(node=>({titleTop:node.getBoundingClientRect().top,headerBottom:document.querySelector('.dis-persistent-search')?.getBoundingClientRect().bottom||0,viewport:innerHeight}));
+  assert.ok(entryGeometry.titleTop>=entryGeometry.headerBottom&&entryGeometry.titleTop<entryGeometry.viewport,'The household heading remains visible below the persistent question bar');
   assert.equal(await page.getByRole('button',{name:'Open the workbench',exact:true}).getAttribute('aria-expanded'),'false','following stories must not open the full workbench');
   const roles=await picker.locator('option').evaluateAll(items=>items.map(item=>({id:item.value,label:item.textContent})));
   assert.equal(roles.length,28);
@@ -71,7 +75,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   assert.equal(new URL(popup.url()).hash,'#council','question removed from the address after import');
   await popup.close();
   stage='home layout';
-  await home.scrollIntoViewIfNeeded();
+  await home.evaluate(node=>node.scrollIntoView({block:'start',behavior:'instant'}));
   await page.screenshot({path:out+'/panorama-stories-'+label+'.png',fullPage:false});
   const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
   assert.ok(width.document<=width.viewport+1,'no horizontal page overflow');

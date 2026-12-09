@@ -17,7 +17,7 @@ jobs:
     name: Signed source evidence (not production acceptance)
     if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && (github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207' || github.ref == 'refs/heads/fix/council-live-witness-20261207' || github.ref == 'refs/heads/feat/panorama-answer-first-perspectives-20261208')
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: ${{ github.ref == 'refs/heads/feat/panorama-answer-first-perspectives-20261208' && 30 || 25 }}
     permissions:
       contents: read
       checks: read
@@ -87,6 +87,7 @@ jobs:
                   '.github/workflows/engineering-receipt-validator.yml',
                   '.github/workflows/source-evidence-attestation.yml',
                   'apps/dis-platform/app/api/council/provider-debug/route.ts',
+                  'apps/dis-platform/app/api/council/route.ts',
                   'apps/dis-platform/app/api/public-inquiry/route.ts',
                   'apps/dis-platform/app/council-execution-summary.tsx',
                   'apps/dis-platform/app/council-lab.tsx',
@@ -95,11 +96,15 @@ jobs:
                   'apps/dis-platform/app/panorama-story-explorer.tsx',
                   'apps/dis-platform/app/workbench-drawer.tsx',
                   'apps/dis-platform/lib/approved-inference.ts',
+                  'apps/dis-platform/lib/consultation-research.ts',
                   'apps/dis-platform/lib/council-lens-profiles.ts',
                   'apps/dis-platform/lib/council-stakeholder-journeys.ts',
                   'apps/dis-platform/lib/panorama-channels.ts',
+                  'apps/dis-platform/lib/public-council-selection.ts',
                   'apps/dis-platform/lib/public-grant-guidance.ts',
+                  'apps/dis-platform/lib/public-inquiry-claim-audit.ts',
                   'apps/dis-platform/lib/public-inquiry-configuration.ts',
+                  'apps/dis-platform/lib/public-inquiry-sources.ts',
                   'apps/dis-platform/lib/public-inquiry.ts',
                   'apps/dis-platform/public/panorama/households/bennetts.webp',
                   'apps/dis-platform/public/panorama/households/danielle.webp',
@@ -107,14 +112,22 @@ jobs:
                   'apps/dis-platform/public/panorama/households/marcus.webp',
                   'apps/dis-platform/tests/approved-inference.test.ts',
                   'apps/dis-platform/tests/council-stakeholder-journeys.test.ts',
+                  'apps/dis-platform/tests/e2e/case-recovery.mjs',
                   'apps/dis-platform/tests/e2e/council-stakeholder-journey.mjs',
                   'apps/dis-platform/tests/e2e/ecosystem-continuation.mjs',
+                  'apps/dis-platform/tests/e2e/ecosystem-planning.mjs',
+                  'apps/dis-platform/tests/e2e/evidence-action-boundaries.mjs',
+                  'apps/dis-platform/tests/e2e/operating-contract.mjs',
                   'apps/dis-platform/tests/e2e/panorama-home-journey.mjs',
                   'apps/dis-platform/tests/e2e/public-inquiry-ui.mjs',
+                  'apps/dis-platform/tests/e2e/research-workflow.mjs',
                   'apps/dis-platform/tests/provider-debug-boundary.test.ts',
+                  'apps/dis-platform/tests/public-council-selection.test.ts',
                   'apps/dis-platform/tests/public-grant-guidance.test.ts',
+                  'apps/dis-platform/tests/public-inquiry-claim-audit.test.ts',
                   'apps/dis-platform/tests/public-inquiry-configuration.test.ts',
                   'apps/dis-platform/tests/public-inquiry-route.test.ts',
+                  'apps/dis-platform/tests/public-inquiry-sources.test.ts',
                   'apps/dis-platform/tests/public-inquiry.test.ts',
                   'docs/architecture/panorama-experience-and-answer-contract.md',
                   'docs/build-ledger.md',
@@ -124,6 +137,7 @@ jobs:
               changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
               assert changed == allowed, 'Panorama branch changed unreviewed scope or omitted a required candidate file'
               required.add('Synthetic component behavior (not production acceptance)')
+              required.add('codeql')
               scope = {'policy': 'PANORAMA_CANDIDATE_SOURCE_NOT_RELEASE_ACCEPTANCE',
                        'baseRevision': base, 'changedPaths': sorted(changed)}
           else:
@@ -136,14 +150,16 @@ jobs:
           # The original source policy records its terminal operational result.
           # This observer repair additionally requires a fresh monitor SUCCESS;
           # its narrower scope is checked against the exact base above.
-          # This new application candidate has five configured source jobs.
+          # This new application candidate has six configured source jobs.
           # Its unchanged live monitor is not triggered by these PR paths; record
           # any separately executed observation, or NOT_RUN, without inventing a
           # pass or making a source signature imply deployment/owner acceptance.
           # Both historical branch policies retain their original monitor gates.
           operational_names = {'public-mobile-e2e'}
           operational_required = set() if panorama_candidate else operational_names
-          deadline = time.monotonic() + 20 * 60
+          # Allow the candidate's 20-minute CodeQL job to finish. Historical
+          # branch policies retain their existing 20-minute collection deadline.
+          deadline = time.monotonic() + (25 if panorama_candidate else 20) * 60
           while True:
               response = subprocess.run(
                   ['gh', 'api', '--paginate', '--slurp',
@@ -217,7 +233,7 @@ jobs:
                   'requiredRecordNames': sorted(operational_required), 'checks': operational,
                   'state': ('NOT_RUN' if not operational else 'PENDING' if any(item['status'] != 'completed' for item in operational)
                             else 'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE' if all(item['conclusion'] == 'success' for item in operational) else 'HOLD'),
-                  'scopeRationale': ('This Panorama candidate signs the five configured candidate-source check results and the exact allowlisted source. A live monitor, if separately executed, observes the existing serving application; its absence is NOT_RUN. The signature supplies no deployment, owner review or human acceptance.' if panorama_candidate else 'This branch changes only the observer, its controls and this signer; the application and public user-journey assertions are unchanged. A fresh successful live monitor is required to close the observed transition-diagnostic issue. Its harness SHA does not identify the deployed application, and database/model/human acceptance remain separate.' if observer_correction else 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.'),
+                  'scopeRationale': ('This Panorama candidate signs the six configured candidate-source check results and the exact allowlisted source. A live monitor, if separately executed, observes the existing serving application; its absence is NOT_RUN. The signature supplies no deployment, owner review or human acceptance.' if panorama_candidate else 'This branch changes only the observer, its controls and this signer; the application and public user-journey assertions are unchanged. A fresh successful live monitor is required to close the observed transition-diagnostic issue. Its harness SHA does not identify the deployed application, and database/model/human acceptance remain separate.' if observer_correction else 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.'),
                   'openIssue': ('Exact deployed-source and live AI/provider witnesses, applicable release authority/evidence and actual representative human acceptance require their own records. General reviewed guidance does not establish restored AI operation.' if panorama_candidate else 'Preserved-data recovery, exact deployed-source reconciliation, real model/provider and representative human acceptance remain unresolved; a passing observer correction does not close them.' if observer_correction else 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.'),
                   'failureWaived': False},
               'configuredChecksSha256': hashlib.sha256((out / 'configured-checks.json').read_bytes()).hexdigest(),

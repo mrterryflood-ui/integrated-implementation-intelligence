@@ -7,7 +7,8 @@ import {CHANNELS} from '../lib/panorama-channels';
 import PanoramaStoryExplorer from '../app/panorama-story-explorer';
 import {publicPanoramaHandoff,readPublicPanoramaHandoff} from '../lib/public-inquiry';
 import CouncilExecutionSummary, {type CouncilExecutionReceipt} from '../app/council-execution-summary';
-import {isCouncilResult} from '../app/council-lab';
+import {ClaimEvidenceDetails,isCouncilResult} from '../app/council-lab';
+import {auditPublicAnswer,PUBLIC_CLAIM_CHECK_LABEL} from '../lib/public-inquiry-claim-audit';
 import CouncilReadiness from '../app/council-readiness';
 import {councilEngagementAssurance} from '../lib/council-engagement-assurance';
 import {
@@ -94,6 +95,43 @@ test('Council display guard accepts current diagnostic shapes without claiming r
  assert.doesNotThrow(()=>renderToStaticMarkup(createElement(CouncilReadiness,{assurance:report.engagementAssurance})));
  assert.equal(isCouncilResult({state:'MODEL_NOT_CONFIGURED',assurance:'No model executed',primary:[],red:[],stages:[]}),true,'optional diagnostics can be absent');
  assert.equal(isCouncilResult({...report,state:'SYNTHETIC_ONLY'}),true,'structural recognition does not release an unknown execution state');
+});
+
+test('public draft display binds the audited text and quotation to the actual retained source',()=>{
+ const base=displayReport(),passage=base.sources[0].abstract;
+ const claimAudit=auditPublicAnswer(JSON.stringify({blocks:[{kind:'answer',text:passage,citations:[{sourceId:'S1',quote:passage}]}]}),base.sources.map(source=>({id:source.id,url:source.url,passages:[source.abstract]})));
+ const valid={...base,state:'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',claimAudit,citations:{checked:PUBLIC_CLAIM_CHECK_LABEL,claimSupport:claimAudit.claimSupport,citedIds:claimAudit.citedIds,unknownIds:claimAudit.unknownIds},deliberation:{...base.deliberation,primaryA:claimAudit.renderedAnswer,synthesis:claimAudit.renderedAnswer}};
+ assert.equal(isCouncilResult(valid),true);
+ assert.equal(isCouncilResult({...valid,claimAudit:undefined}),false);
+ assert.equal(isCouncilResult({...valid,deliberation:{...valid.deliberation,synthesis:'A different unaudited conclusion.'}}),false);
+ assert.equal(isCouncilResult({...valid,deliberation:{...valid.deliberation,primaryA:'Hidden unaudited primary output.'}}),false);
+ assert.equal(isCouncilResult({...valid,sources:[{...base.sources[0],abstract:'A different retained passage with no support for the original quote.'}]}),false);
+ assert.equal(isCouncilResult({...valid,sources:[base.sources[0],base.sources[0]]}),false);
+ assert.equal(isCouncilResult({...valid,sources:[{...base.sources[0],url:'javascript:alert(1)'}]}),false);
+ assert.equal(isCouncilResult({...valid,citations:{citedIds:['S999'],unknownIds:[],checked:'VERIFIED',claimSupport:'VERIFIED'}}),false);
+});
+
+test('a withheld outer answer keeps audited claim text and quoted passages out of the actual evidence markup',()=>{
+ const sources=displayReport().sources,passage=sources[0].abstract;
+ const audit=auditPublicAnswer(JSON.stringify({blocks:[{kind:'answer',text:passage,citations:[{sourceId:'S1',quote:passage}]}]}),sources.map(source=>({id:source.id,url:source.url,passages:[source.abstract]})));
+ assert.equal(audit.state,'PASSAGE_CHECKED_DRAFT');
+ const accepted=renderToStaticMarkup(createElement(ClaimEvidenceDetails,{audit,sources,answerVisible:true}));
+ assert.ok(accepted.includes(passage));
+ assert.match(accepted,/<blockquote/);
+ const withheld=renderToStaticMarkup(createElement(ClaimEvidenceDetails,{audit,sources,answerVisible:false}));
+ assert.equal(withheld.includes(passage),false);
+ assert.doesNotMatch(withheld,/<blockquote/);
+ assert.match(withheld,/Claim support has not been independently verified/);
+});
+
+test('source scope records distinguish unknown context, attempted searches and excluded unsafe leads',()=>{
+ const sourceAudit={intent:'SCIENTIFIC_RESEARCH',scopeStatus:'DISCOVERY_ONLY',requestedScope:{jurisdiction:'NOT_REQUIRED',geography:null,population:null,referencePeriod:null,outcome:null},searchedScopes:[{provider:'Synthetic source',query:'Synthetic public query',scope:'Fixture records only',status:'RETURNED'}],limitations:['Synthetic only; not an executed retrieval.'],candidates:[{id:'S1',title:'Synthetic unsafe lead',url:'javascript:alert(1)',decision:'EXCLUDED',reasons:['INVALID_PUBLIC_SOURCE_URL'],matchedTerms:[]}]};
+ const valid={...displayReport(),sourceAudit};
+ assert.equal(isCouncilResult(valid),true,'an excluded invalid URL can remain a non-link audit entry');
+ assert.equal(isCouncilResult({...valid,sourceAudit:{...sourceAudit,candidates:[{...sourceAudit.candidates[0],decision:'ADMITTED'}]}}),false);
+ assert.equal(isCouncilResult({...valid,sourceAudit:{...sourceAudit,searchedScopes:null}}),false);
+ assert.equal(isCouncilResult({...valid,sourceAudit:{...sourceAudit,requestedScope:{...sourceAudit.requestedScope,population:{count:0}}}}),false);
+ assert.equal(isCouncilResult({...valid,sourceAudit:{...sourceAudit,candidates:[{...sourceAudit.candidates[0],matchedTerms:{term:'fictional'}}]}}),false);
 });
 
 test('malformed optional Council diagnostics fail before mapped or rendered fields can crash the answer panel',()=>{

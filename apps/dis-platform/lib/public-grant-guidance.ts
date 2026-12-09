@@ -22,7 +22,20 @@ function generalGrantProcessQuestion(question:string):boolean {
  if(words.some(word=>!GENERAL_PROCESS_WORDS.has(word)))return false;
  return /\bgrants?\b/.test(q)&&/\b(?:find|identify|discover|pursue|apply|compete|win|deliver|manage|build|develop|improve)\b/.test(q);
 }
+function registrationProcessQuestion(question:string):boolean{
+ const q=question.trim().toLowerCase().replace(/\bnon-profit\b/g,"nonprofit");
+ return /^how (?:does|can|should) (?:my|our|a|an) (?:nonprofit|organization|organisation|business) register(?: to apply)? for (?:a |an |the )?(?:u\.s\. |us )?federal grants?[?.]?$/.test(q)
+  ||/^how (?:do|can|should) (?:i|we) register (?:my|our|an?) (?:nonprofit|organization|organisation|business) (?:on grants\.gov|for (?:a |the )?(?:u\.s\. |us )?federal grants?)[?.]?$/.test(q);
+}
 export function publicGrantGuidance(question:string):ReviewedGuidance|null{
+ if(registrationProcessQuestion(question))return {kind:"REVIEWED_GENERAL_GUIDANCE",scope:"U.S. federal Grants.gov registration procedure only; reviewed December 8, 2026. Your jurisdiction, applicant eligibility and registration status are not established.",
+ answer:"For organizational applications through U.S. Grants.gov, register the entity in SAM.gov, obtain its Unique Entity Identifier, and create the linked Grants.gov organizational profile. Registration prepares an account; it does not establish eligibility or submit an application.",
+ steps:[
+ {title:"Check the opportunity first",description:"Read the official notice's applicant eligibility and submission instructions. A nonprofit designation alone does not establish eligibility.",measure:"Proposed measure: a documented review of the actual notice before application work.",source:0},
+ {title:"Complete entity and account registration",description:"Use SAM.gov for the organization's registration and UEI. Set up Login.gov and Grants.gov accounts, then associate the organizational profile with that UEI.",measure:"Proposed measure: the authorized organization confirms its registration and profile status.",source:2},
+ {title:"Confirm authorized roles",description:"Arrange the appropriate workspace and submission permissions. Grants.gov distinguishes workspace roles from roles permitted to submit applications.",measure:"Proposed measure: a named, authorized submitter and tested access to the relevant workspace.",source:2},
+ {title:"Prepare a separate application",description:"Create the opportunity's workspace, follow its instructions, check required forms and retain the actual submission confirmation when an authorized submission occurs.",measure:"Proposed measure: instructions checked and submission receipt retained when submitted.",source:2},
+ ],limits:"No account, registration, eligibility, deadline or application status was checked. No registration or submission was performed. This is U.S. federal procedure, not a determination that it applies to your organization. Proposed management measures are suggestions.",sources:GRANT_GUIDANCE_SOURCES};
  if(!generalGrantProcessQuestion(question))return null;
  return {kind:"REVIEWED_GENERAL_GUIDANCE",scope:"General U.S. federal grant-process guidance; reviewed December 8, 2026.",
  answer:"For U.S. federal grants, begin with the official opportunity's mission, eligibility and application instructions, then follow its award, reporting and closeout requirements. A proposed operating approach is to build a repeatable pursuit and delivery process with a credible team, realistic budget, measurable benefit and a plan for ongoing capacity. This guidance does not establish which jurisdiction or requirements apply to any particular organization.",
