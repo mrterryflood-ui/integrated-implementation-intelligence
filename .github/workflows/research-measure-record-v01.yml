@@ -35,3 +35,5 @@ jobs:
           node research/fragmentation-harm/validate_measure_record_v02.cjs /tmp/negative.json || code=$?
           echo "negative-case exit=$code"
           if [ "$code" -ne 3 ]; then echo "EXPECTED exit 3 on a refused non-specimen record, got $code"; exit 1; fi
+      - name: Prove the v0.12 field-set gate polices the fifteen fields the base gate cannot
+        run: node research/fragmentation-harm/validate_cof_fields_v012.cjs research/fragmentation-harm/cof-measure-clause.v0.12.json
