@@ -82,10 +82,10 @@ async function fixture(viewport,view=''){
 async function failureSnapshot(page,viewport,stage,state){
  const diagnostic={viewport:viewport.width,stage,observedPosts:state.posts.length,councilState:state.councilState,councilRelease:state.councilRelease};
  try{diagnostic.layout=await page.evaluate(()=>{
-  const button=document.querySelector('button.primary-cta'),question=document.querySelector('[data-testid="council-submitted-question"]'),rect=button?.getBoundingClientRect();
+  const button=document.querySelector('button.primary-cta'),question=document.querySelector('[data-testid="council-submitted-question"]'),consent=document.querySelector('label.privacy-consent input[type="checkbox"]'),rect=button?.getBoundingClientRect();
   const point=rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
   const hit=point?document.elementFromPoint(point.x,point.y):null;
-  return {documentWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,innerWidth,innerHeight,scrollX,scrollY,visualViewport:visualViewport?{width:visualViewport.width,height:visualViewport.height,scale:visualViewport.scale,offsetTop:visualViewport.offsetTop,offsetLeft:visualViewport.offsetLeft}:null,activeElement:document.activeElement?.id||document.activeElement?.tagName,button:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,disabled:button.disabled}:null,buttonCenter:point,hit:hit?{tag:hit.tagName,id:hit.id,className:hit.getAttribute('class'),text:hit.textContent?.slice(0,120)}:null,question:question?{clientWidth:question.clientWidth,scrollWidth:question.scrollWidth,overflowWrap:getComputedStyle(question).overflowWrap,whiteSpace:getComputedStyle(question).whiteSpace}:null};
+  return {documentWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,innerWidth,innerHeight,scrollX,scrollY,visualViewport:visualViewport?{width:visualViewport.width,height:visualViewport.height,scale:visualViewport.scale,offsetTop:visualViewport.offsetTop,offsetLeft:visualViewport.offsetLeft}:null,activeElement:document.activeElement?.id||document.activeElement?.tagName,consentChecked:consent instanceof HTMLInputElement?consent.checked:null,button:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,disabled:button.disabled}:null,buttonCenter:point,hit:hit?{tag:hit.tagName,id:hit.id,className:hit.getAttribute('class'),text:hit.textContent?.slice(0,120)}:null,question:question?{clientWidth:question.clientWidth,scrollWidth:question.scrollWidth,overflowWrap:getComputedStyle(question).overflowWrap,whiteSpace:getComputedStyle(question).whiteSpace}:null};
  });}catch(error){diagnostic.layoutError=String(error).slice(0,500);}
  try{const screenshot='failure-'+viewport.width+'-'+stage.replace(/[^a-z0-9-]/gi,'-').slice(0,80)+'.png';await page.screenshot({path:join(out,screenshot),fullPage:false,timeout:4000});diagnostic.screenshot=screenshot;}catch(error){diagnostic.screenshotError=String(error).slice(0,500);}
  failureDiagnostics.push(diagnostic);
@@ -96,6 +96,13 @@ async function assertQuestionDisplay(page,question,viewport){
  const dimensions=await submitted.evaluate(node=>({questionClient:node.clientWidth,questionScroll:node.scrollWidth,documentClient:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth,innerWidth,visualWidth:visualViewport?.width??null}));
  assert.ok(dimensions.questionScroll<=dimensions.questionClient+1,'The unbroken question must wrap inside its paragraph: '+JSON.stringify(dimensions));
  assert.ok(dimensions.documentScroll<=viewport.width+1,'The question must not expand the mobile document or its hit-test coordinates: '+JSON.stringify(dimensions));
+}
+async function assertExternalConsentReset(page,consent){
+ // Context changes clear consent in a React effect. Observe that committed DOM
+ // state within the existing 10-second timeout before making the strict check;
+ // a one-shot read immediately after fill/select can see the previous render.
+ await page.waitForFunction(()=>{const control=document.querySelector('label.privacy-consent input[type="checkbox"]');return control instanceof HTMLInputElement&&control.checked===false});
+ assert.equal(await consent.isChecked(),false,'Changed context must require fresh external consent');
 }
 try{
  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
@@ -150,7 +157,9 @@ try{
    const pendingCouncil=privatePage.getByRole('button',{name:'Reviewing your question…',exact:true});
    await pendingCouncil.waitFor();assert.equal(await pendingCouncil.isDisabled(),true);
    for(let poll=0;privateState.posts.length===0&&poll<250;poll++)await privatePage.waitForTimeout(20);assert.ok(privateState.posts.length>0,'The private inquiry request must reach its declared boundary');
-   await privatePage.locator('#mission').fill(updated);assert.equal(await consent.isChecked(),false);
+   await privatePage.locator('#mission').fill(updated);await assertExternalConsentReset(privatePage,consent);
+   assert.equal(await privatePage.locator('#mission').inputValue(),updated);await pendingCouncil.waitFor({state:'hidden'});
+   assert.equal(privateState.posts.length,1,'Editing the pending question must not dispatch another request');
    privateState.hold=false;privateState.release();await privatePage.waitForTimeout(100);
    assert.equal(await privatePage.getByText(/SYNTHETIC retained Council answer/).count(),0,'A delayed prior answer must not attach to an edited question');
    privateStage='private-positive-answer';await consent.check();await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
@@ -167,7 +176,7 @@ try{
     await assertQuestionDisplay(privatePage,updated,viewport);
     assert.equal(await privatePage.getByRole('button',{name:'Save plan and checkpoints',exact:true}).count(),0,'An incomplete or withheld result cannot be offered as a saved plan');
    }
-   privateStage='private-depth-reduction';await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).isEnabled(),false);assert.equal(await consent.isChecked(),false);
+   privateStage='private-depth-reduction';await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');await assertExternalConsentReset(privatePage,consent);assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).isEnabled(),false);
    await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,withheldStates:['SYNTHETIC_ONLY','ANSWER_WITHHELD','INCOMPLETE','PRELIMINARY_DELIBERATION/WITHHELD'],answerFocusVerified:true,exactQuestionRetained:true,questionWidthBounded:true,modelCalls:0});
   }catch(error){await failureSnapshot(privatePage,viewport,privateStage,privateState);throw error;}finally{privateState.release?.();await privateFixture.context.close()}
  }
