@@ -1,60 +1,68 @@
 'use client';
 import {useId,useState,type CSSProperties} from 'react';
-import {COUNCIL_JOURNEYS,PANORAMA_STAKEHOLDERS,findCouncilJourney,findCouncilStakeholder,perspectiveDetail,councilJourneyQuestion,type CouncilStakeholderId,type CouncilJourneyId} from '../lib/council-stakeholder-journeys';
-import {CHANNELS,STATUS_LABEL,type Lang} from '../lib/panorama-channels';
+import {COUNCIL_JOURNEYS,PANORAMA_STAKEHOLDERS,findCouncilJourney,findCouncilStakeholder,perspectiveDetail,panoramaJourneyQuestion,type CouncilStakeholderId,type CouncilJourneyId,type PanoramaJourneyContext} from '../lib/council-stakeholder-journeys';
+import {publicPanoramaHandoff} from '../lib/public-inquiry';
+import {CHANNELS,CHANNELS_ES,UI,type Lang} from '../lib/panorama-channels';
 
 const grid:CSSProperties={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,14rem),1fr))',gap:12};
 const card:CSSProperties={minWidth:0,padding:16,border:'1px solid #b5cbd3',borderRadius:12,background:'#fff',color:'#163447',overflowWrap:'anywhere'};
+const field:CSSProperties={display:'block',boxSizing:'border-box',width:'100%',minHeight:44,fontSize:16,margin:'8px 0',padding:8,color:'#163447',background:'#fff',border:'1px solid #8ea8b5',borderRadius:8};
 const groupLabels={person:'Individuals and families',clinical:'Clinical and allied health',community:'Community and social services',institution:'Institutions, financing and public systems',science:'Research and implementation'} as const;
-const storyLabels:Record<CouncilJourneyId,{name:string,place:string,goal:string}> = {
- marcus:{name:'Marcus',place:'Jackson, Mississippi',goal:'Get the medical and dental help he needs.'},
- danielle:{name:'Danielle',place:'Houston, Texas',goal:'Protect her pregnancy, family and future career.'},
- bennetts:{name:'The Bennetts',place:'Connecticut',goal:'Keep family life stable as employment changes.'}
+const storyLabels:Record<CouncilJourneyId,{name:string,place:string,goal:string,alt:string}>={
+ marcus:{name:'Marcus',place:'Jackson, Mississippi',goal:'Get the medical and dental help he needs.',alt:'Fictional illustration of Marcus discussing his concerns with a clinician and a supporter.'},
+ danielle:{name:'Danielle',place:'Houston, Texas',goal:'Protect her pregnancy, family and future career.',alt:'Fictional illustration of Danielle and her spouse planning their family life.'},
+ bennetts:{name:'The Bennetts',place:'Connecticut',goal:'Keep family life stable as employment changes.',alt:'Fictional illustration of two Bennett parents and their three children together.'},
 };
-/** One shared, fictional narrative; changing a public perspective does not grant
- * access, initiate research, create referrals or overwrite a saved investigation. */
-export default function PanoramaStoryExplorer({lang,perspective,onPerspective}:{lang:Lang;perspective:CouncilStakeholderId;onPerspective:(id:CouncilStakeholderId)=>void}){
- const uid=useId(),[storyId,setStoryId]=useState<CouncilJourneyId>('marcus'),[context,setContext]=useState(''),[showQuestion,setShowQuestion]=useState(false);
+type Props={lang:Lang;perspective:CouncilStakeholderId;additionalPerspectives:CouncilStakeholderId[];storyId:CouncilJourneyId;onStory:(id:CouncilJourneyId)=>void;onPerspective:(id:CouncilStakeholderId)=>void;onAdditional:(ids:CouncilStakeholderId[])=>void};
+
+/** A public narrative can inform discovery, never grant permissions or create a
+ * referral. Only public question/depth cross the existing reviewed handoff. */
+export default function PanoramaStoryExplorer({lang,perspective,additionalPerspectives,storyId,onStory,onPerspective,onAdditional}:Props){
+ const uid=useId(),[context,setContext]=useState<PanoramaJourneyContext>({setting:'',place:'',audience:'',purpose:''}),[showQuestion,setShowQuestion]=useState(false),[level,setLevel]=useState<'Simple'|'Moderate'|'Deep'|'Research'>('Moderate');
  const story=findCouncilJourney(storyId)!,stakeholder=findCouncilStakeholder(perspective)!,detail=perspectiveDetail(perspective);
- const question=councilJourneyQuestion(story.id,stakeholder.id);
- const resources=detail.channels.map(id=>CHANNELS.find(channel=>channel.id===id)).filter((channel):channel is NonNullable<typeof channel>=>Boolean(channel));
+ const selected=[perspective,...additionalPerspectives];
+ const question=panoramaJourneyQuestion(story.id,stakeholder.id,additionalPerspectives,context);
+ const handoff=publicPanoramaHandoff(question,level);
+ const resources=[...new Set(selected.flatMap(id=>[...perspectiveDetail(id).channels]))].map(id=>CHANNELS.find(channel=>channel.id===id)).filter((channel):channel is NonNullable<typeof channel>=>Boolean(channel));
  const groups=Object.entries(groupLabels);
- function openInquiry(){// Deliberate action, never a provider call; user reviews the question and consents in Council.
-   const value=question+(context.trim()?'\nPublic role/setting context: '+context.trim():'');
-   window.dispatchEvent(new CustomEvent('dis:public-question',{detail:value}));
-   document.getElementById('mission')?.focus();
- }
+ const updateContext=(key:keyof PanoramaJourneyContext,value:string)=>{setContext(current=>({...current,[key]:value}));setShowQuestion(false);};
  return <section id="panorama-stories" aria-labelledby={uid+'-title'} data-testid="panorama-story-explorer" className="pw-row-wrap">
-   <div className="pw-row-head"><div><span className="eyebrow">PANORAMA WRAPAROUND</span><h2 id={uid+'-title'}>Three lives. One connected future.</h2><p>Life does not happen in separate systems. Follow one household and see what changes when you look through another stakeholder’s eyes.</p></div></div>
-   {lang==='es'&&<p lang="es">Las historias y perspectivas detalladas se muestran en inglés; la navegación de canales conserva el idioma seleccionado.</p>}
-   <p><small>Fictional illustrative households. No services or outcomes have been observed. Goals are illustrative, not testimony.</small></p>
-   <div style={grid} role="group" aria-label="Choose a fictional household">
-    {COUNCIL_JOURNEYS.map(item=>{const info=storyLabels[item.id];return <button type="button" key={item.id} aria-pressed={storyId===item.id} data-testid={'story-'+item.id} onClick={()=>{setStoryId(item.id);setShowQuestion(false)}} style={{...card,textAlign:'left',minHeight:130,borderWidth:storyId===item.id?3:1,borderColor:storyId===item.id?'#28616b':'#b5cbd3'}}>
-     <span style={{display:'block',fontWeight:700,fontSize:'1.2rem'}}>{info.name}</span><small>{info.place}</small><span style={{display:'block',marginTop:12}}>{info.goal}</span><span style={{display:'block',fontWeight:650,marginTop:8}}>{storyId===item.id?'Following this story':'Follow this story →'}</span>
-    </button>})}
-   </div>
-   <article style={{...card,marginTop:14}} aria-live="polite" data-testid="panorama-story-context"><h3>{story.title}</h3><p>{story.context}</p><details><summary>What we still need to understand</summary><p>{story.unknowns}</p></details></article>
-   <div style={{...card,marginTop:14}}>
-    <label htmlFor={uid+'-role'}><strong>See this journey as a…</strong></label>
-    <select id={uid+'-role'} data-testid="panorama-perspective-picker" value={perspective} onChange={e=>{const next=findCouncilStakeholder(e.target.value);if(next){onPerspective(next.id);setShowQuestion(false)}}} style={{display:'block',width:'100%',minHeight:44,fontSize:16,margin:'8px 0',color:'#163447',background:'#fff',border:'1px solid #8ea8b5',borderRadius:8}}>
+  <div className="pw-row-head"><div><span className="eyebrow">PANORAMA WRAPAROUND</span><h2 id={uid+'-title'}>Three lives. One connected future.</h2><p>Life does not happen in separate systems. Follow one household and see what changes when you look through another stakeholder’s eyes.</p></div></div>
+  {lang==='es'&&<p lang="es">Las historias y perspectivas detalladas se muestran en inglés; la navegación de canales conserva el idioma seleccionado.</p>}
+  <p><small>Fictional illustrative households. Images show imagined scenes, not real participants. Goals are illustrative; services and outcomes have not been observed.</small></p>
+  <div style={grid} role="group" aria-label="Choose a fictional household">
+   {COUNCIL_JOURNEYS.map(item=>{const info=storyLabels[item.id];return <button type="button" key={item.id} aria-pressed={storyId===item.id} data-testid={'story-'+item.id} onClick={()=>{onStory(item.id);setShowQuestion(false)}} style={{...card,padding:0,overflow:'hidden',textAlign:'left',borderWidth:storyId===item.id?3:1,borderColor:storyId===item.id?'#28616b':'#b5cbd3'}}>
+    <img src={'/panorama/households/'+item.id+'.webp'} alt={info.alt} width={1000} height={699} loading="lazy" style={{display:'block',width:'100%',height:'auto',aspectRatio:'1000 / 699',objectFit:'cover'}}/>
+    <span style={{display:'block',padding:16}}><span style={{display:'block',fontWeight:700,fontSize:'1.2rem'}}>{info.name}</span><small>{info.place}</small><span style={{display:'block',marginTop:10}}>{info.goal}</span><span style={{display:'block',fontWeight:650,marginTop:8}}>{storyId===item.id?'Following this story':'Follow this story →'}</span></span>
+   </button>})}
+  </div>
+  <article style={{...card,marginTop:14}} aria-live="polite" data-testid="panorama-story-context"><h3>{story.title}</h3><p>{story.context}</p><details><summary>What we still need to understand</summary><p>{story.unknowns}</p></details></article>
+  <div style={{...card,marginTop:14}}>
+   <label htmlFor={uid+'-role'}><strong>See this journey as a…</strong></label>
+   <select id={uid+'-role'} data-testid="panorama-perspective-picker" value={perspective} onChange={e=>{const next=findCouncilStakeholder(e.target.value);if(next){onPerspective(next.id);setShowQuestion(false)}}} style={field}>
     {groups.map(([group,label])=><optgroup key={group} label={label}>{PANORAMA_STAKEHOLDERS.filter(item=>perspectiveDetail(item.id).group===group).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</optgroup>)}
-    </select>
-    <label htmlFor={uid+'-context'}>Setting or role context (optional, public information only)</label>
-    <input id={uid+'-context'} value={context} maxLength={80} onChange={e=>{setContext(e.target.value);setShowQuestion(false)}} placeholder="e.g. community clinic, rural county" style={{display:'block',width:'100%',minHeight:44,marginTop:6,fontSize:16}}/>
-    <small>Do not enter a real patient, employee, student or confidential record. Choosing a perspective changes discovery, never permissions.</small>
-   </div>
-   <article style={{...card,marginTop:14}} aria-live="polite" data-testid="panorama-role-detail"><span className="eyebrow">YOUR PERSPECTIVE · {stakeholder.label}</span><h3>{stakeholder.decision}</h3><p>{stakeholder.questions[story.id]}</p>
-    <div style={grid}>
-     <div><h4>Your existing pathway</h4><p>{detail.usual}</p><small>A plausible pathway to investigate, not a claim about every organization.</small></div>
-     <div><h4>What better looks like</h4><p>{story.ideal}</p><p>{detail.proposed}</p><small>Proposed Panorama contribution, not observed improvement.</small></div>
-    </div>
-    <h4>What you need from the ecosystem</h4><p>{stakeholder.usefulOutput}</p>
-    <p><strong>Collaborators:</strong> {stakeholder.collaborators}</p>
-    <details><summary>Responsibilities, authority and boundaries</summary><p><strong>You contribute:</strong> {stakeholder.contribution}</p><p><strong>Who decides:</strong> {stakeholder.authority}</p><p>{stakeholder.systems}</p></details>
-    <h4>Your tools and resources</h4><div style={grid} aria-label="Role-specific channels">{resources.map(channel=><a key={channel.id} href={channel.href} {...(channel.external?{target:'_blank',rel:'noopener noreferrer'}:{})} style={{...card,padding:12,textDecoration:'none'}}><strong>{channel.title} →</strong><p>{channel.blurb}</p><small>{STATUS_LABEL[channel.status]}{channel.note?' · '+channel.note:''}</small></a>)}</div>
-    <details style={{marginTop:14}}><summary>How we would measure the difference</summary><p><strong>Candidate stakeholder outcome:</strong> {detail.measure}</p><p><strong>Shared family outcome:</strong> {story.nextObservation}</p><p>Compare change from baseline to follow-up for an appropriate Panorama pilot and comparable usual practice. Difference-in-differences = pilot change minus comparison change. Verify pre-intervention trends, adoption timing, case mix, missingness, spillovers, resources and uncertainty; inspect burden shifted to others. Baselines and effects are not established.</p></details>
-    <div style={{marginTop:16}}><button type="button" className="pw-primary" aria-expanded={showQuestion} onClick={()=>setShowQuestion(v=>!v)}>Prepare a question for this perspective</button>{showQuestion&&<div style={{marginTop:12}}><p>{question}{context.trim()&&<><br/>Public role/setting context: {context.trim()}</>}</p><p><small>Opening inquiry replaces the current editable question with this example; it does not submit it or change a saved investigation.</small></p><button type="button" className="pw-primary" onClick={openInquiry}>Use this question — review before sending</button></div>}</div>
-   </article>
-   <p><strong>Help shape this ecosystem.</strong> If your profession, setting or responsibility is missing, select “Other stakeholder” and describe it in public terms. Contributions and changes require authorized review.</p>
- </section>
+   </select>
+   <details><summary>Bring another perspective into the same question</summary><p>You may wear several hats. Add up to two perspectives to compare responsibilities and potential conflicts.</p><div style={grid}>
+    {additionalPerspectives.map(id=><div key={id} style={card}><strong>{findCouncilStakeholder(id)!.label}</strong><button type="button" onClick={()=>{onAdditional(additionalPerspectives.filter(value=>value!==id));setShowQuestion(false)}} style={{display:'block',minHeight:44,marginTop:8}}>Remove {findCouncilStakeholder(id)!.label}</button></div>)}
+   </div><label htmlFor={uid+'-additional'}>Add a perspective</label><select id={uid+'-additional'} style={field} value="" disabled={additionalPerspectives.length>=2} onChange={e=>{const next=findCouncilStakeholder(e.target.value);if(next&&!selected.includes(next.id)&&additionalPerspectives.length<2){onAdditional([...additionalPerspectives,next.id]);setShowQuestion(false)}}}><option value="">Choose an additional perspective</option>{PANORAMA_STAKEHOLDERS.filter(item=>!selected.includes(item.id)).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></details>
+   <details style={{marginTop:12}}><summary>Add your setting and purpose</summary><p>Optional public context helps frame the question. It does not change this household’s facts or establish local service availability.</p>
+    <div style={grid}><label>Setting<select value={context.setting} onChange={e=>updateContext('setting',e.target.value)} style={field}><option value="">Choose a setting</option>{['Home and community','Community clinic','Hospital or health system','School or university','Workplace','Public agency','Research or implementation team','Other setting'].map(value=><option key={value}>{value}</option>)}</select></label>
+    <label>Place to explore<input value={context.place} maxLength={80} onChange={e=>updateContext('place',e.target.value)} placeholder="e.g. rural county, Houston" style={field}/></label>
+    <label>Who should understand the result?<input value={context.audience} maxLength={80} onChange={e=>updateContext('audience',e.target.value)} placeholder="e.g. family and care coordinator" style={field}/></label>
+    <label>Purpose or unlisted role<input value={context.purpose} maxLength={80} onChange={e=>updateContext('purpose',e.target.value)} placeholder="e.g. plan a feasible referral handoff" style={field}/></label></div>
+    <small>Do not enter a real patient, employee, student or confidential record. These optional fields remain in this page until you choose a handoff; they are not saved with your board.</small>
+   </details>
+   <p><small>Your household and perspective choices are remembered with this board. Choosing a perspective changes discovery, never permissions.</small></p>
+  </div>
+  <article style={{...card,marginTop:14}} aria-live="polite" data-testid="panorama-role-detail"><span className="eyebrow">YOUR PERSPECTIVE · {stakeholder.label}</span><h3>{stakeholder.decision}</h3><p>{stakeholder.questions[story.id]}</p>
+   <div style={grid}><div><h4>Your existing pathway</h4><p>{detail.usual}</p><small>A plausible pathway to investigate, not a claim about every organization.</small></div><div><h4>What better looks like</h4><p>{story.ideal}</p><p>{detail.proposed}</p><small>Proposed Panorama contribution, not observed improvement.</small></div></div>
+   <h4>What you need from the ecosystem</h4><p>{stakeholder.usefulOutput}</p><p><strong>Collaborators:</strong> {stakeholder.collaborators}</p>
+   {additionalPerspectives.length>0&&<details><summary>Your additional perspectives</summary>{additionalPerspectives.map(id=>{const role=findCouncilStakeholder(id)!;return <section key={id}><h4>{role.label}</h4><p>{role.questions[story.id]}</p><p><strong>Decision rights:</strong> {role.authority}</p><p><strong>Proposed measure:</strong> {perspectiveDetail(id).measure}</p></section>})}<p>These are distinct questions to investigate. Different responsibilities can conflict; a shared view does not create agreement or authority.</p></details>}
+   <details><summary>Responsibilities, authority and boundaries</summary><p><strong>You contribute:</strong> {stakeholder.contribution}</p><p><strong>Who decides:</strong> {stakeholder.authority}</p><p>{stakeholder.systems}</p></details>
+   <h4>Your tools and resources</h4><div style={grid} aria-label="Role-specific channels">{resources.map(base=>{const channel=lang==='es'?{...base,...CHANNELS_ES[base.id]}:base;return <a key={channel.id} href={channel.href} {...(channel.external?{target:'_blank',rel:'noopener noreferrer'}:{})} style={{...card,padding:12,textDecoration:'none'}}><strong>{channel.title} →</strong><p>{channel.blurb}</p><small>{UI[lang].status[channel.status]}{channel.note?' · '+channel.note:''}</small><p><small>{channel.external?'Opens a separate public site; your question and context are not sent.':'Opens an existing Panorama tool. Use the question handoff below to carry this context.'}</small></p></a>})}</div>
+   <details style={{marginTop:14}}><summary>How we would measure the difference</summary><p><strong>Candidate stakeholder outcome:</strong> {detail.measure}</p><p><strong>Shared family outcome:</strong> {story.nextObservation}</p><p><strong>Measurement responsibility:</strong> The participating service owner and an evaluator should agree the eligible population, denominator, source, baseline, review interval and missing-data rules with the family. No local owner has been appointed by this example.</p><p><strong>Burden and follow-through:</strong> Check time, cost, accessibility, repeated storytelling and work shifted to the household or another team. Choose a feasible instrument with the people using it; no instrument is validated by this example. Review failures with the responsible team and record whether the corrective action worked.</p><p>Compare change from baseline to follow-up for an appropriate Panorama pilot and comparable competent usual practice. Difference-in-differences = pilot change minus comparison change. Verify pre-intervention trends, adoption timing, case mix, missingness, spillovers, resources and uncertainty. Baselines and effects are not established.</p></details>
+   <div style={{marginTop:16}}><button type="button" className="pw-primary" aria-expanded={showQuestion} onClick={()=>setShowQuestion(value=>!value)}>Prepare a question for this perspective</button>{showQuestion&&<div style={{marginTop:12}} data-testid="panorama-question-preview"><p style={{whiteSpace:'pre-wrap'}}>{question}</p><label htmlFor={uid+'-level'}>Explanation depth</label><select id={uid+'-level'} value={level} onChange={e=>setLevel(e.target.value as typeof level)} style={field}>{(['Simple','Moderate','Deep','Research'] as const).map(value=><option key={value}>{value}</option>)}</select><p><small>Open the prepared public question in a new tab. Your current work stays here. Review the question and choose whether to allow external research on the next screen; opening it does not submit anything.</small></p>{handoff.ok?<a className="pw-primary" href={handoff.href} target="_blank" rel="noopener noreferrer">Use this question — review in a new tab</a>:<p role="alert">{handoff.message} Your full question remains here; choose a suitable depth or edit the optional context.</p>}</div>}</div>
+  </article>
+  <p><strong>Help shape this ecosystem.</strong> If your profession, setting or responsibility is missing, select “Other stakeholder” and describe it in public terms. Contributions and changes require authorized review.</p>
+ </section>;
 }

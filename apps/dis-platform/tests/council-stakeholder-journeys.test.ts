@@ -4,10 +4,15 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import CouncilStakeholderGuide, {CouncilJourneyView} from '../app/council-stakeholder-guide';
 import {CHANNELS} from '../lib/panorama-channels';
+import PanoramaStoryExplorer from '../app/panorama-story-explorer';
+import {publicPanoramaHandoff,readPublicPanoramaHandoff} from '../lib/public-inquiry';
 import CouncilExecutionSummary, {type CouncilExecutionReceipt} from '../app/council-execution-summary';
+import {isCouncilResult} from '../app/council-lab';
+import CouncilReadiness from '../app/council-readiness';
+import {councilEngagementAssurance} from '../lib/council-engagement-assurance';
 import {
   COUNCIL_JOURNEYS, COUNCIL_STAKEHOLDERS, councilJourneyQuestion,
-  findCouncilJourney, findCouncilStakeholder, PANORAMA_STAKEHOLDERS, perspectiveDetail,
+  findCouncilJourney, findCouncilStakeholder, PANORAMA_STAKEHOLDERS, perspectiveDetail, panoramaJourneyQuestion,
 } from '../lib/council-stakeholder-journeys';
 
 test('fictional stories retain their different circumstances without inventing diagnoses, eligibility or outcomes', () => {
@@ -28,6 +33,106 @@ test('fictional stories retain their different circumstances without inventing d
   assert.equal(findCouncilStakeholder('real-physician'), undefined);
   assert.throws(() => councilJourneyQuestion('other-patient', 'family'), /Choose an available/);
   assert.throws(() => councilJourneyQuestion('marcus', 'real-physician'), /Choose an available/);
+});
+
+test('multiple perspectives and declared public context round-trip without changing fictional facts or dropping text',()=>{
+ const context={setting:'Community clinic',place:'A comparison county',audience:'Family and service teams',purpose:'Plan a feasible handoff'};
+ for(const story of COUNCIL_JOURNEYS){
+  for(let i=0;i<PANORAMA_STAKEHOLDERS.length;i++){
+   const role=PANORAMA_STAKEHOLDERS[i],others=[PANORAMA_STAKEHOLDERS[(i+1)%28],PANORAMA_STAKEHOLDERS[(i+2)%28]];
+   const question=panoramaJourneyQuestion(story.id,role.id,others.map(item=>item.id),context);
+   assert.ok(question.startsWith(councilJourneyQuestion(story.id,role.id)));
+   for(const other of others)assert.ok(question.includes(other.questions[story.id]));
+   for(const value of Object.values(context))assert.ok(question.includes(value));
+   assert.match(question,/does not alter the fictional household facts/);
+   const handoff=publicPanoramaHandoff(question,'Moderate');
+   assert.equal(handoff.ok,true);
+   if(handoff.ok){const decoded=readPublicPanoramaHandoff(handoff.href.slice(1));assert.deepEqual(decoded,{ok:true,question,depth:'Standard'});}
+  }
+ }
+ const empty={setting:'',place:'',audience:'',purpose:''};
+ for(const ids of [['family'],['dentist','dentist'],['dentist','chw','payer'],['unlisted-invalid']])assert.throws(()=>panoramaJourneyQuestion('marcus','family',ids,empty));
+ assert.throws(()=>panoramaJourneyQuestion('invalid','family',[],empty));
+ assert.throws(()=>panoramaJourneyQuestion('marcus','family',[],{...empty,purpose:'x'.repeat(81)}));
+ assert.throws(()=>panoramaJourneyQuestion('marcus','family',[],{...empty,purpose:'first\nsecond'}));
+ const identifying=panoramaJourneyQuestion('marcus','family',[],{...empty,purpose:'Contact person@example.com'});
+ assert.equal(publicPanoramaHandoff(identifying,'Moderate').ok,false);
+});
+
+test('home stories disclose fictional imagery and handoff boundaries before any user action',()=>{
+ const never=()=>{throw Error('Rendering must never dispatch, replace a question or alter preferences')};
+ const html=renderToStaticMarkup(createElement(PanoramaStoryExplorer,{lang:'en',perspective:'dentist',additionalPerspectives:['chw'],storyId:'marcus',onStory:never,onPerspective:never,onAdditional:never}));
+ for(const story of COUNCIL_JOURNEYS)assert.ok(html.includes('/panorama/households/'+story.id+'.webp'));
+ assert.equal((html.match(/<img /g)||[]).length,3);
+ assert.match(html,/Images show imagined scenes, not real participants/);
+ assert.match(html,/Choosing a perspective changes discovery, never permissions/);
+ assert.match(html,/not saved with your board/);
+ assert.doesNotMatch(html,/#panorama-inquiry=/,'question handoff stays hidden until deliberately prepared');
+});
+
+function displayReport(){
+ const primary=[{id:'deming',name:'Synthetic reference',perspective:'Quality systems',question:'What would measurement show?'}];
+ const red=[{id:'socrates',name:'Synthetic reference',challenge:'Which assumption needs testing?'}];
+ const sources=[{id:'S1',title:'Synthetic source record',doi:null,url:'https://example.org/fixture',year:2025,abstract:'Synthetic excerpt, not retrieved evidence.'}];
+ const deliberation={primaryA:'Synthetic analysis',primaryB:'Synthetic analysis',challenge:'Synthetic challenge',synthesis:'Synthetic draft [S1]'};
+ return {state:'PRELIMINARY_DELIBERATION',assurance:'Synthetic display contract only',primary,red,sources,deliberation,stages:['Review evidence'],
+  release:{state:'DRAFT_REVIEW_REQUIRED'},selection:{primaryMode:'auto',redMode:'auto',ancientPair:'Conceptual anchors',focusGroups:['Systems'],reasons:{deming:'Test measurement',socrates:'Test assumptions'}},
+  capacity:{depth:'Standard',sourceCount:1,maxSources:6,maxOutputTokens:2000,truncatedAbstracts:[]},
+  quota:{requestId:'synthetic-request',state:'COMPLETED',accounting:'CONFIRMED',callerRemainingAtReservation:1},
+  routing:{primary:'Synthetic primary',primaryReason:'Synthetic unavailable',backup:'Synthetic backup',backupAnswered:true},
+  handoff:{from:'DIS',to:'RPLICE',requestId:'synthetic-request',state:'RETURNED',responseId:'synthetic-response'},
+  modelProvenance:{models:['synthetic/model',null],verifiedModelCount:1,verifiedProviderCount:1,multiModelVerified:false,separatelyExecutedChallenge:false,executionMode:'SINGLE_PERSPECTIVE'},
+  callStatuses:[{stage:'primaryA',status:'COMPLETED',ok:true,configuredModel:'synthetic/model',model:'synthetic/model',modelVerified:true,responseId:'synthetic-response',error:null}],
+  citations:{citedIds:['S1'],unknownIds:[],checked:'IDENTIFIER_EXISTENCE_ONLY',claimSupport:'NOT_INDEPENDENTLY_VERIFIED'},
+  engagementAssurance:councilEngagementAssurance({primary,red,sources,deliberation},'Synthetic public methods question')};
+}
+
+test('Council display guard accepts current diagnostic shapes without claiming release or independent verification',()=>{
+ const report=displayReport();
+ assert.equal(isCouncilResult(report),true);
+ assert.doesNotThrow(()=>renderToStaticMarkup(createElement(CouncilExecutionSummary,{report})));
+ assert.doesNotThrow(()=>renderToStaticMarkup(createElement(CouncilReadiness,{assurance:report.engagementAssurance})));
+ assert.equal(isCouncilResult({state:'MODEL_NOT_CONFIGURED',assurance:'No model executed',primary:[],red:[],stages:[]}),true,'optional diagnostics can be absent');
+ assert.equal(isCouncilResult({...report,state:'SYNTHETIC_ONLY'}),true,'structural recognition does not release an unknown execution state');
+});
+
+test('malformed optional Council diagnostics fail before mapped or rendered fields can crash the answer panel',()=>{
+ const mutations:Array<[string,(report:any)=>void]>=[
+  ['capacity list',r=>{r.capacity.truncatedAbstracts=null}],
+  ['capacity number',r=>{r.capacity.sourceCount={count:1}}],
+  ['call collection',r=>{r.callStatuses={length:1}}],
+  ['call entry',r=>{r.callStatuses=[null]}],
+  ['call text',r=>{r.callStatuses[0].responseId={id:'bad'}}],
+  ['inherited stage label',r=>{r.callStatuses[0].stage='toString'}],
+  ['model collection',r=>{r.modelProvenance.models={length:1}}],
+  ['model entry',r=>{r.modelProvenance.models=[{}]}],
+  ['model count',r=>{r.modelProvenance.verifiedModelCount={count:1}}],
+  ['selection groups',r=>{r.selection.focusGroups='Systems'}],
+  ['selection reason',r=>{r.selection.reasons.deming={text:'bad'}}],
+  ['inherited selection reason',r=>{r.primary[0].id='toString'}],
+  ['selection text',r=>{r.selection.ancientPair={text:'bad'}}],
+  ['readiness envelope',r=>{r.engagementAssurance={}}],
+  ['readiness blockers',r=>{r.engagementAssurance.blockers='Review needed'}],
+  ['readiness action',r=>{r.engagementAssurance.nextAction={text:'bad'}}],
+  ['inquiry state',r=>{r.engagementAssurance.inquiryMethod.assessment.state={state:'bad'}}],
+  ['inquiry questions',r=>{r.engagementAssurance.inquiryMethod.assessment.methodologicalQuestions=null}],
+  ['inquiry leads',r=>{r.engagementAssurance.inquiryMethod.sourceLeadIds=null}],
+  ['mesh repeated groups',r=>{r.engagementAssurance.evidenceMesh.repeatedReferenceGroups=null}],
+  ['mesh issues',r=>{r.engagementAssurance.evidenceMesh.issues={length:1}}],
+  ['mesh source ids',r=>{r.engagementAssurance.evidenceMesh.issues=[{code:'SOURCE_METADATA_MISSING',explanation:'Synthetic',nextCheck:'Inspect',sourceIds:'S1'}]}],
+  ['mesh source kind',r=>{r.engagementAssurance.evidenceMesh.sources[0].kind={kind:'bad'}}],
+  ['routing text',r=>{r.routing.primary={provider:'bad'}}],
+  ['quota request',r=>{r.quota.requestId={id:'bad'}}],
+  ['handoff response',r=>{r.handoff.responseId={id:'bad'}}],
+  ['source year',r=>{r.sources[0].year={year:2025}}],
+  ['status notice',r=>{r.notice={text:'bad'}}],
+  ['release state',r=>{r.release.state={state:'DRAFT_REVIEW_REQUIRED'}}],
+ ];
+ for(const [label,mutate] of mutations){
+  const report=structuredClone(displayReport());mutate(report);
+  assert.doesNotThrow(()=>isCouncilResult(report),label);
+  assert.equal(isCouncilResult(report),false,label);
+ }
 });
 
 test('all stakeholder questions carry context and limits into the smallest existing public contract', () => {

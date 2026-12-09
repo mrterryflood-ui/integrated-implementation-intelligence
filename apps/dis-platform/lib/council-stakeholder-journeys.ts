@@ -851,3 +851,25 @@ export function councilJourneyQuestion(journeyId: string, stakeholderId: string)
   if (!journey || !stakeholder) throw new Error('Choose an available story and stakeholder perspective.');
   return `${journey.questionContext}\n${journey.questionLimits}\n${stakeholder.questions[journey.id]}\nCompare current, ideal and feasible. Keep consent and human authority; name owners and evidence needed.`;
 }
+
+/** Public exploration context is a visitor's declared perspective, not a change
+ * to the fictional household, a verified local fact or an authorization grant. */
+export type PanoramaJourneyContext = {setting:string;place:string;audience:string;purpose:string};
+export function panoramaJourneyQuestion(journeyId:string,stakeholderId:string,additionalIds:readonly string[],context:PanoramaJourneyContext):string {
+  if(additionalIds.length>2||new Set([stakeholderId,...additionalIds]).size!==additionalIds.length+1)
+    throw new Error('Choose one primary perspective and at most two different additional perspectives.');
+  const journey=findCouncilJourney(journeyId);
+  const primary=findCouncilStakeholder(stakeholderId);
+  if(!journey||!primary)throw new Error('Choose an available story and stakeholder perspective.');
+  const additions=additionalIds.map(id=>{const role=findCouncilStakeholder(id);if(!role)throw new Error('Choose an available additional perspective.');return role;});
+  const labels:Record<keyof PanoramaJourneyContext,string>={setting:'Setting',place:'Place to explore',audience:'Intended audience',purpose:'Purpose or unlisted role'};
+  const lines=(Object.keys(labels) as (keyof PanoramaJourneyContext)[]).flatMap(key=>{
+    const value=context[key];
+    if(typeof value!=='string'||value.length>80||/[\r\n]/.test(value))throw new Error('Use up to 80 characters on one line for each public context field.');
+    return value.trim()?[`${labels[key]}: ${value.trim()}`]:[];
+  });
+  return [councilJourneyQuestion(journeyId,stakeholderId),`Primary perspective: ${primary.label}.`,
+    ...additions.map(role=>`Additional perspective — ${role.label}: ${role.questions[journeyId as CouncilJourneyId]}`),
+    ...(lines.length?['Visitor-declared exploration context; it does not alter the fictional household facts:',...lines]:[]),
+  ].join('\n');
+}

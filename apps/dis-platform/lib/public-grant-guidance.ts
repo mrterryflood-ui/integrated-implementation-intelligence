@@ -10,17 +10,26 @@ export const GRANT_GUIDANCE_SOURCES=[
 export type ReviewedGuidance={
  kind:"REVIEWED_GENERAL_GUIDANCE";scope:string;answer:string;steps:readonly {title:string;description:string;measure:string;source:number}[];limits:string;sources:typeof GRANT_GUIDANCE_SOURCES;
 };
+// This reviewed answer covers only a generic organization-level process. Unknown
+// vocabulary stays on the ordinary inquiry path; no country or personal-context
+// blacklist can safely establish that a more specific question has this intent.
+const GENERAL_PROCESS_WORDS=new Set("how can could should does a an the small organization organisation nonprofit business team agency foundation find identify discover pursue apply for compete win deliver delivery manage build develop improve repeatable sustainable sustainably successful successfully competitive more better grant grants opportunity opportunities process processes application applications funding and to federal".split(" "));
+function generalGrantProcessQuestion(question:string):boolean {
+ const q=question.trim().toLowerCase().replace(/\bnon-profit\b/g,"nonprofit");
+ if(q.length>230||/[\r\n]/.test(q)||/[^a-z ,?.-]/.test(q))return false;
+ if(!/^how\s+(?:can|could|should|does)\s+(?:a|an)\s+(?:small\s+)?(?:organization|organisation|nonprofit|business|team|agency|foundation)\b/.test(q))return false;
+ const words=q.match(/[a-z]+/g)||[];
+ if(words.some(word=>!GENERAL_PROCESS_WORDS.has(word)))return false;
+ return /\bgrants?\b/.test(q)&&/\b(?:find|identify|discover|pursue|apply|compete|win|deliver|manage|build|develop|improve)\b/.test(q);
+}
 export function publicGrantGuidance(question:string):ReviewedGuidance|null{
- const q=question.trim().toLowerCase();
- // Restrict to the general organization-level grant pursuit lifecycle.
- if(!/^how\s+(?:can|could|should|does)\b/.test(q)||! /\b(?:organization|organisation|nonprofit|business|team|agency|foundation)\b/.test(q)||! /\bgrants?\b/.test(q)||! /\b(?:find|identify|compete|win|apply|deliver|pursue|manage)\b/.test(q))return null;
- if(/\b(?:today|current|latest|open now|deadline|eligib(?:le|ility)|specific|clinical|trial|research study|research grant|202[0-9]|rfa|rfp|nofo|my organization|our organization|we qualify)\b/.test(q)||/\d/.test(q)||q.includes("\n")||q.length>230)return null;
+ if(!generalGrantProcessQuestion(question))return null;
  return {kind:"REVIEWED_GENERAL_GUIDANCE",scope:"General U.S. federal grant-process guidance; reviewed December 8, 2026.",
- answer:"Build a repeatable grant pursuit and delivery process, not a grant-writing-only operation. Screen for mission fit and legal eligibility before investing effort; demonstrate a credible delivery team, realistic budget and measurable benefit; then manage reporting and sustainment. The goal is to win work the organization can actually deliver, not simply submit more applications.",
+ answer:"For U.S. federal grants, begin with the official opportunity's mission, eligibility and application instructions, then follow its award, reporting and closeout requirements. A proposed operating approach is to build a repeatable pursuit and delivery process with a credible team, realistic budget, measurable benefit and a plan for ongoing capacity. This guidance does not establish which jurisdiction or requirements apply to any particular organization.",
  steps:[
- {title:"Discover and qualify",description:"Identify opportunities that fit the mission. Read each official notice, eligibility rules, current status, requirements and deadline before pursuing it.",measure:"Qualified opportunities and documented go/no-go decisions.",source:0},
- {title:"Prepare to compete",description:"Confirm required registrations early. Assign proposal, finance and delivery owners. Match the proposed work and budget to the funder's instructions.",measure:"Readiness checklist and independently reviewed application package.",source:2},
- {title:"Apply and track",description:"Submit through the required route, retain the receipt, and track the decision. Do not count a submission as an award.",measure:"Compliant submissions, receipts and actual award decisions.",source:1},
- {title:"Deliver and sustain",description:"If awarded, manage the agreed work, financial and programmatic reporting, closeout and ongoing operating capacity.",measure:"Milestones, reported outcomes, cost and sustainability.",source:1},
- ],limits:"No current grant opportunities were searched or verified. Eligibility, funding amounts, deadlines, likelihood of award and organization-specific recommendations require the legal entity, mission, location, staffing, financial capacity, funding history and exact official notices. The process and suggested measures are guidance, not measured effectiveness.",sources:GRANT_GUIDANCE_SOURCES};
+ {title:"Discover and qualify",description:"Read each official notice to check eligibility, mission fit, requirements, current status and deadline. Proposed practice: record a go/no-go decision before assigning application work.",measure:"Proposed measure: qualified opportunities and documented go/no-go decisions.",source:1},
+ {title:"Prepare to compete",description:"Complete the registrations and forms required by the opportunity. Proposed practice: assign proposal, finance and delivery owners and review the planned work and budget against the instructions.",measure:"Proposed measure: readiness checklist and independently reviewed application package.",source:2},
+ {title:"Apply and track",description:"Submit through the required route and track the application and agency decision. Proposed practice: retain submission confirmation and have another reviewer check the package before sending. A submission is not an award.",measure:"Proposed measure: compliant submissions, confirmations and actual award decisions.",source:2},
+ {title:"Deliver and sustain",description:"An award brings administrative, financial and programmatic reporting and closeout obligations. Proposed practice: assign delivery oversight and plan for ongoing operating capacity.",measure:"Proposed measure: milestones, reported outcomes, cost and sustainability.",source:1},
+ ],limits:"No current grant opportunities were searched or verified. Eligibility, funding amounts, deadlines, likelihood of award and organization-specific recommendations require the legal entity, mission, location, staffing, financial capacity, funding history and exact official notices. Proposed management practices and measures are suggestions, not universal federal requirements or measured evidence of effectiveness.",sources:GRANT_GUIDANCE_SOURCES};
 }

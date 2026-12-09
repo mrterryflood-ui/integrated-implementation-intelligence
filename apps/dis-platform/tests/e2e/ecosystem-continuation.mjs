@@ -49,7 +49,7 @@ const fetcher=async(raw,init)=>{
 };
 function response(saved){const result=continuationResult(saved.body);return{run:{id:saved.body.id,version:saved.version,status:saved.body.status,pending:saved.body.pending.length,completed:saved.body.order.length-saved.body.pending.length,total:saved.body.order.length,batches:saved.body.batches.length,leaseUntil:null,interruptedBatches:0},result,package:buildEngagementPackage(result),intelligence:evidenceBundle(result)}}
 async function fixture(viewport,view=''){
- const context=await browser.newContext({viewport,isMobile:viewport.width<600,hasTouch:viewport.width<600}),page=await context.newPage();page.setDefaultTimeout(10000);const state={saved:null,posts:[],failAdvance:false,hold:false,release:null};
+ const context=await browser.newContext({viewport,isMobile:viewport.width<600,hasTouch:viewport.width<600}),page=await context.newPage();page.setDefaultTimeout(10000);const state={saved:null,posts:[],failAdvance:false,hold:false,release:null,councilState:'PRELIMINARY_DELIBERATION',councilRelease:'DRAFT_REVIEW_REQUIRED'};
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',async route=>{const req=route.request(),url=new URL(req.url()),json=(v,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(v)});
   if(url.origin!==origin){unexpected.push(req.method()+' '+url.origin+url.pathname);return route.abort()}
@@ -59,7 +59,7 @@ async function fixture(viewport,view=''){
   if(url.pathname==='/api/council'){
    if(req.method()==='GET')return json({members:[],publicInquiry:null});
    const b=req.postDataJSON();state.posts.push(b);if(state.hold)await new Promise(resolve=>state.release=resolve);
-   return json({primary:[],red:[],stages:[],assurance:'Synthetic browser boundary',state:'SYNTHETIC_ONLY',deliberation:{primaryA:'Synthetic',primaryB:'Synthetic',challenge:'Synthetic',synthesis:'SYNTHETIC retained Council answer for '+b.prompt.slice(-20)}});
+   return json({primary:[],red:[],stages:[],assurance:'Synthetic browser boundary',state:state.councilState,release:{state:state.councilRelease,independentlyVerified:false},deliberation:{primaryA:'Synthetic',primaryB:'Synthetic',challenge:'Synthetic',synthesis:'SYNTHETIC retained Council answer for '+b.prompt.slice(-20)}});
   }
   if(url.pathname==='/api/ecosystem-runs'){
    if(req.method()==='GET')return json(url.searchParams.has('id')?response(state.saved):{runs:state.saved?[{id:state.saved.body.id,problem,updated_at:'2026-12-06T21:00:00Z'}]:[]});
@@ -134,8 +134,19 @@ try{
    assert.equal(await privatePage.getByText(/SYNTHETIC retained Council answer/).count(),0,'A delayed prior answer must not attach to an edited question');
    await consent.check();await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
    await privatePage.getByText(/SYNTHETIC retained Council answer/).waitFor();assert.equal(privateState.posts.at(-1).prompt,updated);assert.equal(privateState.posts.at(-1).depth,'Research');
+   await privatePage.waitForFunction(()=>document.activeElement?.id==='council-answer');
+   const answer=privatePage.locator('#council-answer');assert.match(await answer.innerText(),/Your answer — preliminary analysis/);assert.ok((await answer.innerText()).includes(updated),'The exact submitted question remains with the answer');
+   for(const [stateName,releaseState] of [['SYNTHETIC_ONLY','DRAFT_REVIEW_REQUIRED'],['ANSWER_WITHHELD','WITHHELD'],['INCOMPLETE','INCOMPLETE'],['PRELIMINARY_DELIBERATION','WITHHELD']]){
+    privateState.councilState=stateName;privateState.councilRelease=releaseState;
+    await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
+    await answer.getByRole('heading',{name:'Your question has not been answered'}).waitFor();
+    assert.equal(await privatePage.getByText(/SYNTHETIC retained Council answer/).count(),0,'Unknown or withheld results cannot leak a synthesis');
+    await privatePage.waitForFunction(()=>document.activeElement?.id==='council-answer');
+    assert.ok((await answer.innerText()).includes(updated));
+    assert.equal(await privatePage.getByRole('button',{name:'Save plan and checkpoints',exact:true}).count(),0,'An incomplete or withheld result cannot be offered as a saved plan');
+   }
    await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).isEnabled(),false);assert.equal(await consent.isChecked(),false);
-   await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,modelCalls:0});
+   await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,withheldStates:['SYNTHETIC_ONLY','ANSWER_WITHHELD','INCOMPLETE','PRELIMINARY_DELIBERATION/WITHHELD'],answerFocusVerified:true,modelCalls:0});
   }finally{privateState.release?.();await privateFixture.context.close()}
  }
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);

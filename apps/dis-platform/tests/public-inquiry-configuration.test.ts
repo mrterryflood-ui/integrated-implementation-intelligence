@@ -119,7 +119,7 @@ test("provider labels identify their rendered selectors without incorporating op
 test("private compatibility fields identify only the selected explicit transport and never publish arbitrary model configuration",()=>{
  assert.deepEqual(privateCouncilConfiguration(routerFixture),{model:null,gatewayConfigured:true,transport:"openrouter",availability:"NOT_CHECKED",executionMode:"COUNCIL_CONFIGURATION_REQUIRED",multiModelConfigured:false,configuredModelCount:1,configuredModelOwnerCount:1,configurationIssues:["THREE_DISTINCT_ANALYSIS_MODELS_REQUIRED"]});
  assert.equal(privateCouncilConfiguration({...routerFixture,OPENROUTER_API_KEY:undefined,AI_GATEWAY_API_KEY:"unused"}).gatewayConfigured,false);
- assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:false,transport:"disabled",availability:"NOT_CHECKED",executionMode:"NOT_CONFIGURED",multiModelConfigured:false,configuredModelCount:0,configuredModelOwnerCount:0,configurationIssues:["APPROVED_TRANSPORT_NOT_CONFIGURED"]});
+ assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:false,transport:"disabled",availability:"NOT_CHECKED",executionMode:"NOT_CONFIGURED",multiModelConfigured:false,configuredModelCount:0,configuredModelOwnerCount:0,configurationIssues:["APPROVED_TRANSPORT_NOT_SELECTED","DEFAULT_MODEL_INVALID","APPROVED_CREDENTIAL_NOT_CONFIGURED"]});
  assert.equal(privateCouncilConfiguration({}).gatewayConfigured,false);
 });
 

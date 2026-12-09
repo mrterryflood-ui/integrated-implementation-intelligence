@@ -67,11 +67,26 @@ test('registered public inference separates callers, preserves depth and refuses
    assert.match(body.guidance.limits,/No current grant opportunities were searched or verified/);
    assert.equal(body.deliberation,undefined);assert.equal(body.modelProvenance.models.length,0);
    assert.equal(gets+posts+catalogs,before);
-   assert.equal((await post({prompt:'Which grants are currently open in Texas?',allowExternalResearch:false})).status,403);
+   const specific=await post({prompt:'Which grants are currently open in Texas?',allowExternalResearch:false});
+   assert.equal(specific.status,422);assert.equal((await specific.json()).code,'AUTHORITATIVE_SOURCE_REQUIRED');
+   assert.equal(gets+posts+catalogs,before);
+  });
+  await t.test('official-source decisions return a precise non-answer before identity, scholarly egress or quota work',async()=>{
+   const before={gets,posts,catalogs,authCalls};
+   const beforeReservations=(await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows;
+   for(const prompt of ['How can a Canadian nonprofit find grants?','Is our nonprofit eligible for this grant?','Where can I find a dental clinic near me?','What laws apply to a nonprofit in Kenya?']){
+    const response=await post({prompt}),body=await response.json();
+    assert.equal(response.status,422);assert.equal(body.state,'AUTHORITATIVE_SOURCE_REQUIRED');
+    assert.match(body.error,/scholarly abstracts/);assert.match(body.error,/No external search or AI request was made/);
+    assert.equal(body.deliberation,undefined);assert.equal(body.quota,undefined);
+   }
+   assert.deepEqual({gets,posts,catalogs,authCalls},before);
+   assert.deepEqual((await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows,beforeReservations);
   });
   await t.test('two browsers receive independent allowances and retries do not invoke twice',async()=>{
    const firstCookie=newCookie(),secondCookie=newCookie(),requestId=randomUUID();
    const first=await post({requestId},firstCookie),answer=await first.json();assert.equal(answer.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');assert.equal(answer.cost.reportedUsd,0);assert.equal(answer.quota.callerRemainingAtReservation,1);
+   assert.equal(answer.capacity.evidenceScope,'RETRIEVED_ABSTRACTS_ONLY');assert.equal(answer.citations.checked,'IDENTIFIER_EXISTENCE_ONLY');assert.equal(answer.citations.claimSupport,'NOT_INDEPENDENTLY_VERIFIED');
    assert.equal((await (await post({},secondCookie)).json()).state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');
    const before=posts,replay=await post({requestId},firstCookie);assert.equal(replay.status,409);assert.equal((await replay.json()).state,'REQUEST_ALREADY_RECORDED');assert.equal(posts,before);
    assert.equal((await post({},firstCookie)).status,200);const exhausted=await post({},firstCookie);assert.equal(exhausted.status,429);assert.equal((await exhausted.json()).state,'PUBLIC_CALLER_DAILY_LIMIT');

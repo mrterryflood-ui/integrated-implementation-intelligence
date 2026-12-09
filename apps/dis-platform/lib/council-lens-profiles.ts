@@ -6,7 +6,7 @@ const rows=[
   [
     "socrates",
     "Critical inquiry",
-    "Ancient Athenian philosopher; known through other authors’ accounts of his questioning and examination of definitions.",
+    "Ancient Athenian philosopher; known through other authors’ accounts of his questioning and examination of people’s beliefs.",
     "https://plato.stanford.edu/entries/socrates/"
   ],
   [

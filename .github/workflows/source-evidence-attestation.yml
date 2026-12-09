@@ -4,7 +4,7 @@ name: Source evidence provenance
 # no deployment, production-secret, package-publication or code-write authority.
 on:
   push:
-    branches: [fix/council-multimodel-stakeholder-20261207, fix/council-live-witness-20261207]
+    branches: [fix/council-multimodel-stakeholder-20261207, fix/council-live-witness-20261207, feat/panorama-answer-first-perspectives-20261208]
   workflow_dispatch:
 
 permissions: {}
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   source-evidence:
     name: Signed source evidence (not production acceptance)
-    if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && (github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207' || github.ref == 'refs/heads/fix/council-live-witness-20261207')
+    if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && (github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207' || github.ref == 'refs/heads/fix/council-live-witness-20261207' || github.ref == 'refs/heads/feat/panorama-answer-first-perspectives-20261208')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -53,8 +53,10 @@ jobs:
           assert repo == 'mrterryflood-ui/integrated-implementation-intelligence'
           original_ref = 'refs/heads/fix/council-multimodel-stakeholder-20261207'
           observer_ref = 'refs/heads/fix/council-live-witness-20261207'
-          assert ref in (original_ref, observer_ref)
+          panorama_ref = 'refs/heads/feat/panorama-answer-first-perspectives-20261208'
+          assert ref in (original_ref, observer_ref, panorama_ref)
           observer_correction = ref == observer_ref
+          panorama_candidate = ref == panorama_ref
           assert re.fullmatch(r'[0-9a-f]{40}', sha)
           assert os.environ['GITHUB_WORKFLOW_SHA'] == sha
           assert os.environ['GITHUB_WORKFLOW_REF'] == repo + '/' + workflow + '@' + ref
@@ -78,6 +80,52 @@ jobs:
               assert changed == allowed, 'Observer branch changed unreviewed scope or omitted a required instrument file'
               scope = {'policy': 'OBSERVER_CORRECTION_REQUIRES_LIVE_MONITOR_PASS',
                        'baseRevision': base, 'changedPaths': sorted(changed)}
+          elif panorama_candidate:
+              base = '448324de2f64ac1be3b68d6c8e12d777cd8159dd'
+              allowed = {
+                  '.github/workflows/dis-platform-checks.yml',
+                  '.github/workflows/engineering-receipt-validator.yml',
+                  '.github/workflows/source-evidence-attestation.yml',
+                  'apps/dis-platform/app/api/council/provider-debug/route.ts',
+                  'apps/dis-platform/app/api/public-inquiry/route.ts',
+                  'apps/dis-platform/app/council-execution-summary.tsx',
+                  'apps/dis-platform/app/council-lab.tsx',
+                  'apps/dis-platform/app/council-stakeholder-guide.tsx',
+                  'apps/dis-platform/app/panorama-home.tsx',
+                  'apps/dis-platform/app/panorama-story-explorer.tsx',
+                  'apps/dis-platform/app/workbench-drawer.tsx',
+                  'apps/dis-platform/lib/approved-inference.ts',
+                  'apps/dis-platform/lib/council-lens-profiles.ts',
+                  'apps/dis-platform/lib/council-stakeholder-journeys.ts',
+                  'apps/dis-platform/lib/panorama-channels.ts',
+                  'apps/dis-platform/lib/public-grant-guidance.ts',
+                  'apps/dis-platform/lib/public-inquiry-configuration.ts',
+                  'apps/dis-platform/lib/public-inquiry.ts',
+                  'apps/dis-platform/public/panorama/households/bennetts.webp',
+                  'apps/dis-platform/public/panorama/households/danielle.webp',
+                  'apps/dis-platform/public/panorama/households/manifest.json',
+                  'apps/dis-platform/public/panorama/households/marcus.webp',
+                  'apps/dis-platform/tests/approved-inference.test.ts',
+                  'apps/dis-platform/tests/council-stakeholder-journeys.test.ts',
+                  'apps/dis-platform/tests/e2e/council-stakeholder-journey.mjs',
+                  'apps/dis-platform/tests/e2e/ecosystem-continuation.mjs',
+                  'apps/dis-platform/tests/e2e/panorama-home-journey.mjs',
+                  'apps/dis-platform/tests/e2e/public-inquiry-ui.mjs',
+                  'apps/dis-platform/tests/provider-debug-boundary.test.ts',
+                  'apps/dis-platform/tests/public-grant-guidance.test.ts',
+                  'apps/dis-platform/tests/public-inquiry-configuration.test.ts',
+                  'apps/dis-platform/tests/public-inquiry-route.test.ts',
+                  'apps/dis-platform/tests/public-inquiry.test.ts',
+                  'docs/architecture/panorama-experience-and-answer-contract.md',
+                  'docs/build-ledger.md',
+                  'tests/test_engineering_receipt_gate.py',
+              }
+              assert subprocess.run(['git', 'merge-base', '--is-ancestor', base, sha]).returncode == 0
+              changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
+              assert changed == allowed, 'Panorama branch changed unreviewed scope or omitted a required candidate file'
+              required.add('Synthetic component behavior (not production acceptance)')
+              scope = {'policy': 'PANORAMA_CANDIDATE_SOURCE_NOT_RELEASE_ACCEPTANCE',
+                       'baseRevision': base, 'changedPaths': sorted(changed)}
           else:
               required |= {
                   'Synthetic component behavior (not production acceptance)',
@@ -88,7 +136,13 @@ jobs:
           # The original source policy records its terminal operational result.
           # This observer repair additionally requires a fresh monitor SUCCESS;
           # its narrower scope is checked against the exact base above.
-          operational_required = {'public-mobile-e2e'}
+          # This new application candidate has five configured source jobs.
+          # Its unchanged live monitor is not triggered by these PR paths; record
+          # any separately executed observation, or NOT_RUN, without inventing a
+          # pass or making a source signature imply deployment/owner acceptance.
+          # Both historical branch policies retain their original monitor gates.
+          operational_names = {'public-mobile-e2e'}
+          operational_required = set() if panorama_candidate else operational_names
           deadline = time.monotonic() + 20 * 60
           while True:
               response = subprocess.run(
@@ -103,7 +157,7 @@ jobs:
               selected = [{key: item.get(key) for key in fields}
                           for item in checks if item['name'] in required]
               operational = [{key: item.get(key) for key in fields}
-                             for item in checks if item['name'] in operational_required]
+                             for item in checks if item['name'] in operational_names]
               write('configured-checks.json', {'revision': sha, 'scope': scope, 'requiredSourceNames': sorted(required),
                     'sourceChecks': selected, 'requiredOperationalRecords': sorted(operational_required),
                     'operationalChecks': operational})
@@ -115,9 +169,9 @@ jobs:
                                  for item in operational), 'The observer correction requires a successful fresh live monitor'
               source_passed = required == {item['name'] for item in selected} and all(
                       item['status'] == 'completed' and item['conclusion'] == 'success' for item in selected)
-              operational_recorded = operational_required == {item['name'] for item in operational} and all(
-                      item['status'] == 'completed' for item in operational)
-              operational_passed = operational_recorded and all(item['conclusion'] == 'success' for item in operational)
+              operational_recorded = panorama_candidate or (operational_required == {item['name'] for item in operational} and all(
+                      item['status'] == 'completed' for item in operational))
+              operational_passed = bool(operational) and operational_recorded and all(item['conclusion'] == 'success' for item in operational)
               if source_passed and operational_recorded and (not observer_correction or operational_passed):
                   break
               if time.monotonic() >= deadline:
@@ -159,12 +213,12 @@ jobs:
               'configuredCheckNames': sorted(required), 'configuredChecks': selected,
               'operationalEvidence': {
                   'targetUrl': 'https://dynamicintel.io', 'identityMode': 'live-production',
-                  'monitorCodeRevision': sha, 'deployedApplicationRevision': 'UNKNOWN',
+                  'monitorCodeRevision': sha if operational else None, 'deployedApplicationRevision': 'UNKNOWN',
                   'requiredRecordNames': sorted(operational_required), 'checks': operational,
-                  'state': 'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE' if all(
-                      item['conclusion'] == 'success' for item in operational) else 'HOLD',
-                  'scopeRationale': ('This branch changes only the observer, its controls and this signer; the application and public user-journey assertions are unchanged. A fresh successful live monitor is required to close the observed transition-diagnostic issue. Its harness SHA does not identify the deployed application, and database/model/human acceptance remain separate.' if observer_correction else 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.'),
-                  'openIssue': ('Preserved-data recovery, exact deployed-source reconciliation, real model/provider and representative human acceptance remain unresolved; a passing observer correction does not close them.' if observer_correction else 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.'),
+                  'state': ('NOT_RUN' if not operational else 'PENDING' if any(item['status'] != 'completed' for item in operational)
+                            else 'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE' if all(item['conclusion'] == 'success' for item in operational) else 'HOLD'),
+                  'scopeRationale': ('This Panorama candidate signs the five configured candidate-source check results and the exact allowlisted source. A live monitor, if separately executed, observes the existing serving application; its absence is NOT_RUN. The signature supplies no deployment, owner review or human acceptance.' if panorama_candidate else 'This branch changes only the observer, its controls and this signer; the application and public user-journey assertions are unchanged. A fresh successful live monitor is required to close the observed transition-diagnostic issue. Its harness SHA does not identify the deployed application, and database/model/human acceptance remain separate.' if observer_correction else 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.'),
+                  'openIssue': ('Exact deployed-source and live AI/provider witnesses, applicable release authority/evidence and actual representative human acceptance require their own records. General reviewed guidance does not establish restored AI operation.' if panorama_candidate else 'Preserved-data recovery, exact deployed-source reconciliation, real model/provider and representative human acceptance remain unresolved; a passing observer correction does not close them.' if observer_correction else 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.'),
                   'failureWaived': False},
               'configuredChecksSha256': hashlib.sha256((out / 'configured-checks.json').read_bytes()).hexdigest(),
               'trackedFiles': inventory,

@@ -8,6 +8,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  DIS_SOURCE_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 concurrency:
   group: dis-contracts-${{ github.ref }}
   cancel-in-progress: true
@@ -21,10 +23,22 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Bind test receipts to the exact candidate
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs'), {execFileSync} = require('node:child_process');
+          const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim();
+          const revision = git('rev-parse','HEAD');
+          if (revision !== process.env.DIS_SOURCE_EXPECTED_SHA) throw Error('Candidate checkout does not match expected source.');
+          const directory = 'test-results/decision-contracts';
+          fs.mkdirSync(directory,{recursive:true});
+          fs.writeFileSync(directory+'/source-checkout.json',JSON.stringify({revision,tree:git('rev-parse','HEAD^{tree}'),eventRevision:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,scope:'Application tests; not deployment or human acceptance'},null,2)+'\n');
+          NODE
       - run: npm ci --no-audit --no-fund
       - run: npx tsc --noEmit
       - name: Verify replacement-host identity and upload gates without credentials
@@ -37,16 +51,22 @@ jobs:
       - run: npm test
         env:
           DIS_EVAL_ARTIFACT_DIR: test-results/decision-contracts
+      - name: Exercise seeded synthetic Council and retention contracts
+        run: node --import tsx tests/e2e/council-pressure.mjs
+        env:
+          DIS_PRESSURE_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Record bounded evaluation receipts
         if: always()
         run: |
-          node -e 'const fs=require("node:fs"); const p="test-results/decision-contracts/universal-summary.json"; if(fs.existsSync(p)) { const s=JSON.parse(fs.readFileSync(p,"utf8")); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,"## Cross-domain decision contracts\n\n"+JSON.stringify({commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,...s},null,2)+"\n"); }'
+          node -e 'const fs=require("node:fs"), cp=require("node:child_process"); const p="test-results/decision-contracts/universal-summary.json"; if(fs.existsSync(p)) { const s=JSON.parse(fs.readFileSync(p,"utf8")); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,"## Cross-domain decision contracts\n\n"+JSON.stringify({commit:cp.execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim(),eventCommit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,...s},null,2)+"\n"); }'
       - name: Preserve synthetic evaluation ledger
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dis-decision-contracts-${{ github.run_id }}-${{ github.run_attempt }}
-          path: apps/dis-platform/test-results/decision-contracts/
+          path: |
+            apps/dis-platform/test-results/decision-contracts/
+            apps/dis-platform/test-results/council-pressure-*/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -66,6 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Trust this checkout for revision receipts
         # The browser container may run as a different UID from checkout.
@@ -79,7 +100,20 @@ jobs:
       - name: Verify browser and native fixture dependencies
         run: node -e 'const { chromium, webkit } = require("playwright"); if (!chromium || !webkit) process.exit(1); for (const name of ["esbuild", "tsx", "@electric-sql/pglite", "jszip", "pptxgenjs"]) require.resolve(name)'
       - name: Build exact candidate with private identity intentionally unavailable
-        run: npm run build
+        run: |
+          test "$(git rev-parse HEAD)" = "$DIS_SOURCE_EXPECTED_SHA"
+          npm run build
+      - name: Bind the built candidate to its tested source
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs'), {execFileSync} = require('node:child_process');
+          const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim();
+          const revision = git('rev-parse','HEAD');
+          if (revision !== process.env.DIS_SOURCE_EXPECTED_SHA || git('status','--porcelain=v1','--untracked-files=all')) throw Error('Built source differs from the clean expected candidate.');
+          const directory = 'test-results/dis-candidate-browser';
+          fs.mkdirSync(directory,{recursive:true});
+          fs.writeFileSync(directory+'/source-checkout.json',JSON.stringify({revision,tree:git('rev-parse','HEAD^{tree}'),buildId:fs.readFileSync('.next/BUILD_ID','utf8').trim(),eventRevision:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,attempt:process.env.GITHUB_RUN_ATTEMPT,scope:'Built candidate with synthetic browser fixtures; not live inference or human acceptance'},null,2)+'\n');
+          NODE
       - name: Verify native decision cycle with synthetic identity and real RLS
         # This loopback/PGlite fixture is not Clerk or deployed-database acceptance.
         run: node --import tsx tests/e2e/organization-native.mjs
@@ -96,7 +130,8 @@ jobs:
           done
           node tests/e2e/public-site.mjs
           node tests/e2e/public-inquiry-ui.mjs
-          node tests/e2e/council-stakeholder-journey.mjs
+          node --import tsx tests/e2e/council-stakeholder-journey.mjs
+          node tests/e2e/panorama-home-journey.mjs
           node tests/e2e/audience-home.mjs
           node tests/e2e/perspective-studio.mjs
           node tests/e2e/rosetta-public.mjs
@@ -115,6 +150,8 @@ jobs:
           DIS_E2E_BASE_URL: http://127.0.0.1:3000
           DIS_E2E_EXPECT_IDENTITY_MODE: public-only
           DIS_E2E_ARTIFACT_DIR: test-results/dis-candidate-browser
+          DIS_COUNCIL_BROWSER_PRESSURE: '1'
+          DIS_PRESSURE_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Retain candidate-browser receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

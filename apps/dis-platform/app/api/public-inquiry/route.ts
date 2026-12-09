@@ -40,6 +40,7 @@ export async function POST(req:Request){
  const checked=publicQuestion(data?.prompt,capacity.depth);
  if(!checked.ok)return reply({error:checked.message,code:checked.code},400);
  const guidance=data?.reviewProvider===undefined&&data?.backupProvider===undefined&&data?.fallbackProvider===undefined&&data?.allowRpliceReview!==true?publicGrantGuidance(checked.question):null;
+ const scoped=guidance?checked:publicQuestion(checked.question,capacity.depth,"SCHOLARLY_ABSTRACTS");if(!scoped.ok)return reply({error:scoped.message,code:scoped.code,state:scoped.code},422);
  if(!guidance&&data?.allowExternalResearch!==true)return reply({error:"Explicit consent for external scholarly research and AI is required"},403);
  if(!publicRequestId(data?.requestId))return reply({error:"A new request ID is required. Reuse that ID when retrying an interrupted request.",state:"INVALID_REQUEST_ID"},400);
  const secret=publicQuotaSecret();

@@ -1,7 +1,12 @@
 import copy
+import ast
 import hashlib
 import importlib.util
+import json
+import re
 import tempfile
+import textwrap
+import types
 import unittest
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('gate',Path(__file__).resolve().parents[1]/'scripts/engineering_receipt_gate.py')
@@ -107,4 +112,148 @@ class ReceiptGateTests(unittest.TestCase):
                     self.assertIn('independent_review: '+error,validator.validate(m,self.root,SHA))
             m=copy.deepcopy(self.m);del m['checks']['independent_review']
             self.assertIn('Missing check: independent_review',validator.validate(m,self.root,SHA))
+class SourceEvidenceWorkflowTests(unittest.TestCase):
+    """Execute the actual embedded collector policy with synthetic Git/check APIs.
+
+    No GitHub, signing, application or production call is performed here.
+    """
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name)
+        path=Path(__file__).resolve().parents[1]/'.github/workflows/source-evidence-attestation.yml'
+        self.workflow=path.read_text()
+        blocks=re.findall(r"          python3 - <<'PY'\n(.*?)\n          PY",self.workflow,re.S)
+        self.assertEqual(len(blocks),2)
+        self.collector=ast.parse(textwrap.dedent(blocks[0]))
+        compile(textwrap.dedent(blocks[1]),str(path),'exec')
+        self.panorama='refs/heads/feat/panorama-answer-first-perspectives-20261208'
+        self.observer='refs/heads/fix/council-live-witness-20261207'
+        self.original='refs/heads/fix/council-multimodel-stakeholder-20261207'
+        self.repo='mrterryflood-ui/integrated-implementation-intelligence'
+        self.required={'typecheck','candidate-browser','engineering-receipt-validator-tests',
+                       'Fail-closed schema and evidence boundaries',
+                       'Synthetic component behavior (not production acceptance)'}
+
+    def allowed(self,variable):
+        branch=next(node for node in ast.walk(self.collector)
+                    if isinstance(node,ast.If) and isinstance(node.test,ast.Name) and node.test.id==variable)
+        assignment=next(node for node in branch.body if isinstance(node,ast.Assign)
+                        and any(isinstance(target,ast.Name) and target.id=='allowed' for target in node.targets))
+        paths=ast.literal_eval(assignment.value)
+        self.assertIsInstance(paths,set)
+        self.assertTrue(all(isinstance(path,str) and '*' not in path and '..' not in path.split('/') for path in paths))
+        return paths
+
+    def policy(self,ref=None,changed=None,ancestor=True,dirty=False,env_patch=None,checkout=SHA):
+        ref=ref or self.panorama
+        if changed is None:
+            changed=self.allowed('observer_correction' if ref==self.observer else 'panorama_candidate')
+        env={'RUNNER_TEMP':str(self.root),'GITHUB_ENV':str(self.root/'env'),
+             'GITHUB_REPOSITORY':self.repo,'GITHUB_SHA':SHA,'GITHUB_REF':ref,
+             'SOURCE_WORKFLOW':'.github/workflows/source-evidence-attestation.yml',
+             'GITHUB_WORKFLOW_SHA':SHA,
+             'GITHUB_WORKFLOW_REF':self.repo+'/.github/workflows/source-evidence-attestation.yml@'+ref}
+        env.update(env_patch or {})
+        def git_output(command):
+            if command==['git','rev-parse','HEAD']:return (checkout+'\n').encode()
+            if command==['git','status','--porcelain','--untracked-files=no']:return b' M unreviewed.ts\n' if dirty else b''
+            if command[:3]==['git','diff','--name-only']:return ('\n'.join(sorted(changed))+'\n').encode()
+            raise AssertionError('Unexpected synthetic Git call: '+repr(command))
+        def process(command,**kwargs):
+            self.assertEqual(command[:3],['git','merge-base','--is-ancestor'])
+            return types.SimpleNamespace(returncode=0 if ancestor else 1)
+        namespace={'os':types.SimpleNamespace(environ=env),'pathlib':__import__('pathlib'),
+                   'json':json,'re':re,'subprocess':types.SimpleNamespace(check_output=git_output,run=process)}
+        prefix=[]
+        for node in self.collector.body:
+            if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='deadline' for t in node.targets):break
+            if not isinstance(node,(ast.Import,ast.ImportFrom)):prefix.append(node)
+        exec(compile(ast.Module(body=prefix,type_ignores=[]),'<actual-source-evidence-policy>','exec'),namespace)
+        return namespace
+
+    def checks(self,names):
+        return [{'id':i+1,'name':name,'head_sha':SHA,'status':'completed','conclusion':'success',
+                 'app':{'slug':'github-actions'}} for i,name in enumerate(sorted(names))]
+
+    def collect(self,namespace,checks):
+        def process(command,**kwargs):
+            self.assertEqual(command[:4],['gh','api','--paginate','--slurp'])
+            return types.SimpleNamespace(stdout=json.dumps([{'check_runs':checks}]))
+        namespace['subprocess'].run=process
+        namespace.update(deadline=0,time=types.SimpleNamespace(monotonic=lambda:1,sleep=lambda _:None))
+        loop=next(node for node in self.collector.body if isinstance(node,ast.While))
+        exec(compile(ast.Module(body=[loop],type_ignores=[]),'<actual-source-evidence-checks>','exec'),namespace)
+        return namespace
+
+    def operational_state(self,checks):
+        manifest=next(node.value for node in self.collector.body if isinstance(node,ast.Assign)
+                      and any(isinstance(t,ast.Name) and t.id=='manifest' for t in node.targets))
+        operational=next(value for key,value in zip(manifest.keys,manifest.values) if isinstance(key,ast.Constant) and key.value=='operationalEvidence')
+        state=next(value for key,value in zip(operational.keys,operational.values) if isinstance(key,ast.Constant) and key.value=='state')
+        return eval(compile(ast.Expression(state),'<actual-source-evidence-state>','eval'),{'operational':checks})
+
+    def test_panorama_signs_only_the_five_configured_candidate_jobs(self):
+        policy=self.policy()
+        self.assertEqual(policy['required'],self.required)
+        self.assertEqual(policy['scope']['baseRevision'],'448324de2f64ac1be3b68d6c8e12d777cd8159dd')
+        self.assertEqual(policy['operational_required'],set())
+        result=self.collect(policy,self.checks(self.required))
+        self.assertTrue(result['source_passed'])
+        self.assertEqual(self.operational_state(result['operational']),'NOT_RUN')
+
+    def test_unreviewed_and_omitted_paths_block_both_bounded_branches(self):
+        for ref,variable in [(self.panorama,'panorama_candidate'),(self.observer,'observer_correction')]:
+            allowed=self.allowed(variable)
+            for changed in [allowed|{'apps/dis-platform/lib/unreviewed.ts'},allowed-{sorted(allowed)[0]}]:
+                with self.subTest(ref=ref,changed=changed),self.assertRaises(AssertionError):self.policy(ref,changed)
+
+    def test_wrong_repository_branch_revision_dirty_checkout_and_ancestry_are_denied(self):
+        invalid=[{'ref':'refs/heads/main'},{'env_patch':{'GITHUB_REPOSITORY':'another/repo'}},
+                 {'env_patch':{'GITHUB_WORKFLOW_SHA':'b'*40}},{'checkout':'b'*40},
+                 {'env_patch':{'GITHUB_WORKFLOW_REF':self.repo+'/other.yml@'+self.panorama}},
+                 {'dirty':True},{'ancestor':False}]
+        for kwargs in invalid:
+            with self.subTest(kwargs=kwargs),self.assertRaises(AssertionError):self.policy(**kwargs)
+
+    def test_missing_non_success_and_stale_checks_never_supply_candidate_evidence(self):
+        with self.assertRaises(RuntimeError):self.collect(self.policy(),self.checks(self.required-{'candidate-browser'}))
+        for state in ['failure','skipped','neutral','cancelled','timed_out']:
+            checks=self.checks(self.required);checks[0]['conclusion']=state
+            with self.subTest(state=state),self.assertRaises(AssertionError):self.collect(self.policy(),checks)
+        checks=self.checks(self.required);checks[0]['head_sha']='b'*40
+        with self.assertRaises(AssertionError):self.collect(self.policy(),checks)
+        checks=self.checks(self.required);checks[0]['status']='in_progress';checks[0]['conclusion']=None
+        with self.assertRaises(RuntimeError):self.collect(self.policy(),checks)
+
+    def test_untrusted_check_producer_cannot_supply_a_pass(self):
+        checks=self.checks(self.required);checks[0]['app']['slug']='untrusted-app'
+        with self.assertRaises(RuntimeError):self.collect(self.policy(),checks)
+
+    def test_live_states_never_turn_missing_pending_or_failed_into_pass(self):
+        self.assertEqual(self.operational_state([]),'NOT_RUN')
+        self.assertEqual(self.operational_state([{'status':'in_progress','conclusion':None}]),'PENDING')
+        self.assertEqual(self.operational_state([{'status':'completed','conclusion':'failure'}]),'HOLD')
+        self.assertEqual(self.operational_state([{'status':'completed','conclusion':'success'}]),'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE')
+
+    def test_historical_observer_still_requires_successful_live_monitor(self):
+        policy=self.policy(self.observer)
+        self.assertEqual(policy['operational_required'],{'public-mobile-e2e'})
+        with self.assertRaises(RuntimeError):self.collect(policy,self.checks(policy['required']))
+        policy=self.policy(self.observer);checks=self.checks(policy['required']|{'public-mobile-e2e'})
+        next(c for c in checks if c['name']=='public-mobile-e2e')['conclusion']='failure'
+        with self.assertRaises(AssertionError):self.collect(policy,checks)
+        policy=self.policy(self.observer)
+        self.assertTrue(self.collect(policy,self.checks(policy['required']|{'public-mobile-e2e'}))['operational_passed'])
+
+    def test_historical_original_keeps_all_source_checks_and_terminal_monitor(self):
+        policy=self.policy(self.original)
+        self.assertEqual(policy['required'],self.required|{'contract','public-read-only-witness','source-reproduction','grade-four-core','SPOC synthetic extraction and retirement'})
+        self.assertEqual(policy['operational_required'],{'public-mobile-e2e'})
+        with self.assertRaises(RuntimeError):self.collect(policy,self.checks(policy['required']))
+        policy=self.policy(self.original);checks=self.checks(policy['required']|{'public-mobile-e2e'})
+        next(c for c in checks if c['name']=='public-mobile-e2e')['conclusion']='failure'
+        result=self.collect(policy,checks)
+        self.assertTrue(result['source_passed'])
+        self.assertEqual(self.operational_state(result['operational']),'HOLD')
+
 if __name__=='__main__':unittest.main()

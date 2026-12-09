@@ -9,8 +9,9 @@ export default function WorkbenchDrawer({children,initiallyOpen=false}:{children
  const ref=useRef<HTMLDivElement>(null),[open,setOpen]=useState(initiallyOpen);
  useEffect(()=>{
   const reveal=()=>{
-   const hash=decodeURIComponent(location.hash.slice(1)).split('=')[0];
-   const wanted=new URLSearchParams(location.search).has('focus')||/^(community-research|panorama)/.test(hash)||(hash&&ref.current?.querySelector('#'+CSS.escape(hash)));
+   const rawHash=location.hash.slice(1).split('=')[0];
+   let hash:string;try{hash=decodeURIComponent(rawHash)}catch{return}
+   const wanted=new URLSearchParams(location.search).has('focus')||hash==='community-research'||hash==='panorama-inquiry'||(hash&&ref.current?.querySelector('#'+CSS.escape(hash)));
    if(!wanted)return;
    setOpen(true);
    requestAnimationFrame(()=>{const target=hash?document.getElementById(hash):null;target?.scrollIntoView({block:'start'});});
