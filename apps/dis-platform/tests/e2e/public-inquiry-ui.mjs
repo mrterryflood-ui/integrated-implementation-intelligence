@@ -15,6 +15,31 @@ const mobileChromium=process.env.DIS_E2E_MOBILE_ENGINE==="chromium";
 const publicResearchConsentName="Allow DIS to send this question to external public source search and AI model providers. Provider retention policies apply. Do not include confidential, personal or protected records.";
 const claimAudit=auditPublicAnswer("SYNTHETIC UI ONLY [S1]",[{id:"S1",url:"https://example.org/dummy-source",passages:["Synthetic only; no retrieval occurred."]}],{format:"legacy"});
 assert.equal(claimAudit.state,"QUALIFIED_DRAFT");
+async function assertInitiallyVisibleResult(page,answerPanel,substantive,label){
+ const disclosure=answerPanel.getByTestId('council-submitted-question-disclosure');
+ assert.equal(await disclosure.getAttribute('open'),null,label+': the full question starts collapsed');
+ assert.equal(await answerPanel.getByTestId('council-submitted-question').isVisible(),false,label+': repeated question text must not precede the answer or blocker visually');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'council-answer',label+': verify initial result focus before any disclosure action or extra scrolling');
+ assert.equal(await substantive.isVisible(),true,label+': the actual answer or blocker is rendered');
+ const bounds=await substantive.evaluate(node=>{const rect=node.getBoundingClientRect(),viewport=window.visualViewport;return {top:rect.top,bottom:rect.bottom,height:rect.height,viewportTop:viewport?.offsetTop??0,viewportHeight:viewport?.height??window.innerHeight};});
+ assert.ok(bounds.height>0&&bounds.top>=bounds.viewportTop&&bounds.bottom<=bounds.viewportTop+bounds.viewportHeight,label+': the actual answer or blocker must be inside the initially focused viewport, without scrolling it into view: '+JSON.stringify(bounds));
+}
+async function inspectExactSubmittedQuestion(answerPanel,question){
+ const disclosure=answerPanel.getByTestId('council-submitted-question-disclosure'),summary=disclosure.locator('summary'),submitted=disclosure.getByTestId('council-submitted-question');
+ assert.equal(await summary.textContent(),'View submitted question');
+ await summary.focus();await summary.press('Enter');
+ await submitted.waitFor({state:'visible'});
+ assert.equal(await disclosure.evaluate(node=>node.open),true,'Native keyboard activation opens the full question');
+ assert.equal(await submitted.textContent(),question,'The expanded question retains every submitted character, including trailing whitespace');
+ const dimensions=await submitted.evaluate(node=>({whiteSpace:getComputedStyle(node).whiteSpace,questionClient:node.clientWidth,questionScroll:node.scrollWidth,questionHeight:node.getBoundingClientRect().height,documentClient:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth}));
+ assert.equal(dimensions.whiteSpace,'pre-wrap','The expanded question preserves its visual formatting');
+ assert.ok(dimensions.questionClient>0&&dimensions.questionHeight>0,'Wrapping is checked on the visible expanded paragraph, not zero-size hidden content: '+JSON.stringify(dimensions));
+ assert.ok(dimensions.questionScroll<=dimensions.questionClient+1,'The expanded question wraps inside its paragraph: '+JSON.stringify(dimensions));
+ assert.ok(dimensions.documentScroll<=dimensions.documentClient+1,'The expanded question does not widen the document: '+JSON.stringify(dimensions));
+ await summary.press('Enter');await submitted.waitFor({state:'hidden'});
+ assert.equal(await disclosure.getAttribute('open'),null,'Native keyboard activation closes the question again');
+ assert.equal(await summary.evaluate(node=>node===document.activeElement),true,'The disclosure retains accessible keyboard focus after closing');
+}
 // Each case keeps the valid answer envelope and corrupts an optional display
 // structure. The whole response must fail before any draft or diagnostics render.
 const malformedOptional={
@@ -108,6 +133,8 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(await submittedQuestion.textContent(),longQuestion,'An HTTP failure must retain the exact submitted question, including trailing whitespace');
   assert.equal(await submittedQuestion.evaluate(node=>getComputedStyle(node).whiteSpace),'pre-wrap','The submitted question preserves its formatting visually');
   await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
+  await assertInitiallyVisibleResult(page,answerPanel,answerPanel.locator('p').filter({hasText:'Explicit consent for external public source search and AI is required'}),'HTTP failure');
+  await inspectExactSubmittedQuestion(answerPanel,longQuestion);
   await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).check();
   await button.click();
   await section.getByText("SYNTHETIC UI ONLY [S1]").first().waitFor({state:"visible"});
@@ -117,6 +144,8 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(await questionInput.inputValue(),longQuestion);
   assert.match(captured[1].requestId,/^[a-f0-9-]{36}$/);
   await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
+  await assertInitiallyVisibleResult(page,answerPanel,answerPanel.locator('.deliberation > .council-text > p').filter({hasText:'SYNTHETIC UI ONLY [S1]'}),'Public draft');
+  await inspectExactSubmittedQuestion(answerPanel,longQuestion);
   assert.equal(await section.locator('.council-result > :first-child').getAttribute('id'),'council-answer','The answer precedes methodology and roster details');
   const methodology=section.locator('details').filter({has:page.getByText('How this was investigated — evidence, analytical lenses and execution',{exact:true})});
   assert.equal(await methodology.getAttribute('open'),null,'Investigation details start collapsed');
@@ -257,7 +286,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
    assert.equal(await section.getByRole('region',{name:'End citations'}).count(),0,'Unanswered questions cannot present answer citations');
   }
   assert.deepEqual(errors,[],"failure states must not crash the rendered application");
-  console.log("PASS "+label+": guest Council, Rosetta handoff, depth continuity, real source-only configuration on both entries, synthetic configuration transitions, explicit provider/backup consent, cited fixture rendering, answer-first focus, unknown/withheld/error response handling, discipline-first lenses, private-save denial. NO REAL MODEL.");
+  console.log("PASS "+label+": guest Council, Rosetta handoff, depth continuity, real source-only configuration on both entries, synthetic configuration transitions, explicit provider/backup consent, cited fixture rendering, answer-first focus and initial-viewport answer/blocker visibility, native keyboard disclosure with exact expanded question and wrapping, unknown/withheld/error response handling, discipline-first lenses, private-save denial. NO REAL MODEL.");
  }finally{await context.close();await browser.close();}
 }
 

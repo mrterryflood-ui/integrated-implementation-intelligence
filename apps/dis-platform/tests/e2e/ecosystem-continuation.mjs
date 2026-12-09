@@ -90,12 +90,29 @@ async function failureSnapshot(page,viewport,stage,state){
  try{const screenshot='failure-'+viewport.width+'-'+stage.replace(/[^a-z0-9-]/gi,'-').slice(0,80)+'.png';await page.screenshot({path:join(out,screenshot),fullPage:false,timeout:4000});diagnostic.screenshot=screenshot;}catch(error){diagnostic.screenshotError=String(error).slice(0,500);}
  failureDiagnostics.push(diagnostic);
 }
-async function assertQuestionDisplay(page,question,viewport){
- const submitted=page.getByTestId('council-submitted-question');
+async function assertQuestionDisplay(page,question,viewport,resultText){
+ const answer=page.locator('#council-answer'),submitted=answer.getByTestId('council-submitted-question');
+ const summary=answer.getByText('View submitted question',{exact:true}),disclosure=summary.locator('..');
+ assert.equal(await disclosure.evaluate(node=>node instanceof HTMLDetailsElement&&!node.open),true,'The complete question starts in a closed native disclosure');
+ assert.equal(await submitted.isVisible(),false,'The long question must not precede the expanded answer or blocker');
+ const result=answer.getByText(resultText,{exact:true});
+ const initial=await result.evaluate(node=>{const content=node.tagName==='STRONG'?node.parentElement:node,r=content.getBoundingClientRect();return{top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight,focused:document.activeElement?.id}});
+ assert.equal(initial.focused,'council-answer','Measure the initial result after the application moves focus, without test scrolling');
+ assert.ok(initial.width>0&&initial.height>0&&initial.top>=0&&initial.bottom<=initial.viewportHeight&&initial.left>=0&&initial.right<=initial.viewportWidth,'The substantive answer or blocker must be visible in the initially focused viewport: '+JSON.stringify(initial));
+ if(resultText.startsWith('SYNTHETIC retained Council answer'))await page.screenshot({path:join(out,'private-council-answer-'+viewport.width+'.png'),fullPage:false});
+ await summary.focus();await summary.press('Enter');
+ await submitted.waitFor({state:'visible'});
+ assert.equal(await disclosure.evaluate(node=>node.open),true,'Keyboard activation opens the native question disclosure');
  assert.equal(await submitted.textContent(),question,'The submitted question must retain every character');
- const dimensions=await submitted.evaluate(node=>({questionClient:node.clientWidth,questionScroll:node.scrollWidth,documentClient:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth,innerWidth,visualWidth:visualViewport?.width??null}));
+ const dimensions=await submitted.evaluate(node=>({questionClient:node.clientWidth,questionScroll:node.scrollWidth,questionHeight:node.getBoundingClientRect().height,whiteSpace:getComputedStyle(node).whiteSpace,overflowWrap:getComputedStyle(node).overflowWrap,documentClient:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth,innerWidth,visualWidth:visualViewport?.width??null}));
+ assert.ok(dimensions.questionClient>0&&dimensions.questionHeight>0,'Measure actual expanded text, not a hidden zero-width paragraph');
+ assert.equal(dimensions.whiteSpace,'pre-wrap');assert.equal(dimensions.overflowWrap,'anywhere');
  assert.ok(dimensions.questionScroll<=dimensions.questionClient+1,'The unbroken question must wrap inside its paragraph: '+JSON.stringify(dimensions));
  assert.ok(dimensions.documentScroll<=viewport.width+1,'The question must not expand the mobile document or its hit-test coordinates: '+JSON.stringify(dimensions));
+ await summary.focus();await summary.press('Enter');
+ await submitted.waitFor({state:'hidden'});
+ assert.equal(await disclosure.evaluate(node=>node.open),false,'Keyboard activation closes the question without losing its exact text');
+ assert.equal(await submitted.textContent(),question);
 }
 async function assertExternalConsentReset(page,consent){
  // Context changes clear consent in a React effect. Observe that committed DOM
@@ -165,7 +182,7 @@ try{
    privateStage='private-positive-answer';await consent.check();await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
    await privatePage.getByText(/SYNTHETIC retained Council answer/).waitFor();assert.equal(privateState.posts.at(-1).prompt,updated);assert.equal(privateState.posts.at(-1).depth,'Research');
    await privatePage.waitForFunction(()=>document.activeElement?.id==='council-answer');
-   const answer=privatePage.locator('#council-answer');assert.match(await answer.innerText(),/Your answer — preliminary analysis/);await assertQuestionDisplay(privatePage,updated,viewport);
+   const answer=privatePage.locator('#council-answer');assert.match(await answer.innerText(),/Your answer — preliminary analysis/);await assertQuestionDisplay(privatePage,updated,viewport,'SYNTHETIC retained Council answer for '+updated.slice(-20));
    for(const [stateName,releaseState] of [['SYNTHETIC_ONLY','DRAFT_REVIEW_REQUIRED'],['ANSWER_WITHHELD','WITHHELD'],['INCOMPLETE','INCOMPLETE'],['PRELIMINARY_DELIBERATION','WITHHELD']]){
     privateStage='private-resubmit-'+stateName+'-'+releaseState;
     privateState.councilState=stateName;privateState.councilRelease=releaseState;
@@ -173,11 +190,11 @@ try{
     await answer.getByRole('heading',{name:'Your question has not been answered'}).waitFor();
     assert.equal(await privatePage.getByText(/SYNTHETIC retained Council answer/).count(),0,'Unknown or withheld results cannot leak a synthesis');
     await privatePage.waitForFunction(()=>document.activeElement?.id==='council-answer');
-    await assertQuestionDisplay(privatePage,updated,viewport);
+    await assertQuestionDisplay(privatePage,updated,viewport,'No substantive answer was returned.');
     assert.equal(await privatePage.getByRole('button',{name:'Save plan and checkpoints',exact:true}).count(),0,'An incomplete or withheld result cannot be offered as a saved plan');
    }
    privateStage='private-depth-reduction';await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Quick');await assertExternalConsentReset(privatePage,consent);assert.equal(await privatePage.locator('#mission').inputValue(),updated);assert.equal(await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).isEnabled(),false);
-   await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,withheldStates:['SYNTHETIC_ONLY','ANSWER_WITHHELD','INCOMPLETE','PRELIMINARY_DELIBERATION/WITHHELD'],answerFocusVerified:true,exactQuestionRetained:true,questionWidthBounded:true,modelCalls:0});
+   await privatePage.screenshot({path:join(out,'private-council-capacity-'+viewport.width+'.png'),fullPage:false});checks.push({viewport:viewport.width,privateQuestionCharacters:updated.length,lateAnswerDiscarded:true,smallerDepthRetainsOriginal:true,withheldStates:['SYNTHETIC_ONLY','ANSWER_WITHHELD','INCOMPLETE','PRELIMINARY_DELIBERATION/WITHHELD'],answerFocusVerified:true,initialAnswerAndBlockersVisible:true,questionDisclosureKeyboardVerified:true,exactQuestionRetained:true,questionWidthBounded:true,modelCalls:0});
   }catch(error){await failureSnapshot(privatePage,viewport,privateStage,privateState);throw error;}finally{privateState.release?.();await privateFixture.context.close()}
  }
  assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
