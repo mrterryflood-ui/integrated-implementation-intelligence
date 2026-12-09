@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {randomUUID} from 'node:crypto';
 import {build} from 'esbuild';
 import {PGlite} from '@electric-sql/pglite';
 
@@ -13,7 +12,8 @@ test('actual assessment route enforces identity, consent, origin, generic-only i
  ALTER TABLE dis_consult_usage ENABLE ROW LEVEL SECURITY;ALTER TABLE dis_consult_usage FORCE ROW LEVEL SECURITY;
  CREATE POLICY usage_owner ON dis_consult_usage USING(subject_id=current_setting('dis.subject_id',true)) WITH CHECK(subject_id=current_setting('dis.subject_id',true));
  GRANT SELECT,INSERT,UPDATE ON dis_consult_usage TO dis_app_safe;`);
- const key='__assessment_'+randomUUID().replaceAll('-',''),globals=globalThis as any;
+ const key='__disAssessmentRouteFixture',globals=globalThis as any;
+ assert.equal(globals[key],undefined,'the isolated fixture must not overwrite another test');
  globals[key]={actor:'synthetic-owner',transaction:async(actor:string,work:any)=>{await db.exec('BEGIN;SET LOCAL ROLE dis_app_safe');try{await db.query("SELECT set_config('dis.subject_id',$1,true)",[actor]);const result=await work(db);await db.exec('COMMIT');return result}catch(e){await db.exec('ROLLBACK');throw e}}};
  mkdirSync(resolve('test-results'),{recursive:true});const directory=mkdtempSync(resolve('test-results/assessment-route-'));
  const envNames=['NODE_ENV','DIS_PUBLIC_ORIGIN','DIS_HOST_PRODUCTION','DIS_RPLICE_METHODS_READ_KEY'] as const;
@@ -25,7 +25,7 @@ test('actual assessment route enforces identity, consent, origin, generic-only i
   const outfile=join(directory,'route.mjs');
   await build({entryPoints:[resolve('app/api/implementation-assessment/route.ts')],outfile,bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent',plugins:[{name:'synthetic-boundary',setup(b){
    b.onResolve({filter:/^@clerk\/nextjs\/server$|lib\/organizations\/database$/},a=>({path:a.path,namespace:'fixture'}));
-   b.onLoad({filter:/.*/,namespace:'fixture'},a=>({loader:'js',contents:a.path.includes('clerk')?`export async function auth(){return{userId:globalThis[${JSON.stringify(key)}].actor}}`:`export function inOrganizationTransaction(actor,work){return globalThis[${JSON.stringify(key)}].transaction(actor,work)}`}));
+   b.onLoad({filter:/.*/,namespace:'fixture'},a=>({loader:'js',contents:a.path.includes('clerk')?'export async function auth(){return{userId:globalThis.__disAssessmentRouteFixture.actor}}':'export function inOrganizationTransaction(actor,work){return globalThis.__disAssessmentRouteFixture.transaction(actor,work)}'}));
   }}]});
   const route=await import(pathToFileURL(outfile).href);
   const input={externalConsent:true,assessment:{checklist:[{id:'step-1',passed:true,critical:false}],severity:'info',hitl_triggers:[]}};

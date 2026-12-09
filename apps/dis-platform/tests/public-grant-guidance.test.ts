@@ -71,7 +71,7 @@ test("general guidance states its jurisdiction and separates source requirements
 test('bounded organizational registration procedure is separate from an eligibility or registration-status claim',()=>{
  for(const question of ['How does my nonprofit register for a federal grant?','How can our organization register to apply for U.S. federal grants?','How do we register our nonprofit on Grants.gov?']){
   const guidance=publicGrantGuidance(question);assert.ok(guidance,question);assert.match(guidance.scope,/registration procedure only/);
-  assert.match(guidance.answer,/SAM.gov/);assert.match(guidance.answer,/does not establish eligibility or submit an application/);
+  assert.ok(guidance.answer.includes('register the entity in SAM.gov, obtain its Unique Entity Identifier'));assert.match(guidance.answer,/does not establish eligibility or submit an application/);
   assert.match(guidance.limits,/No account, registration, eligibility, deadline or application status was checked/);
   assert.ok(guidance.steps.every(step=>step.measure.startsWith('Proposed measure:')));
  }

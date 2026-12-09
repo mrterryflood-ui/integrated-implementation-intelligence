@@ -42,6 +42,14 @@ The new CodeQL job uses the official CLI 2.27.6 JavaScript bundle with a provide
 
 No local browser pass is inferred: this executor cannot launch the required browsers. Hosted browser, full-suite, synthetic pressure, CodeQL and signed-source results must be reconciled after the final commit. No automated result establishes a real model response, source truth, production reliability or actual first-time human acceptance.
 
+### Subsequent actual scan and source corrections
+
+At `b02e8a72525f45f1dac94712901e82bcdc960671`, hosted application tests passed **1,457/1,457**, host-identity tests **4/4** and native synthetic pressure **1,000/1,000 first attempts**. The desktop/iPhone public-inquiry journey passed. A later guide failed at its stale scholarly-consent selector; exact public/private labels are now reconciled without removing consent or no-dispatch assertions.
+
+Actual CodeQL positive/negative controls produced **1/0 findings**. The candidate produced **21 raw findings** and correctly held source attestation. Twenty findings have narrow source/test corrections awaiting the new scan: seventeen test-precision findings and three source-extraction/classification/rule-selection findings. One organization-query alert has an independent false-positive review backed by an actual registered-GET synthetic RLS test and separate rerun; the application authorization flow remains unchanged. Existing G7 permits a scoped disposition while retaining the raw alert, severity and source/evidence binding. This supplies neither human approval nor a tool-equivalence approval. Changed, additional or unreviewed findings remain unresolved.
+
+The final candidate requires its own full application/browser/pressure/CodeQL runs, fresh scans, review reconciliation and signed-source evidence. Read those observations from the exact-head checks and retained evidence on [PR #216](https://github.com/mrterryflood-ui/integrated-implementation-intelligence/pull/216). Earlier failures remain part of the record. A source-result signature does not establish live or human acceptance.
+
 ## Remaining acceptance and ownership
 
 Engineering owns final clean-revision type/build/unit/browser/pressure evidence, scan findings and the exact-revision independent review. The applicable Bugbot review or an **owner-approved concrete equivalent** remains required; reviewing a possible equivalent does not approve it. Operators must separately establish authorized runtime configuration and a permitted real-model response with source support. No production credential change or provider call follows merely from a configuration diagnostic.

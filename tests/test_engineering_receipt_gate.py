@@ -3,6 +3,7 @@ import ast
 import hashlib
 import importlib.util
 import json
+import pathlib
 import re
 import tempfile
 import textwrap
@@ -268,10 +269,13 @@ class CodeQLResultTests(unittest.TestCase):
         self.assertEqual(len(blocks),1)
         tree=ast.parse(textwrap.dedent(blocks[0]))
         compile(tree,str(path),'exec')
-        names={'require','inspect_codeql_sarif','require_codeql_outcome'}
+        names={'require','codeql_result_identity','load_codeql_disposition','inspect_codeql_sarif','require_codeql_outcome'}
         body=[node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in names]
-        self.assertEqual(len(body),3)
-        self.namespace={'CONTROL_RULE':'js/command-line-injection'}
+        self.assertEqual(len(body),5)
+        constants={node.targets[0].id:ast.literal_eval(node.value) for node in tree.body
+                   if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name)
+                   and node.targets[0].id in {'CONTROL_RULE','DISPOSITION_PATH','DISPOSITION_SHA256','ROUTE_TEST_PATH','ROUTE_TEST_NAME'}}
+        self.namespace={**constants,'hashlib':hashlib,'json':json,'pathlib':pathlib,'re':re}
         exec(compile(ast.Module(body=body,type_ignores=[]),'<actual-codeql-result-parser>','exec'),self.namespace)
         self.document={'version':'2.1.0','runs':[{
             'tool':{'driver':{'name':'CodeQL','semanticVersion':'2.27.6','rules':[
@@ -279,6 +283,10 @@ class CodeQLResultTests(unittest.TestCase):
             'properties':{'sourceRevision':SHA,'sourceTree':'b'*40,'scope':'candidate'},'results':[]}]}
         self.inspect=self.namespace['inspect_codeql_sarif']
         self.outcome=self.namespace['require_codeql_outcome']
+        self.load_disposition=self.namespace['load_codeql_disposition']
+        self.repo=path.parents[2]
+        self.record=json.loads((self.repo/constants['DISPOSITION_PATH']).read_text())
+        self.disposition=self.load_disposition(self.repo,constants['DISPOSITION_PATH'],constants['DISPOSITION_SHA256'])
 
     def evaluate(self,document=None,scope='candidate'):
         value=self.inspect(self.document if document is None else document,'2.27.6',SHA,'b'*40,scope)
@@ -339,5 +347,170 @@ class CodeQLResultTests(unittest.TestCase):
         self.assertEqual(result['reportedArtifactCount'],1)
         self.assertIsNone(result['analyzedFileCount'])
         self.assertEqual(len(result['diagnostics']),1)
+
+    def reviewed_observation(self,mutate_result=None,mutate_rule=None,extra_results=None):
+        document=copy.deepcopy(self.document)
+        result=copy.deepcopy(self.record['originalObservation']['result'])
+        rule=copy.deepcopy(self.record['originalObservation']['ruleMetadata'])
+        if mutate_result:mutate_result(result)
+        if mutate_rule:mutate_rule(rule)
+        document['runs'][0]['tool']['driver']['rules'].append(rule)
+        document['runs'][0]['results']=[result]+(extra_results or [])
+        return self.inspect(document,'2.27.6',SHA,'b'*40,'candidate')
+
+    def disposition_fixture(self,mutate_record=None,mutate_files=None,repin=True):
+        """Mutate temporary proof/source copies; never rewrite the real review."""
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);record=copy.deepcopy(self.record)
+            for name in record['sourceBindings']:
+                path=root/name;path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes((self.repo/name).read_bytes())
+            if mutate_record:mutate_record(record)
+            if mutate_files:mutate_files(root)
+            path=root/'review.json';path.write_text(json.dumps(record,indent=2)+'\n')
+            digest=hashlib.sha256(path.read_bytes()).hexdigest() if repin else self.namespace['DISPOSITION_SHA256']
+            return self.load_disposition(root,'review.json',digest)
+
+    def test_exact_reviewed_false_positive_retains_raw_finding_and_severity(self):
+        result=self.reviewed_observation();self.outcome(result,'candidate',self.disposition)
+        self.assertEqual(result['findings'],1)
+        self.assertEqual(result['findingDetails'][0]['ruleDefaultLevel'],'error')
+        self.assertEqual(result['findingDetails'][0]['securitySeverity'],'7.8')
+        self.assertEqual(result['reviewedFalsePositiveCount'],1)
+        self.assertEqual(result['unresolvedFindings'],0)
+        self.assertFalse(result['findingDispositions'][0]['releaseApproval'])
+        self.assertEqual(self.record['originalObservation']['rawCandidateFindings'],21)
+        self.assertEqual(self.record['originalObservation']['originalJobOutcome'],'HOLD')
+
+    def test_duplicate_or_additional_finding_remains_unresolved(self):
+        for extra in [self.record['originalObservation']['result'],{'ruleId':'js/path-injection'}]:
+            result=self.reviewed_observation(extra_results=[extra])
+            with self.subTest(extra=extra['ruleId']),self.assertRaises(ValueError):
+                self.outcome(result,'candidate',self.disposition)
+            self.assertEqual(result['unresolvedFindings'],2)
+            self.assertEqual(result['reviewedFalsePositiveCount'],0)
+
+    def test_changed_finding_identity_location_fingerprint_flow_or_severity_holds(self):
+        mutations=[
+            lambda r:r.update(ruleId='js/path-injection'),
+            lambda r:r['message'].update(text='Another sensitive action'),
+            lambda r:r['locations'][0]['physicalLocation']['region'].update(startLine=9),
+            lambda r:r['locations'][0]['physicalLocation']['region'].update(startColumn=7),
+            lambda r:r['locations'][0]['physicalLocation']['region'].update(endColumn=30),
+            lambda r:r['locations'][0]['physicalLocation']['artifactLocation'].update(uri='app/api/other/route.ts'),
+            lambda r:r['locations'][0]['physicalLocation']['artifactLocation'].update(uriBaseId='OTHER_ROOT'),
+            lambda r:r['partialFingerprints'].update(primaryLocationLineHash='another:1'),
+            lambda r:r['partialFingerprints'].update(primaryLocationStartColumnFingerprint='5'),
+            lambda r:r['codeFlows'][0]['threadFlows'][0]['locations'][0]['location']['message'].update(text='different flow'),
+            lambda r:r.update(level='warning'),
+            lambda r:r.update(suppressions=[{'kind':'inSource','status':'accepted'}]),
+            lambda r:r.pop('message'),lambda r:r.pop('locations'),lambda r:r.pop('partialFingerprints'),
+        ]
+        for index,mutate in enumerate(mutations):
+            with self.subTest(mutation=index),self.assertRaises(ValueError):
+                self.outcome(self.reviewed_observation(mutate_result=mutate),'candidate',self.disposition)
+        for mutate in [lambda r:r['defaultConfiguration'].update(level='warning'),
+                       lambda r:r['properties'].update({'security-severity':'9.0'}),
+                       lambda r:r.pop('defaultConfiguration')]:
+            with self.subTest(rule=mutate),self.assertRaises(ValueError):
+                self.outcome(self.reviewed_observation(mutate_rule=mutate),'candidate',self.disposition)
+
+    def test_only_nonsemantic_sarif_array_indexes_may_change(self):
+        def change_indexes(value):
+            if isinstance(value,list):
+                for item in value:change_indexes(item)
+            elif isinstance(value,dict):
+                if isinstance(value.get('artifactLocation'),dict):value['artifactLocation']['index']=987
+                for item in value.values():change_indexes(item)
+        def mutate(result):
+            change_indexes(result);result['ruleIndex']=321;result['rule']['index']=321
+        observation=self.reviewed_observation(mutate_result=mutate)
+        self.outcome(observation,'candidate',self.disposition)
+        self.assertEqual(observation['reviewedFalsePositiveCount'],1)
+
+    def test_actual_controls_cannot_use_the_reviewed_disposition(self):
+        with self.assertRaises(ValueError):self.outcome(self.reviewed_observation(),'negative',self.disposition)
+        with self.assertRaises(ValueError):self.outcome(self.reviewed_observation(),'positive',self.disposition)
+        with self.assertRaises(ValueError):self.outcome(self.reviewed_observation(),'candidate')
+
+    def test_missing_reviewed_query_metadata_cannot_pass_as_zero_findings(self):
+        observation=self.inspect(self.document,'2.27.6',SHA,'b'*40,'candidate')
+        self.assertEqual(observation['findings'],0)
+        with self.assertRaises(ValueError):self.outcome(observation,'candidate',self.disposition)
+        document=copy.deepcopy(self.document)
+        document['runs'][0]['tool']['driver']['rules'].append(self.record['originalObservation']['ruleMetadata'])
+        observation=self.inspect(document,'2.27.6',SHA,'b'*40,'candidate')
+        self.outcome(observation,'candidate',self.disposition)
+        self.assertEqual(observation['reviewedFalsePositiveCount'],0)
+        self.assertEqual(observation['unresolvedFindings'],0)
+
+    def test_every_authorization_dependency_and_regression_byte_is_bound(self):
+        for name in self.record['sourceBindings']:
+            with self.subTest(path=name),self.assertRaises(ValueError):
+                self.disposition_fixture(mutate_files=lambda root:(root/name).write_bytes((root/name).read_bytes()+b'\nchanged'))
+
+    def test_missing_authorization_or_test_binding_is_rejected_even_if_record_is_repinned(self):
+        for name in self.record['sourceBindings']:
+            with self.subTest(path=name),self.assertRaises(ValueError):
+                self.disposition_fixture(mutate_record=lambda record:record['sourceBindings'].pop(name))
+
+    def test_record_changes_require_its_literal_digest_and_specific_disposition(self):
+        with self.assertRaises(ValueError):
+            self.disposition_fixture(mutate_record=lambda r:r.update(rationale=r['rationale']+' Changed.'),repin=False)
+        for field,value in [('disposition','ACCEPTED_RISK'),('releaseApproval',True),('id','generic-waiver'),('builder','someone-else'),('rationale','')]:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                self.disposition_fixture(mutate_record=lambda r:r.update({field:value}))
+
+    def test_missing_self_duplicate_or_unproven_reviewers_are_rejected(self):
+        mutations=[lambda r:r.update(reviewers=[]),
+                   lambda r:r['reviewers'][0].update(id='/root'),
+                   lambda r:r['reviewers'][0].update(id='/root/inference_audit'),
+                   lambda r:r['reviewers'][0].update(kind='HUMAN_APPROVAL'),
+                   lambda r:r['reviewers'][0].update(rationale=''),
+                   lambda r:r['reviewers'][0].pop('artifact'),
+                   lambda r:r['reviewers'][0]['artifact'].update(sha256='0'*64),
+                   lambda r:r['reviewers'][0].update(addenda=[]),
+                   lambda r:r['reviewers'][0]['addenda'][0].update(content='Missing independent route review')]
+        for index,mutate in enumerate(mutations):
+            with self.subTest(mutation=index),self.assertRaises(ValueError):self.disposition_fixture(mutate_record=mutate)
+
+    def test_missing_failed_changed_or_unbound_registered_route_proof_holds(self):
+        mutations=[lambda r:r.pop('regressionEvidence'),
+                   lambda r:r['regressionEvidence'].update(exitCode=1),
+                   lambda r:r['regressionEvidence'].update(exitCode=False),
+                   lambda r:r['regressionEvidence'].update(sourceUnchanged=False),
+                   lambda r:r['regressionEvidence'].update(testPath='unrelated.test.ts'),
+                   lambda r:r['regressionEvidence'].update(testName='another test'),
+                   lambda r:r['regressionEvidence'].update(command=['echo','passed']),
+                   lambda r:r['regressionEvidence'].update(sourceBindingsSha256='0'*64),
+                   lambda r:r['regressionEvidence'].pop('artifact'),
+                   lambda r:r['regressionEvidence']['artifact'].update(sha256='0'*64)]
+        for index,mutate in enumerate(mutations):
+            with self.subTest(mutation=index),self.assertRaises(ValueError):self.disposition_fixture(mutate_record=mutate)
+
+    def test_tap_failure_skip_missing_test_or_counterfeited_totals_hold(self):
+        for old,new in [('# fail 0','# fail 1'),('# skipped 0','# skipped 1'),
+                        ('# pass 1','# pass 0'),('ok 1 -','not ok 1 -'),
+                        ('# tests 1','# tests 0'),('# todo 0','# todo 1'),
+                        (self.namespace['ROUTE_TEST_NAME'],'Unrelated passing assertion')]:
+            def mutate(record):
+                artifact=record['regressionEvidence']['artifact'];artifact['content']=artifact['content'].replace(old,new)
+                artifact['sha256']=hashlib.sha256(artifact['content'].encode()).hexdigest()
+            with self.subTest(old=old),self.assertRaises(ValueError):self.disposition_fixture(mutate_record=mutate)
+
+    def test_missing_linked_or_traversing_proof_source_cannot_pass(self):
+        name=self.namespace['ROUTE_TEST_PATH']
+        with self.assertRaises(ValueError):self.disposition_fixture(mutate_files=lambda root:(root/name).unlink())
+        def linked(root):
+            path=root/name;other=root/'copied-test.ts';path.rename(other);path.symlink_to(other)
+        with self.assertRaises(ValueError):self.disposition_fixture(mutate_files=linked)
+        def traversal(record):record['sourceBindings']['../outside.ts']={'sha256':'0'*64,'gitBlob':'0'*40}
+        with self.assertRaises(ValueError):self.disposition_fixture(mutate_record=traversal)
+
+    def test_original_query_result_and_metadata_must_remain_retained(self):
+        for mutate in [lambda r:r['originalObservation']['result']['message'].update(text='different result'),
+                       lambda r:r['originalObservation']['ruleMetadata']['properties'].update({'security-severity':'0.0'}),
+                       lambda r:r['finding'].update(resultSha256='0'*64)]:
+            with self.subTest(mutation=mutate),self.assertRaises(ValueError):self.disposition_fixture(mutate_record=mutate)
 
 if __name__=='__main__':unittest.main()

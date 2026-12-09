@@ -145,7 +145,7 @@ try{
    const question='SYNTHETIC long inquiry '+ 'q'.repeat(9900),updated=question+' UPDATED';
    await privatePage.getByLabel('Answer depth',{exact:true}).selectOption('Research');
    await privatePage.locator('#mission').fill(question);assert.equal(await privatePage.locator('#mission').getAttribute('maxlength'),'10000');
-   const consent=privatePage.getByRole('checkbox',{name:/Allow DIS to send this question/});await consent.check();
+   const consent=privatePage.getByRole('checkbox',{name:'Allow DIS to send this question to external scholarly search and AI model providers. Provider retention policies apply. Do not include confidential, personal or protected records.',exact:true});await consent.check();
    privateStage='private-pending-edit';privateState.hold=true;await privatePage.getByRole('button',{name:/Convene the multi-model Council/}).click();
    const pendingCouncil=privatePage.getByRole('button',{name:'Reviewing your question…',exact:true});
    await pendingCouncil.waitFor();assert.equal(await pendingCouncil.isDisabled(),true);

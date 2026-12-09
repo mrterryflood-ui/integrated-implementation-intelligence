@@ -23,7 +23,8 @@ function uncheckedPrivacyConsents(html:string,expectedCount:number){
 }
 function explicitSelectForLabel(html:string,text:string){
  const labels=[...html.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/g)];
- const matching=labels.filter(label=>label[2].replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim()===text);
+ // These selector labels must be plain text; do not strip markup to make a malformed label pass.
+ const matching=labels.filter(label=>label[2].replace(/\s+/g," ").trim()===text);
  assert.equal(matching.length,1,"the visible label must remain exactly "+text+" independent of its options");
  const id=matching[0][1].match(/\bfor="([^"]+)"/)?.[1];
  assert.ok(id,"the stable label must identify its select");

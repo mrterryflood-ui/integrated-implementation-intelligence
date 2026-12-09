@@ -212,7 +212,7 @@ for(const [engine,label] of [[chromium,'desktop'],[mobileChromium?chromium:webki
   assert.match(selected,/clinician-directed/);
   assert.ok(selected.length<=500,'story context must fit the smallest supported request');
   assert.match(await guide.getByRole('status').innerText(),/Nothing was sent/);
-  const consent=council.getByRole('checkbox',{name:/Allow DIS to send this question to external scholarly/});
+  const consent=council.getByRole('checkbox',{name:'Allow DIS to send this question to external public source search and AI model providers. Provider retention policies apply. Do not include confidential, personal or protected records.',exact:true});
   assert.equal(await consent.isChecked(),false);
   await consent.check();
   await story.selectOption('bennetts');await role.selectOption('implementation');

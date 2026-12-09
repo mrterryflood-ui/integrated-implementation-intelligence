@@ -179,7 +179,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import datetime, hashlib, json, os, pathlib, subprocess, time
+          import datetime, hashlib, json, os, pathlib, re, subprocess, time
 
           # Official github/codeql-action release asset metadata, verified before
           # adoption. This immutable bundle includes matching CLI and query packs.
@@ -187,10 +187,121 @@ jobs:
           BUNDLE_URL = 'https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-javascript-linux64.tar.zst'
           BUNDLE_SHA256 = '872a02eaa11b6ed6dac33796d1b964827d12ab93582db5479de579ea8f6a3539'
           CONTROL_RULE = 'js/command-line-injection'
+          DISPOSITION_PATH = 'docs/engineering/reviews/codeql-organizations-get-2026-12-08.json'
+          DISPOSITION_SHA256 = '600fb9574ca5a17b4040da1f2897a865bdc0851ba6bebe9e24fe3dda1a498f01'
+          ROUTE_TEST_PATH = 'apps/dis-platform/tests/organization-review-remediation.test.ts'
+          ROUTE_TEST_NAME = 'registered organization GET preserves authenticated identity and RLS across absent, empty, forged and selected organization parameters'
 
           def require(condition, message):
               if not condition:
                   raise ValueError(message)
+
+          def codeql_result_identity(result, rule):
+              # Artifact-array indexes change when unrelated files are added.
+              # Preserve every semantic result field, including complete flows.
+              def normalize(value):
+                  if isinstance(value, list):
+                      return [normalize(item) for item in value]
+                  if isinstance(value, dict):
+                      return {key: normalize({k: v for k, v in item.items() if k != 'index'})
+                              if key == 'artifactLocation' and isinstance(item, dict) else normalize(item)
+                              for key, item in value.items()}
+                  return value
+              normalized = normalize(result)
+              normalized.pop('ruleIndex', None)
+              if isinstance(normalized.get('rule'), dict):
+                  normalized['rule'].pop('index', None)
+              def canonical_digest(value):
+                  return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+              return {'ruleId': result['ruleId'], 'level': result.get('level'),
+                      'ruleDefaultLevel': rule.get('defaultConfiguration', {}).get('level'),
+                      'securitySeverity': rule.get('properties', {}).get('security-severity'),
+                      'message': normalized.get('message'), 'locations': normalized.get('locations'),
+                      'partialFingerprints': normalized.get('partialFingerprints'),
+                      'resultSha256': canonical_digest(normalized), 'ruleMetadataSha256': canonical_digest(rule)}
+
+          def load_codeql_disposition(repo, relative, expected_sha256):
+              """Apply existing G7 disposition semantics, not a risk/release waiver."""
+              root = repo.resolve()
+              def bound_file(name):
+                  require(isinstance(name, str) and bool(name), 'Missing disposition evidence path')
+                  relative_path = pathlib.PurePosixPath(name)
+                  require(not relative_path.is_absolute() and '..' not in relative_path.parts, 'Unsafe disposition evidence path')
+                  path = root / relative_path
+                  require(path.is_file() and path.resolve().is_relative_to(root)
+                          and not any(item.is_symlink() for item in [path, *path.parents] if item != root), 'Missing or linked disposition evidence')
+                  return path.read_bytes()
+              raw = bound_file(relative)
+              require(re.fullmatch('[a-f0-9]{64}', expected_sha256) is not None
+                      and hashlib.sha256(raw).hexdigest() == expected_sha256, 'Disposition record changed or is not pinned')
+              record = json.loads(raw)
+              require(record.get('schema') == 'DIS_CODEQL_REVIEWED_FALSE_POSITIVE_V1'
+                      and record.get('id') == 'organizations-get-operation-selector-2026-12-08'
+                      and record.get('disposition') == 'FALSE_POSITIVE'
+                      and record.get('releaseApproval') is False, 'Unsupported disposition authority or identity')
+              require(record.get('builder') == '/root' and record.get('instrumentBuilder') == '/root/release_audit', 'Missing builder attribution')
+              require(isinstance(record.get('rationale'), str) and len(record['rationale']) >= 80, 'Finding-specific adjudication rationale is missing')
+              reviewers = record.get('reviewers')
+              require(isinstance(reviewers, list) and len(reviewers) == 2
+                      and {reviewer.get('id') for reviewer in reviewers} == {'/root/answer_completion', '/root/inference_audit'}, 'Distinct independent reviewer evidence is required')
+              def embedded_artifact(artifact):
+                  require(isinstance(artifact, dict) and isinstance(artifact.get('content'), str)
+                          and len(artifact['content']) > 80, 'Missing original review or regression proof')
+                  require(hashlib.sha256(artifact['content'].encode()).hexdigest() == artifact.get('sha256'), 'Embedded evidence digest mismatch')
+                  return artifact['content']
+              for reviewer in reviewers:
+                  require(reviewer.get('kind') == 'INDEPENDENT_AI_SOURCE_REVIEW'
+                          and isinstance(reviewer.get('rationale'), str) and len(reviewer['rationale']) >= 80,
+                          'Reviewer type or finding-specific rationale is missing')
+                  embedded_artifact(reviewer.get('artifact'))
+                  addenda = reviewer.get('addenda')
+                  require(isinstance(addenda, list) and len(addenda) == (1 if reviewer['id'] == '/root/answer_completion' else 0), 'Independent registered-route review is missing')
+                  for addendum in addenda:
+                      embedded_artifact(addendum)
+              bindings = record.get('sourceBindings')
+              required = {
+                  'apps/dis-platform/app/api/organizations/route.ts',
+                  'apps/dis-platform/lib/organizations/http.ts',
+                  'apps/dis-platform/lib/organizations/database.ts',
+                  'apps/dis-platform/lib/organizations/service.ts',
+                  'apps/dis-platform/lib/organizations/onboarding.ts',
+                  'apps/dis-platform/lib/organizations/council-access.ts',
+                  'apps/dis-platform/lib/release-gates.ts',
+                  'apps/dis-platform/lib/database-policy.ts',
+                  'apps/dis-platform/db/003_organization_workflow.sql',
+                  'apps/dis-platform/db/004_verified_email_invites.sql',
+                  'apps/dis-platform/tests/organization-workflow.test.ts',
+                  'apps/dis-platform/tests/organization-council-read-access.test.ts',
+                  'apps/dis-platform/package.json', 'apps/dis-platform/package-lock.json', ROUTE_TEST_PATH}
+              require(isinstance(bindings, dict) and required.issubset(bindings), 'Authorization or regression source binding is missing')
+              for name, binding in bindings.items():
+                  content = bound_file(name)
+                  require(hashlib.sha256(content).hexdigest() == binding.get('sha256')
+                          and hashlib.sha1(b'blob ' + str(len(content)).encode() + b'\0' + content).hexdigest() == binding.get('gitBlob'),
+                          'Reviewed source changed: ' + name)
+              proof = record.get('regressionEvidence', {})
+              require(proof.get('kind') == 'EXECUTED_LOCAL_REGISTERED_ROUTE_NEGATIVE_TEST'
+                      and proof.get('testPath') == ROUTE_TEST_PATH and proof.get('testName') == ROUTE_TEST_NAME
+                      and type(proof.get('exitCode')) is int and proof['exitCode'] == 0 and proof.get('sourceUnchanged') is True,
+                      'Executed registered-route proof is missing or failed')
+              require(proof.get('workingDirectory') == 'apps/dis-platform' and proof.get('command') == [
+                  'node', '--import', 'tsx', '--test', '--test-reporter=tap',
+                  '--test-name-pattern=registered organization GET preserves', 'tests/organization-review-remediation.test.ts'],
+                  'Registered-route proof used an unexpected command or scope')
+              binding_digest = hashlib.sha256(json.dumps(bindings, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+              require(proof.get('sourceBindingsSha256') == binding_digest, 'Regression proof does not bind reviewed sources')
+              tap = embedded_artifact(proof.get('artifact'))
+              for field, value in {'tests': 1, 'pass': 1, 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0}.items():
+                  require(re.findall(r'^# ' + field + r' (\d+)$', tap, re.M) == [str(value)], 'Missing or unsuccessful registered-route TAP totals')
+              require(re.findall(r'^ok \d+ - (.+)$', tap, re.M) == [ROUTE_TEST_NAME]
+                      and not re.search(r'^not ok|# (?:SKIP|TODO)', tap, re.M), 'Registered-route assertion did not execute successfully')
+              require(isinstance(record.get('finding'), dict) and record['finding'].get('ruleId') == 'js/user-controlled-bypass'
+                      and record['finding'].get('ruleDefaultLevel') == 'error'
+                      and record['finding'].get('securitySeverity') == '7.8', 'Original finding identity or raw severity is missing')
+              original = record.get('originalObservation', {})
+              require(codeql_result_identity(original.get('result', {}), original.get('ruleMetadata', {})) == record['finding'],
+                      'Retained original result or query differs from the reviewed finding')
+              return {**record, 'recordSha256': expected_sha256}
 
           def inspect_codeql_sarif(document, version, revision, tree, scope):
               """Inspect actual CLI output; missing/error reports cannot pass."""
@@ -206,6 +317,8 @@ jobs:
               rules = driver.get('rules')
               require(isinstance(rules, list) and rules and all(isinstance(rule, dict) and isinstance(rule.get('id'), str) for rule in rules), 'Missing query metadata')
               rule_ids = {rule['id'] for rule in rules}
+              require(len(rule_ids) == len(rules), 'Duplicate query identities')
+              rules_by_id = {rule['id']: rule for rule in rules}
               require(CONTROL_RULE in rule_ids, 'Expected security query is absent')
               results = run.get('results')
               require(isinstance(results, list) and all(isinstance(result, dict) and result.get('ruleId') in rule_ids for result in results), 'Invalid or unbound findings')
@@ -218,17 +331,37 @@ jobs:
                       notifications.extend(messages)
               require(not any(message.get('level') == 'error' for message in notifications), 'CodeQL extraction/analysis error')
               return {'findings': len(results), 'findingRuleIds': sorted({result['ruleId'] for result in results}),
+                      'findingDetails': [codeql_result_identity(result, rules_by_id[result['ruleId']]) for result in results],
+                      'reviewedRuleMetadataSha256': codeql_result_identity({'ruleId': 'js/user-controlled-bypass'}, rules_by_id['js/user-controlled-bypass'])['ruleMetadataSha256']
+                          if 'js/user-controlled-bypass' in rules_by_id else None,
                       'suppressedFindings': sum(bool(result.get('suppressions')) for result in results),
                       'queryMetadataCount': len(rules), 'diagnostics': notifications,
                       'reportedArtifactCount': len(run.get('artifacts', [])), 'analyzedFileCount': None,
                       'coverageMeaning': 'Prepared files and SARIF artifacts are not a verified analyzed-file count; retain CLI coverage/diagnostic output.'}
 
-          def require_codeql_outcome(observation, scope):
+          def require_codeql_outcome(observation, scope, disposition=None):
               if scope == 'positive':
                   require(CONTROL_RULE in observation['findingRuleIds'] and observation['findings'] > 0, 'Known-positive injection was not detected')
-              else:
-                  require(scope in ('negative', 'candidate'), 'Unknown analysis scope')
-                  require(observation['findings'] == 0, scope + ' has findings requiring review; no automatic waiver')
+                  return
+              if scope == 'negative':
+                  require(observation['findings'] == 0, 'Negative control has findings; no automatic waiver')
+                  return
+              require(scope == 'candidate', 'Unknown analysis scope')
+              observation.update(reviewedFalsePositiveCount=0, unresolvedFindings=observation['findings'], findingDispositions=[])
+              if disposition is not None:
+                  require(observation['reviewedRuleMetadataSha256'] == disposition['finding']['ruleMetadataSha256'],
+                          'Reviewed query is missing or changed; a zero-result report cannot replace its execution')
+              if observation['findings'] == 0:
+                  return
+              require(disposition is not None and observation['findings'] == 1
+                      and observation['suppressedFindings'] == 0
+                      and observation['findingDetails'] == [disposition['finding']],
+                      'Candidate has changed, duplicate or unresolved findings; review is required')
+              observation.update(reviewedFalsePositiveCount=1, unresolvedFindings=0, findingDispositions=[{
+                  'id': disposition['id'], 'disposition': disposition['disposition'],
+                  'recordSha256': disposition['recordSha256'],
+                  'reviewers': [reviewer['id'] for reviewer in disposition['reviewers']],
+                  'rationale': disposition['rationale'], 'releaseApproval': False}])
 
           repo = pathlib.Path.cwd()
           base = pathlib.Path(os.environ['RUNNER_TEMP']) / 'dis-codeql'
@@ -277,7 +410,8 @@ jobs:
                      'codeScanningUpload': False, 'databaseUpload': False,
                      'scope': 'JavaScript/TypeScript in the tracked apps/dis-platform tree; no Git history or production execution',
                      'limits': ['Static analysis is not human approval, Bugbot execution, runtime acceptance or proof of no vulnerabilities.',
-                                'Pinned bundled security-extended suite; no repository query exclusions, suppression or downloaded query override.']}
+                                'Pinned bundled security-extended suite; no repository query exclusions, suppression or downloaded query override.',
+                                'Raw findings and severity remain visible. Only the exact reviewed source-bound false positive may be dispositioned; any unresolved finding holds.']}
           before = None
           try:
               require(os.environ.get('GITHUB_REPOSITORY') == 'mrterryflood-ui/integrated-implementation-intelligence', 'Unexpected repository')
@@ -323,7 +457,13 @@ jobs:
                   observation = inspect_codeql_sarif(json.loads(report.read_text()), CODEQL_VERSION, revision, tree, scope)
                   observation['reportSha256'] = digest(report)
                   summary['analyses'][scope] = observation; write('summary.json', summary)
-                  require_codeql_outcome(observation, scope)
+                  disposition = None
+                  if scope == 'candidate':
+                      disposition = load_codeql_disposition(repo, DISPOSITION_PATH, DISPOSITION_SHA256)
+                      (out / 'reviewed-false-positive.json').write_bytes((repo / DISPOSITION_PATH).read_bytes())
+                      observation['dispositionRecordSha256'] = disposition['recordSha256']
+                  require_codeql_outcome(observation, scope, disposition)
+                  write('summary.json', summary)
               require(set(summary['analyses']) == {'positive', 'negative', 'candidate'}, 'Analysis did not execute')
               summary['state'] = 'SOURCE_SCAN_AND_CONTROLS_PASSED'
           except Exception as error:
@@ -340,7 +480,7 @@ jobs:
               summary['artifactHashes'] = {str(path.relative_to(out)): digest(path) for path in sorted(out.rglob('*')) if path.is_file() and path.name != 'summary.json'}
               write('summary.json', summary)
               print(json.dumps(summary, indent=2))
-          require(summary['state'] == 'SOURCE_SCAN_AND_CONTROLS_PASSED', 'CodeQL evidence is incomplete or has findings; retained artifacts require review')
+          require(summary['state'] == 'SOURCE_SCAN_AND_CONTROLS_PASSED', 'CodeQL evidence is incomplete or has unresolved findings; retained artifacts require review')
           PY
       - name: Retain actual CodeQL findings, controls and source receipts
         if: always()

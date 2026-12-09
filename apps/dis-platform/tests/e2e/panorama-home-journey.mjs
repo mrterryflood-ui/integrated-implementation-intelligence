@@ -70,7 +70,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await popup.waitForFunction(expected=>document.getElementById('mission')?.value===expected&&document.getElementById('depth')?.value==='Deep',packet.question);
   assert.equal(await popup.locator('#mission').inputValue(),packet.question);
   assert.equal(await popup.locator('#depth').inputValue(),'Deep');
-  assert.equal(await popup.getByRole('checkbox',{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await popup.getByRole('checkbox',{name:'Allow DIS to send this question to external public source search and AI model providers. Provider retention policies apply. Do not include confidential, personal or protected records.',exact:true}).isChecked(),false);
   assert.equal(await page.locator('#mission').inputValue(),'Preserve this independent question and do not send it.');
   assert.equal(new URL(popup.url()).hash,'#council','question removed from the address after import');
   await popup.close();

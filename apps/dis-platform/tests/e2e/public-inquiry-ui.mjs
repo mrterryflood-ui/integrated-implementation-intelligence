@@ -12,6 +12,7 @@ const base=(process.env.DIS_E2E_BASE_URL||"http://127.0.0.1:3000").replace(/\/$/
 const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-candidate-browser";
 mkdirSync(out,{recursive:true});
 const mobileChromium=process.env.DIS_E2E_MOBILE_ENGINE==="chromium";
+const publicResearchConsentName="Allow DIS to send this question to external public source search and AI model providers. Provider retention policies apply. Do not include confidential, personal or protected records.";
 const claimAudit=auditPublicAnswer("SYNTHETIC UI ONLY [S1]",[{id:"S1",url:"https://example.org/dummy-source",passages:["Synthetic only; no retrieval occurred."]}],{format:"legacy"});
 assert.equal(claimAudit.state,"QUALIFIED_DRAFT");
 // Each case keeps the valid answer envelope and corrupts an optional display
@@ -50,7 +51,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
    if(responseMode==="unreadable")return route.fulfill({status:502,contentType:"text/html",body:"<p>Synthetic gateway failure</p>"});
    if(responseMode==="malformed")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({state:"PUBLIC_AI_DRAFT_REVIEW_REQUIRED",deliberation:{synthesis:"SYNTHETIC malformed response must not become an answer"}})});
    if(responseMode==="network")return route.abort("failed");
-   if(!data.allowExternalResearch){return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({error:"Explicit consent for external scholarly research and AI is required"})});}
+   if(!data.allowExternalResearch){return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({error:"Explicit consent for external public source search and AI is required"})});}
    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
     question:data.prompt,
     primary:[{id:"deming",name:"W. Edwards Deming",perspective:"Quality systems",question:"What would measurement show?"}],
@@ -83,7 +84,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.waitForFunction((expected)=>document.getElementById("mission")?.value===expected,sharedQuestion,{timeout:10000});
   assert.equal(await questionInput.inputValue(),sharedQuestion,"the editable question crosses the civilian handoff");
   assert.equal(captured.length,0,"importing a question must not start research or inference");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(await button.isDisabled(),false,"a guest must be able to start the inquiry");
   const reviewTip=section.getByText(/Consider a second provider/);
   assert.equal(await reviewTip.count(),0);
@@ -107,7 +108,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(await submittedQuestion.textContent(),longQuestion,'An HTTP failure must retain the exact submitted question, including trailing whitespace');
   assert.equal(await submittedQuestion.evaluate(node=>getComputedStyle(node).whiteSpace),'pre-wrap','The submitted question preserves its formatting visually');
   await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
-  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).check();
   await button.click();
   await section.getByText("SYNTHETIC UI ONLY [S1]").first().waitFor({state:"visible"});
   assert.equal(captured.length,2);assert.equal(captured[1].allowExternalResearch,true);
@@ -153,7 +154,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   const nextCouncil=next.locator("#council");
   await next.waitForFunction(expected=>document.getElementById("mission")?.value===expected,rosettaQuestion);
   assert.equal(await nextCouncil.getByLabel("Answer depth").inputValue(),"Research");
-  assert.equal(await nextCouncil.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await nextCouncil.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,2,"Rosetta handoff must not start research or inference");
   assert.equal(await page.getByRole("textbox",{name:"Your role or experience",exact:true}).inputValue(),"Synthetic role kept local");
   assert.equal(await page.getByRole("textbox",{name:"Your question",exact:true}).inputValue(),rosettaQuestion);
@@ -164,7 +165,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.goto(base+"/council",{waitUntil:"domcontentloaded",timeout:40000});
   await publicStatus.waitFor({state:"visible"});
   assert.match(await publicStatus.innerText(),/No AI provider is configured for this public inquiry\./);
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,2,"opening the standalone Council must not start inference");
   await section.screenshot({path:join(out,"public-configuration-"+label+".png")});
 
@@ -178,7 +179,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.match(await publicStatus.innerText(),/shared server limits/);
   assert.equal(await section.getByLabel("Research provider",{exact:true}).inputValue(),"");
   assert.equal(await section.getByLabel("Research provider",{exact:true}).locator("option:checked").innerText(),"OpenRouter (configured default)");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,2,"a configured provider is not invoked by discovery");
   await section.getByRole('button',{name:'Choose my council (optional)',exact:true}).click();
   const inquiryLens=section.locator('[data-lens-id="socrates"]');
@@ -197,13 +198,13 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(await providerSelect.inputValue(),"","no alternative may be selected silently");
   assert.equal(await providerSelect.locator("option:checked").innerText(),"Default route (no AI configured)");
   assert.equal(await section.getByLabel("Backup research provider",{exact:true}).count(),0);
-  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).check();
   await providerSelect.selectOption("Gemini");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false,"changing the recipient requires renewed external-transfer consent");
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false,"changing the recipient requires renewed external-transfer consent");
   const peerConsent=section.getByRole("checkbox",{name:/Allow DIS to send this public question and retrieved abstracts through RPLICE/});
   assert.equal(await peerConsent.isChecked(),false);assert.equal(await button.isDisabled(),true);
   await section.getByLabel("Backup research provider",{exact:true}).selectOption("OpenAI");
-  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).check();
   await peerConsent.check();
   assert.equal(captured.length,2,"choosing providers and consent must not submit automatically");
   await button.click();
@@ -216,7 +217,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.reload({waitUntil:"domcontentloaded"});
   await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
   assert.equal(await section.getByLabel("Research provider",{exact:true}).count(),0,"malformed metadata cannot advertise provider choices");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,3);
 
   // A delayed registry failure cannot retain consent entered against an older
@@ -227,7 +228,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await context.route("**/api/council",async route=>{await delayedRefresh;return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Synthetic registry unavailable"})})});
   const pendingRefresh=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/council");
   await page.reload({waitUntil:"domcontentloaded"});await pendingRefresh;
-  const externalConsent=section.getByRole("checkbox",{name:/Allow DIS to send this question/});
+  const externalConsent=section.getByRole("checkbox",{name:publicResearchConsentName,exact:true});
   await externalConsent.check();assert.equal(await externalConsent.isChecked(),true);
   releaseRefresh();
   await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
