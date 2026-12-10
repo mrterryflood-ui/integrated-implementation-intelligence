@@ -9,7 +9,7 @@ import {productionIdentityBlocked} from "../../../../lib/release-gates";
 import {privateCouncilConfiguration} from "../../../../lib/public-inquiry-configuration";
 import {looksLikePrivateRecord} from "../../../../lib/answer-release-policy";
 import {MAX_COUNCIL_QUESTION_CHARACTERS} from "../../../../lib/council-evidence-capacity";
-import type {Playbook} from "../../../../lib/decision-playbook";
+import {buildRecheckObservations} from "../../../../lib/recheck-observations";
 export const runtime="nodejs";
 export const maxDuration=90;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -30,20 +30,18 @@ export async function POST(request:Request){try{
  const sql=postgres(process.env.DIS_DATABASE_URL);
  const rows=await sql.transaction([
   sql`SELECT set_config('dis.subject_id',${userId},true)`,
-  sql`SELECT id,workspace_id,question,playbook,report,report::text AS report_text,
+  sql`SELECT id,workspace_id,question,playbook,playbook::text AS playbook_text,report,report::text AS report_text,
     (CASE WHEN jsonb_typeof(report->'retainedResearch')='object' THEN report->'retainedResearch' ELSE report END)::text AS research_report_text,
     version FROM dis_casework WHERE id=${id} AND version=${version} LIMIT 1`
  ]);
  if(!rows[1].length)return Response.json({error:"Case was updated or access denied; refresh before rechecking"},{status:409});
- const prior=rows[1][0],playbook=prior.playbook as Partial<Playbook>;
- // Preserve the saved definitions and provenance needed to interpret an
- // observation. Missing values are explicit; a source-review checkbox is the
- // user's attestation and never independent verification or a measured outcome.
- const observations=JSON.stringify({status:"USER_REPORTED_UNVERIFIED",independentlyVerified:false,
-  interpretation:"Null, absent and blank values mean not supplied, not zero or no effect. The verified flag records only the user's source-review attestation. A done flag records user-reported task completion, not acceptance or effectiveness. Baselines and targets are saved user input, not verified facts. Check definitions, units, source, observation date and task acceptance criteria before comparing values; missing context limits comparability.",
-  tasks:playbook.tasks?.map(t=>({id:t.id??null,phase:t.phase??null,title:t.title??null,why:t.why??null,success:t.success??null,owner:t.owner??null,due:t.due??null,done:t.done??null,evidence:t.evidence??null,review:t.review??null,sourceGapId:t.sourceGapId??null}))??null,
-  metrics:playbook.metrics?.map(m=>({id:m.id??null,label:m.label??null,baseline:m.baseline??null,target:m.target??null,observed:m.observed??null,unit:m.unit??null,verified:m.verified??null,source:m.source??null,observedAt:m.observedAt??null}))??null,
-  progressNotes:playbook.progressNotes??null});
+ const prior=rows[1][0];
+ // The saved definitions and provenance needed to interpret an observation are
+ // preserved field for field by buildRecheckObservations, which reads the stored
+ // playbook JSON text so numeric tokens are not round-tripped through IEEE-754.
+ // Missing values stay explicit; a source-review checkbox is the user attestation
+ // and never independent verification or a measured outcome.
+ const observations=buildRecheckObservations(prior.playbook_text);
  const sourceContext=researchContextForReassessment(prior.report);
  const prompt=String(prior.question)+(sourceContext?"\n\nRetained public descriptive research context (not a causal or clinical conclusion):\n"+sourceContext:"")+"\n\nLatest user-reported progress and observations (UNVERIFIED):\n"+observations+"\n\nReassess course of action, reaction, counteraction, measurable outcomes, implementation gaps and next review. Differentiate user reports from verified evidence.";
  const providedEvidence=researchSourcesForReassessment(prior.report);
