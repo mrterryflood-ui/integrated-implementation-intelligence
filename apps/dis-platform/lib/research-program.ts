@@ -6,6 +6,7 @@
  * No patient data, clinical advice, diagnosis, experimental efficacy claim,
  * causal attribution, autonomous action, or population-level imputation.
  */
+import {tryResolveConditionProfile} from "./condition-contract";
 export type EvidenceState="PUBLISHED_AGGREGATE"|"MODELED_ESTIMATE"|"SOURCE_CATALOG_ONLY"|"NOT_OBSERVED";
 export type SiteKey="colorectal"|"breast"|"general";
 export type PopulationFrame={
@@ -158,8 +159,28 @@ const GENERIC_GUARDRAILS=[
   "Do not automatically assign stakeholders obligations, data access or procurement commitments; preserve the accountable human owner."
 ];
 
+/**
+ * Doctrine selector (ledger G13; AI-authored, unverified by human - not scientific acceptance, not clinical
+ * acceptance, no patient benefit claimed or measured).
+ *
+ * Doctrine used to follow the case-id prefix "jackson-ms-late-stage-", so a colorectal programme authored for
+ * any other site received the generic service doctrine and lost the site-specific pathway, success measures
+ * and interpretation guardrails the pilot depends on. The first of [caseId, site] that names a declared
+ * condition profile decides: a profile that may raise medical obligations keeps the cancer doctrine, only the
+ * never-clinical service profile drops to the generic doctrine, and an identifier naming no profile keeps the
+ * cancer doctrine (fail-closed - an unrecognised condition is never silently treated as non-clinical).
+ */
+function resolvesCancerDoctrine(caseId:string,site:string):boolean{
+  for(const identifier of [caseId,site]){
+    const profile=tryResolveConditionProfile(identifier);
+    if(profile===null)continue;
+    return profile.obligationBasis!=="NEVER";
+  }
+  return true;
+}
+
 export function buildResearchProgram(spec:ResearchProgramSpec):ResearchProgram{
-  const isCancerCase=spec.id.startsWith("jackson-ms-late-stage-");
+  const isCancerCase=resolvesCancerDoctrine(spec.id,spec.site);
   const issues:ProgramIssue[]=[];
   const add=(code:string,severity:ProgramIssue["severity"],finding:string,nextEvidence:string)=>{
     if(!issues.some(i=>i.code===code))issues.push({code,severity,finding,nextEvidence});
