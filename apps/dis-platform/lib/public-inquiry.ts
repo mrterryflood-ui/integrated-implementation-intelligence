@@ -18,13 +18,64 @@ export function publicInquiryCapacity(depth:unknown="Standard"){
 }
 const sensitive=/(?:\b\d{3}[- ]?\d{2}[- ]?\d{4}\b|\b(?:mrn|patient\s*id|account\s*number|ssn|dob|date of birth)\s*[:#=]\s*\S+|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|\b(?:\+?1[- .]?)?\(?\d{3}\)?[- .]?\d{3}[- .]?\d{4}\b)/i;
 export type PublicQuestion={ok:true;question:string}|{ok:false;code:string;message:string};
-export function publicQuestion(raw:unknown,depth:unknown="Standard"):PublicQuestion{
+/** Recognized official-source requests cannot be answered from the public lane's
+ * scholarly abstracts. This bounded guard does not locate authoritative sources,
+ * infer jurisdiction, assess eligibility or replace general question validation.
+ * Research about funding, services and policy remains a supported inquiry.
+ */
+export type PublicInquiryIntent="GENERAL_EXPLANATION"|"SCIENTIFIC_RESEARCH"|"DECISION_PLANNING"|"OFFICIAL_FUNDING"|"OFFICIAL_RULES"|"SERVICE_DISCOVERY";
+function officialSourceCategory(question:string):PublicInquiryIntent|null{
+ const q=question.toLowerCase().replace(/\bu\.s\./g,"us");
+ // Match an operative request, not disconnected words across a story. For
+ // example, "law graduate" is not a request for law, and studying funding or
+ // planning a referral does not establish a current opportunity or provider.
+ // A request to review studies about discovery is still a research question.
+ // A separate imperative or explicit availability/eligibility decision is not.
+ const discoveryRequest=(pattern:RegExp)=>q.split(/[.!?;\n]/).some(clause=>pattern.test(clause)&&(
+  !/^\s*(?:(?:what|how)\s+(?:does|can)\s+(?:the\s+)?(?:research|evidence|literature)|(?:what|which)\s+(?:research|evidence|studies)|(?:review|summarize)\s+(?:the\s+)?(?:research|evidence|literature))\b/.test(clause)
+  ||/\b(?:and|then|also)\s+(?:find|locate|list|recommend|identify|discover|apply for|apply to|pursue)\b/.test(clause)));
+ const fundingRequest=discoveryRequest(/\b(?:find|identify|discover|list|locate|search|browse|apply for|apply to|pursue)\s+(?:(?:an?|the|more|competitive|available|open|current|us|united|states|federal|state|local|and|research)\s+){0,4}(?:grants?|funding|scholarships?|benefits?|nofo|rfa|rfp)\b/)||/\b(?:grants?|funding|scholarships?|benefits?|nofo|rfa|rfp)\s+(?:(?:are|is|can|we|i|currently|still|now|being)\s+){0,4}(?:open|available|accepting|eligible|apply)\b/.test(q);
+ const eligibilityRequest=/\b(?:am|are|is)\s+(?:[\w'-]+\s+){0,6}(?:eligible|qualified)\s+for\b|\b(?:do|does)\s+(?:[\w'-]+\s+){1,6}qualify\s+for\b|\b(?:what|which)\s+(?:(?:are|is)\s+)?(?:the\s+)?(?:current\s+)?(?:eligibility|qualification)\s+(?:requirements|criteria|rules)\s+for\b|\b(?:when\s+(?:is|are)\s+(?:the\s+)?|what\s+(?:is|are)\s+(?:the\s+)?)(?:[\w'-]+\s+){0,4}(?:grant|funding|scholarship|benefit)\s+(?:application\s+)?deadlines?\b/.test(q);
+ const fundingPurpose=discoveryRequest(/\b(?:what|which)\s+(?:(?:current|available|us|united|states|federal|state|local|research)\s+){0,3}grants?\b[^.!?;\n]{0,90}\b(?:pay|cover|fund|support|finance|apply|eligible|available|open)\b/);
+ const registration=/\b(?:register|registration|grants\.gov account|sam\.gov|unique entity identifier)\b/.test(q)&&/\b(?:grants?|funding)\b/.test(q);
+ if(fundingRequest||fundingPurpose||registration||(eligibilityRequest&&/\b(?:grants?|funding|scholarships?|benefits?|nofo|rfa|rfp)\b/.test(q)))return "OFFICIAL_FUNDING";
+ const serviceRequest=discoveryRequest(/\b(?:find|locate|list|recommend)\s+(?:me\s+)?(?:(?:an?|the|free|nearby|local|affordable|available|medical|dental|transportation|transport|health|housing)\s+){0,5}(?:services?|clinics?|dentists?|doctors?|providers?|food banks?|shelters?|appointments?)\b/)||/\b(?:services?|clinics?|dentists?|doctors?|providers?|food banks?|shelters?|appointments?)\b[^.!?;\n]{0,65}\b(?:near me|nearest|open now|opening hours|hours today|available today|currently available|accepting (?:new )?(?:patients|clients)|phone number|contact details)\b|\b(?:opening hours|phone number|contact details)\s+(?:of|for)\s+[^.!?;\n]{0,45}\b(?:services?|clinics?|dentists?|doctors?|providers?|food banks?|shelters?)\b/.test(q);
+ const serviceAcceptance=discoveryRequest(/\b(?:which|what|where)\b[^.!?;\n]{0,55}\b(?:clinics?|dentists?|doctors?|providers?|services?)\b[^.!?;\n]{0,55}\b(?:accept|accepts|take|takes|cover|covers)\b[^.!?;\n]{0,35}\b(?:medicaid|medicare|insurance|patients|clients|referrals)\b/);
+ const directoryRequest=discoveryRequest(/\b(?:find|locate|list|browse|show|search|read)\s+(?:(?:an?|the|public|unfiltered|national|nationwide|local|nearby|available|mental|mental-health|health|veteran|veterans|childcare|childcore|child|care)\s+){0,6}(?:directories|directory|resources?|providers?)\b/);
+ if(serviceRequest||serviceAcceptance||directoryRequest)return "SERVICE_DISCOVERY";
+ const rulesRequest=/\b(?:what|which)\s+(?:(?:are|is)\s+)?(?:the\s+)?(?:current|latest|applicable|governing)\s+(?:[\w'-]+\s+){0,2}(?:laws?|regulations?|rules|statutes?|ordinances?|legal requirements|licensing requirements)\b|\b(?:what|which)\s+(?:[\w'-]+\s+){0,3}(?:laws?|regulations?|rules|statutes?|ordinances?|legal requirements|licensing requirements)\s+(?:(?:currently|now|must)\s+)?(?:apply|applies|govern|governs|require|requires|be followed)\b/.test(q);
+ const namedRuleSearch=/\b(?:search|browse|find|list|identify)\b[^!?;\n]{0,70}\bfederal register\b/.test(q);
+ if(rulesRequest||namedRuleSearch)return "OFFICIAL_RULES";
+ return null;
+}
+/** An explicit source-dependent decision takes precedence over research or
+ * planning vocabulary elsewhere in the question. This is bounded classification,
+ * not geographic resolution or an assessment of eligibility or service capacity. */
+export function publicInquiryIntent(question:string):PublicInquiryIntent{
+ const official=officialSourceCategory(question);if(official)return official;
+ if(/\b(?:research|studies|study|literature|scientific|systematic review|meta-analysis|trial)\b|\b(?:what|which)\s+evidence\b|\bevidence\s+(?:on|about|for|shows|suggests)\b/i.test(question))return "SCIENTIFIC_RESEARCH";
+ if(/^\s*(?:what is|what are|define|explain the meaning of)\b/i.test(question)&&!/[;\n]|\b(?:best|should|choose|decide|then|also)\b/i.test(question))return "GENERAL_EXPLANATION";
+ if(/\b(?:plan|planning|coordinate|coordination|implement|implementation|evaluate|evaluation|decision|pilot|compare|feasible|improve)\b/i.test(question))return "DECISION_PLANNING";
+ return "GENERAL_EXPLANATION";
+}
+function scholarlySourceScopeFailure(question:string):string|null{
+ const kind=officialSourceCategory(question);
+ if(kind==="OFFICIAL_FUNDING")return "This public research route reads scholarly abstracts and cannot verify current funding opportunities or an applicant's eligibility. Check the relevant funder's official notice and application instructions, including the legal entity and jurisdiction. You can ask a general grant-process question or a research question about grant strategy. No external search or AI request was made.";
+ if(kind==="SERVICE_DISCOVERY")return "This public research route reads scholarly abstracts and cannot confirm local service availability, opening hours or accepted referrals. Use Find help for service discovery, then confirm the location, current details and requirements with the provider. Research questions about service access remain supported. No external search or AI request was made.";
+ if(kind==="OFFICIAL_RULES")return "This public research route reads scholarly abstracts and cannot establish the current governing rules or whether they apply to a particular person or organization. Check the responsible authority's current official rules for the relevant jurisdiction. Research questions about policy effects remain supported. No external search or AI request was made.";
+ return null;
+}
+export function publicQuestion(raw:unknown,depth:unknown="Standard",sourceScope?:"SCHOLARLY_ABSTRACTS"):PublicQuestion{
  if(typeof raw!=='string')return{ok:false,code:'INVALID_QUESTION',message:'Enter a public research question.'};
  const question=raw.trim();
  const maximum=publicInquiryCapacity(depth).questionCharacters;
  if(question.length<PUBLIC_AI_MIN_QUESTION||question.length>maximum)
   return{ok:false,code:'QUESTION_LENGTH',message:`Use a question between 8 and ${maximum} characters for this answer depth.`};
  if(sensitive.test(question))return{ok:false,code:'SENSITIVE_CONTENT',message:'This public AI pilot cannot accept identifiers or private records. Remove them before continuing.'};
+ if(sourceScope==="SCHOLARLY_ABSTRACTS"){
+  const message=scholarlySourceScopeFailure(question);
+  if(message)return{ok:false,code:"AUTHORITATIVE_SOURCE_REQUIRED",message};
+ }
  return{ok:true,question};
 }
 export function publicAiModel(env:Record<string,string|undefined>){

@@ -3,6 +3,7 @@
  * The production HTTP boundary is witnessed separately after deployment.
  */
 import assert from "node:assert/strict";
+import {auditPublicAnswer} from "../../lib/public-inquiry-claim-audit.ts";
 import {createRequire} from "node:module";
 const {chromium,webkit,devices}=createRequire(import.meta.url)("playwright");
 import {mkdirSync} from "node:fs";
@@ -11,10 +12,55 @@ const base=(process.env.DIS_E2E_BASE_URL||"http://127.0.0.1:3000").replace(/\/$/
 const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-candidate-browser";
 mkdirSync(out,{recursive:true});
 const mobileChromium=process.env.DIS_E2E_MOBILE_ENGINE==="chromium";
+const publicResearchConsentName="Allow DIS to send this question to external public source search and AI model providers. Provider retention policies apply. Do not include confidential, personal or protected records.";
+const claimAudit=auditPublicAnswer("SYNTHETIC UI ONLY [S1]",[{id:"S1",url:"https://example.org/dummy-source",passages:["Synthetic only; no retrieval occurred."]}],{format:"legacy"});
+assert.equal(claimAudit.state,"QUALIFIED_DRAFT");
+async function assertInitiallyVisibleResult(page,answerPanel,substantive,label){
+ const disclosure=answerPanel.getByTestId('council-submitted-question-disclosure');
+ assert.equal(await disclosure.getAttribute('open'),null,label+': the full question starts collapsed');
+ assert.equal(await answerPanel.getByTestId('council-submitted-question').isVisible(),false,label+': repeated question text must not precede the answer or blocker visually');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'council-answer',label+': verify initial result focus before any disclosure action or extra scrolling');
+ assert.equal(await substantive.isVisible(),true,label+': the actual answer or blocker is rendered');
+ const bounds=await substantive.evaluate(node=>{const rect=node.getBoundingClientRect(),viewport=window.visualViewport;return {top:rect.top,bottom:rect.bottom,height:rect.height,viewportTop:viewport?.offsetTop??0,viewportHeight:viewport?.height??window.innerHeight};});
+ assert.ok(bounds.height>0&&bounds.top>=bounds.viewportTop&&bounds.bottom<=bounds.viewportTop+bounds.viewportHeight,label+': the actual answer or blocker must be inside the initially focused viewport, without scrolling it into view: '+JSON.stringify(bounds));
+}
+async function inspectExactSubmittedQuestion(answerPanel,question){
+ const disclosure=answerPanel.getByTestId('council-submitted-question-disclosure'),summary=disclosure.locator('summary'),submitted=disclosure.getByTestId('council-submitted-question');
+ assert.equal(await summary.textContent(),'View submitted question');
+ await summary.focus();await summary.press('Enter');
+ await submitted.waitFor({state:'visible'});
+ assert.equal(await disclosure.evaluate(node=>node.open),true,'Native keyboard activation opens the full question');
+ assert.equal(await submitted.textContent(),question,'The expanded question retains every submitted character, including trailing whitespace');
+ const dimensions=await submitted.evaluate(node=>({whiteSpace:getComputedStyle(node).whiteSpace,questionClient:node.clientWidth,questionScroll:node.scrollWidth,questionHeight:node.getBoundingClientRect().height,documentClient:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth}));
+ assert.equal(dimensions.whiteSpace,'pre-wrap','The expanded question preserves its visual formatting');
+ assert.ok(dimensions.questionClient>0&&dimensions.questionHeight>0,'Wrapping is checked on the visible expanded paragraph, not zero-size hidden content: '+JSON.stringify(dimensions));
+ assert.ok(dimensions.questionScroll<=dimensions.questionClient+1,'The expanded question wraps inside its paragraph: '+JSON.stringify(dimensions));
+ assert.ok(dimensions.documentScroll<=dimensions.documentClient+1,'The expanded question does not widen the document: '+JSON.stringify(dimensions));
+ await summary.press('Enter');await submitted.waitFor({state:'hidden'});
+ assert.equal(await disclosure.getAttribute('open'),null,'Native keyboard activation closes the question again');
+ assert.equal(await summary.evaluate(node=>node===document.activeElement),true,'The disclosure retains accessible keyboard focus after closing');
+}
+// Each case keeps the valid answer envelope and corrupts an optional display
+// structure. The whole response must fail before any draft or diagnostics render.
+const malformedOptional={
+ "malformed-capacity":{capacity:{depth:"Research",sourceCount:2,maxSources:12,maxOutputTokens:6000,truncatedAbstracts:null}},
+ "malformed-call-statuses":{callStatuses:{length:1}},
+ "malformed-provenance":{modelProvenance:{models:{length:1},verifiedProviderCount:1}},
+ "malformed-selection":{selection:{primaryMode:"auto",redMode:"auto",ancientPair:"Synthetic anchors",reasons:{},focusGroups:{length:1}}},
+ "malformed-readiness":{engagementAssurance:{readyToPropose:false,nextAction:"Synthetic review",limits:"Synthetic only",blockers:[],executionBlockers:[],inquiryMethod:{explanation:"Synthetic preflight",sourceLeadIds:[],assessment:{state:"REVIEW_REQUIRED",findings:[],methodologicalQuestions:[{}]}},evidenceMesh:{reviewedRecordCount:0,repeatedReferenceGroups:[],issues:[],sources:[],operatingRule:"Synthetic rule",nextDecision:"Synthetic next step"}}},
+ "malformed-quota":{quota:{requestId:{id:"synthetic"},state:"COMPLETED"}},
+ "malformed-routing":{routing:{primary:{provider:"synthetic"},primaryReason:"Synthetic unavailable",backup:"Synthetic backup",backupAnswered:false}},
+ "malformed-handoff":{handoff:{from:"DIS",to:"RPLICE",requestId:"synthetic-request",state:"RETURNED",responseId:{id:"synthetic"}}},
+ "malformed-source":{sources:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",year:{year:2025},abstract:"Synthetic only"}]},
+ "malformed-notice":{notice:{text:"Synthetic status"}},
+ "malformed-claim-audit":{claimAudit:{...claimAudit,renderedAnswer:"An unaudited replacement claim."}},
+ "malformed-source-audit":{sourceAudit:{intent:"SCIENTIFIC_RESEARCH",scopeStatus:"DISCOVERY_ONLY",requestedScope:{jurisdiction:"NOT_REQUIRED",geography:null,population:null,referencePeriod:null,outcome:null},searchedScopes:null,limitations:[],candidates:[]}},
+};
 for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webkit,mobileChromium?"mobile-chromium":"iphone"]]){
  const browser=await engine.launch({headless:true});
  const context=await browser.newContext(label==="iphone"?devices["iPhone 13"]:label==="mobile-chromium"?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1280,height:800}});
  const page=await context.newPage(),captured=[],errors=[];
+ let responseMode="success";
  page.on("pageerror",e=>errors.push(e.message));
  try{
   const metadataResponse=await context.request.get(base+"/api/council");
@@ -26,18 +72,25 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(registry.runtime.availability,"NOT_CHECKED");
   await context.route("**/api/public-inquiry",async route=>{
    const data=JSON.parse(route.request().postData()||"{}");captured.push(data);
-   if(!data.allowExternalResearch){return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({error:"Explicit consent for external scholarly research and AI is required"})});}
+   if(responseMode==="quota")return route.fulfill({status:429,contentType:"application/json",body:JSON.stringify({error:"SYNTHETIC request limit reached; retry after the stated reset."})});
+   if(responseMode==="unreadable")return route.fulfill({status:502,contentType:"text/html",body:"<p>Synthetic gateway failure</p>"});
+   if(responseMode==="malformed")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({state:"PUBLIC_AI_DRAFT_REVIEW_REQUIRED",deliberation:{synthesis:"SYNTHETIC malformed response must not become an answer"}})});
+   if(responseMode==="network")return route.abort("failed");
+   if(!data.allowExternalResearch){return route.fulfill({status:403,contentType:"application/json",body:JSON.stringify({error:"Explicit consent for external public source search and AI is required"})});}
    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
     question:data.prompt,
     primary:[{id:"deming",name:"W. Edwards Deming",perspective:"Quality systems",question:"What would measurement show?"}],
     red:[{id:"socrates",name:"Socrates",challenge:"Which assumptions could fail?"}],
     stages:["Establish mission","Review evidence","Test hypotheses"],
-    state:"PUBLIC_AI_DRAFT_REVIEW_REQUIRED",
+    state:responseMode==="unknown"?"SYNTHETIC_ONLY":responseMode==="withheld"?"ANSWER_WITHHELD":"PUBLIC_AI_DRAFT_REVIEW_REQUIRED",
     sources:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",year:2025,abstract:"Synthetic only; no retrieval occurred."},{id:"S2",title:"Uncited fixture",url:"https://example.org/uncited",year:2025,abstract:"Unused test record."}],
-    citations:{citedIds:["S1"],unknownIds:[],checked:"IDENTIFIER_EXISTENCE_ONLY",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
+    claimAudit,
+    sourceAudit:{intent:"SCIENTIFIC_RESEARCH",scopeStatus:"DISCOVERY_ONLY",requestedScope:{jurisdiction:"NOT_REQUIRED",geography:null,population:null,referencePeriod:null,outcome:null},searchedScopes:[{provider:"Synthetic fixture source",query:"Synthetic implementation question",scope:"Browser fixture only; no retrieval",status:"RETURNED"}],limitations:["Synthetic source-screening display; no external request occurred."],candidates:[{id:"S1",title:"Synthetic fixture literature",url:"https://example.org/dummy-source",decision:"ADMITTED",reasons:["LEXICAL_OVERLAP_NOT_SEMANTIC_VERIFICATION"],matchedTerms:["implementation"]},{id:"S2",title:"Uncited fixture",url:"https://example.org/uncited",decision:"ADMITTED",reasons:["LEXICAL_OVERLAP_NOT_SEMANTIC_VERIFICATION"],matchedTerms:["implementation"]},{id:"S3",title:"Synthetic unrelated metaverse record",url:"https://example.org/excluded",decision:"EXCLUDED",reasons:["NO_TOPIC_OVERLAP"],matchedTerms:[]}]},
+    citations:{citedIds:["S1"],unknownIds:[],checked:"IDENTIFIER_AND_PASSAGE_AUDIT",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
     modelProvenance:{models:["synthetic-fixture"],verifiedProviderCount:1,independentSystemsVerified:false},
-    deliberation:{primaryA:"SYNTHETIC UI ONLY [S1]",primaryB:"Not executed",challenge:"Not independent",synthesis:"SYNTHETIC UI ONLY [S1]"},
-    assurance:"Fixture only; no model execution."
+    deliberation:{primaryA:claimAudit.renderedAnswer,primaryB:"Not executed",challenge:"Not independent",synthesis:claimAudit.renderedAnswer},
+    assurance:"Fixture only; no model execution.",
+    ...malformedOptional[responseMode]
    })});
   });
   const sharedQuestion="Which community programs improve access during heat waves?";
@@ -48,7 +101,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await button.waitFor({state:"visible"});
   const publicStatus=section.getByRole("status",{name:"Public inquiry configuration"});
   assert.match(await publicStatus.innerText(),/No AI provider is configured for this public inquiry\./);
-  assert.match(await publicStatus.innerText(),/You can still search public scholarly sources with your consent\./);
+  assert.match(await publicStatus.innerText(),/You can still search public sources with your consent\./);
   assert.doesNotMatch(await publicStatus.innerText(),/Neon is the default/);
   assert.equal(await section.getByLabel("Research provider",{exact:true}).count(),0);
   const questionInput=section.getByRole("textbox",{name:/What are you trying to understand/});
@@ -56,14 +109,14 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.waitForFunction((expected)=>document.getElementById("mission")?.value===expected,sharedQuestion,{timeout:10000});
   assert.equal(await questionInput.inputValue(),sharedQuestion,"the editable question crosses the civilian handoff");
   assert.equal(captured.length,0,"importing a question must not start research or inference");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(await button.isDisabled(),false,"a guest must be able to start the inquiry");
   const reviewTip=section.getByText(/Consider a second provider/);
   assert.equal(await reviewTip.count(),0);
   await section.getByLabel("Answer depth").selectOption("Research");
   await reviewTip.waitFor({state:"visible"});
   assert.equal(await questionInput.getAttribute("maxlength"),"10000");
-  assert.match(await section.getByLabel("Public inquiry capacity").innerText(),/12 retrieved abstracts/);
+  assert.match(await section.getByLabel("Public inquiry capacity").innerText(),/12 source excerpts/);
   assert.equal(captured.length,0,"a review suggestion must not start a provider call");
   const longQuestion="How can a fictional community improve program adoption? "+"Public context should remain intact across the request. ".repeat(80);
   await questionInput.fill(longQuestion);
@@ -74,13 +127,43 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await button.click();
   await section.getByRole("alert").filter({hasText:/Explicit consent/}).waitFor({state:"visible"});
   assert.equal(captured.length,1);assert.equal(captured[0].allowExternalResearch,false);
-  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  const answerPanel=section.locator('#council-answer');
+  const submittedQuestion=answerPanel.getByTestId('council-submitted-question');
+  await answerPanel.getByRole('heading',{name:'Your question has not been answered'}).waitFor();
+  assert.equal(await submittedQuestion.textContent(),longQuestion,'An HTTP failure must retain the exact submitted question, including trailing whitespace');
+  assert.equal(await submittedQuestion.evaluate(node=>getComputedStyle(node).whiteSpace),'pre-wrap','The submitted question preserves its formatting visually');
+  await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
+  await assertInitiallyVisibleResult(page,answerPanel,answerPanel.locator('p').filter({hasText:'Explicit consent for external public source search and AI is required'}),'HTTP failure');
+  await inspectExactSubmittedQuestion(answerPanel,longQuestion);
+  await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).check();
   await button.click();
   await section.getByText("SYNTHETIC UI ONLY [S1]").first().waitFor({state:"visible"});
   assert.equal(captured.length,2);assert.equal(captured[1].allowExternalResearch,true);
   assert.equal(captured[1].prompt,longQuestion);assert.equal(captured[1].depth,"Research");
+  assert.equal(await submittedQuestion.textContent(),longQuestion,'A returned answer preserves the exact submitted question');
+  assert.equal(await questionInput.inputValue(),longQuestion);
   assert.match(captured[1].requestId,/^[a-f0-9-]{36}$/);
+  await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
+  await assertInitiallyVisibleResult(page,answerPanel,answerPanel.locator('.deliberation > .council-text > p').filter({hasText:'SYNTHETIC UI ONLY [S1]'}),'Public draft');
+  await inspectExactSubmittedQuestion(answerPanel,longQuestion);
+  assert.equal(await section.locator('.council-result > :first-child').getAttribute('id'),'council-answer','The answer precedes methodology and roster details');
+  const methodology=section.locator('details').filter({has:page.getByText('How this was investigated — evidence, analytical lenses and execution',{exact:true})});
+  assert.equal(await methodology.getAttribute('open'),null,'Investigation details start collapsed');
   assert.equal(await section.getByRole("button",{name:"Save plan and checkpoints"}).count(),0,"private persistence must stay gated");
+  await section.getByText("Search scope and source selection",{exact:true}).click();
+  const scopeDetails=section.getByTestId("public-source-scope");
+  assert.match(await scopeDetails.innerText(),/Not specified or not established/);
+  assert.match(await scopeDetails.innerText(),/excluded from supporting evidence/);
+  assert.match(await scopeDetails.innerText(),/no matching topic terms/);
+  assert.equal(await scopeDetails.getByRole("link",{name:"Synthetic unrelated metaverse record",exact:true}).getAttribute("href"),"https://example.org/excluded");
+  assert.equal(await section.getByRole("region",{name:"End citations"}).getByRole("link",{name:/metaverse/}).count(),0,"an excluded record must not become supporting evidence");
+  await section.getByText("Search scope and source selection",{exact:true}).click();
+  await section.getByText("Inspect claim support and unresolved evidence",{exact:true}).click();
+  const claimDetails=section.getByTestId("public-claim-evidence");
+  assert.match(await claimDetails.innerText(),/Claim support has not been independently verified/);
+  assert.match(await claimDetails.innerText(),/No matching passage was supplied/);
+  assert.equal(await claimDetails.getByRole("link",{name:/Synthetic fixture literature/}).getAttribute("href"),"https://example.org/dummy-source");
+  await section.getByText("Inspect claim support and unresolved evidence",{exact:true}).click();
   const citations=section.getByRole("region",{name:"End citations"});
   assert.equal(await citations.getByRole("link").count(),1);
   assert.equal(await citations.getByRole("link").getAttribute("href"),"https://example.org/dummy-source");
@@ -100,7 +183,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   const nextCouncil=next.locator("#council");
   await next.waitForFunction(expected=>document.getElementById("mission")?.value===expected,rosettaQuestion);
   assert.equal(await nextCouncil.getByLabel("Answer depth").inputValue(),"Research");
-  assert.equal(await nextCouncil.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await nextCouncil.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,2,"Rosetta handoff must not start research or inference");
   assert.equal(await page.getByRole("textbox",{name:"Your role or experience",exact:true}).inputValue(),"Synthetic role kept local");
   assert.equal(await page.getByRole("textbox",{name:"Your question",exact:true}).inputValue(),rosettaQuestion);
@@ -111,7 +194,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.goto(base+"/council",{waitUntil:"domcontentloaded",timeout:40000});
   await publicStatus.waitFor({state:"visible"});
   assert.match(await publicStatus.innerText(),/No AI provider is configured for this public inquiry\./);
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,2,"opening the standalone Council must not start inference");
   await section.screenshot({path:join(out,"public-configuration-"+label+".png")});
 
@@ -125,8 +208,17 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.match(await publicStatus.innerText(),/shared server limits/);
   assert.equal(await section.getByLabel("Research provider",{exact:true}).inputValue(),"");
   assert.equal(await section.getByLabel("Research provider",{exact:true}).locator("option:checked").innerText(),"OpenRouter (configured default)");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,2,"a configured provider is not invoked by discovery");
+  await section.getByRole('button',{name:'Choose my council (optional)',exact:true}).click();
+  const inquiryLens=section.locator('[data-lens-id="socrates"]');
+  assert.equal(await inquiryLens.locator('strong').first().innerText(),'Critical inquiry');
+  assert.equal(await inquiryLens.getByText('Who is Socrates?',{exact:true}).count(),1);
+  const unreviewedLens=section.locator('[data-lens-id="deming"]');
+  assert.equal(await unreviewedLens.getByText('W. Edwards Deming',{exact:true}).count(),0,'Unverified biographies cannot be the advertised expertise');
+  assert.equal(await unreviewedLens.getByText('No named biography has been verified for this lens.',{exact:true}).count(),1);
+  await section.getByRole('button',{name:'Automatic selection',exact:true}).click();
+  assert.equal(captured.length,2,'Selecting educational lenses cannot invoke a provider');
 
   publicInquiry={...publicInquiry,defaultProvider:null};
   await page.reload({waitUntil:"domcontentloaded"});
@@ -135,13 +227,13 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(await providerSelect.inputValue(),"","no alternative may be selected silently");
   assert.equal(await providerSelect.locator("option:checked").innerText(),"Default route (no AI configured)");
   assert.equal(await section.getByLabel("Backup research provider",{exact:true}).count(),0);
-  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).check();
   await providerSelect.selectOption("Gemini");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false,"changing the recipient requires renewed external-transfer consent");
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false,"changing the recipient requires renewed external-transfer consent");
   const peerConsent=section.getByRole("checkbox",{name:/Allow DIS to send this public question and retrieved abstracts through RPLICE/});
   assert.equal(await peerConsent.isChecked(),false);assert.equal(await button.isDisabled(),true);
   await section.getByLabel("Backup research provider",{exact:true}).selectOption("OpenAI");
-  await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).check();
+  await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).check();
   await peerConsent.check();
   assert.equal(captured.length,2,"choosing providers and consent must not submit automatically");
   await button.click();
@@ -154,7 +246,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.reload({waitUntil:"domcontentloaded"});
   await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
   assert.equal(await section.getByLabel("Research provider",{exact:true}).count(),0,"malformed metadata cannot advertise provider choices");
-  assert.equal(await section.getByRole("checkbox",{name:/Allow DIS to send this question/}).isChecked(),false);
+  assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,3);
 
   // A delayed registry failure cannot retain consent entered against an older
@@ -165,7 +257,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await context.route("**/api/council",async route=>{await delayedRefresh;return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Synthetic registry unavailable"})})});
   const pendingRefresh=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/council");
   await page.reload({waitUntil:"domcontentloaded"});await pendingRefresh;
-  const externalConsent=section.getByRole("checkbox",{name:/Allow DIS to send this question/});
+  const externalConsent=section.getByRole("checkbox",{name:publicResearchConsentName,exact:true});
   await externalConsent.check();assert.equal(await externalConsent.isChecked(),true);
   releaseRefresh();
   await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
@@ -174,7 +266,27 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(await button.isDisabled(),false,"public discovery remains usable after a registry failure");
   assert.equal(captured.length,3);
   assert.deepEqual(errors,[],"configuration transitions must not cause browser JavaScript errors");
-  console.log("PASS "+label+": guest Council, Rosetta handoff, depth continuity, real source-only configuration on both entries, synthetic configuration transitions, explicit provider/backup consent, cited fixture rendering, private-save denial. NO REAL MODEL.");
+  // Normal error, unreadable/malformed response, unavailable connection, and
+  // unknown/withheld execution states must end at an honest focused status.
+  for(const mode of ['quota','unreadable','malformed','network','unknown','withheld',...Object.keys(malformedOptional)]){
+   responseMode=mode;
+   const failureQuestion='Which public processes support a fictional community? Synthetic boundary '+mode;
+   await questionInput.fill(failureQuestion);await externalConsent.check();
+   const previousRequests=captured.length;await button.click();
+   await answerPanel.getByRole('heading',{name:'Your question has not been answered'}).waitFor();
+   await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
+   assert.equal(captured.length,previousRequests+1,'The test exercises one explicit request');
+   assert.equal(captured.at(-1).allowExternalResearch,true,'The malformed fixture reaches response validation after explicit consent');
+   assert.equal(await submittedQuestion.textContent(),failureQuestion,'Every non-answer retains the exact submitted question');
+   assert.equal(captured.at(-1).prompt,failureQuestion,'The submitted payload remains exact');
+   if(mode.startsWith('malformed'))assert.match(await answerPanel.innerText(),/incomplete response/,'Malformed optional diagnostics fail at the response boundary');
+   assert.equal(await questionInput.inputValue(),failureQuestion);
+   assert.equal(await section.getByText('SYNTHETIC UI ONLY [S1]',{exact:true}).count(),0,'No withheld answer text may leak');
+   assert.equal(await section.getByText('SYNTHETIC malformed response must not become an answer',{exact:true}).count(),0);
+   assert.equal(await section.getByRole('region',{name:'End citations'}).count(),0,'Unanswered questions cannot present answer citations');
+  }
+  assert.deepEqual(errors,[],"failure states must not crash the rendered application");
+  console.log("PASS "+label+": guest Council, Rosetta handoff, depth continuity, real source-only configuration on both entries, synthetic configuration transitions, explicit provider/backup consent, cited fixture rendering, answer-first focus and initial-viewport answer/blocker visibility, native keyboard disclosure with exact expanded question and wrapping, unknown/withheld/error response handling, discipline-first lenses, private-save denial. NO REAL MODEL.");
  }finally{await context.close();await browser.close();}
 }
 

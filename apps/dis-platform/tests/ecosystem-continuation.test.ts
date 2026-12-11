@@ -94,7 +94,8 @@ test('real SQL persistence: idempotency, owner/RLS, version/lease, recovery, res
   saved=await as('alice',q=>getRun(q,'alice',saved.id));assert.deepEqual(saved.body,snapshot);
   await assert.rejects(as('bob',q=>getRun(q,'bob',saved.id)),/not found/);
  });
- const globals=globalThis as any,fixtureKey='__continuationHttp_'+randomUUID().replaceAll('-','');
+ const globals=globalThis as any,fixtureKey='__disContinuationHttpFixture';
+ assert.equal(globals[fixtureKey],undefined,'the isolated fixture must not overwrite another test');
  const parent=resolve('test-results');mkdirSync(parent,{recursive:true});const bundleDir=mkdtempSync(join(parent,'continuation-http-'));
  globals[fixtureKey]={actor:'alice',transaction:as};
  const previousFetch=globalThis.fetch,previousOrigin=process.env.DIS_PUBLIC_ORIGIN;process.env.DIS_PUBLIC_ORIGIN='https://synthetic.example';
@@ -102,7 +103,7 @@ test('real SQL persistence: idempotency, owner/RLS, version/lease, recovery, res
   const outfile=join(bundleDir,'route.mjs');
   await build({entryPoints:[resolve('app/api/ecosystem-runs/route.ts')],outfile,bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent',plugins:[{name:'synthetic-identity-and-database',setup(builder){
    builder.onResolve({filter:/^@clerk\/nextjs\/server$|lib\/organizations\/database$|lib\/release-gates$/},args=>({path:args.path,namespace:'fixture'}));
-   builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({loader:'js',contents:args.path.includes('clerk')?`export async function auth(){return {userId:globalThis[${JSON.stringify(fixtureKey)}].actor}}`:args.path.endsWith('release-gates')?'export function productionIdentityBlocked(){return false} export function productionRelease(){return false}':`export function inOrganizationTransaction(actor,work){return globalThis[${JSON.stringify(fixtureKey)}].transaction(actor,work)}`}));
+   builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({loader:'js',contents:args.path.includes('clerk')?'export async function auth(){return {userId:globalThis.__disContinuationHttpFixture.actor}}':args.path.endsWith('release-gates')?'export function productionIdentityBlocked(){return false} export function productionRelease(){return false}':'export function inOrganizationTransaction(actor,work){return globalThis.__disContinuationHttpFixture.transaction(actor,work)}'}));
   }}]});
   const route=await import(pathToFileURL(outfile).href);globalThis.fetch=fixtureFetch;
   const post=(body:unknown,origin='https://synthetic.example')=>route.POST(new Request('https://synthetic.example/api/ecosystem-runs',{method:'POST',headers:{'content-type':'application/json',origin,host:'synthetic.example'},body:JSON.stringify(body)})) as Promise<Response>;

@@ -1,0 +1,106 @@
+/** Built application, real desktop Chromium / iPhone WebKit, fictional inputs.
+ * No model calls or human-comprehension claims. */
+import assert from 'node:assert/strict';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {chromium,webkit,devices} from 'playwright';
+const base=(process.env.DIS_E2E_BASE_URL||'http://127.0.0.1:3000').replace(/\/$/,'');
+const out=process.env.DIS_E2E_ARTIFACT_DIR||'test-results/dis-candidate-browser';
+mkdirSync(out,{recursive:true});
+const receipts=[];
+for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{width:1365,height:950}}],[webkit,'webkit-iphone',devices['iPhone 13']]]){
+ const browser=await engine.launch({headless:true});
+ const context=await browser.newContext(profile),page=await context.newPage(),errors=[],posts=[];
+ context.on('page',p=>p.on('pageerror',error=>errors.push(error.message)));
+ page.on('pageerror',error=>errors.push(error.message));
+ context.on('request',request=>{if(request.method()==='POST'&&/\/api\/(public-inquiry|council|research)/.test(request.url()))posts.push(request.url())});
+ page.setDefaultTimeout(12000);
+ let stage='home entry',popup;
+ try{
+  assert.equal((await page.goto(base+'/#panorama-stories'))?.status(),200);
+  await page.locator('[data-panorama-hydrated="true"]').waitFor();
+  const home=page.getByTestId('panorama-story-explorer'),picker=home.getByTestId('panorama-perspective-picker');
+  const title=home.getByRole('heading',{name:'Three lives. One connected future.',exact:true});
+  await home.evaluate(node=>node.scrollIntoView({block:'start',behavior:'instant'}));
+  const entryGeometry=await title.evaluate(node=>({titleTop:node.getBoundingClientRect().top,headerBottom:document.querySelector('.dis-persistent-search')?.getBoundingClientRect().bottom||0,viewport:innerHeight}));
+  assert.ok(entryGeometry.titleTop>=entryGeometry.headerBottom&&entryGeometry.titleTop<entryGeometry.viewport,'The household heading remains visible below the persistent question bar');
+  assert.equal(await page.getByRole('button',{name:'Open the workbench',exact:true}).getAttribute('aria-expanded'),'false','following stories must not open the full workbench');
+  const roles=await picker.locator('option').evaluateAll(items=>items.map(item=>({id:item.value,label:item.textContent})));
+  assert.equal(roles.length,28);
+  for(const story of ['marcus','danielle','bennetts']){
+   stage='household selection: '+story;
+   await home.getByTestId('story-'+story).click();
+   for(const role of roles){stage='story perspective: '+story+'/'+role.id;await picker.selectOption(role.id);await home.getByTestId('panorama-role-detail').getByText('YOUR PERSPECTIVE · '+role.label,{exact:true}).waitFor();}
+   stage='household image: '+story;
+   const picture=home.getByTestId('story-'+story).locator('img');
+   await picture.scrollIntoViewIfNeeded();
+   await picture.evaluate(image=>image.decode());
+   assert.equal(await picture.evaluate(image=>image.naturalWidth),1000,'approved local image must load');
+  }
+  stage='additional perspectives';
+  await home.getByTestId('story-marcus').click();await picker.selectOption('dentist');
+  await home.getByText('Bring another perspective into the same question',{exact:true}).click();
+  await home.getByLabel('Add a perspective',{exact:true}).selectOption('chw');
+  await home.getByLabel('Add a perspective',{exact:true}).selectOption('payer');
+  assert.equal(await home.getByLabel('Add a perspective',{exact:true}).isDisabled(),true);
+  stage='public context label associations';
+  await home.getByText('Add your setting and purpose',{exact:true}).click();
+  for(const name of ['Setting','Place to explore','Who should understand the result?','Purpose or unlisted role']){
+   const association=await home.getByLabel(name,{exact:true}).evaluate(control=>({id:control.id,labels:Array.from(control.labels||[]).map(label=>({htmlFor:label.htmlFor,text:label.textContent}))}));
+   assert.ok(association.id,'Each public context control has a stable id');
+   assert.deepEqual(association.labels,[{htmlFor:association.id,text:name}],'A context control has one exact, explicitly associated visible label');
+  }
+  stage='public context and explanation depth';
+  await home.getByLabel('Setting',{exact:true}).selectOption('Community clinic');
+  await home.getByLabel('Place to explore',{exact:true}).fill('A comparison county');
+  await home.getByLabel('Who should understand the result?',{exact:true}).fill('Family and service teams');
+  await home.getByLabel('Purpose or unlisted role',{exact:true}).fill('Plan a feasible handoff');
+  await home.getByRole('button',{name:'Prepare a question for this perspective',exact:true}).click();
+  const preview=home.getByTestId('panorama-question-preview');
+  await preview.getByLabel('Explanation depth',{exact:true}).selectOption('Deep');
+  const handoff=preview.getByRole('link',{name:'Use this question — review in a new tab',exact:true});
+  const href=await handoff.getAttribute('href'),packet=JSON.parse(decodeURIComponent(href.split('#panorama-inquiry=')[1]));
+  assert.equal(packet.level,'Deep');
+  for(const text of ['Fictional: Marcus','Causes, access and outcomes unknown','Primary perspective:','Community clinic','A comparison county','Family and service teams','Plan a feasible handoff','Additional perspective'])assert.ok(packet.question.includes(text));
+  stage='preserve original Council question';
+  await page.locator('.pw-cta a[href="#council"]').click();
+  await page.locator('#mission').fill('Preserve this independent question and do not send it.');
+  stage='new-tab public handoff';
+  const popupPromise=page.waitForEvent('popup');await handoff.click();popup=await popupPromise;
+  await popup.locator('#mission').waitFor({state:'visible'});
+  await popup.waitForFunction(expected=>document.getElementById('mission')?.value===expected&&document.getElementById('depth')?.value==='Deep',packet.question);
+  assert.equal(await popup.locator('#mission').inputValue(),packet.question);
+  assert.equal(await popup.locator('#depth').inputValue(),'Deep');
+  assert.equal(await popup.getByRole('checkbox',{name:'Allow DIS to send this question to external public source search and AI model providers. Provider retention policies apply. Do not include confidential, personal or protected records.',exact:true}).isChecked(),false);
+  assert.equal(await page.locator('#mission').inputValue(),'Preserve this independent question and do not send it.');
+  assert.equal(new URL(popup.url()).hash,'#council','question removed from the address after import');
+  await popup.close();
+  stage='home layout';
+  await home.evaluate(node=>node.scrollIntoView({block:'start',behavior:'instant'}));
+  await page.screenshot({path:out+'/panorama-stories-'+label+'.png',fullPage:false});
+  const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+  assert.ok(width.document<=width.viewport+1,'no horizontal page overflow');
+  stage='preference persistence and context reset';
+  await page.reload();await page.locator('[data-panorama-hydrated="true"]').waitFor();
+  assert.equal(await picker.inputValue(),'dentist');
+  assert.equal(await home.getByTestId('story-marcus').getAttribute('aria-pressed'),'true');
+  await home.getByText('Bring another perspective into the same question',{exact:true}).click();
+  assert.equal(await home.getByLabel('Add a perspective',{exact:true}).isDisabled(),true,'additional perspectives survive reload');
+  await home.getByText('Add your setting and purpose',{exact:true}).click();
+  assert.equal(await home.getByLabel('Place to explore',{exact:true}).inputValue(),'','free context is not persisted');
+  stage='malformed preference and fragment recovery';
+  await page.evaluate(()=>localStorage.setItem('panorama:home:v1',JSON.stringify({role:'care',board:['ask','ask','invalid'],perspective:'not-a-role',storyId:'not-a-household',additionalPerspectives:['family','invalid','family']})));
+  await page.goto(base+'/#panorama-inquiry=%');await page.reload();await page.locator('[data-panorama-hydrated="true"]').waitFor();
+  assert.equal(await picker.inputValue(),'care','invalid preference falls back to a valid broad role');
+  await page.getByText('The shared public question or level could not be read. Enter your question below.',{exact:true}).waitFor();
+  stage='no-dispatch and page-error checks';
+  assert.deepEqual(posts,[],'discovery, reload and question preparation never dispatch research or inference');
+  assert.deepEqual(errors,[]);
+  receipts.push({engine:label,state:'PASS',storyPerspectiveCases:84,imagery:'LOADED',multiplePerspectives:'PASSED',publicContextAndDepthHandoff:'PASSED',priorWorkPreserved:true,consentReset:true,preferenceRecovery:'PASSED',noDispatch:true,overflow:false,evidenceClass:'SYNTHETIC_BROWSER_NOT_HUMAN_OR_MODEL_ACCEPTANCE'});
+ }catch(error){
+  const screenshot='panorama-stories-failed-'+label+'.png';let screenshotSaved=false;
+  try{await (popup&&!popup.isClosed()?popup:page).screenshot({path:out+'/'+screenshot,fullPage:false,timeout:4000});screenshotSaved=true;}catch{}
+  receipts.push({engine:label,state:'FAIL',stage,error:String(error instanceof Error?error.stack||error.message:error).slice(0,4000),screenshot:screenshotSaved?screenshot:null,observedRequestCount:posts.length,pageErrors:errors.slice(0,10).map(message=>message.slice(0,500)),evidenceClass:'SYNTHETIC_BROWSER_NOT_HUMAN_OR_MODEL_ACCEPTANCE'});
+  throw error;
+ }finally{writeFileSync(out+'/panorama-home-journey.json',JSON.stringify(receipts,null,2));await browser.close();}
+}
+console.log(JSON.stringify(receipts));

@@ -9,18 +9,31 @@ export class ApprovedInferenceError extends Error {
   constructor(readonly code:string, readonly disposition:"NOT_SENT"|"REJECTED"|"UNCONFIRMED", message:string,readonly reportedCostUsd:number|null=null) {super(message);this.name="ApprovedInferenceError";}
 }
 const modelPattern=/^[a-z][a-z0-9_-]{0,49}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}(?::free)?$/;
+const configuredModelKeys=["AI_GATEWAY_MODEL","AI_GATEWAY_PRIMARY_A_MODEL","AI_GATEWAY_PRIMARY_B_MODEL","AI_GATEWAY_RED_MODEL","AI_GATEWAY_SYNTHESIS_MODEL","AI_GATEWAY_PLAN_MODEL"] as const;
+const normalizedModel=(value:string|undefined)=>(value||"").trim();
+const validModel=(model:string)=>modelPattern.test(model)&&!model.startsWith("openrouter/");
+export type ApprovedInferenceConfigurationIssue="APPROVED_TRANSPORT_NOT_SELECTED"|"DEFAULT_MODEL_NOT_CONFIGURED"|"DEFAULT_MODEL_INVALID"|"SELECTED_MODEL_NOT_APPROVED"|"APPROVED_CREDENTIAL_NOT_CONFIGURED";
+/** Fixed configuration reasons only: never return environment values or probe a
+ * credential, provider, identity or database. This is not an availability check.
+ */
+export function approvedInferenceConfigurationIssues(env:Environment=process.env,override?:string):ApprovedInferenceConfigurationIssue[] {
+  const issues:ApprovedInferenceConfigurationIssue[]=[];
+  if(env.DIS_AI_TRANSPORT!=="openrouter")issues.push("APPROVED_TRANSPORT_NOT_SELECTED");
+  const base=normalizedModel(env.AI_GATEWAY_MODEL);
+  if(!base)issues.push("DEFAULT_MODEL_NOT_CONFIGURED");
+  else if(!validModel(base))issues.push("DEFAULT_MODEL_INVALID");
+  const model=normalizedModel(override??base);
+  const allowed=configuredModelKeys.map(key=>normalizedModel(env[key])).filter(Boolean);
+  if(validModel(base)&&(!validModel(model)||!allowed.includes(model)))issues.push("SELECTED_MODEL_NOT_APPROVED");
+  if(!/^[A-Za-z0-9._-]{20,4096}$/.test(env.OPENROUTER_API_KEY||""))issues.push("APPROVED_CREDENTIAL_NOT_CONFIGURED");
+  return issues;
+}
 /** Configuration is explicit. Retired transport credentials never activate a fallback. */
 export function approvedModel(env:Environment=process.env, override?:string):ApprovedModel|null {
-  if(env.DIS_AI_TRANSPORT!=="openrouter")return null;
-  const base=(env.AI_GATEWAY_MODEL||"").trim();
   // The metadata/consent projection is rooted in a valid default. A leftover
   // role-specific selection cannot activate inference behind a disabled preview.
-  if(!modelPattern.test(base)||base.startsWith("openrouter/"))return null;
-  const model=(override??base).trim();
-  const allowed=[env.AI_GATEWAY_MODEL,env.AI_GATEWAY_PRIMARY_A_MODEL,env.AI_GATEWAY_PRIMARY_B_MODEL,env.AI_GATEWAY_RED_MODEL,env.AI_GATEWAY_SYNTHESIS_MODEL,env.AI_GATEWAY_PLAN_MODEL].filter(Boolean);
-  const token=env.OPENROUTER_API_KEY||"";
-  if(!modelPattern.test(model)||model.startsWith("openrouter/")||!allowed.includes(model)||!/^[A-Za-z0-9._-]{20,4096}$/.test(token))return null;
-  return {provider:"OpenRouter",transport:"openrouter",model,token};
+  if(approvedInferenceConfigurationIssues(env,override).length)return null;
+  return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:env.OPENROUTER_API_KEY!};
 }
 function zero(value:unknown):boolean {
   return (typeof value==="number"&&Number.isFinite(value)&&value===0)||

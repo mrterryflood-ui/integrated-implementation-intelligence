@@ -1,0 +1,581 @@
+{
+  "schema": "DIS_CODEQL_REVIEWED_FALSE_POSITIVE_V1",
+  "id": "organizations-get-operation-selector-2026-12-08",
+  "disposition": "FALSE_POSITIVE",
+  "releaseApproval": false,
+  "builder": "/root",
+  "instrumentBuilder": "/root/release_audit",
+  "builderMeaning": "Candidate coordinator and instrument editor, respectively. The reviewed production organizations GET route and authorization chain are unchanged from the original scan.",
+  "rationale": "The organizationId query selects an authenticated list/onboarding operation or an authenticated organization-detail read. Authentication precedes both branches. The transaction binds the server identity and rejects BYPASSRLS. List reads require active subject membership, detail reads require membership and RLS, and additive invitation redemption uses only a verified server-side primary email. Skipping that additive enrollment operation does not bypass an authorization check or grant access. The reported branch is therefore a demonstrated false positive for this exact unchanged authorization scope, not accepted residual risk.",
+  "governingSemantics": [
+    "tools/iss-ebeas/gate.mjs G7 staticFindingDispositions: independently reviewed FALSE_POSITIVE is an existing valid disposition",
+    "docs/engineering/IRON-ENG-001.md sections 3, 5 and 6: preserve findings/disposition, block unresolved material findings, require owner approval for actual residual-risk exceptions",
+    "docs/engineering/ISS-EBEAS-1.1.md security and Dec 4 instrument clauses: preserve raw findings, executed regressions, source scope, controls and validated result semantics"
+  ],
+  "originalObservation": {
+    "revision": "b02e8a72525f45f1dac94712901e82bcdc960671",
+    "tree": "66f96e843d13177c132647cab8a2bb71008a49e2",
+    "jobUrl": "https://github.com/mrterryflood-ui/integrated-implementation-intelligence/actions/runs/48209863083/job/147983023716",
+    "sarifSha256": "d65d5d443746c932f86509919ba869cbc8add38a0c097c3839fcfe6e8a5f5ecc",
+    "findingIndexZeroBased": 19,
+    "rawCandidateFindings": 21,
+    "originalJobOutcome": "HOLD",
+    "tool": "CodeQL",
+    "version": "2.27.6",
+    "querySuite": "javascript-security-extended.qls",
+    "historyMeaning": "The original 21-finding failed run remains a failed historical observation. This specific disposition does not mark that run or the other findings passed.",
+    "result": {
+      "ruleId": "js/user-controlled-bypass",
+      "ruleIndex": 90,
+      "rule": {
+        "id": "js/user-controlled-bypass",
+        "index": 90
+      },
+      "message": {
+        "text": "This condition guards a sensitive [action](1), but a [user-provided value](2) controls it."
+      },
+      "locations": [
+        {
+          "physicalLocation": {
+            "artifactLocation": {
+              "uri": "app/api/organizations/route.ts",
+              "uriBaseId": "%SRCROOT%",
+              "index": 15
+            },
+            "region": {
+              "startLine": 8,
+              "startColumn": 6,
+              "endColumn": 29
+            }
+          }
+        }
+      ],
+      "partialFingerprints": {
+        "primaryLocationLineHash": "ffef9f9039cfa8e9:1",
+        "primaryLocationStartColumnFingerprint": "4"
+      },
+      "codeFlows": [
+        {
+          "threadFlows": [
+            {
+              "locations": [
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 92,
+                        "endColumn": 99
+                      }
+                    },
+                    "message": {
+                      "text": "req.url"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 84,
+                        "endColumn": 100
+                      }
+                    },
+                    "message": {
+                      "text": "new URL(req.url) [searchParams, MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 84,
+                        "endColumn": 113
+                      }
+                    },
+                    "message": {
+                      "text": "new URL ... hParams [MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 82,
+                        "endColumn": 83
+                      }
+                    },
+                    "message": {
+                      "text": "p [MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 8,
+                        "startColumn": 6,
+                        "endColumn": 7
+                      }
+                    },
+                    "message": {
+                      "text": "p [MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 8,
+                        "startColumn": 6,
+                        "endColumn": 29
+                      }
+                    },
+                    "message": {
+                      "text": "p.get(' ... ionId')"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "threadFlows": [
+            {
+              "locations": [
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 92,
+                        "endColumn": 99
+                      }
+                    },
+                    "message": {
+                      "text": "req.url"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 84,
+                        "endColumn": 100
+                      }
+                    },
+                    "message": {
+                      "text": "new URL(req.url) [searchParams, MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 84,
+                        "endColumn": 113
+                      }
+                    },
+                    "message": {
+                      "text": "new URL ... hParams [MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 7,
+                        "startColumn": 82,
+                        "endColumn": 83
+                      }
+                    },
+                    "message": {
+                      "text": "p [MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "lib/organizations/database.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 16
+                      },
+                      "region": {
+                        "startLine": 4,
+                        "startColumn": 65,
+                        "endColumn": 69
+                      }
+                    },
+                    "message": {
+                      "text": "work [p, MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "lib/organizations/database.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 16
+                      },
+                      "region": {
+                        "startLine": 14,
+                        "startColumn": 22,
+                        "endColumn": 26
+                      }
+                    },
+                    "message": {
+                      "text": "work [p, MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 8,
+                        "startColumn": 6,
+                        "endColumn": 7
+                      }
+                    },
+                    "message": {
+                      "text": "p [MapValue]"
+                    }
+                  }
+                },
+                {
+                  "location": {
+                    "physicalLocation": {
+                      "artifactLocation": {
+                        "uri": "app/api/organizations/route.ts",
+                        "uriBaseId": "%SRCROOT%",
+                        "index": 15
+                      },
+                      "region": {
+                        "startLine": 8,
+                        "startColumn": 6,
+                        "endColumn": 29
+                      }
+                    },
+                    "message": {
+                      "text": "p.get(' ... ionId')"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "relatedLocations": [
+        {
+          "id": 1,
+          "physicalLocation": {
+            "artifactLocation": {
+              "uri": "app/api/organizations/route.ts",
+              "uriBaseId": "%SRCROOT%",
+              "index": 15
+            },
+            "region": {
+              "startLine": 10,
+              "startColumn": 8,
+              "endColumn": 157
+            }
+          },
+          "message": {
+            "text": "action"
+          }
+        },
+        {
+          "id": 2,
+          "physicalLocation": {
+            "artifactLocation": {
+              "uri": "app/api/organizations/route.ts",
+              "uriBaseId": "%SRCROOT%",
+              "index": 15
+            },
+            "region": {
+              "startLine": 7,
+              "startColumn": 92,
+              "endColumn": 99
+            }
+          },
+          "message": {
+            "text": "user-provided value"
+          }
+        },
+        {
+          "physicalLocation": {
+            "artifactLocation": {
+              "uri": "app/api/organizations/route.ts",
+              "uriBaseId": "%SRCROOT%",
+              "index": 15
+            },
+            "region": {
+              "startLine": 7,
+              "startColumn": 92,
+              "endColumn": 99
+            }
+          }
+        }
+      ]
+    },
+    "ruleMetadata": {
+      "id": "js/user-controlled-bypass",
+      "name": "js/user-controlled-bypass",
+      "shortDescription": {
+        "text": "User-controlled bypass of security check"
+      },
+      "fullDescription": {
+        "text": "Conditions that the user controls are not suited for making security-related decisions."
+      },
+      "defaultConfiguration": {
+        "enabled": true,
+        "level": "error"
+      },
+      "properties": {
+        "tags": [
+          "security",
+          "external/cwe/cwe-807",
+          "external/cwe/cwe-290"
+        ],
+        "description": "Conditions that the user controls are not suited for making security-related decisions.",
+        "id": "js/user-controlled-bypass",
+        "kind": "path-problem",
+        "name": "User-controlled bypass of security check",
+        "precision": "medium",
+        "problem.severity": "error",
+        "security-severity": "7.8"
+      }
+    }
+  },
+  "finding": {
+    "ruleId": "js/user-controlled-bypass",
+    "level": null,
+    "ruleDefaultLevel": "error",
+    "securitySeverity": "7.8",
+    "message": {
+      "text": "This condition guards a sensitive [action](1), but a [user-provided value](2) controls it."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "app/api/organizations/route.ts",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "startLine": 8,
+            "startColumn": 6,
+            "endColumn": 29
+          }
+        }
+      }
+    ],
+    "partialFingerprints": {
+      "primaryLocationLineHash": "ffef9f9039cfa8e9:1",
+      "primaryLocationStartColumnFingerprint": "4"
+    },
+    "resultSha256": "dfb0fd8ca3ac6b9b3dec614eb99ba043b934fa6eb14f27745881268ed1bc7314",
+    "ruleMetadataSha256": "f22983569f1328abd52f995b54df65b31b3d6114cf96da56e892a7ba0ac8872e"
+  },
+  "reviewers": [
+    {
+      "id": "/root/answer_completion",
+      "kind": "INDEPENDENT_AI_SOURCE_REVIEW",
+      "rationale": "Independently traced authentication before URL selection, subject-bound restricted transactions, active-member list/detail reads, verified primary email provisioning and RLS. Found no supported bypass and required the actual registered-route regression. The retained addendum then reviewed that exact test and evidence, closing the specific route gap without claiming comprehensive new subresource confidentiality coverage.",
+      "artifact": {
+        "path": "release-audit/independent-organizations-query-authorization-review-20261208.md",
+        "sha256": "8b1547ac7645761cebe57a0c641107bf6505a2315c28f8e1ee2b95cd7db0c03f",
+        "content": "# Independent source assessment: organizations GET branch\n\nDate: December 8, 2026, America/Chicago.\nReviewer: `/root/answer_completion`; requested by `/root/inference_audit`.\nClassification: independent AI source assessment, not an executed route exploit test or a clean CodeQL run.\nBase candidate: `b02e8a72525f45f1dac94712901e82bcdc960671`.\nFinding: result 20 (one-based) in `release-audit/ci/codeql-b02e8a7/candidate.sarif`, `js/user-controlled-bypass` at the presence check for `organizationId` in `app/api/organizations/route.ts`.\n\n## Conclusion\n\nNo authorization bypass is supported by the inspected source. The query value chooses list/onboarding versus a specific-organization read; it does not select whether authentication is enforced. Skipping the additive invitation-redemption step does not grant access. This is a source-level false-positive assessment for the reported bypass, pending an actual-route regression covering both branches. Do not refactor the production route solely to move or conceal the flagged condition.\n\n## Authorization trace\n\n1. `organizationActor()` is awaited before the URL is parsed or the transaction begins. It denies unavailable production identity and missing Clerk `userId`. No query parameter becomes the actor.\n2. `inOrganizationTransaction` validates the actor, rejects a superuser/BYPASSRLS database role, and parameter-binds the authenticated subject to the local transaction's `dis.subject_id`.\n3. Absent or empty `organizationId` reaches `currentUser()` and `verifiedPrimaryEmail()`. Provisioning accepts the verified primary server-side identity, uses an operator-approved bootstrap configuration or preapproved invitation, and does not supply generic organization read authorization. `listOrganizations` expressly joins active membership for `current_setting('dis.subject_id',true)`.\n4. A present identifier is UUID-validated, then `membership(db,org,actor)` checks the active member before any detail/record/history/channel read. Snapshot performs its own membership check as well. Record and history reads retain organization predicates, row-level policies and derived-Council access checks.\n5. `lockOrganization` is the existing write path's advisory lock followed by membership/write-role check. The POST email-preapproval branch additionally requires the administrator role. It is not an omitted requirement for an ordinary GET.\n6. The organization/record/version/channel policies bind authorized membership and visibility to the transaction subject. The read helpers do not broaden that scope based on arbitrary query identity fields.\n\n## Existing and missing evidence\n\nExisting PGlite tests inspect real SQL behavior for outsider organization/snapshot reads, private-record and restricted-channel visibility, immediate loss of reads/writes after membership revocation, verified-primary-email requirements, wrong-email invitation denial, and failure to reactivate a revoked member through later login. Those are source-inspected coverage statements; this review did not rerun the database tests.\n\nNo test directly importing/exercising the root `/api/organizations` GET branch was found in the inspected test tree. A bounded actual-route regression should verify: anonymous requests with and without the selector both return 401 before database work; omitted/empty selectors list only the authenticated subject's active organizations; an outsider's explicit organization returns 404; malformed identifiers fail; a forged subject query cannot replace the actor; revocation removes both list inclusion and detail access. Use the existing restricted PGlite/fixture pattern, preserve real service queries, and avoid literal CodeQL suppressions or authorization refactors unrelated to a demonstrated defect.\n\n## Exact inspected blobs\n\n| Path | Git blob |\n|---|---|\n| `apps/dis-platform/app/api/organizations/route.ts` | `fa32457aeeb5e658a166413ad8183c28f6264db4` |\n| `apps/dis-platform/lib/organizations/http.ts` | `6626caf84d168dace90ff971c9227c3cef3caa84` |\n| `apps/dis-platform/lib/organizations/database.ts` | `8407e36bb7574648bef7b24eb7aad669d0f50474` |\n| `apps/dis-platform/lib/organizations/service.ts` | `311fd5776fad52c04e6b12530be5f6b79911abe9` |\n| `apps/dis-platform/lib/organizations/onboarding.ts` | `d96db747b2c8e54862a3506f0a075251b7579240` |\n| `apps/dis-platform/db/003_organization_workflow.sql` | `9cc88667b0d8aa15a2db248299eb43f845db1424` |\n| `apps/dis-platform/db/004_verified_email_invites.sql` | `2673f514d6c070c26d7ba2bf2e45803ff034fe2f` |\n| `apps/dis-platform/tests/organization-workflow.test.ts` | `0394b2930fa36644615aa70a715f024d72bfab88` |\n| `apps/dis-platform/tests/organization-review-remediation.test.ts` | `ed6ab5b14c6fe16c5d5cc5035b03dc7d8a31f015` |\n| `apps/dis-platform/tests/organization-council-read-access.test.ts` | `12e78748cd299199295a10d508bf198eaf0d5c64` |\n\nNo source or test changes were made by this reviewer. This scoped assessment does not establish production database configuration, deployment behavior, or whole-application security acceptance.\n"
+      },
+      "addenda": [
+        {
+          "path": "release-audit/independent-organizations-get-regression-review-20261208.md",
+          "sha256": "5ffc08cd047192b0c0d9866d0102a91f08b70c36ed1bf4edb6373cca69743e5e",
+          "content": "# Independent review addendum: registered organizations GET regression\n\nDate: December 8, 2026, America/Chicago.\nReviewer: `/root/answer_completion`, independently reviewing `/root/inference_audit`'s test addition.\nClassification: independent AI code/evidence review, not human review or a new CodeQL scan.\nBase: `b02e8a72525f45f1dac94712901e82bcdc960671`.\n\n## Exact reviewed change\n\n`apps/dis-platform/tests/organization-review-remediation.test.ts`\n\n- Git blob: `6de391d29747b4ddf6ba311673818f413072f1d1`\n- SHA256: `3ea4c2bc5b57b5eab71889215da9bd576eb33aa42d8acad2402aaec5fda1f5a4`\n\nThis is an addendum to `independent-organizations-query-authorization-review-20261208.md` (SHA256 `8b1547ac7645761cebe57a0c641107bf6505a2315c28f8e1ee2b95cd7db0c03f`). That earlier receipt remains unchanged.\n\n## Review conclusion\n\n**No blocking finding. The new test provides the direct registered-route witness missing from the earlier source review for SARIF result 20, `js/user-controlled-bypass`.** It exercises both query branches through the actual GET export, actual organizationActor, actual inOrganizationTransaction, real services/onboarding and real PGlite schemas. The production organizations route and transaction wrapper remain byte-identical to the base candidate.\n\nThe esbuild substitutions are restricted to Clerk and the pg transport. Literal module bodies read one guarded fixed hook; they do not replace the authorization helpers or service decisions. `SET ROLE dis_app_safe` runs before the wrapper's BEGIN; all subsequent transaction SQL, local authenticated subject assignment and policies are real. Pool end resets that role after the wrapper commits or rolls back. Only the explicit BYPASSRLS metadata negative simulates an unsafe role result, and its evidence discloses that limitation.\n\nThe test meaningfully verifies anonymous omitted/empty/present identifiers return 401 with zero database connections and zero current-user calls; own active organizations are listed; the authenticated actor cannot be replaced by forged query subject/email; an unverified email cannot redeem an invitation; verified redemption grants contributor membership only; revocation removes both list inclusion and detail access; the transaction wrapper rejects simulated BYPASSRLS metadata before a list operation; external fetch count stays zero.\n\nThe outsider detail and nominal record/history/channel selectors retain their 404 assertions. Those subresource selector probes use a valid UUID rather than precreated private record/history/channel objects, so they are not separately represented as a complete new subresource-confidentiality exercise. Existing real SQL/private-record and channel tests remain the evidence for those broader behaviors. This limit does not undermine the specific query-branch authentication/authorization finding under review.\n\n## Fixture isolation and cleanup\n\nThe temporary module directory is unique. `Object.hasOwn` prevents overwriting an existing fixed hook; the finalizer deletes the hook only if this test installed it. Original environment values and fetch are restored; the database is closed and the temporary directory removed. Cases are awaited sequentially and use the existing test-runner isolation assumptions. No new collision or asynchronous work escaping the finalizer was found. Existing tests in the file remain unchanged.\n\n## Verified evidence\n\n- Independently inspected the complete addition and surrounding setup, transaction wrapper, actor helper and route.\n- Independently checked all eight source/test Git-blob and SHA256 bindings in `organizations-get-adjudication-evidence.json` against current files.\n- Verified `organizations-get-negative-test.txt` SHA256 `2eb3b4ea2b75e9f877d01334b7718fdfaa0f1dad1713e5e707fcff0bccb2efd3`; its retained output reports 1 test passed, 0 failed, 0 skipped. The author evidence records exit 0 for `node --import tsx --test --test-name-pattern='registered organization GET preserves' tests/organization-review-remediation.test.ts`.\n- Independently confirmed no route/transaction-wrapper diff against b02 and a clean scoped diff check.\n- Did not edit source or rerun the database test. No live identity/database/provider or production-role state was inspected.\n\nThe source trace and this executed synthetic route evidence support the precise false-positive adjudication: the user-controlled parameter selects a view after unconditional authentication, with active-membership and RLS checks retained. The raw CodeQL result must remain visible alongside its adjudication. A new candidate scan, published-commit binding and remaining release gates are separate evidence.\n"
+        }
+      ]
+    },
+    {
+      "id": "/root/inference_audit",
+      "kind": "INDEPENDENT_AI_SOURCE_REVIEW",
+      "rationale": "Independently traced the flagged organizations route and preserved it unchanged. Built and executed the registered GET negative witness using real authorization functions and RLS, substituting only Clerk and pg transport. The witness checks anonymous, spoofed identity/email, outsider, unverified, revoked and unsafe database-role denial. This reviewer authored the new test, not the unchanged production route.",
+      "artifact": {
+        "path": "release-audit/organizations-get-adjudication-evidence.json",
+        "sha256": "31e38ee51d435886beb29faef8c91b4bbf6e84537079bbf1d7d6508ba0683cbb",
+        "content": "{\n  \"schema\": \"DIS_ORGANIZATIONS_QUERY_ADJUDICATION_EVIDENCE_V1\",\n  \"reviewClass\": \"AI_SOURCE_REVIEW_AND_SYNTHETIC_REGISTERED_ROUTE_TEST\",\n  \"baseCommit\": \"b02e8a72525f45f1dac94712901e82bcdc960671\",\n  \"baseTree\": \"66f96e843d13177c132647cab8a2bb71008a49e2\",\n  \"runtimeRouteChanged\": false,\n  \"assessment\": \"FALSE_POSITIVE_NO_AUTHORIZATION_BYPASS_FOUND\",\n  \"finding\": {\n    \"ruleId\": \"js/user-controlled-bypass\",\n    \"message\": \"This condition guards a sensitive [action](1), but a [user-provided value](2) controls it.\",\n    \"locations\": [\n      {\n        \"physicalLocation\": {\n          \"artifactLocation\": {\n            \"uri\": \"app/api/organizations/route.ts\",\n            \"uriBaseId\": \"%SRCROOT%\",\n            \"index\": 15\n          },\n          \"region\": {\n            \"startLine\": 8,\n            \"startColumn\": 6,\n            \"endColumn\": 29\n          }\n        }\n      }\n    ],\n    \"partialFingerprints\": {\n      \"primaryLocationLineHash\": \"ffef9f9039cfa8e9:1\",\n      \"primaryLocationStartColumnFingerprint\": \"4\"\n    },\n    \"sarifPath\": \"/workspace/scratch/acc658e44d41/release-audit/ci/codeql-b02e8a7/candidate.sarif\",\n    \"sarifSha256\": \"d65d5d443746c932f86509919ba869cbc8add38a0c097c3839fcfe6e8a5f5ecc\"\n  },\n  \"sourceBindings\": {\n    \"apps/dis-platform/app/api/organizations/route.ts\": {\n      \"gitBlob\": \"fa32457aeeb5e658a166413ad8183c28f6264db4\",\n      \"sha256\": \"1b8e83aa5bd682185bfea8b6f9b13b348b9ad606ddfb723cba6140a04317ba41\"\n    },\n    \"apps/dis-platform/lib/organizations/http.ts\": {\n      \"gitBlob\": \"6626caf84d168dace90ff971c9227c3cef3caa84\",\n      \"sha256\": \"eb493176aafe38a55484a195da1d98cdd69b5f8112aab87bc05aa018197a3be3\"\n    },\n    \"apps/dis-platform/lib/organizations/database.ts\": {\n      \"gitBlob\": \"8407e36bb7574648bef7b24eb7aad669d0f50474\",\n      \"sha256\": \"0ebe3d1b9dfbe556cb994f14763e10b49872776c4ed285096c9efc21337be04b\"\n    },\n    \"apps/dis-platform/lib/organizations/service.ts\": {\n      \"gitBlob\": \"311fd5776fad52c04e6b12530be5f6b79911abe9\",\n      \"sha256\": \"e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3\"\n    },\n    \"apps/dis-platform/lib/organizations/onboarding.ts\": {\n      \"gitBlob\": \"d96db747b2c8e54862a3506f0a075251b7579240\",\n      \"sha256\": \"e9698e898af677f6bc90eef6c565d3d1a695e8cb5107498111446d56c8fe0d4b\"\n    },\n    \"apps/dis-platform/db/003_organization_workflow.sql\": {\n      \"gitBlob\": \"9cc88667b0d8aa15a2db248299eb43f845db1424\",\n      \"sha256\": \"161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3\"\n    },\n    \"apps/dis-platform/db/004_verified_email_invites.sql\": {\n      \"gitBlob\": \"2673f514d6c070c26d7ba2bf2e45803ff034fe2f\",\n      \"sha256\": \"c97d5c98aaee26fe556229f67d5bec4d4695ec73c2db6de91d364d0ea703beaf\"\n    },\n    \"apps/dis-platform/tests/organization-review-remediation.test.ts\": {\n      \"gitBlob\": \"6de391d29747b4ddf6ba311673818f413072f1d1\",\n      \"sha256\": \"3ea4c2bc5b57b5eab71889215da9bd576eb33aa42d8acad2402aaec5fda1f5a4\"\n    }\n  },\n  \"test\": {\n    \"command\": \"node --import tsx --test --test-name-pattern='registered organization GET preserves' tests/organization-review-remediation.test.ts\",\n    \"cwd\": \"/workspace/scratch/acc658e44d41/panorama/apps/dis-platform\",\n    \"exitCode\": 0,\n    \"tests\": 1,\n    \"passed\": 1,\n    \"failed\": 0,\n    \"skipped\": 0,\n    \"logPath\": \"/workspace/scratch/acc658e44d41/release-audit/organizations-get-negative-test.txt\",\n    \"logSha256\": \"2eb3b4ea2b75e9f877d01334b7718fdfaa0f1dad1713e5e707fcff0bccb2efd3\"\n  },\n  \"negativeCases\": [\n    \"Anonymous absent, empty and present organizationId are 401 before any database connection or currentUser lookup\",\n    \"Absent/empty organizationId lists only own active membership\",\n    \"Forged URL subjectId and email cannot change server actor or redeem another email invitation\",\n    \"Outsider selected organization, record, history and channel requests are 404\",\n    \"Unverified server-side primary email cannot redeem the matching invitation\",\n    \"Verified primary email redeems only contributor membership\",\n    \"Revoked membership is neither reactivated/listed by onboarding nor readable through selected organizationId\",\n    \"BYPASSRLS metadata is rejected by the actual production transaction wrapper before either operation executes\",\n    \"All external fetches forbidden; observed zero\"\n  ],\n  \"boundaries\": [\n    \"Actual GET, organizationActor, inOrganizationTransaction, services, onboarding functions and real RLS SQL execute in the fixture\",\n    \"Only Clerk and pg transport are substituted using fixed literal hooks; pg queries are routed to PGlite under dis_app_safe\",\n    \"BYPASSRLS role metadata is deliberately simulated for the negative check; this is not a production database-role audit\",\n    \"No live Clerk, database, provider, messages, inference or deployment is used\",\n    \"This evidence does not hide or remove the raw CodeQL finding and does not assert that the next candidate scan is clean\"\n  ],\n  \"independentReview\": {\n    \"path\": \"/workspace/scratch/acc658e44d41/release-audit/independent-organizations-query-authorization-review-20261208.md\",\n    \"sha256\": \"8b1547ac7645761cebe57a0c641107bf6505a2315c28f8e1ee2b95cd7db0c03f\",\n    \"scope\": \"Independent source-level authorization assessment; direct-test review being completed by the same independent agent\"\n  }\n}\n"
+      },
+      "addenda": []
+    }
+  ],
+  "sourceBindings": {
+    "apps/dis-platform/app/api/organizations/route.ts": {
+      "sha256": "1b8e83aa5bd682185bfea8b6f9b13b348b9ad606ddfb723cba6140a04317ba41",
+      "gitBlob": "fa32457aeeb5e658a166413ad8183c28f6264db4"
+    },
+    "apps/dis-platform/lib/organizations/http.ts": {
+      "sha256": "eb493176aafe38a55484a195da1d98cdd69b5f8112aab87bc05aa018197a3be3",
+      "gitBlob": "6626caf84d168dace90ff971c9227c3cef3caa84"
+    },
+    "apps/dis-platform/lib/organizations/database.ts": {
+      "sha256": "0ebe3d1b9dfbe556cb994f14763e10b49872776c4ed285096c9efc21337be04b",
+      "gitBlob": "8407e36bb7574648bef7b24eb7aad669d0f50474"
+    },
+    "apps/dis-platform/lib/organizations/service.ts": {
+      "sha256": "e978cb48626416fb393d1578895afbd698e285d7c44373107663e61746e3e7b3",
+      "gitBlob": "311fd5776fad52c04e6b12530be5f6b79911abe9"
+    },
+    "apps/dis-platform/lib/organizations/onboarding.ts": {
+      "sha256": "e9698e898af677f6bc90eef6c565d3d1a695e8cb5107498111446d56c8fe0d4b",
+      "gitBlob": "d96db747b2c8e54862a3506f0a075251b7579240"
+    },
+    "apps/dis-platform/lib/organizations/council-access.ts": {
+      "sha256": "300f6cc7e8bd7cbad5d6dbeafe2ecf34cb7e1058a46f0ba3793c06ace409feaa",
+      "gitBlob": "c1a790731f250edbb4a386c124f6fd4327ea2647"
+    },
+    "apps/dis-platform/lib/release-gates.ts": {
+      "sha256": "24aca93e704521114f0ff2c7096ae1a0c011a6637664d9dc037126fc8e47f761",
+      "gitBlob": "e46872b80903660e1507741330883004866f7810"
+    },
+    "apps/dis-platform/lib/database-policy.ts": {
+      "sha256": "5a3f1f9b13bee14d2fe729016955d82923602eeb498b53110c942d81c23b73fb",
+      "gitBlob": "f1d7179eddf54c424f52e38aa0c933009964c654"
+    },
+    "apps/dis-platform/db/003_organization_workflow.sql": {
+      "sha256": "161634205d5683b766c1d3bdc0d3171538b2a161ec82f706a68937b931a735a3",
+      "gitBlob": "9cc88667b0d8aa15a2db248299eb43f845db1424"
+    },
+    "apps/dis-platform/db/004_verified_email_invites.sql": {
+      "sha256": "c97d5c98aaee26fe556229f67d5bec4d4695ec73c2db6de91d364d0ea703beaf",
+      "gitBlob": "2673f514d6c070c26d7ba2bf2e45803ff034fe2f"
+    },
+    "apps/dis-platform/tests/organization-review-remediation.test.ts": {
+      "sha256": "3ea4c2bc5b57b5eab71889215da9bd576eb33aa42d8acad2402aaec5fda1f5a4",
+      "gitBlob": "6de391d29747b4ddf6ba311673818f413072f1d1"
+    },
+    "apps/dis-platform/tests/organization-workflow.test.ts": {
+      "sha256": "b7ca0efc326dbc209259ec90e5fba476362caa4ffad9b2a15697707ddbd536e3",
+      "gitBlob": "0394b2930fa36644615aa70a715f024d72bfab88"
+    },
+    "apps/dis-platform/tests/organization-council-read-access.test.ts": {
+      "sha256": "4e5b48a36261b0bd1dc1793b354118757085a7575039bc54c924f1cf546ef5dc",
+      "gitBlob": "12e78748cd299199295a10d508bf198eaf0d5c64"
+    },
+    "apps/dis-platform/package.json": {
+      "sha256": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2",
+      "gitBlob": "67e738d3293a13eef49980ce9af3a63913a134c1"
+    },
+    "apps/dis-platform/package-lock.json": {
+      "sha256": "b26c0940a448b35d092a28e10c61363d2836cc062ffcbc2e43df935acd62aa91",
+      "gitBlob": "7b99d428e3d923a9fc4bdc68f98ab6e23ff804fe"
+    }
+  },
+  "regressionEvidence": {
+    "producer": "/root/release_audit",
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=registered organization GET preserves",
+      "tests/organization-review-remediation.test.ts"
+    ],
+    "workingDirectory": "apps/dis-platform",
+    "startedAtUtc": "2026-12-09T02:19:33.652335+00:00",
+    "finishedAtUtc": "2026-12-09T02:19:39.695439+00:00",
+    "nodeVersion": "v24.22.3",
+    "exitCode": 0,
+    "sourceUnchanged": true,
+    "sourceBindingsSha256": "c46520f8ee40089f33787fa3cff81c7146da55a65cb0e180f20214d49ce625c6",
+    "artifact": {
+      "path": "release-audit/organizations-get-independent-route-bound-tap.txt",
+      "sha256": "bd65d84e5504c532336d74cd1108480a8cbbd0839c4ce45499fb20c55d05625c",
+      "content": "TAP version 13\n# Subtest: registered organization GET preserves authenticated identity and RLS across absent, empty, forged and selected organization parameters\nok 1 - registered organization GET preserves authenticated identity and RLS across absent, empty, forged and selected organization parameters\n  ---\n  duration_ms: 5117.120028\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 5974.041189\n"
+    },
+    "kind": "EXECUTED_LOCAL_REGISTERED_ROUTE_NEGATIVE_TEST",
+    "testPath": "apps/dis-platform/tests/organization-review-remediation.test.ts",
+    "testName": "registered organization GET preserves authenticated identity and RLS across absent, empty, forged and selected organization parameters",
+    "meaning": "Source-bound local synthetic transport/PGlite execution. The exact-candidate hosted application job must rerun this real test; this retained rehearsal is not a hosted result or production identity/database acceptance."
+  },
+  "applicationRule": "Only one exact full-result/rule identity can be dispositioned after this pinned record and every reviewed source/proof digest validates. Additional, duplicate, suppressed, changed or unmatched findings remain unresolved and hold. The bundled queries and real positive/negative controls remain unchanged.",
+  "limits": [
+    "AI source review and synthetic registered-route execution are not human acceptance, Cursor Bugbot execution, a tool-equivalent approval, live Clerk/database acceptance, deployment authorization or a signed product release.",
+    "Hashes bind evidence bytes; they do not authenticate a human reviewer or create approval authority.",
+    "The local regression ran under the recorded Node version. Actual exact-candidate hosted application and CodeQL checks remain mandatory; this record claims neither future outcome.",
+    "The raw SARIF result, default error level and security severity 7.8 remain retained. A reviewed false positive is reported separately from unresolved findings; it is not a zero-alert claim.",
+    "Any change to the reviewed authorization dependencies or regression source requires fresh adjudication evidence. A real residual risk cannot be classified as a false positive to avoid owner approval."
+  ]
+}

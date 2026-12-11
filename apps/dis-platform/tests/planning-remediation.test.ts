@@ -18,3 +18,24 @@ test('Texas workforce is anticipated from a Texas organizational funding questio
 test('a nonprofit label does not certify workforce grant eligibility',()=>{const x=workforceReadiness('LSWF',{});assert.equal(x.qualification,'NOT_CERTIFIED');assert.ok(x.gaps.some(g=>g.includes('Third-party')));assert.ok(x.gaps.some(g=>g.includes('40%')));assert.ok(workforceReadiness('SDF',{}).gaps.some(g=>g.includes('partnership')));});
 test('source access failure remains visible; no fabricated successful evidence',async()=>{const x=await texasWorkforceEvidence(async()=>new Response('blocked',{status:403}) as any);assert.equal(x.records.length,0);assert.equal(x.errors.length,TEXAS_WORKFORCE_ROUTES.length);});
 test('retrieved public source passages retain hashes and uncertainty',async()=>{const html='<html>third-party 40 percent high demand only in partnership Sec. 303.003. JET grants TWC will release the 2027 application period for the Texas Talent Connection Sec. 309.002. support services low-income</html>';const x=await texasWorkforceEvidence(async()=>new Response(html,{headers:{'content-type':'text/html'}}) as any);assert.equal(x.records.length,5);assert.ok(x.receipts.every(r=>/^[a-f0-9]{64}$/.test(r.sha256)));assert.ok(x.records.every(r=>r.eligibilityStatus==='UNVERIFIED'));});
+
+test('script and style content cannot satisfy workforce source terms through unusual closing tags or EOF',async()=>{
+ const terms=TEXAS_WORKFORCE_ROUTES.flatMap(route=>route.terms).join(' ');
+ for(const tag of ['script','style'])for(const close of [`</${tag} >`,`</${tag.toUpperCase()}\n>`,`</${tag} data-note=\"> not visible\">`,`</${tag}/>`, '', `</${tag}-not-an-end-tag>`]){
+  const html=`<html><p>Ordinary page without program evidence.</p><${tag} data-note=\">\">${terms}${close}</html>`;
+  const result=await texasWorkforceEvidence(async()=>new Response(html,{headers:{'content-type':'text/html'}}));
+  assert.equal(result.records.length,0,tag+' '+close);assert.equal(result.receipts.length,0);assert.equal(result.errors.length,TEXAS_WORKFORCE_ROUTES.length);
+ }
+ const malformed=await texasWorkforceEvidence(async()=>new Response('<script data-note="unterminated>'+terms,{headers:{'content-type':'text/html'}}));
+ assert.equal(malformed.records.length,0);assert.ok(malformed.errors.every(error=>error.includes('Malformed script or style block')));
+});
+
+test('visible workforce text survives omission while script and style markers never enter source receipts',async()=>{
+ const terms=TEXAS_WORKFORCE_ROUTES.flatMap(route=>route.terms).join(' '),hidden='SYNTHETIC_HIDDEN_EXECUTABLE_CONTENT';
+ const html=`<html><script data-edge=\">\">${hidden}</script > <style>${hidden}</style data-note=\">\"> <p>${terms}</p></html>`;
+ const result=await texasWorkforceEvidence(async()=>new Response(html,{headers:{'content-type':'text/html'}}));
+ assert.equal(result.records.length,5);assert.equal(result.errors.length,0);
+ assert.ok(result.receipts.every(receipt=>receipt.passages.every(passage=>!passage.includes(hidden))));
+ assert.deepEqual(result.records.filter(record=>record.kind==='REGULATION').map(record=>record.id),['TX-LSWF','TX-SDF','TX-SSF']);
+ assert.deepEqual(result.records.filter(record=>record.kind==='TECHNICAL_REPORT').map(record=>record.id),['TX-JET','TX-TTC']);
+});
