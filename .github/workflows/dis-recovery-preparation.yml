@@ -1,0 +1,73 @@
+name: DIS recovery preparation rehearsal
+on:
+  pull_request:
+    paths:
+      - 'tools/recovery/preparation/dis-current-data-20261208/**'
+      - '.github/workflows/dis-recovery-preparation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dis-recovery-preparation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  client-image:
+    name: Build and rehearse the recovery client without credentials
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PREP_DIR: tools/recovery/preparation/dis-current-data-20261208
+      DOCKER_BUILDKIT: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record the exact source and build environment
+        run: |
+          mkdir -p recovery-rehearsal
+          git rev-parse HEAD > recovery-rehearsal/source-sha.txt
+          docker version > recovery-rehearsal/docker-version.txt
+      - name: Build the pinned client-only image
+        run: |
+          set -euo pipefail
+          docker build --pull --progress=plain --tag dis-recovery-preparation:test "$PREP_DIR" 2>&1 | tee recovery-rehearsal/image-build.log
+          docker image inspect --format '{{.Id}}' dis-recovery-preparation:test > recovery-rehearsal/image-id.txt
+      - name: Verify installed PostgreSQL 18, Python and TLS dependencies
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --cap-drop=ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m \
+            --env PYTHONDONTWRITEBYTECODE=1 dis-recovery-preparation:test python3 -c '
+          import json, subprocess
+          from pathlib import Path
+          import boto3, cryptography, psycopg
+          versions = {}
+          for tool in ("pg_dump", "pg_dumpall", "pg_restore", "psql"):
+              version = subprocess.check_output([tool, "--version"], text=True).strip()
+              assert "(PostgreSQL) 18." in version, version
+              versions[tool] = version
+          assert Path("/etc/ssl/certs/ca-certificates.crt").stat().st_size > 0
+          assert Path("/opt/dis-recovery/worker.py").is_file()
+          print(json.dumps({"nativeClients": versions, "boto3": boto3.__version__, "cryptography": cryptography.__version__, "psycopg": psycopg.__version__, "sourceCaBundlePresent": True, "network": "none"}, sort_keys=True))
+          ' 2>&1 | tee recovery-rehearsal/runtime-check.log
+      - name: Run the reviewed synthetic tests with networking disabled
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --cap-drop=ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/$PREP_DIR,target=/review,readonly" \
+            --workdir /review --env PYTHONDONTWRITEBYTECODE=1 dis-recovery-preparation:test \
+            /bin/sh -eu -c 'cmp /opt/dis-recovery/worker.py /review/worker.py; exec python3 -B -m unittest -v test_crypto.py' \
+            2>&1 | tee recovery-rehearsal/synthetic-tests.log
+      - name: Retain source-bound rehearsal evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dis-recovery-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: recovery-rehearsal/
+          if-no-files-found: error
+          retention-days: 14
+      - name: State the observed boundary
+        if: always()
+        run: echo 'This is a credential-free image and synthetic-test rehearsal. It does not connect to a database, deploy a worker, export or restore data, or establish live recovery.' >> "$GITHUB_STEP_SUMMARY"
