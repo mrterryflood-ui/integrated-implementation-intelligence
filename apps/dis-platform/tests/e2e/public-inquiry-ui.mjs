@@ -271,8 +271,13 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   for(const mode of ['quota','unreadable','malformed','network','unknown','withheld',...Object.keys(malformedOptional)]){
    responseMode=mode;
    const failureQuestion='Which public processes support a fictional community? Synthetic boundary '+mode;
-   await questionInput.fill(failureQuestion);await externalConsent.check();
-   const previousRequests=captured.length;await button.click();
+   const previousRequests=captured.length;
+   await questionInput.fill(failureQuestion);
+   assert.equal(await externalConsent.isChecked(),false,mode+": changing the question revokes prior consent before accepting another choice");
+   await externalConsent.check();
+   assert.equal(await externalConsent.isChecked(),true,mode+": a deliberate fresh choice must remain checked");
+   assert.equal(captured.length,previousRequests,mode+": consent alone does not send a request");
+   await button.click();
    await answerPanel.getByRole('heading',{name:'Your question has not been answered'}).waitFor();
    await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
    assert.equal(captured.length,previousRequests+1,'The test exercises one explicit request');

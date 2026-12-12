@@ -8,7 +8,7 @@ import CouncilExecutionSummary, {type CouncilExecutionReceipt} from './council-e
 import {councilEvidenceCapacity} from '../lib/council-evidence-capacity';
 import type {CouncilEngagementAssurance} from '../lib/council-engagement-assurance';
 import CouncilFollowup,{ReadableAnswer} from './council-followup';
-import {useEffect,useState,useRef} from "react";
+import {useEffect,useLayoutEffect,useState,useRef} from "react";
 import {lensProfile} from "../lib/council-lens-profiles";
 import {publicGrantGuidance,type ReviewedGuidance} from "../lib/public-grant-guidance";
 import {isPublicClaimAudit,PUBLIC_CLAIM_CHECK_LABEL,type PublicClaimAudit} from "../lib/public-inquiry-claim-audit";
@@ -142,7 +142,9 @@ export default function CouncilLab({privateReady=false,authenticated=false,publi
  const request=useRef<AbortController|null>(null),requestRevision=useRef(0);
  const contextSignature=JSON.stringify([prompt,depth,reviewProvider,peerFallback,backupChoice,selectionMode,soloMode,redMode,focusGroups,challengeEnabled,count,redCount,chosen,redChosen,usePrivate]);
  const latestContext=useRef(contextSignature);latestContext.current=contextSignature;
- useEffect(()=>{requestRevision.current++;request.current?.abort();setLoading(false);setResult(null);setRequestFailure("");setError("");setAllowExternalResearch(false);setAllowRpliceReview(false)},[contextSignature]);
+ // Invalidate the previous context before paint, not in a passive effect that
+ // can race a visitor checking consent for the newly displayed question.
+ useLayoutEffect(()=>{requestRevision.current++;request.current?.abort();setLoading(false);setResult(null);setRequestFailure("");setError("");setAllowExternalResearch(false);setAllowRpliceReview(false)},[contextSignature]);
  useEffect(()=>()=>{requestRevision.current++;request.current?.abort()},[]);
  // A question typed in the site-wide bar ("Ask now, no sign-in") arrives here.
  // It only fills the question box; nothing is sent until the person convenes.
