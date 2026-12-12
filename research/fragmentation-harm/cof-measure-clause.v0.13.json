@@ -4,7 +4,7 @@
     "when_status": "MEASURED_BY_NAMED_INSTRUMENT"
   },
   "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S1440, ledger item BB05). Not qualified human scientific acceptance, not clinical acceptance, and no patient benefit is claimed or implied. No human has adopted this revision.",
-  "clause_id": "v0.12-cof-clause",
+  "clause_id": "v0.13-cof-clause",
   "cof_axes": [
     {
       "id": "eligible_denominator",
@@ -261,7 +261,7 @@
       "rule": "null, or an integer in [0, vocabularies.max_anchor_shift_days]: the measured whole-day interval between the anchor actually used to open the 180-day window and the national IESD, defined as the earliest positive stool-based test result date. Conditionally required at R49 - an analogue or bespoke record printing a valued numerator on an order_date or specimen_collection_date anchor must declare it, and a record anchored on result_date may declare it only as 0. Declared here so that a record carrying it is not refused at R27, which refuses any own property the clause does not declare."
     }
   ],
-  "revision": "0.13.0",
+  "revision": "0.13.1",
   "revision_history": [
     {
       "at": "sprint S1048",
@@ -348,10 +348,17 @@
       "closes": "limb (d) of the M02 closure test as a specified and executable rule: the A6 residual (a completion_definition naming a stage, printed as K1 by validate_cof_fields_v012.cjs) is refused at R50, with the S1443 fixture M4 as the refusal control and a conforming stage-free definition as the acceptance control.",
       "does_not_close": "the licensed HEDIS MY 2027 Volume 2 text remains unread; no independent human has read R50 against the clause text; no county extract exists; the pilot primary outcome, completed diagnostic follow-up at 180 days after an abnormal screening-indication colorectal test, remains unmeasured at Hinds 28049 and Harris 48201, and a test ordered is not a completed action",
       "note": "AI review, unverified by human - not scientific acceptance, not clinical acceptance, no patient benefit claimed or measured. No human has adopted this revision."
+    },
+    {
+      "revision": "0.13.1",
+      "date": "2026-12-12",
+      "ledger_item": "M02",
+      "change": "Metadata-only correction: clause_id and schema_version now identify the existing 0.13 generation. No measurement field, rule, refusal code, vocabulary, outcome, evidence or clinical/scientific acceptance changed.",
+      "note": "AI-authored correction for owner review; prior revision remains in Git history. Not scientific acceptance, not clinical acceptance, no patient benefit claimed or measured."
     }
   ],
   "revision_note": "Additive on 0.11.0: one refusal code R49, one declared field anchor_shift_sensitivity_days, and two vocabulary entries max_anchor_shift_days and max_anchor_shift_days_note. Every v0.11 field, vocabulary entry and refusal code R16-R48 is retained verbatim. MIGRATION M4: a v0.11 record declaring construct_relation=retrospective_analogue or bespoke_cascade, printing a valued numerator, and anchoring on order_date or specimen_collection_date must declare anchor_shift_sensitivity_days as an integer in days or set numerator_state to a non-valued state and print no rate; a record anchored on result_date may declare the field only as 0. Nothing else changes. Revision 0.13.0 is additive: one vocabulary (stage_endpoint_terms), one refusal code (R50) and one rule sentence appended to the completion_definition field rule. No field is added or removed; the declared field count remains 31. AI review, unverified by human; no human has adopted this revision.",
-  "schema_version": "0.12-clause",
+  "schema_version": "0.13-clause",
   "smallest_test": "The six-mutant conformance replay in validate_cof_clause_v010_construct_identity.cjs: one conforming 2027 record accepted, six single-field mutants each refused at exactly one of R42-R47, one 2019-2023 analogue accepted by the v0.9 subset evaluator and refused by v0.10. For R48: one conforming national record accepted on result_date, the same record refused at exactly R48 on order_date and on specimen_collection_date, an out-of-vocabulary anchor refused at R19 and R48, and the same numbers accepted as retrospective_analogue with an order-date anchor. For R49: one 2019-2023 retrospective_analogue record with an order-date anchor, a valued numerator and no declared interval refused at exactly R49; the same record with anchor_shift_sensitivity_days 0 accepted; the same record with a specimen-collection anchor and no declared interval refused at exactly R49; the same record with anchor_shift_sensitivity_days 21 accepted; and R42-R48 unchanged in code and text. The v0.12 gate executes this smallest test as controls C09-C13, C23 and C24.",
   "status": "proposal_additive_clause",
   "supersedes_proposal_only": "Nothing is superseded. cof-measure-clause.v0.11.json, v0.10, v0.9 and every earlier revision remain on the default branch unchanged; this file is a new proposal that adds one refusal code, R49, one declared field, anchor_shift_sensitivity_days, and two vocabulary entries that bound it. It is additive in the sense that no v0.11 rule, field, vocabulary entry or code R16-R48 is removed or altered; it is deliberately NOT backward-compatible in acceptance, because a v0.11 record declaring construct_relation=retrospective_analogue or bespoke_cascade, printing a valued numerator, and anchoring the 180-day window on an order date or a specimen collection date without declaring the interval is refused here.",
