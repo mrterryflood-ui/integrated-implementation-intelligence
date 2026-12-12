@@ -12,7 +12,7 @@ test('Austin overlay preserves the 18 published levers in three groups',()=>{
  assert.equal(b.levers.length,18);
  assert.match(b.focus,/Health trends/);
  assert.match(b.question,/18-lever/);
- assert.ok(b.sources.some(s=>s.href.includes('austintexas.gov/health')));
+ assert.ok(b.sources.some(s=>s.href==='https://www.austintexas.gov/health'));
 });
 test('every listed Austin department has a unique perspective and a reviewable question',()=>{
  assert.equal(new Set(AUSTIN_DEPARTMENTS.map(d=>d[0])).size,AUSTIN_DEPARTMENTS.length);
@@ -28,9 +28,9 @@ test('every listed Austin department has a unique perspective and a reviewable q
 test('nationwide discovery does not import the Austin framework into an unrelated locality',()=>{
  const b=municipalBrief({city:'Austin',state:'MN',center:'Austin Public Health'})!;
  assert.equal(b.austin,false);assert.equal(b.center,'Community-wide');assert.equal(b.levers.length,0);
- assert.ok(b.sources.some(s=>s.href.includes('usa.gov')));
- assert.ok(b.sources.some(s=>s.href.includes('211.org')));
- assert.ok(b.sources.every(s=>!s.href.includes('austintexas.gov')));
+ assert.ok(b.sources.some(s=>s.href==='https://www.usa.gov/state-local-governments/'));
+ assert.ok(b.sources.some(s=>s.href==='https://211.org/about-us/your-local-211'));
+ assert.ok(b.sources.every(s=>['https://www.usa.gov','https://211.org','https://data.census.gov','https://www.cdc.gov'].includes(new URL(s.href).origin)));
  assert.match(b.question,/No local framework has been loaded/);
 });
 test('invalid or sensitive-looking place fields do not produce an inquiry',()=>{
