@@ -1,6 +1,15 @@
 #!/usr/bin/env node
 'use strict';
-// check_cof_clause_identity.cjs -- revision 0.1.0 (sprint S1529, ledger item M02)
+// check_cof_clause_identity.cjs -- revision 0.2.0 (sprint S1591, ledger item M02)
+// CHANGE FROM 0.1.0 (AI review, measured, not assumed): 0.1.0 required revision to equal
+// "<filename major.minor>.0" exactly, which REFUSES two generations the shipped chain itself
+// treats as coherent -- cof-measure-clause.v0.5.json declares revision 0.5.1 and
+// cof-measure-clause.v0.6.json declares revision 0.6.1. v0.6's own supersedes text states
+// "Revision 0.6.0 is superseded by this file, not deleted", so the filename is a GENERATION
+// slot and the revision carries the patch. 0.2.0 therefore compares the revision's
+// major.minor to the filename's major.minor and admits any patch level, while clause_id and
+// schema_version must still name the filename's generation. The v0.13 defect is unaffected:
+// its clause_id and schema_version name 0.12 while its filename and revision name 0.13.
 // AI review, authored by the DIS-RPLICE campaign loop. Not qualified human scientific acceptance,
 // not clinical acceptance, no patient benefit claimed or measured. No human has adopted this file.
 //
@@ -52,7 +61,13 @@ function checkOne(file) {
   const schemaVersion = clause.schema_version;
 
   if (!isText(revision)) findings.push('REVISION_MISSING');
-  else if (revision !== version + '.0') findings.push('REVISION_FILENAME_MISMATCH: filename names ' + version + ', revision reads ' + revision);
+  else {
+    // The filename names a generation (major.minor); the revision may carry any patch level.
+    // A revision in a different generation, or one that is not three-part, is a mismatch.
+    const rm = /^(\d+)\.(\d+)\.(\d+)$/.exec(revision);
+    if (!rm) findings.push('REVISION_MALFORMED: revision reads ' + JSON.stringify(revision) + ', expected <major>.<minor>.<patch>');
+    else if (rm[1] + '.' + rm[2] !== version) findings.push('REVISION_FILENAME_MISMATCH: filename names generation ' + version + ', revision reads ' + revision);
+  }
 
   if (!isText(clauseId)) findings.push('CLAUSE_ID_MISSING');
   else if (clauseId !== 'v' + version + '-cof-clause') findings.push('CLAUSE_ID_REVISION_MISMATCH: expected v' + version + '-cof-clause, clause_id reads ' + clauseId);
@@ -83,7 +98,7 @@ function run() {
   const dir = process.argv[2] || __dirname;
   const files = clauseFiles(dir);
   const lines = [];
-  lines.push('COF clause identity check, revision 0.1.0 (AI review, not scientific acceptance, not clinical acceptance, no patient benefit claimed)');
+  lines.push('COF clause identity check, revision 0.2.0 (AI review, not scientific acceptance, not clinical acceptance, no patient benefit claimed)');
   lines.push('directory: ' + dir);
   lines.push('clause files found: ' + files.length);
   lines.push('');
