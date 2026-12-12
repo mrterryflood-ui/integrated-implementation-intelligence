@@ -10,7 +10,7 @@ import {approvedDatabaseUrl} from '../lib/database-policy';
 import {CONNECTED_TABLES,connectedPolicySnapshot,verifyConnectedSchema,type ConnectedSchemaScope} from './connected-schema';
 import {operatingSchemaScope,verifyOperatingSchema,operatingPolicySnapshot,EMPTY_OPERATING_SCOPE,INTEGRATION_TABLES,DOCUMENT_SCAN_TABLES,PREVIEW_CAPACITY_TABLES,type OperatingSchemaScope} from './operating-schema';
 
-const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_governed_contributions.sql','012_family_coverage.sql','013_integration_acceptance.sql','014_contribution_documents.sql','015_coverage_helper_contact.sql','016_marketplace_capacity.sql'] as const;
+const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_community_voices.sql','011_governed_contributions.sql','012_family_coverage.sql','013_integration_acceptance.sql','014_contribution_documents.sql','015_coverage_helper_contact.sql','016_marketplace_capacity.sql'] as const;
 const TABLES=['dis_ecosystem_runs','dis_public_inquiry_budgets','dis_public_inquiry_requests','dis_public_inquiry_control'];
 const FEDERATION_TABLES=['dis_federation_links','dis_federation_grants','dis_federation_transfers','dis_federation_receipts','dis_federation_consent_checks','dis_federation_receipt_deliveries'];
 const POLICIES=['dis_ecosystem_owner','dis_public_budget_server','dis_public_request_server','dis_public_control_server'];
@@ -24,10 +24,10 @@ export function executionSchemaMode(args:readonly string[],env:Record<string,str
  insist(mode==='plan'||mode==='apply'||mode==='verify','SCHEMA_MODE_INVALID');
  return mode;
 }
-export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeConnectedWorkstreams=true,includeOperatingControls=true){
+export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeCommunityVoices=true,includeConnectedWorkstreams=true,includeOperatingControls=true){
  // Historical prefixes remain byte-identical for receipt-verified upgrades.
  // The CLI and current release always use the complete default bundle.
- const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeConnectedWorkstreams?5:!includeOperatingControls?7:FILES.length;
+ const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeCommunityVoices?5:!includeConnectedWorkstreams?6:!includeOperatingControls?8:FILES.length;
  const migrations=FILES.slice(0,count).map(name=>{const sql=readFileSync(resolve(directory,name),'utf8');return{name,sha256:digest(sql),sql}});
  return{sha256:digest(JSON.stringify(migrations.map(({name,sha256})=>({name,sha256})))),migrations};
 }
@@ -62,13 +62,22 @@ export async function verifyExecutionSchema(db:Queryable,bundle:ReturnType<typeo
   insist(retained?.policy_sha256===await currentPolicyDigest(db,retention,connected,operating),'SCHEMA_POLICY_FINGERPRINT_MISMATCH');
  }
  if(councilUsage)await verifyCouncilUsageSchema(db);
+ if(bundle.migrations.some(m=>m.name==='011_community_voices.sql'))await verifyCommunityVoicesSchema(db);
  await db.query("SELECT set_config('dis.subject_id','dis:public:quota:v1',true)");
  const control=(await db.query('SELECT singleton FROM dis_public_inquiry_control')).rows;
  insist(control.length===1&&control[0].singleton===true,'QUOTA_CONTROL_ROW_REQUIRED');
- return{schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:councilUsage,...connectedReady,...operatingReady,sha256:bundle.sha256,migrations:bundle.migrations.map(({name,sha256})=>({name,sha256})),dataRewritten:false,providerActivated:false};
+ return{schema:'dis-execution-schema-v1',schemaReady:true,privateCouncilQuotaReady:councilUsage,communityVoicesSchemaReady:bundle.migrations.some(m=>m.name==='011_community_voices.sql'),...connectedReady,...operatingReady,sha256:bundle.sha256,migrations:bundle.migrations.map(({name,sha256})=>({name,sha256})),dataRewritten:false,providerActivated:false};
 }
 
 /** Catalog-only readiness: no subject records are read or quota calls consumed. */
+export async function verifyCommunityVoicesSchema(db:Queryable){
+ const tables=(await db.query("SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class WHERE relnamespace='public'::regnamespace AND relname IN ('dis_community_voices','dis_community_moderators')")).rows;
+ insist(tables.length===2&&tables.every(t=>t.relrowsecurity&&t.relforcerowsecurity),'COMMUNITY_VOICES_RLS_REQUIRED');
+ const policies=(await db.query("SELECT policyname,roles::text[] AS roles FROM pg_policies WHERE schemaname='public' AND tablename IN ('dis_community_voices','dis_community_moderators')")).rows;
+ insist(policies.length===6&&policies.every(p=>p.roles.length===1&&p.roles[0]==='dis_app_safe'),'COMMUNITY_VOICES_POLICY_MISMATCH');
+ const grants=(await db.query("SELECT has_table_privilege('dis_app_safe','public.dis_community_voices','DELETE') AS d,has_column_privilege('dis_app_safe','public.dis_community_voices','body','UPDATE') AS b")).rows[0];
+ insist(grants&&!grants.d&&!grants.b,'COMMUNITY_VOICES_PRIVILEGE_MISMATCH');
+}
 export async function verifyCouncilUsageSchema(db:Queryable){
  const table=(await db.query(`SELECT c.relkind,c.relispartition,c.relrowsecurity,c.relforcerowsecurity,
   has_table_privilege('dis_app_safe',c.oid,'SELECT') AS can_read,
@@ -113,10 +122,10 @@ export async function verifyCouncilUsageSchema(db:Queryable){
  insist(hooks&&hooks.inheritance===0&&hooks.triggers===0&&hooks.rules===0&&hooks.invalid_indexes===0,'COUNCIL_USAGE_UNREVIEWED_BEHAVIOR');
 }
 async function currentPolicyDigest(db:Queryable,retention=false,connected:ConnectedSchemaScope={contributions:false,familyCoverage:false},operating:OperatingSchemaScope=EMPTY_OPERATING_SCOPE){
- const policies=(await db.query("SELECT tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[]) ORDER BY tablename,policyname",[[...TABLES,...FEDERATION_TABLES]])).rows;
+ const policies=(await db.query("SELECT tablename,policyname,permissive,roles::text[] AS roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[]) ORDER BY tablename,policyname",[[...TABLES,...FEDERATION_TABLES]])).rows;
  const functions=(await db.query("SELECT pg_get_functiondef(p.oid) AS definition,p.proacl FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='dis_federation_lock_link' ORDER BY p.oid")).rows;
  if(!retention)return digest(JSON.stringify({policies,functions})); // Preserve historical 008 receipt semantics.
- const retentionPolicies=(await db.query("SELECT tablename,policyname,permissive,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_federation_retention_runs' ORDER BY policyname")).rows;
+ const retentionPolicies=(await db.query("SELECT tablename,policyname,permissive,roles::text[] AS roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename='dis_federation_retention_runs' ORDER BY policyname")).rows;
  const retentionFunctions=(await db.query("SELECT pg_get_functiondef(p.oid) AS definition,p.proacl,pg_get_userbyid(p.proowner) AS owner FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('dis_purge_federation_payloads','dis_federation_retention_audit_immutable') ORDER BY p.proname")).rows;
  const roles=(await db.query("SELECT rolname,rolcanlogin,rolinherit,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname IN ('dis_federation_retention_owner','dis_federation_maintenance') ORDER BY rolname")).rows;
  const acl=(await db.query("SELECT c.relname,c.relacl,pg_get_userbyid(c.relowner) AS owner FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('dis_federation_transfers','dis_federation_retention_runs') ORDER BY c.relname")).rows;
