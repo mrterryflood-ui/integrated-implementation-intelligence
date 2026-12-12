@@ -172,7 +172,15 @@ test('native PowerPoint preserves implementation distinctions, current version a
   assert.match(slides,/Is it benefiting people/);
   assert.match(slides,/does not record or approve a vote/);
   const notes=(await Promise.all(Object.keys(zip.files).filter(name=>/^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(name)).map(name=>zip.file(name)!.async('string')))).join('\n');
-  assert.ok(notes.includes('https://example.org/evidence'));
+  // Inspect the source record actually retained in Office XML, not an URL-like
+  // substring that could occur inside a different authority or another field.
+  const noteText=[...notes.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map(match=>match[1]
+    .replaceAll('&quot;','"').replaceAll('&apos;',"'").replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&')).join('\n');
+  const retainedSourceLine=noteText.split(/\r?\n/).find(line=>line.startsWith('{"id":"'+sourceId+'"'));
+  assert.ok(retainedSourceLine,'speaker notes retain a parseable full source record');
+  const retainedSource=JSON.parse(retainedSourceLine);
+  assert.deepEqual(retainedSource,source);
+  assert.equal(new URL(retainedSource.body.bundle.records[0].url).href,'https://example.org/evidence');
   assert.ok(notes.includes('b'.repeat(64)));
   assert.ok(notes.includes(science().fields.approach));
   assert.match(notes,/Full saved record/);

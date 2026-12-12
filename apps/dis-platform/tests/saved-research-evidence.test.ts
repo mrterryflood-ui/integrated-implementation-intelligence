@@ -46,7 +46,7 @@ test("reassessment preserves research sources and contrary evidence without recu
  assert.equal(evidence.length,4);assert.equal(new Set(evidence.map(x=>x.id)).size,4);
  assert.ok(evidence.every(x=>x.evidenceKind==="PLATFORM_PUBLIC_EXCERPT"&&/^[a-f0-9]{64}$/.test(x.receiptHash!)&&x.abstract&&!x.abstractTruncated));
  assert.ok(evidence[1].abstract!.includes("NOT_A_PUBLISHED_CORRELATION_FINDING"));
- assert.ok(evidence[2].url.includes("cdc.gov"));
+ assert.equal(new URL(evidence[2].url).href,"https://www.cdc.gov/nchs/data/hestat/hestat121.htm");
  assert.ok(evidence[3].abstract!.includes('"under45InferenceSupported":false'));
 });
 test("legacy or invalid saved evidence never acquires a fresh snapshot or silent scientific approval",()=>{

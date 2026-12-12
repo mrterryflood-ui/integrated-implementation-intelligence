@@ -2,15 +2,25 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useUser} from '@clerk/nextjs';
 import CommunityVoicesPanel from './community-voices-panel';
+import PanoramaStoryExplorer from './panorama-story-explorer';
+import MunicipalReference from './municipal-reference';
+import {perspectiveDetail,findCouncilStakeholder,findCouncilJourney,type CouncilStakeholderId,type CouncilJourneyId} from '../lib/council-stakeholder-journeys';
 import {CHANNELS,CHANNELS_ES,HERO_PHOTO,ROLES,ROLES_ES,STATUS_LABEL,STORY,STORY_ES,UI,type Channel,type Lang,type RoleId} from '../lib/panorama-channels';
 
 /** Panorama home: Roku-style channels, a personal board the visitor arranges
- * (MySpace), and a status/intelligence rail (Bloomberg). Preferences stay in
- * this browser only; nothing is sent to a server. */
-type Prefs={role:RoleId|null,place:string,board:string[]};
+ * (MySpace), and a status/intelligence rail (Bloomberg). Public preferences stay
+ * in this browser; verified signed-in board sync uses existing Clerk metadata. */
+type Prefs={role:RoleId|null,place:string,board:string[],perspective:CouncilStakeholderId|null,additionalPerspectives:CouncilStakeholderId[],storyId:CouncilJourneyId};
 const KEY='panorama:home:v1';
-const EMPTY:Prefs={role:null,place:'',board:['ask','find-help','wrap-demo']};
-function load():Prefs{try{const raw=localStorage.getItem(KEY);if(!raw)return EMPTY;const p=JSON.parse(raw);return{role:ROLES.some(r=>r.id===p.role)?p.role:null,place:typeof p.place==='string'?p.place.slice(0,60):'',board:Array.isArray(p.board)?p.board.filter((id:unknown)=>CHANNELS.some(c=>c.id===id)).slice(0,8):EMPTY.board};}catch{return EMPTY;}}
+const EMPTY:Prefs={role:null,place:'',board:['ask','find-help','wrap-demo'],perspective:null,additionalPerspectives:[],storyId:'marcus'};
+function normalizePrefs(value:unknown):Prefs{
+ if(!value||typeof value!=='object'||Array.isArray(value))return EMPTY;
+ const p=value as Record<string,unknown>;
+ const perspective=typeof p.perspective==='string'?findCouncilStakeholder(p.perspective)?.id??null:null;
+ const additionalPerspectives=Array.isArray(p.additionalPerspectives)?[...new Set(p.additionalPerspectives.filter((id:unknown):id is CouncilStakeholderId=>typeof id==='string'&&id!==perspective&&Boolean(findCouncilStakeholder(id))))].slice(0,2):[];
+ return{role:ROLES.some(r=>r.id===p.role)?p.role as RoleId:null,place:typeof p.place==='string'?p.place.slice(0,60):'',board:Array.isArray(p.board)?[...new Set(p.board.filter((id:unknown):id is string=>typeof id==='string'&&CHANNELS.some(c=>c.id===id)))].slice(0,8):EMPTY.board,perspective,additionalPerspectives:perspective?additionalPerspectives:[],storyId:typeof p.storyId==='string'?findCouncilJourney(p.storyId)?.id??'marcus':'marcus'};
+}
+function load():Prefs{try{const raw=localStorage.getItem(KEY);return raw?normalizePrefs(JSON.parse(raw)):EMPTY;}catch{return EMPTY;}}
 
 function Tile({c:base,pinned,onPin,lang}:{c:Channel,pinned:boolean,onPin:(id:string)=>void,lang:Lang}){
  const c=lang==='es'?{...base,...CHANNELS_ES[base.id]}:base;const u=UI[lang];
@@ -29,13 +39,15 @@ function BoardSync({prefs,setPrefs,onState}:{prefs:Prefs,setPrefs:(p:Prefs)=>voi
  const {isLoaded,isSignedIn,user}=useUser();const pulled=useRef(false);
  useEffect(()=>{if(!isLoaded||!isSignedIn||!user||pulled.current)return;pulled.current=true;
   const saved=(user.unsafeMetadata as {panoramaHome?:Prefs})?.panoramaHome;
-  if(saved&&Array.isArray(saved.board))setPrefs({role:ROLES.some(r=>r.id===saved.role)?saved.role:null,place:typeof saved.place==='string'?saved.place.slice(0,60):'',board:saved.board.filter(id=>CHANNELS.some(c=>c.id===id)).slice(0,8)});
+  if(saved&&Array.isArray(saved.board))setPrefs(normalizePrefs(saved));
   onState('Synced to your account');},[isLoaded,isSignedIn,user,setPrefs,onState]);
  useEffect(()=>{if(!isSignedIn||!user||!pulled.current)return;const t=setTimeout(()=>{user.update({unsafeMetadata:{...user.unsafeMetadata,panoramaHome:prefs}}).then(()=>onState('Synced to your account')).catch(()=>onState('Could not sync — saved in this browser'));},800);return()=>clearTimeout(t);},[prefs,isSignedIn,user,onState]);
  return null;
 }
 
+const DEFAULT_PERSPECTIVE:Record<RoleId,CouncilStakeholderId>={family:'family',veteran:'veterans',care:'care',community:'community',government:'policy',research:'research',employer:'employer'};
 const TOUR=[
+ {sel:"#panorama-stories",title:"Follow three households",body:"Choose a story and a distinct stakeholder perspective. See the relevant responsibilities, tools and proposed outcome measures."},
  {sel:'.pw-roles',title:'Tell us who you are',body:'Pick a role. Every row below re-orders around what matters to you. Change it any time.'},
  {sel:'.pw-story',title:'The whole idea in 30 seconds',body:'Who we serve, what we do, why it matters, how it works, and what is new.'},
  {sel:'#pw-channels',title:'Channels, like a TV home screen',body:'Each tile opens a service or tool. The badge tells you honestly whether it works today.'},
@@ -56,17 +68,19 @@ function Tour({onClose}:{onClose:()=>void}){
 export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=false}:{privateReady:boolean,syncEnabled?:boolean,signedIn?:boolean}){
  const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState(''),[lang,setLang]=useState<Lang>('en');
  useEffect(()=>{const read=()=>setLang(document.documentElement.lang==='es'?'es':'en');read();const on=(e:Event)=>setLang((e as CustomEvent).detail==='es'?'es':'en');addEventListener('panorama:lang',on);return()=>removeEventListener('panorama:lang',on);},[]);
+ const selectedPerspective=prefs.perspective;
  const u=UI[lang],story=lang==='es'?STORY_ES:STORY;
  useEffect(()=>{setPrefs(load());setReady(true);},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}},[prefs,ready]);
  const role=ROLES.find(r=>r.id===prefs.role)||null;
- const forYou=useMemo(()=>role?CHANNELS.filter(c=>c.roles.includes(role.id)):CHANNELS.slice(0,7),[role]);
+ const perspective=selectedPerspective??(role?DEFAULT_PERSPECTIVE[role.id]:'family');
+ const forYou=useMemo(()=>selectedPerspective?[...new Set([selectedPerspective,...prefs.additionalPerspectives].flatMap(id=>[...perspectiveDetail(id).channels]))].map(id=>CHANNELS.find(c=>c.id===id)).filter((c):c is Channel=>Boolean(c)):role?CHANNELS.filter(c=>c.roles.includes(role.id)):CHANNELS.slice(0,7),[role,selectedPerspective,prefs.additionalPerspectives]);
  const board=prefs.board.map(id=>CHANNELS.find(c=>c.id===id)).filter(Boolean) as Channel[];
  const pin=(id:string)=>setPrefs(p=>({...p,board:p.board.includes(id)?p.board.filter(x=>x!==id):[...p.board,id].slice(0,8)}));
  const move=(id:string,d:-1|1)=>setPrefs(p=>{const b=[...p.board],i=b.indexOf(id),j=i+d;if(i<0||j<0||j>=b.length)return p;[b[i],b[j]]=[b[j],b[i]];return{...p,board:b};});
  const counts=CHANNELS.reduce((a,c)=>(a[c.status]=(a[c.status]||0)+1,a),{} as Record<string,number>);
 
- return <div className="pw">
+ return <div className="pw" data-panorama-hydrated={ready?'true':'false'}>
   {syncEnabled&&ready&&<BoardSync prefs={prefs} setPrefs={setPrefs} onState={setSyncState}/>}
   {tour&&<Tour onClose={()=>setTour(false)}/>}
   <section className="pw-hero" aria-labelledby="pw-hero-title">
@@ -77,18 +91,22 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     <h1 id="pw-hero-title">{u.h1a}<br/><span>{u.h1b}</span></h1>
     <p>{u.lede}</p>
     <div className="pw-roles" role="group" aria-label={u.hereAs}>
-     <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
+     <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id,perspective:null,additionalPerspectives:[]}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
     </div>
-    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#pw-channels">{u.browse}</a></div>
+    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#panorama-stories">{lang==='es'?'Historias y perspectivas':'Follow the stories'}</a></div>
    </div>
   </section>
+
+  <MunicipalReference lang={lang}/>
+
+  <PanoramaStoryExplorer lang={lang} perspective={perspective} additionalPerspectives={prefs.additionalPerspectives} storyId={prefs.storyId} onStory={id=>setPrefs(p=>({...p,storyId:id}))} onPerspective={id=>setPrefs(p=>({...p,perspective:id,role:perspectiveDetail(id).homeRole,additionalPerspectives:p.additionalPerspectives.filter(other=>other!==id)}))} onAdditional={ids=>setPrefs(p=>({...p,perspective,role:perspectiveDetail(perspective).homeRole,additionalPerspectives:ids}))}/>
 
   <section className="pw-story" aria-label="Panorama in 30 seconds">
    {story.map(s=><div key={s.k}><strong>{s.k}</strong><p>{s.v}</p></div>)}
   </section>
 
   <section id="pw-channels" className="pw-row-wrap" aria-labelledby="pw-foryou">
-   <div className="pw-row-head"><h2 id="pw-foryou">{role?(lang==='es'?ROLES_ES[role.id].headline:role.headline):u.popular}</h2><span>{role?`${u.pickedFor} ${lang==='es'?ROLES_ES[role.id].label:role.label}`:u.choose}</span></div>
+   <div className="pw-row-head"><h2 id="pw-foryou">{selectedPerspective?(lang==='es'?'Recursos para tu perspectiva':'Tools for your perspective'):role?(lang==='es'?ROLES_ES[role.id].headline:role.headline):u.popular}</h2><span>{selectedPerspective?`${u.pickedFor} ${findCouncilStakeholder(selectedPerspective)?.label}`:role?`${u.pickedFor} ${lang==='es'?ROLES_ES[role.id].label:role.label}`:u.choose}</span></div>
    <div className="pw-row" role="list">{forYou.map(c=><div role="listitem" key={c.id}><Tile c={c} pinned={prefs.board.includes(c.id)} onPin={pin} lang={lang}/></div>)}</div>
   </section>
 
@@ -99,13 +117,13 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     {board.length===0?<p className="pw-empty">{u.empty}</p>:
     <ol className="pw-board-list">{board.map((c,i)=><li key={c.id}><a href={c.href} {...(c.external?{target:'_blank',rel:'noopener'}:{})}><img src={c.photo} alt="" width={96} height={64}/><span><strong>{lang==='es'?CHANNELS_ES[c.id]?.title||c.title:c.title}</strong><small>{lang==='es'?CHANNELS_ES[c.id]?.blurb||c.blurb:c.blurb}</small></span><em className={`pw-badge pw-${c.status}`}>{u.status[c.status]}</em></a>
      <div className="pw-board-ctl"><button type="button" aria-label={`Move ${c.title} up`} disabled={i===0} onClick={()=>move(c.id,-1)}>↑</button><button type="button" aria-label={`Move ${c.title} down`} disabled={i===board.length-1} onClick={()=>move(c.id,1)}>↓</button><button type="button" aria-label={`Remove ${c.title}`} onClick={()=>pin(c.id)}>✕</button></div></li>)}</ol>}
-    {prefs.place&&<p className="pw-note">Place-aware results use “{prefs.place}” where a channel supports it. Always confirm eligibility and availability with the provider.</p>}
+    {prefs.place&&<p className="pw-note">Saved place: “{prefs.place}”. Channel links do not carry your place to destination sites; a channel may ask you to enter it again. Confirm eligibility and availability with the provider.</p>}
    </div>
    <aside className="pw-rail" aria-label="What works today">
     <h3>{u.works}</h3>
     <ul>
      <li><span className="pw-badge pw-live">Live</span>{counts.live||0} channels open now, no sign-in</li>
-     <li><span className="pw-badge pw-preview">Preview</span>Research search works; AI answers switched off until a model is configured</li>
+     <li><span className="pw-badge pw-preview">Preview</span>Public source discovery and reviewed guidance; AI availability is checked in the Council</li>
      <li><span className="pw-badge pw-demo">Demo</span>Wraparound walkthrough uses a synthetic case</li>
      <li><span className="pw-badge pw-pending">Sign-in</span>{privateReady?'Private workspaces open with a verified account':'Private workspaces open once production sign-in is verified'}</li>
      <li><span className="pw-badge pw-pending">Partners</span>Live referrals start only when a receiving organization enrolls</li>

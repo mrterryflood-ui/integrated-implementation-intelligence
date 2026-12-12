@@ -2,7 +2,7 @@
 
 import {useEffect, useId, useState, type CSSProperties} from 'react';
 import {
-  COUNCIL_JOURNEYS, COUNCIL_STAKEHOLDERS, councilJourneyQuestion,
+  COUNCIL_JOURNEYS, PANORAMA_STAKEHOLDERS, councilJourneyQuestion, perspectiveDetail,
   findCouncilJourney, findCouncilStakeholder,
   type CouncilJourney, type CouncilStakeholder,
 } from '../lib/council-stakeholder-journeys';
@@ -29,7 +29,7 @@ export function CouncilJourneyView({journey, stakeholder}: {journey: CouncilJour
       <p className="consult-focus-label">Your perspective · {stakeholder.label}</p>
       <h4>{stakeholder.decision}</h4>
       <p><strong>Ask the Council:</strong> {stakeholder.questions[journey.id]}</p>
-      <p><strong>What you could use:</strong> {stakeholder.usefulOutput}</p>
+      <p><strong>What you could use:</strong> {stakeholder.usefulOutput}</p><p><strong>Existing pathway:</strong> {perspectiveDetail(stakeholder.id).usual}</p><p><strong>Proposed change:</strong> {perspectiveDetail(stakeholder.id).proposed}</p><p><strong>Candidate outcome:</strong> {perspectiveDetail(stakeholder.id).measure}</p>
       <details><summary style={{minHeight: 44}}>Your contribution, collaborators and decision rights</summary>
         <p><strong>You contribute:</strong> {stakeholder.contribution}</p>
         <p><strong>Work with:</strong> {stakeholder.collaborators}</p>
@@ -86,7 +86,7 @@ export default function CouncilStakeholderGuide({currentQuestion, onUseQuestion,
         {COUNCIL_JOURNEYS.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
       </select></label>
       <label htmlFor={id + '-stakeholder'}><strong>Choose your perspective</strong><select id={id + '-stakeholder'} style={choiceStyle} value={stakeholderId} disabled={disabled || !hydrated} onChange={e => {setReplacePending(null); setStakeholderId(e.currentTarget.value); setNotice('');}} data-testid="council-stakeholder-picker">
-        {COUNCIL_STAKEHOLDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        {PANORAMA_STAKEHOLDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select></label>
     </div>
     {!journey || !stakeholder ? <p role="alert">This example is unavailable. Choose a listed story and perspective.</p> : <>
