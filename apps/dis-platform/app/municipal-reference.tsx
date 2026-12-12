@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useId,useState} from 'react';
 import {AUSTIN_DEPARTMENTS,AUSTIN_LEVERS,isAustin,municipalBrief,type MunicipalSelection} from '../lib/municipal-reference';
 import {publicPanoramaHandoff} from '../lib/public-inquiry';
 import type {Lang} from '../lib/panorama-channels';
@@ -8,6 +8,7 @@ const grid={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,
 const panel={border:'1px solid currentColor',borderRadius:12,padding:16,minWidth:0,overflowWrap:'anywhere'} as const;
 const field={display:'block',width:'100%',minHeight:44,font:'inherit',marginTop:6,padding:8,borderRadius:6} as const;
 export default function MunicipalReference({lang}:{lang:Lang}){
+ const departmentId=useId();
  const [selection,setSelection]=useState<MunicipalSelection>({city:'',state:'',center:'Community-wide'});
  const [applied,setApplied]=useState<MunicipalSelection|null>(null);
  const [notice,setNotice]=useState('');
@@ -31,7 +32,7 @@ export default function MunicipalReference({lang}:{lang:Lang}){
    <div style={grid}>
     <label>{es?'Ciudad':'City'}<input style={field} value={selection.city} maxLength={80} onChange={e=>choose({...selection,city:e.target.value,center:'Community-wide'})} autoComplete="off" placeholder="Austin"/></label>
     <label>{es?'Estado':'State'}<input style={field} value={selection.state} maxLength={30} onChange={e=>choose({...selection,state:e.target.value,center:'Community-wide'})} autoComplete="off" placeholder="TX"/></label>
-    {isAustin(selection)&&<label>{es?'Perspectiva municipal':'Municipal perspective'}<select style={field} value={selection.center} onChange={e=>choose({...selection,center:e.target.value})}><option value="Community-wide">{es?'Toda la comunidad':'Community-wide'}</option>{AUSTIN_DEPARTMENTS.map(d=><option key={d[0]} value={d[0]}>{d[0]}</option>)}</select></label>}
+    {isAustin(selection)&&<div><label htmlFor={departmentId}>{es?'Perspectiva municipal':'Municipal perspective'}</label><select id={departmentId} style={field} value={selection.center} onChange={e=>choose({...selection,center:e.target.value})}><option value="Community-wide">{es?'Toda la comunidad':'Community-wide'}</option>{AUSTIN_DEPARTMENTS.map(d=><option key={d[0]} value={d[0]}>{d[0]}</option>)}</select></div>}
    </div>
    <p><button type="button" className="pw-primary" onClick={usePlace}>{es?'Explorar comunidad':'Explore community'}</button>{' '}<button type="button" className="pw-tour-btn" onClick={()=>{const a={city:'Austin',state:'TX',center:'Community-wide'};choose(a);setApplied(a)}}>{es?'Ver el ejemplo de Austin':'Explore the Austin example'}</button></p>
    {notice&&<p role="alert">{notice}</p>}
