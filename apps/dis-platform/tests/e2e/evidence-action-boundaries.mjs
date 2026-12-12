@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import {chromium,webkit,devices} from "playwright";
 import {mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {execFileSync} from 'node:child_process';
+const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const eventRevision=process.env.GITHUB_SHA||null;
+for(const variable of ['DIS_E2E_EXPECTED_SHA','DIS_SOURCE_EXPECTED_SHA']){
+ const expectedRevision=process.env[variable];
+ if(expectedRevision!==undefined)assert.equal(sourceRevision,expectedRevision,variable+' must identify the actual checkout');
+}
 const base=(process.env.DIS_E2E_BASE_URL||"http://127.0.0.1:3000").replace(/\/$/,"");
 const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-candidate-browser";
 mkdirSync(out,{recursive:true});
@@ -40,7 +47,7 @@ for(const [label,engine,device] of [["desktop",chromium,{viewport:{width:1280,he
   assert.ok(dims.scroll<=dims.client+3,"No document overflow");
   assert.deepEqual(errors,[],"No client runtime error");assert.deepEqual(writes,[],"No remote writes, model or specialist calls");
   await page.screenshot({path:join(out,"evidence-action-boundaries-"+label+".png"),fullPage:false});
-  writeFileSync(join(out,"evidence-action-boundaries-"+label+".json"),JSON.stringify({kind:"SYNTHETIC_BROWSER_INPUT_EXERCISE",revision:process.env.GITHUB_SHA||null,device:label,scenarios:["percent-alias","conflicting-source-identity","forged-trust-field","invalid-delivery-calendar"],clientErrors:errors,mutations:writes,clinicalOutcomeVerified:false},null,2));
+  writeFileSync(join(out,"evidence-action-boundaries-"+label+".json"),JSON.stringify({kind:"SYNTHETIC_BROWSER_INPUT_EXERCISE",revision:sourceRevision,eventRevision,device:label,scenarios:["percent-alias","conflicting-source-identity","forged-trust-field","invalid-delivery-calendar"],clientErrors:errors,mutations:writes,clinicalOutcomeVerified:false},null,2));
   console.log("PASS evidence-action input boundaries "+label+": source identity, scale, trust fields and delivery calendar");
  }finally{await context.close();await browser.close();}
 }

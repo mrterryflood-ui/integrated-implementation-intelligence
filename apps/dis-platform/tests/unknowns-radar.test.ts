@@ -25,6 +25,15 @@ test("land-specific topics do not disappear under residential foreclosure workfl
  assert.ok(r.questions.some(x=>x.id==="land-flood-soil"));
  assert.ok(r.questions.some(x=>x.id==="land-entitlements"));
 });
+test("residential-only inquiry excludes every land-prefix rule and the exact agricultural rollback rule",()=>{
+ const residential=generateUnknowns(sanitizeIntake({mission:"Help a homeowner evaluate mortgage foreclosure options"}));
+ assert.equal(residential.mode,"REAL_ESTATE");
+ assert.ok(residential.questions.some(rule=>rule.id==="residence-scope"));
+ assert.ok(residential.questions.some(rule=>rule.id==="foreclosure-consulting"));
+ assert.equal(residential.questions.some(rule=>rule.id.startsWith("land-")||rule.id==="ag-rollback"),false);
+ const land=generateUnknowns(sanitizeIntake({mission:"Evaluate vacant land parcels and homeowner foreclosure options"}));
+ assert.deepEqual(land.questions.filter(rule=>rule.id.startsWith("land-")||rule.id==="ag-rollback").map(rule=>rule.id),["land-asset-rights","land-entitlements","land-flood-soil","ag-rollback"]);
+});
 test("general problem retains universal research and implementation quality questions",()=>{
  const r=generateUnknowns(sanitizeIntake({mission:"Help teachers improve science learning"}));
  assert.equal(r.mode,"GENERAL");

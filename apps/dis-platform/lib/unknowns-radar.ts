@@ -50,7 +50,7 @@ export function generateUnknowns(intake:Intake,bundle?:IntelligenceBundle|null):
  const residential=/homeowner|mortgag|foreclos|house|residen/i.test(userText);
  const commercial=/commercial|industrial|mixed.use|tenant|office/i.test(userText);
  const tracks=realty?[...(residential?["RESIDENTIAL / HOMEOWNER CHOICE"]:[]),...(land?["VACANT LAND / DEVELOPMENT"]:[]),...(commercial?["COMMERCIAL / INCOME PROPERTY"]:[])]:["GENERAL CONSULTATION"];
- const rules=[...general,...(realty?realEstate.filter(x=>land||!/^land-|ag-rollback$/.test(x.id)):[])];
+ const rules=[...general,...(realty?realEstate.filter(x=>land||!(x.id.startsWith('land-')||x.id==='ag-rollback')):[])];
  const questions=rules.map(r=>{
   const status:riskStatus= r.keywords.test(userText)?"ASKED_BUT_UNVERIFIED":"NOT_ASKED";
   return {id:r.id,area:r.area,priority:r.priority,status,question:r.question,why:r.why,nextStep:r.nextStep,evidence:r.evidence,gate:r.gate,source:r.source};

@@ -7,6 +7,13 @@ import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const eventRevision=process.env.GITHUB_SHA||null;
+for(const variable of ['DIS_E2E_EXPECTED_SHA','DIS_SOURCE_EXPECTED_SHA']){
+ const expectedRevision=process.env[variable];
+ if(expectedRevision!==undefined)assert.equal(sourceRevision,expectedRevision,variable+' must identify the actual checkout');
+}
 const out=process.env.DIS_E2E_ARTIFACT_DIR||'test-results/dis-candidate-browser';mkdirSync(out,{recursive:true});
 const temporary=mkdtempSync(join(resolve(out),'workflow-fixture-'));
 const helpers=join(temporary,'helpers.cjs');
@@ -139,7 +146,7 @@ try{for(const [label,engine,device] of [['desktop',chromium,{viewport:{width:128
   await render('');badLoadId=true;await render(caseId);await page.getByText('Saved investigation response did not match the requested case and version.',{exact:true}).waitFor();assert.equal(await page.getByRole('textbox',{name:'Setting, services and geography',exact:true}).count(),0);
   checks.push('mismatched_saved_case_response_does_not_open_an_editor');
   assert.deepEqual(errors,[]);assert.deepEqual(fixtureFailures,[]);
-  writeFileSync(join(out,'research-workflow-'+label+'.json'),JSON.stringify({kind:'SYNTHETIC_COMPONENT_BROWSER_FIXTURE',bundleSha256,checks,clientErrors:errors,recordedVersion:saved.version,clerkSignInVerified:false,liveDatabaseUsed:false,modelCalls:0},null,2));
+  writeFileSync(join(out,'research-workflow-'+label+'.json'),JSON.stringify({kind:'SYNTHETIC_COMPONENT_BROWSER_FIXTURE',revision:sourceRevision,eventRevision,bundleSha256,checks,clientErrors:errors,recordedVersion:saved.version,clerkSignInVerified:false,liveDatabaseUsed:false,modelCalls:0},null,2));
   console.log('PASS research workflow '+label+': '+checks.length+' connected editor checks');
  })(),fatal.then(error=>{throw error;})]);
  }catch(error){
@@ -150,7 +157,7 @@ try{for(const [label,engine,device] of [['desktop',chromium,{viewport:{width:128
    page.evaluate(()=>({url:location.href,title:document.title,readyState:document.readyState,bodyText:(document.body?.innerText||'').slice(0,16000),controls:Array.from(document.querySelectorAll('input,textarea,select')).slice(0,100).map(element=>({tag:element.tagName,id:element.id,type:element.getAttribute('type'),ariaLabel:element.getAttribute('aria-label'),value:String(element.value||'').slice(0,600),defaultValue:String(element.defaultValue||'').slice(0,600),visible:element.getClientRects().length>0,labels:Array.from(element.labels||[]).map(label=>({htmlFor:label.htmlFor,textContent:(label.textContent||'').slice(0,1200),caption:Array.from(label.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE).map(node=>node.textContent).join('').trim()}))}))})),
    page.screenshot({path:join(out,'research-workflow-'+label+'-failure.png'),fullPage:false,timeout:5000})
   ]);
-  const diagnostic={kind:'SYNTHETIC_COMPONENT_BROWSER_FAILURE',revision:process.env.GITHUB_SHA||null,device:label,phase,bundleSha256,error:error instanceof Error?{name:error.name,message:error.message,stack:error.stack}:String(error),completedChecks:checks,clientErrors:errors,fixtureFailures,consoleErrors,requestFailures,postCount:posts.length,caseGets,dom:dom.status==='fulfilled'?dom.value:{captureError:String(dom.reason)},htmlCapture:html.status==='fulfilled'?{file:'research-workflow-'+label+'-failure.html',characters:html.value.length,truncated:html.value.length>400000}:{captureError:String(html.reason)},screenshot:screenshot.status==='fulfilled'?'research-workflow-'+label+'-failure.png':{captureError:String(screenshot.reason)},clerkSignInVerified:false,liveDatabaseUsed:false,modelCalls:0};
+  const diagnostic={kind:'SYNTHETIC_COMPONENT_BROWSER_FAILURE',revision:sourceRevision,eventRevision,device:label,phase,bundleSha256,error:error instanceof Error?{name:error.name,message:error.message,stack:error.stack}:String(error),completedChecks:checks,clientErrors:errors,fixtureFailures,consoleErrors,requestFailures,postCount:posts.length,caseGets,dom:dom.status==='fulfilled'?dom.value:{captureError:String(dom.reason)},htmlCapture:html.status==='fulfilled'?{file:'research-workflow-'+label+'-failure.html',characters:html.value.length,truncated:html.value.length>400000}:{captureError:String(html.reason)},screenshot:screenshot.status==='fulfilled'?'research-workflow-'+label+'-failure.png':{captureError:String(screenshot.reason)},clerkSignInVerified:false,liveDatabaseUsed:false,modelCalls:0};
   if(html.status==='fulfilled')writeFileSync(join(out,'research-workflow-'+label+'-failure.html'),html.value.slice(0,400000));
   writeFileSync(join(out,'research-workflow-'+label+'-failure.json'),JSON.stringify(diagnostic,null,2));
   console.error('FAIL research workflow '+label+' during '+phase+'; diagnostics: '+join(out,'research-workflow-'+label+'-failure.json'));

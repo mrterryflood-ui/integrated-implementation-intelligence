@@ -24,7 +24,7 @@ export const ROLES:{id:RoleId,label:string,headline:string}[]=[
 ];
 
 export const CHANNELS:Channel[]=[
- {id:'ask',title:'Ask anything',blurb:'Put a question in plain words. Get sources, perspectives and next steps.',href:'#council',status:'preview',note:'Public research search works now; AI answers are switched off until a model is configured.',photo:img('photo-1758273240360-76b908e7582a'),alt:'Two people in conversation at a table',roles:['family','veteran','care','community','government','research','employer']},
+ {id:'ask',title:'Ask anything',blurb:'Put a question in plain words. Get sources, perspectives and next steps.',href:'#council',status:'preview',note:'Public source discovery and reviewed guidance are available; AI depends on the configured route and readiness checks.',photo:img('photo-1758273240360-76b908e7582a'),alt:'Two people in conversation at a table',roles:['family','veteran','care','community','government','research','employer']},
  {id:'wrap-demo',title:'See a wraparound plan',blurb:'Follow one person from needs to accountable services and measured results.',href:'/showcase/wichita-wraparound',status:'demo',note:'Synthetic Wichita scenario — not client data.',photo:img('photo-1761839258803-21515f43190c'),alt:'A grandfather cooking with his grandchildren',roles:['family','care','community','government','employer']},
  {id:'find-help',title:'Find local help',blurb:'Housing, food, rides, work and benefits near you.',href:'https://lifetransitionsaid.org/find-help',external:true,status:'live',note:'Results are leads to confirm with the provider; no referral is sent.',photo:img('photo-1760992003988-1f3dbd65fd60'),alt:'Two people talking at an outdoor market',roles:['family','veteran','community','employer']},
  {id:'veterans',title:'Veteran transition',blurb:'Benefits, work and health for life after service.',href:'https://vetmissiontransition.com',external:true,status:'live',photo:img('photo-1761839258605-d1b118266ccc'),alt:'Two men talking; one wears a veteran cap',roles:['veteran','family','employer']},
@@ -69,7 +69,7 @@ export const STORY_ES=[
  {k:'Qué es nuevo',v:'Una referencia no es un resultado. Panorama compara lo que se planeó, lo que realmente pasó y lo que vivieron las personas, y etiqueta cada dato según su evidencia.'},
 ];
 export const CHANNELS_ES:Record<string,{title:string,blurb:string,note?:string}>={
- ask:{title:'Pregunte lo que sea',blurb:'Escriba su pregunta con sus palabras. Reciba fuentes, perspectivas y próximos pasos.',note:'La búsqueda de investigación funciona ahora; las respuestas de IA se activan cuando el modelo esté configurado.'},
+ ask:{title:'Pregunte lo que sea',blurb:'Escriba su pregunta con sus palabras. Reciba fuentes, perspectivas y próximos pasos.',note:'Hay búsqueda de fuentes y orientación revisada; la IA depende de la configuración y las verificaciones de disponibilidad.'},
  'wrap-demo':{title:'Vea un plan integral',blurb:'Siga a una persona desde sus necesidades hasta servicios con responsables y resultados medidos.',note:'Caso sintético de Wichita, no son datos de clientes.'},
  'find-help':{title:'Ayuda local',blurb:'Vivienda, comida, transporte, trabajo y beneficios cerca de usted.',note:'Los resultados son pistas que debe confirmar con el proveedor; no se envía ninguna referencia.'},
  veterans:{title:'Transición de veteranos',blurb:'Beneficios, trabajo y salud para la vida después del servicio.'},

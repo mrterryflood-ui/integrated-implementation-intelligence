@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash, randomUUID} from 'node:crypto';
-import {existsSync, readFileSync, readdirSync, statSync, mkdtempSync, rmSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync, statSync, openSync, fstatSync, closeSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Readable} from 'node:stream';
@@ -77,8 +77,12 @@ test('Railway object configuration and keys deny alternate hosts, traversal and 
 test('private spools enforce actual bytes, preserve SHA-256, use private permissions, and clean failed/aborted uploads', async () => {
   const bytes = Buffer.from('SYNTHETIC document');
   const spool = await spoolPrivateOriginal(stream(bytes), bytes.length);
-  assert.equal(spool.sha256, hash(bytes)); assert.equal(statSync(spool.path).mode & 0o777, 0o600); assert.equal(statSync(join(spool.path, '..')).mode & 0o777, 0o700);
-  assert.deepEqual(readFileSync(spool.path), bytes); await spool.cleanup(); assert.equal(existsSync(spool.path), false);
+  const descriptor = openSync(spool.path, 'r');
+  try {
+    assert.equal(spool.sha256, hash(bytes)); assert.equal(fstatSync(descriptor).mode & 0o777, 0o600); assert.equal(statSync(join(spool.path, '..')).mode & 0o777, 0o700);
+    assert.deepEqual(readFileSync(descriptor), bytes);
+  } finally {closeSync(descriptor); await spool.cleanup();}
+  assert.equal(existsSync(spool.path), false);
   const before = readdirSync(tmpdir()).filter(name => name.startsWith('dis-private-original-')).sort();
   await assert.rejects(spoolPrivateOriginal(stream(bytes), bytes.length - 1), code('UPLOAD_SIZE_INVALID'));
   await assert.rejects(spoolPrivateOriginal(stream(bytes), bytes.length + 1), code('UPLOAD_INCOMPLETE'));

@@ -23,7 +23,8 @@ function uncheckedPrivacyConsents(html:string,expectedCount:number){
 }
 function explicitSelectForLabel(html:string,text:string){
  const labels=[...html.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/g)];
- const matching=labels.filter(label=>label[2].replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim()===text);
+ // These selector labels must be plain text; do not strip markup to make a malformed label pass.
+ const matching=labels.filter(label=>label[2].replace(/\s+/g," ").trim()===text);
  assert.equal(matching.length,1,"the visible label must remain exactly "+text+" independent of its options");
  const id=matching[0][1].match(/\bfor="([^"]+)"/)?.[1];
  assert.ok(id,"the stable label must identify its select");
@@ -35,7 +36,7 @@ const providerSelectCount=(html:string)=>[...html.matchAll(/<select\b[^>]*\bid="
 test("an unconfigured public inquiry offers scholarly sources without advertising a default AI provider",()=>{
  const html=render(empty);
  assert.ok(html.includes("No AI provider is configured for this public inquiry."),"the public status must describe the actual source-only configuration");
- assert.ok(html.includes("You can still search public scholarly sources with your consent."));
+ assert.ok(html.includes("You can still search public sources with your consent."));
  assert.ok(!html.includes("Neon is the default"),"an absent AI route must not be advertised as the default");
  assert.ok(html.includes("Explore this question"),"source discovery must remain actionable without claiming a multi-model Council");
  assert.equal(providerSelectCount(html),0);
@@ -95,7 +96,7 @@ test("rendered configured/default, alternate-only, unknown and private states re
  assert.ok(!alternatives.includes("If OpenRouter is"),"a nonexistent default route cannot offer OpenRouter recovery");
  assert.ok(!alternatives.includes("Backup research provider"),"backup is offered after an explicit provider selection");
  uncheckedPrivacyConsents(alternatives,1);
- assert.ok(alternatives.includes("Allow DIS to send this question to external scholarly search and AI model providers."));
+ assert.ok(alternatives.includes("Allow DIS to send this question to external public source search and AI model providers."));
 
  const unknown=render();
  assert.equal(providerSelectCount(unknown),0);
@@ -119,7 +120,7 @@ test("provider labels identify their rendered selectors without incorporating op
 test("private compatibility fields identify only the selected explicit transport and never publish arbitrary model configuration",()=>{
  assert.deepEqual(privateCouncilConfiguration(routerFixture),{model:null,gatewayConfigured:true,transport:"openrouter",availability:"NOT_CHECKED",executionMode:"COUNCIL_CONFIGURATION_REQUIRED",multiModelConfigured:false,configuredModelCount:1,configuredModelOwnerCount:1,configurationIssues:["THREE_DISTINCT_ANALYSIS_MODELS_REQUIRED"]});
  assert.equal(privateCouncilConfiguration({...routerFixture,OPENROUTER_API_KEY:undefined,AI_GATEWAY_API_KEY:"unused"}).gatewayConfigured,false);
- assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:false,transport:"disabled",availability:"NOT_CHECKED",executionMode:"NOT_CONFIGURED",multiModelConfigured:false,configuredModelCount:0,configuredModelOwnerCount:0,configurationIssues:["APPROVED_TRANSPORT_NOT_CONFIGURED"]});
+ assert.deepEqual(privateCouncilConfiguration({DIS_AI_TRANSPORT:"other",AI_GATEWAY_API_KEY:"fixture",AI_GATEWAY_MODEL:"private-or-secret-config"}),{model:null,gatewayConfigured:false,transport:"disabled",availability:"NOT_CHECKED",executionMode:"NOT_CONFIGURED",multiModelConfigured:false,configuredModelCount:0,configuredModelOwnerCount:0,configurationIssues:["APPROVED_TRANSPORT_NOT_SELECTED","DEFAULT_MODEL_INVALID","APPROVED_CREDENTIAL_NOT_CONFIGURED"]});
  assert.equal(privateCouncilConfiguration({}).gatewayConfigured,false);
 });
 
@@ -171,6 +172,8 @@ test("actual GET and standalone page read the same pure projection without ident
    assert.deepEqual(data.publicInquiry,publicInquiryConfiguration(fixture));
    assert.deepEqual(data.runtime,privateCouncilConfiguration(fixture));
    assert.ok(Array.isArray(data.members)&&data.members.length>0,"the existing council registry remains present");
+   assert.equal(data.members.find((member:any)=>member.id==="deming")?.name,"Quality systems lens","unreviewed biographies use a neutral method label without changing the ID");
+   assert.equal(data.members.find((member:any)=>member.id==="socrates")?.name,"Socrates","the reviewed canonical biography remains named with its original ID");
    assert.ok(Array.isArray(data.defaultRed)&&data.defaultRed.length>0);
    assert.ok(data.operatingContract);
    const serialized=JSON.stringify(data);

@@ -10,13 +10,14 @@ import {build} from 'esbuild';
 import {PGlite} from '@electric-sql/pglite';
 import {publicCaller} from '../lib/public-inquiry-quota';
 import type {Queryable} from '../lib/organizations/database';
+import {PUBLIC_CLAIM_CHECK_LABEL} from '../lib/public-inquiry-claim-audit';
 
 test('registered public inference separates callers, preserves depth and refuses unsafe/repeated dispatch',async t=>{
  const env:Record<string,string|undefined>={NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
  const saved=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]])),originalFetch=globalThis.fetch;
  const globals=globalThis as any;let db=new PGlite();await db.waitReady;
  mkdirSync('test-results',{recursive:true});const directory=mkdtempSync(join(process.cwd(),'test-results/public-route-'));
- let mode='answer',gets=0,posts=0,catalogs=0,authCalls=0,lastOutputLimit=0,inTransaction=false,settleFailure=false;
+ let mode='answer',gets=0,posts=0,catalogs=0,officialReads=0,peerPosts=0,authCalls=0,lastOutputLimit=0,inTransaction=false,settleFailure=false;
  const as=<T>(actor:string,work:(query:Queryable)=>Promise<T>)=>db.transaction(async q=>{
   inTransaction=true;
   try{await q.exec('SET LOCAL ROLE dis_app_safe');await q.query("SELECT set_config('dis.subject_id',$1,true)",[actor]);if(settleFailure&&posts>0)throw Error('synthetic ledger unavailable after dispatch');return await work(q as Queryable);}finally{inTransaction=false;}
@@ -41,7 +42,19 @@ test('registered public inference separates callers, preserves depth and refuses
    const target=new URL(String(url));
    if(target.origin==='https://api.openalex.org'){
     gets++;const marker=encodeURIComponent(target.searchParams.get('search')||'query');
+    if(mode==='unrelated')return Response.json({results:[{id:'https://openalex.org/Wunrelated',title:'Unrelated mountain astronomy',publication_year:2025,abstract_inverted_index:{Stars:[0],follow:[1],orbital:[2],mechanics:[3]}}]});
     return Response.json({results:Array.from({length:6},(_,i)=>({id:'https://openalex.org/W'+marker+i,title:'SYNTHETIC research lead '+i,publication_year:2025,abstract_inverted_index:{Synthetic:[0],community:[1],education:[2],evidence:[3],requires:[4],local:[5],verification:[6]}}))});
+   }
+   if(target.origin==='https://api.grants.gov'){
+    officialReads++;
+    if(target.pathname==='/v1/api/search2')return Response.json({errorcode:0,data:{oppHits:[{id:123,title:'Dental equipment source record',agencyName:'Synthetic agency',oppStatus:'posted'}]}});
+    assert.equal(target.pathname,'/v1/api/fetchOpportunity');return Response.json({errorcode:0,data:{synopsis:{synopsisDesc:'Dental equipment capacity is a synthetic program purpose, not applicant eligibility.',applicantTypes:[{description:'Source-listed organization class'}]}}});
+   }
+   if(target.origin==='https://www.bettersciencelab.com'){
+    peerPosts++;assert.equal(target.pathname,'/api/v1/connect/public-literature-review');const wire=JSON.parse(String(init?.body));
+    assert.equal(wire.version,'dis-public-literature/v1');assert.equal(wire.question,'Which synthetic implementation strategies support community education outcomes?');
+    assert.ok(wire.sources.every((source:any)=>source.url.startsWith('https://openalex.org/')));
+    return Response.json({version:wire.version,requestId:wire.requestId,state:'REVIEW_DRAFT',provider:'Anthropic',model:'claude-synthetic',responseId:'synthetic-peer',framingReceived:true,answer:'Unsupported decisive claim must disappear. A preliminary interpretation still requires independent source review [S1].'});
    }
    assert.equal(target.origin,'https://openrouter.ai');
    if(target.pathname==='/api/v1/models'){
@@ -52,15 +65,48 @@ test('registered public inference separates callers, preserves depth and refuses
    assert.equal(body.model,env.AI_GATEWAY_MODEL);assert.equal(body.provider.allow_fallbacks,false);assert.equal(body.provider.max_price.prompt,0);assert.equal(body.provider.data_collection,'deny');
    if(mode==='reject')return Response.json({error:'synthetic refusal'},{status:429});
    if(mode==='disconnect')throw Error('synthetic uncertain dispatch');
-   return Response.json({id:'synthetic-response-'+posts,model:'openai/synthetic',usage:mode==='unknown-cost'?{}:{cost:0},choices:[{finish_reason:mode==='partial'?'length':'stop',message:{content:mode==='bad-citation'?'An unsupported fixture answer [S999].':'A preliminary fixture conclusion needs local verification [S1].'}}]});
+   assert.match(body.messages[0].content,/Return only one JSON object/);assert.match(body.messages[1].content,/Original public question:/);
+   const passage=String(body.messages[1].content).match(/\[(S\d+)\][^\n]*\n([^\n]+)/)!;
+   const blocks=[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:mode==='bad-citation'?'S999':passage[1],quote:mode==='unsupported-claim'?'A fabricated decisive passage not present in the source.':passage[2]}]}];
+   if(mode==='uncited-addition')blocks.push({kind:'answer',text:'Unsupported decisive claim must disappear.',citations:[]});
+   return Response.json({id:'synthetic-response-'+posts,model:'openai/synthetic',usage:mode==='unknown-cost'?{}:{cost:0},choices:[{finish_reason:mode==='partial'?'length':'stop',message:{content:mode==='plain-answer'?'A plain old-format answer with a known source [S1].':JSON.stringify({blocks})}}]});
   }) as typeof fetch;
   await t.test('origin, identifier, request ID and consent failures happen before scholarly or provider egress',async()=>{
    for(const [patch,status] of [[{allowExternalResearch:false},403],[{prompt:'Patient MRN: A219303 treatment question'},400],[{requestId:'invalid'},400],[{depth:'Quick',prompt:'a'.repeat(1001)},400]] as Array<[Record<string,unknown>,number]>)assert.equal((await post(patch)).status,status);
    assert.equal((await post({},newCookie(),'https://foreign.test')).status,403);assert.equal(gets+posts+catalogs,0);assert.equal(authCalls,0);
   });
+  await t.test('general grant-process question receives reviewed official guidance without external consent or egress',async()=>{
+   const before=gets+posts+catalogs;
+   const prompt='How could a small organization find, win, and sustainably deliver more competitive grant opportunities?';
+   const response=await post({prompt,allowExternalResearch:false}),body=await response.json();
+   assert.equal(response.status,200);assert.equal(body.state,'REVIEWED_GENERAL_GUIDANCE');
+   assert.equal(body.guidance.sources.length,4);assert.equal(body.guidance.steps.length,4);
+   assert.match(body.guidance.limits,/No current grant opportunities were searched or verified/);
+   assert.equal(body.deliberation,undefined);assert.equal(body.modelProvenance.models.length,0);
+   assert.equal(gets+posts+catalogs,before);
+   const specific=await post({prompt:'Which grants are currently open in Texas?',allowExternalResearch:false});
+   assert.equal(specific.status,422);assert.equal((await specific.json()).code,'AUTHORITATIVE_SOURCE_REQUIRED');
+   assert.equal(gets+posts+catalogs,before);
+   const registration=await (await post({prompt:'How does my nonprofit register for a federal grant?',allowExternalResearch:false})).json();
+   assert.equal(registration.state,'REVIEWED_GENERAL_GUIDANCE');assert.match(registration.guidance.scope,/registration procedure only/);assert.equal(gets+posts+catalogs,before);
+  });
+  await t.test('official-source decisions return a precise non-answer before identity, scholarly egress or quota work',async()=>{
+   const before={gets,posts,catalogs,authCalls};
+   const beforeReservations=(await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows;
+   for(const prompt of ['How can a Canadian nonprofit find grants?','Is our nonprofit eligible for this grant?','Where can I find a dental clinic near me?','What laws apply to a nonprofit in Kenya?','What grants can pay for dental equipment for a nonprofit in Georgia?','Which clinics accept Medicaid in Harris County?']){
+    const response=await post({prompt}),body=await response.json();
+    assert.equal(response.status,422);assert.equal(body.state,'AUTHORITATIVE_SOURCE_REQUIRED');
+    assert.match(body.notice,/No source search or model request was made/);assert.ok(Array.isArray(body.primary));assert.ok(Array.isArray(body.red));assert.ok(Array.isArray(body.stages));assert.equal(typeof body.assurance,'string');assert.deepEqual(body.sourceAudit.searchedScopes,[]);
+    assert.equal(body.deliberation,undefined);assert.equal(body.quota,undefined);
+   }
+   assert.deepEqual({gets,posts,catalogs,authCalls},before);
+   assert.deepEqual((await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows,beforeReservations);
+  });
   await t.test('two browsers receive independent allowances and retries do not invoke twice',async()=>{
    const firstCookie=newCookie(),secondCookie=newCookie(),requestId=randomUUID();
    const first=await post({requestId},firstCookie),answer=await first.json();assert.equal(answer.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');assert.equal(answer.cost.reportedUsd,0);assert.equal(answer.quota.callerRemainingAtReservation,1);
+   assert.equal(answer.capacity.evidenceScope,'RETRIEVED_ABSTRACTS_ONLY');assert.equal(answer.citations.checked,PUBLIC_CLAIM_CHECK_LABEL);assert.equal(answer.citations.claimSupport,'NOT_INDEPENDENTLY_VERIFIED');
+   assert.equal(answer.deliberation.primaryA,answer.claimAudit.renderedAnswer);assert.equal(answer.deliberation.synthesis,answer.claimAudit.renderedAnswer);assert.match(answer.deliberation.synthesis,/Unverified interpretation/);
    assert.equal((await (await post({},secondCookie)).json()).state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');
    const before=posts,replay=await post({requestId},firstCookie);assert.equal(replay.status,409);assert.equal((await replay.json()).state,'REQUEST_ALREADY_RECORDED');assert.equal(posts,before);
    assert.equal((await post({},firstCookie)).status,200);const exhausted=await post({},firstCookie);assert.equal(exhausted.status,429);assert.equal((await exhausted.json()).state,'PUBLIC_CALLER_DAILY_LIMIT');
@@ -92,7 +138,38 @@ test('registered public inference separates callers, preserves depth and refuses
    const before=posts;await db.exec('ALTER TABLE dis_public_inquiry_control RENAME TO fixture_held_control');
    assert.equal((await post()).status,503);assert.equal(posts,before);await db.exec('ALTER TABLE fixture_held_control RENAME TO dis_public_inquiry_control');
    const cookie=newCookie();mode='partial';const partial=await (await post({},cookie)).json();assert.equal(partial.state,'INCOMPLETE');assert.equal(partial.quota.state,'COMPLETED');assert.equal(partial.deliberation,undefined);
-   mode='bad-citation';const invalid=await (await post({},cookie)).json();assert.equal(invalid.state,'CITATION_REVIEW_REQUIRED');assert.equal(invalid.deliberation,undefined);assert.equal((await post({},cookie)).status,429);mode='answer';
+   mode='bad-citation';const invalid=await (await post({},cookie)).json();assert.equal(invalid.state,'CLAIM_SUPPORT_REVIEW_REQUIRED');assert.equal(invalid.deliberation,undefined);assert.equal((await post({},cookie)).status,429);mode='answer';
+  });
+  await t.test('unrelated sources are excluded before catalog, inference or quota reservation',async()=>{
+   const beforePosts=posts,beforeCatalogs=catalogs,beforeRows=(await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows;
+   mode='unrelated';const response=await (await post()).json();mode='answer';
+   assert.equal(response.state,'EVIDENCE_INSUFFICIENT');assert.equal(response.sources.length,0);assert.ok(response.sourceAudit.candidates.every((row:any)=>row.decision==='EXCLUDED'));
+   assert.equal(posts,beforePosts);assert.equal(catalogs,beforeCatalogs);assert.deepEqual((await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows,beforeRows);
+  });
+  await t.test('claim passage mismatch and old-format plain answers are withheld without releasing executed capacity',async()=>{
+   const cookie=newCookie();
+   for(const failure of ['unsupported-claim','plain-answer']){mode=failure;const response=await (await post({},cookie)).json();assert.equal(response.state,'CLAIM_SUPPORT_REVIEW_REQUIRED');assert.equal(response.deliberation,undefined);assert.equal(response.quota.state,'COMPLETED');}
+   assert.equal((await post({},cookie)).status,429);mode='answer';
+   mode='uncited-addition';const qualified=await (await post()).json();mode='answer';assert.equal(qualified.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');assert.equal(qualified.claimAudit.omittedCount,1);assert.ok(!JSON.stringify(qualified).includes('Unsupported decisive claim must disappear.'));
+  });
+  await t.test('explicit federal discovery uses only the official adapter, with source scope and unverified applicability',async()=>{
+   const before={gets,posts,officialReads};
+   const response=await (await post({prompt:'Find U.S. federal grants for dental equipment.'})).json();
+   assert.equal(response.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');assert.equal(response.sourceAudit.intent,'OFFICIAL_FUNDING');assert.equal(response.sourceAudit.requestedScope.jurisdiction,'US_FEDERAL_EXPLICIT');
+   assert.equal(response.capacity.evidenceScope,'RETRIEVED_PUBLIC_RECORD_EXCERPTS_ONLY');assert.deepEqual(response.scholarlyQueries,[]);assert.equal(response.sources[0].url,'https://www.grants.gov/search-results-detail/123');
+   assert.equal(gets,before.gets);assert.equal(posts,before.posts+1);assert.equal(officialReads,before.officialReads+2);
+  });
+  await t.test('peer wire stays literature-only and its uncited prose is withheld rather than treated as verified evidence',async()=>{
+   process.env.DIS_PUBLIC_RESEARCH_TOKEN='p'.repeat(43);process.env.DIS_PUBLIC_RESEARCH_PROVIDERS='Anthropic';
+   const before={posts,officialReads,peerPosts},beforeRows=(await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows;
+   const blocked=await (await post({prompt:'Find U.S. federal grants for dental equipment.',reviewProvider:'Anthropic',allowRpliceReview:true})).json();
+   assert.equal(blocked.state,'PEER_SOURCE_SCOPE_UNAVAILABLE');assert.equal(officialReads,before.officialReads);assert.equal(peerPosts,before.peerPosts);assert.deepEqual((await db.query('SELECT count(*)::int AS count FROM dis_public_inquiry_requests')).rows,beforeRows);
+   const peer=await (await post({reviewProvider:'Anthropic',allowRpliceReview:true})).json();
+   assert.equal(peer.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');assert.equal(peer.claimAudit.format,'legacy');assert.equal(peer.claimAudit.state,'QUALIFIED_DRAFT');assert.equal(peer.claimAudit.omittedCount,1);
+   assert.match(peer.deliberation.synthesis,/Unverified interpretation/);assert.ok(!JSON.stringify(peer).includes('Unsupported decisive claim must disappear.'));assert.equal(peer.deliberation.primaryA,peer.claimAudit.renderedAnswer);assert.equal(posts,before.posts);assert.equal(peerPosts,before.peerPosts+1);
+   mode='paid';const backup=await (await post({prompt:'Find U.S. federal grants for dental equipment.',backupProvider:'Anthropic',allowRpliceReview:true})).json();mode='answer';
+   assert.equal(backup.state,'PEER_SOURCE_SCOPE_UNAVAILABLE');assert.equal(backup.quota,undefined);assert.equal(peerPosts,before.peerPosts+1);
+   delete process.env.DIS_PUBLIC_RESEARCH_TOKEN;delete process.env.DIS_PUBLIC_RESEARCH_PROVIDERS;
   });
   await t.test('unknown usage cost is not zero and ledger records no public question or answer',async()=>{
    mode='unknown-cost';const body=await (await post()).json();assert.equal(body.cost.reportedUsd,null);assert.equal(body.cost.state,'USAGE_COST_UNKNOWN');mode='answer';
