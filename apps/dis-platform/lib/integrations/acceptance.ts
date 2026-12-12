@@ -1,5 +1,5 @@
 /** Authenticated owner operations. Credentials and private provider response bodies never enter receipts. */
-import {createHash} from 'node:crypto';
+import {createHash,scryptSync} from 'node:crypto';
 import type {Queryable} from '../organizations/database';
 import {OrganizationError,lockOrganization,membership,uuid} from '../organizations/service';
 import {captureDriveSnapshot,driveReadiness,parseDriveLink,DriveIntakeError,type DriveSnapshot} from './google-drive';
@@ -26,8 +26,13 @@ export function integrationBinding(p:IntegrationProvider,org:string,env:Environm
  const sourceRevision=(env.RAILWAY_GIT_COMMIT_SHA||env.DIS_SOURCE_REVISION||'').toLowerCase();
  if(!validIdentity(environmentId)||!validIdentity(deploymentId)||!/^[a-f0-9]{40}$/.test(sourceRevision))return {configured,binding:null};
  // Nonpublic hash binds configuration changes, including credential rotation. No values are returned.
- const configurationSha256=hash({provider:p,organizationId:org,origin:env.DIS_PUBLIC_ORIGIN||'',credentials:p==='cms_marketplace'?
-  [env.CMS_MARKETPLACE_API_KEY?.trim()||'']:[env.DIS_GOOGLE_DRIVE_ORGANIZATION_ID?.toLowerCase()||'',env.DIS_GOOGLE_DRIVE_FOLDER_ID||'',env.DIS_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL||'',env.DIS_GOOGLE_DRIVE_PRIVATE_KEY?.replace(/\\n/g,'\n')||'']});
+ const publicScope={purpose:'panorama-integration-config-v2',provider:p,organizationId:org,environmentId,deploymentId,origin:env.DIS_PUBLIC_ORIGIN||''};
+ const credentialMaterial=p==='cms_marketplace'?
+  [env.CMS_MARKETPLACE_API_KEY?.trim()||'']:[env.DIS_GOOGLE_DRIVE_ORGANIZATION_ID?.toLowerCase()||'',env.DIS_GOOGLE_DRIVE_FOLDER_ID||'',env.DIS_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL||'',env.DIS_GOOGLE_DRIVE_PRIVATE_KEY?.replace(/\\n/g,'\n')||''];
+ // A deterministic, domain-separated expensive derivation binds rotation
+ // without exposing credential material or retaining a cheap secret digest.
+ // Previous binding identifiers deliberately become stale.
+ const configurationSha256=scryptSync(JSON.stringify(credentialMaterial),JSON.stringify(publicScope),32).toString('hex');
  return {configured,binding:{environmentId:environmentId!,deploymentId:deploymentId!,sourceRevision,configurationSha256,protocol:INTEGRATION_ACCEPTANCE_VERSION}};
 }
 function rowBinding(row:any):AcceptanceBinding{return {environmentId:row.environment_id,deploymentId:row.deployment_id,sourceRevision:row.source_revision,configurationSha256:row.configuration_sha256,protocol:row.protocol};}

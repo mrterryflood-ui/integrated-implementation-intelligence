@@ -55,7 +55,7 @@ test("public design evidence separates supported rationale, source limits and ca
 });
 
 test("each current public page and Core-5 entry has an explicit mapping", () => {
-  for (const path of ["/", "/marketplace", "/privacy", "/tour", "/workspace", "/workspace/case", "/council", "/rosetta", "/planning", "/integrations", "/coverage", "/collaborate", "/research-program", "/research-program/method-validation", "/research-program/evidence-action", "/decision-lab", "/showcase/connected-wraparound", "/showcase/wichita-wraparound", "/realty-atlas"]) {
+  for (const path of ["/", "/marketplace", "/privacy", "/tour", "/workspace", "/workspace/case", "/voices/review", "/council", "/rosetta", "/planning", "/integrations", "/coverage", "/collaborate", "/research-program", "/research-program/method-validation", "/research-program/evidence-action", "/decision-lab", "/showcase/connected-wraparound", "/showcase/wichita-wraparound", "/realty-atlas"]) {
     assert.equal(getPageEvidence(path).pathPrefix, path, `Missing deliberate mapping: ${path}`);
   }
   const uncited = getPageEvidence("/decision-lab");

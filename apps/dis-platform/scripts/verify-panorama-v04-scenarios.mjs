@@ -135,7 +135,7 @@ try {
       if (new Set(links.map(x => x.id)).size !== links.length) issues.push('Duplicate primary/related pathway.');
       if (links.some(x => !/^(?:\/(?!\/)|#)/.test(x.href))) issues.push('Untrusted route destination.');
       if (result.safety !== 'routine' && (result.primary !== null || result.related.length !== 0)) issues.push('Safety route did not bypass discovery.');
-      if (/PRIVATE-MARKER|<script>|example\.invalid/.test(JSON.stringify(result))) issues.push('Untrusted input was echoed into routing output.');
+      if (/PRIVATE-MARKER|<script\b|example\.invalid/i.test(JSON.stringify(result))) issues.push('Untrusted input was echoed into routing output.');
       if (!/not clinical triage/.test(result.limits)) issues.push('Clinical-validation limitation absent.');
       if (!Object.values(defaultOptionalPermissions()).every(value => value === false)) issues.push('Optional permission default is on.');
       if (scenario.id === 'elena' && result.mentionedRoles.join('|') !== 'Veteran|Single parent|Community health worker') issues.push('Overlapping self-described roles were lost.');

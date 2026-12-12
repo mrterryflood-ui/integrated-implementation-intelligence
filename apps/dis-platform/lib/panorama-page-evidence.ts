@@ -237,6 +237,16 @@ const methodLimit = "DIS, MAP–GAP, MAGNET, Rosetta, SALP and Council names des
 
 export const PANORAMA_PAGE_EVIDENCE: PageEvidence[] = [
   {
+    pathPrefix: "/voices/review",
+    title: "Review community contributions with accountability",
+    summary: "Community Voices retains attributed experience separately from verified research.",
+    designRationale: "Product decision: only the owner or an approved moderator may publish submitted contributions through the existing review queue.",
+    drivers: ["Lived experience", "Scoped moderation", "Source and decision accountability"],
+    sources: [],
+    limitations: ["A submitted or approved contribution is not independently verified testimony, clinical evidence or evidence of a program outcome.", "Actual moderation and participant acceptance require separate live verification."],
+    status: "pilot",
+  },
+  {
     pathPrefix: "/",
     title: "A useful first step, with the reasoning in view",
     summary: "Begin with what matters to you, then inspect the reasons, sources and limits behind the experience.",

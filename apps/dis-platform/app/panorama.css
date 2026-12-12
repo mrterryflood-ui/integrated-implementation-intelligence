@@ -75,3 +75,11 @@
 @media(prefers-reduced-motion:reduce){.panorama-home *,.panorama-evidence *,.panorama-marketplace *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media(forced-colors:active){.panorama-home button,.panorama-marketplace button,.panorama-primary,.panorama-status,.panorama-resource-card,.panorama-evidence details{border:1px solid CanvasText!important}.panorama-status{color:CanvasText!important}}
 @media print{.panorama-nav,.dis-persistent-search,.journey-navigation,.panorama-inquiry form,.panorama-intents,.panorama-actions{display:none!important}.panorama-home,.panorama-evidence{background:white;color:black}.panorama-hero,.panorama-section,.panorama-evidence{padding:20px 0;display:block}.panorama-evidence details{display:block}.panorama-workspaces,.panorama-resource-grid{grid-template-columns:1fr 1fr}.panorama-source-list li,.panorama-resource-card{break-inside:avoid}}
+
+/* Reconciled dark homepage and light first-contact instrument: scope colors and
+   box sizing to the embedded tool rather than overriding either product theme. */
+.dis-home .panorama-inquiry{color:var(--pan-ink);font-family:system-ui,sans-serif;box-sizing:border-box;overflow-wrap:anywhere}
+.dis-home .panorama-inquiry *{box-sizing:border-box;min-width:0}
+.dis-home .panorama-inquiry a:not(.panorama-primary){color:var(--pan-teal);text-decoration:underline}
+.dis-home .panorama-inquiry :focus-visible{outline:3px solid #9a691e;outline-offset:3px}
+.dis-home .panorama-inquiry textarea{max-width:100%}

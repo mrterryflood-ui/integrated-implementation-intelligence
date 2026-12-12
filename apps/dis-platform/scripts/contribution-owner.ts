@@ -1,7 +1,7 @@
 /** Deliberate operator action. No web endpoint or application self-bootstrap.
  * Identity/authority evidence must be verified by the operator beforehand. */
 import {createHash} from 'node:crypto';
-import {readFileSync,statSync} from 'node:fs';
+import {openSync,fstatSync,readSync,closeSync,constants} from 'node:fs';
 import {basename,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {Client} from 'pg';
@@ -53,10 +53,20 @@ export async function executeOwnerAuthority(db:Queryable,raw:unknown,expectedDig
   return{schema:'dis-contribution-owner-receipt-v1',requestSha256:plan.requestSha256,sourceRevision:request.sourceRevision,organizationId:request.organizationId,rootId:row.id,subjectSha256:plan.subjectSha256,applied,readbackMatched:true,identityEvidenceAuthenticatedByThisTool:false,credentialValuesReturned:false};
  }catch(error){await db.query('ROLLBACK').catch(()=>{});throw error;}
 }
+/** Read the exact opened private regular file, never a path reopened after validation. */
+export function readOwnerAuthorityRequest(file:string){
+ const fd=openSync(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{
+  const info=fstatSync(fd);insist(info.isFile()&&info.size>0&&info.size<=8192&&(info.mode&0o077)===0,'PRIVATE_OWNER_REQUEST_FILE_REQUIRED');
+  const buffer=Buffer.alloc(8193);let used=0;while(used<buffer.length){const n=readSync(fd,buffer,used,buffer.length-used,null);if(!n)break;used+=n;}
+  const final=fstatSync(fd);insist(used===info.size&&used<=8192&&final.size===info.size&&final.mtimeMs===info.mtimeMs&&final.ctimeMs===info.ctimeMs,'PRIVATE_OWNER_REQUEST_FILE_CHANGED');
+  return ownerAuthorityRequest(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,used))));
+ }finally{closeSync(fd);}
+}
 async function main(){
  insist(process.argv.length<=3,'OWNER_ARGUMENTS_INVALID');const mode=process.argv[2]??'plan';insist(['plan','apply','verify'].includes(mode),'OWNER_MODE_INVALID');
- const file=process.env.DIS_OWNER_AUTHORITY_REQUEST;insist(file,'OWNER_REQUEST_FILE_REQUIRED');const info=statSync(file);insist(info.isFile()&&info.size<=8192&&(info.mode&0o077)===0,'PRIVATE_OWNER_REQUEST_FILE_REQUIRED');
- const request=ownerAuthorityRequest(JSON.parse(readFileSync(file,'utf8')));if(mode==='plan'){console.log(JSON.stringify(ownerAuthorityPlan(request)));return;}
+ const file=process.env.DIS_OWNER_AUTHORITY_REQUEST;insist(file,'OWNER_REQUEST_FILE_REQUIRED');
+ const request=readOwnerAuthorityRequest(file);if(mode==='plan'){console.log(JSON.stringify(ownerAuthorityPlan(request)));return;}
  const expected=process.env.DIS_OWNER_AUTHORITY_SHA256;insist(expected===ownerAuthorityPlan(request).requestSha256,'REVIEWED_OWNER_REQUEST_DIGEST_REQUIRED');
  insist(process.env.DIS_EXECUTION_SOURCE_SHA===request.sourceRevision,'OWNER_SOURCE_BINDING_REQUIRED');
  const connectionString=approvedDatabaseUrl(process.env.DIS_MIGRATION_DATABASE_URL);const client=new Client({connectionString,connectionTimeoutMillis:8000});

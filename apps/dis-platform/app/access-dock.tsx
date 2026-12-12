@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {usePathname} from 'next/navigation';
 
 /** Always-available assistance on every page:
  *  - Ask AI: a persistent assistant entry that carries the question to the
@@ -17,11 +18,13 @@ const T={
 function load():Prefs{try{return{...DEFAULT,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{return DEFAULT;}}
 
 export default function AccessDock(){
+ const pathname=usePathname();
+ const [hasJourneySkip,setHasJourneySkip]=useState(false);
  const [p,setP]=useState<Prefs>(DEFAULT),[ready,setReady]=useState(false),[panel,setPanel]=useState<'none'|'ask'|'access'>('none'),[speaking,setSpeaking]=useState(false),[q,setQ]=useState('');
  const [canSpeak,setCanSpeak]=useState(false);const inputRef=useRef<HTMLTextAreaElement>(null);
- useEffect(()=>{setP(load());setReady(true);setCanSpeak('speechSynthesis' in window);
-  // Give the skip link a target on every page.
-  if(!document.getElementById('main-content')){const m=document.querySelector('main');if(m){m.id='main-content';m.tabIndex=-1;}}},[]);
+ useEffect(()=>{setP(load());setReady(true);setCanSpeak('speechSynthesis' in window);},[]);
+ useEffect(()=>{const ownSkip=document.querySelector('a.journey-skip[href="#journey-main"]');const journeyMain=document.getElementById('journey-main');setHasJourneySkip(Boolean(ownSkip&&journeyMain));if(journeyMain&&ownSkip)return;
+  if(!document.getElementById('main-content')){const m=document.querySelector('main');if(m&&!m.id){m.id='main-content';m.tabIndex=-1;}}},[pathname]);
  useEffect(()=>{if(!ready)return;try{localStorage.setItem(KEY,JSON.stringify(p));}catch{}
   const h=document.documentElement;h.style.fontSize=p.size+'%';h.lang=p.lang;h.dataset.contrast=p.contrast?'high':'';h.dataset.calm=p.calm?'on':'';h.dataset.spacing=p.spacing?'on':'';
   window.dispatchEvent(new CustomEvent('panorama:lang',{detail:p.lang}));},[p,ready]);
@@ -37,7 +40,7 @@ export default function AccessDock(){
   if(location.pathname==='/'){window.dispatchEvent(new CustomEvent('dis:public-question',{detail:question}));location.hash='council';}else location.assign('/#council');
   setPanel('none');setQ('');};
  return <>
-  <a className="pw-skip" href="#main-content">{p.lang==='es'?'Saltar al contenido principal':'Skip to main content'}</a>
+  {!hasJourneySkip&&<a className="pw-skip" href="#main-content">{p.lang==='es'?'Saltar al contenido principal':'Skip to main content'}</a>}
   <div className="pw-dock" role="region" aria-label={t.dock}>
    {panel==='ask'&&<form className="pw-dock-panel" onSubmit={ask} aria-labelledby="pw-ask-title">
     <h2 id="pw-ask-title">{t.askTitle}</h2><p>{t.askHint}</p>

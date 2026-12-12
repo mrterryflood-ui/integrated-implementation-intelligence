@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,writeFileSync,symlinkSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
-import {ownerAuthorityRequest,ownerAuthorityPlan,executeOwnerAuthority} from '../scripts/contribution-owner';
+import {ownerAuthorityRequest,ownerAuthorityPlan,executeOwnerAuthority,readOwnerAuthorityRequest} from '../scripts/contribution-owner';
 import type {Queryable} from '../lib/organizations/database';
 const org='11111111-1111-4111-8111-111111111111';
 const request=()=>ownerAuthorityRequest({schema:'dis-contribution-owner-request-v1',sourceRevision:'a'.repeat(40),organizationId:org,subjectId:'synthetic-owner',authorityReference:'private-evidence/verified-owner-record',verifiedBy:'synthetic-verifier',verifiedAt:new Date(Date.now()-60000).toISOString(),expiresAt:null});
@@ -25,4 +27,16 @@ test('operator provisions exactly one verified request, reads back, remains idem
   assert.equal((await db.query<{n:number}>('SELECT count(*)::int AS n FROM dis_contribution_roots')).rows[0].n,1);
   await db.query("UPDATE dis_organization_members SET active=false WHERE organization_id=$1",[org]);await assert.rejects(executeOwnerAuthority(q,r,digest,'verify'),/OWNER_ACTIVE_MEMBERSHIP_REQUIRED/);
  }finally{await db.close();}
+});
+
+test('the operator request reader requires a bounded private regular file and rejects symlinks',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'panorama-owner-request-'));
+ try{
+  const file=join(dir,'request.json'),publicFile=join(dir,'public.json'),link=join(dir,'alias.json');
+  const expected=request();
+  writeFileSync(file,JSON.stringify(expected),{mode:0o600});assert.deepEqual(readOwnerAuthorityRequest(file),expected);
+  writeFileSync(publicFile,JSON.stringify(expected),{mode:0o644});assert.throws(()=>readOwnerAuthorityRequest(publicFile),/PRIVATE_OWNER_REQUEST_FILE_REQUIRED/);
+  symlinkSync(file,link);assert.throws(()=>readOwnerAuthorityRequest(link));
+  writeFileSync(file,'x'.repeat(8193));assert.throws(()=>readOwnerAuthorityRequest(file),/PRIVATE_OWNER_REQUEST_FILE_REQUIRED/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });

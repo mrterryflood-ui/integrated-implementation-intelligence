@@ -273,7 +273,7 @@ test('routing neither echoes sensitive text nor performs network requests', () =
     const result = routeFirstContact('childcare PRIVATE-MARKER-7429 <script>alert("attack")</script> https://example.invalid/?token=private');
     assert.equal(result.primary?.id, 'childcare');
     assert.equal(calls, 0);
-    assert.doesNotMatch(JSON.stringify(result), /PRIVATE-MARKER|<script>|example\.invalid|token=private/);
+    assert.doesNotMatch(JSON.stringify(result), /PRIVATE-MARKER|<script\b|example\.invalid|token=private/i);
     assert.match(result.limits, /No question or role is sent by this step/);
   } finally {
     globalThis.fetch = previousFetch;
