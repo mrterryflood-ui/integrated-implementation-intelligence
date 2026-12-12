@@ -1,0 +1,83 @@
+name: COF clause gate
+# AI review, authored by the DIS-RPLICE campaign loop (sprint S1529, ledger item M02).
+# Not qualified human scientific acceptance, not clinical acceptance, no patient benefit claimed or
+# measured. No human has adopted this workflow.
+#
+# WHY THIS FILE EXISTS. At main 3c90fed0 none of the sixteen workflow files in this repository runs
+# any validate_cof_*.cjs, so a pull request that changes a COF clause runs
+# research-fragmentation-contract.yml and passes green without the clause being validated. The
+# measure-gate chain that does exist ends at revision 0.8.1: validate_cof_measure_v08.cjs takes the
+# v0.6, v0.7 and v0.8 clause paths and its self-test D4 requires every 0.7 vocabulary to survive
+# byte-equal in the 0.8 clause, so that chain validates the 0.8 generation only. A leg that runs it
+# alone can be green while the shipped clause, cof-measure-clause.v0.13.json, is read by no
+# validator at all.
+#
+# WHAT THIS WORKFLOW ADDS. Two jobs, both dependency-free node scripts committed beside the clause:
+#   clause-identity  binds revision, clause_id and schema_version to each other and to the filename
+#   clause-chain     runs the field validator that matches the newest clause, and fails rather than
+#                    reporting green when no such validator exists
+#
+# EXPECTED STATE ON THE COMMIT THAT ADDS THIS FILE: clause-identity FAILS. The shipped
+# cof-measure-clause.v0.13.json declares clause_id "v0.12-cof-clause" and schema_version
+# "0.12-clause" beside revision "0.13.0". That failure is the gate doing its job: it is the defect
+# the M02 ledger item carries, and it clears when the 0.14.0 revision corrects the identity triple.
+# clause-chain is expected to pass on v0.13 and to report the 0.8 generation leg separately.
+#
+# SCOPE OF A GREEN RUN: gate mechanics only. Nothing here measures comparability, any county
+# quantity, or the pilot primary outcome -- completed diagnostic follow-up at 180 days after an
+# abnormal screening-indication colorectal test at Hinds 28049 and Harris 48201.
+
+on:
+  pull_request:
+    paths:
+      - 'research/fragmentation-harm/cof-measure-clause.v*.json'
+      - 'research/fragmentation-harm/validate_cof_*.cjs'
+      - 'research/fragmentation-harm/check_cof_clause_identity.cjs'
+      - 'research/fragmentation-harm/run_cof_clause_chain.cjs'
+      - '.github/workflows/cof-clause-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'research/fragmentation-harm/cof-measure-clause.v*.json'
+      - 'research/fragmentation-harm/validate_cof_*.cjs'
+      - 'research/fragmentation-harm/check_cof_clause_identity.cjs'
+      - 'research/fragmentation-harm/run_cof_clause_chain.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cof-clause-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clause-identity:
+    name: Clause identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Bind every clause file to its own revision
+        run: node research/fragmentation-harm/check_cof_clause_identity.cjs research/fragmentation-harm
+
+  clause-chain:
+    name: Clause chain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Run the validator that matches the newest clause
+        run: node research/fragmentation-harm/run_cof_clause_chain.cjs research/fragmentation-harm
