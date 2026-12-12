@@ -1,0 +1,37 @@
+{
+  "reason": "Preserve original tool output byte-for-byte, including trailing whitespace and blank lines, without treating generated console logs as edited source text. Reproducible gzip with mtime=0. Existing raw scanner archives remain unchanged.",
+  "entries": [
+    {
+      "logicalRawPath": "docs/assurance/panorama-v04-ci-initial/candidate-browser-48055191059-147438793204.log",
+      "storedPath": "docs/assurance/panorama-v04-ci-initial/candidate-browser-48055191059-147438793204.log.gz",
+      "rawBytes": 32404,
+      "rawSha256": "08a263144a86f05bde97e36a9e517568259f9398cf2f483cc3b6b1d9c81bf58b",
+      "compressedBytes": 8546,
+      "compressedSha256": "5187e9dc68a89e3e656b86fa56c2f13ef975ec39aad475c36e630d04d8a47c76"
+    },
+    {
+      "logicalRawPath": "docs/assurance/panorama-v04-hounddog-changed-source-20261208.txt",
+      "storedPath": "docs/assurance/panorama-v04-hounddog-changed-source-20261208.txt.gz",
+      "rawBytes": 4106,
+      "rawSha256": "4bd65bfdee83a0a6b126d3ff7ace69211982184af76bdc791179561681785ff8",
+      "compressedBytes": 632,
+      "compressedSha256": "cfa73974b022b443303cd13ae95f07b245ca61d168ec15095002b4763b2a614b"
+    },
+    {
+      "logicalRawPath": "docs/assurance/panorama-v04-hounddog-console-20261208.txt",
+      "storedPath": "docs/assurance/panorama-v04-hounddog-console-20261208.txt.gz",
+      "rawBytes": 10268,
+      "rawSha256": "e457037987dba8529a6a0aeb18f40d99e17df572fc1515f7126fbc7d76ae3b68",
+      "compressedBytes": 1049,
+      "compressedSha256": "1ea78a517ad15d770cdd84032fe590396447bfff46a04575a7758dcc203563c6"
+    },
+    {
+      "logicalRawPath": "docs/assurance/panorama-v04-hounddog-r2-delta-20261208.txt",
+      "storedPath": "docs/assurance/panorama-v04-hounddog-r2-delta-20261208.txt.gz",
+      "rawBytes": 2561,
+      "rawSha256": "3afbf6b928e41b2a6d325a80eff3609a0ebd6c84c51727a6e1e2cc2749a46c98",
+      "compressedBytes": 522,
+      "compressedSha256": "2470e76c560e33f13975becd90a7cc8af4d042ea893ac0d083dc0c650937ebb4"
+    }
+  ]
+}

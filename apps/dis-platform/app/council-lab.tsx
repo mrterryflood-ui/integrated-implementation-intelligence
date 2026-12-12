@@ -146,6 +146,7 @@ export default function CouncilLab({privateReady=false,authenticated=false,publi
  useEffect(()=>()=>{requestRevision.current++;request.current?.abort()},[]);
  // A question typed in the site-wide bar ("Ask now, no sign-in") arrives here.
  // It only fills the question box; nothing is sent until the person convenes.
+ useEffect(()=>{const receive=(event:Event)=>{const detail=(event as CustomEvent).detail;if(!detail||typeof detail.question!=="string")return;const targetDepth=["Quick","Standard","Deep","Research"].includes(detail.depth)?detail.depth:"Standard";const checked=publicQuestion(detail.question,targetDepth);if(!checked.ok){setError(checked.message);return;}setPrompt(checked.question);setDepth(targetDepth);setAllowExternalResearch(false);setAllowRpliceReview(false);};window.addEventListener("panorama:public-question",receive);return()=>window.removeEventListener("panorama:public-question",receive);},[]);
  useEffect(()=>{const take=(value:unknown)=>{if(typeof value==="string"&&value.trim())setPrompt(value.trim().slice(0,10000));};
   try{const pending=sessionStorage.getItem("dis:public-question");if(pending){sessionStorage.removeItem("dis:public-question");take(pending);}}catch{}
   const listen=(event:Event)=>{take((event as CustomEvent).detail);try{sessionStorage.removeItem("dis:public-question");}catch{}};

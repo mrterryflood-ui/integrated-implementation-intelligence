@@ -1,0 +1,31 @@
+{
+  "kind": "PUBLIC_DIRECTORY_COVERAGE_DIAGNOSTIC",
+  "startedAt": "2026-12-08T12:12:55.979Z",
+  "sourceRepository": "mrterryflood-ui/childcorelearning",
+  "reviewedSourceRevision": "ee3f5ad5676fa8769c120325a79f50dd367bc00a",
+  "receiverDeploymentVerified": false,
+  "endpoint": "https://acoustic-gull-63.convex.cloud/api/query",
+  "query": {
+    "path": "public:searchAllProvidersByZip",
+    "args": {
+      "zipCode": "78653"
+    },
+    "format": "json"
+  },
+  "privacy": "One fixed public read for the fictional acceptance persona ZIP. No identity, household, profile, credential, child or family record requested. Only counts and response fingerprint retained.",
+  "limits": [
+    "This tests a bounded public directory query, not the underlying table counts.",
+    "Postal ZIP is not a county, Census ZCTA or provider service-area determination.",
+    "The source applies public visibility after bounded table scans; complete coverage remains unknown.",
+    "HTTP success does not establish a deployed source revision, an available opening or eligibility."
+  ],
+  "httpStatus": 200,
+  "responseSha256": "9bbd193fe61b14cba4b511ec35ffd256d897ad4a7360f837a94a4600b138f371",
+  "responseBytes": 92,
+  "sourceStatus": "success",
+  "communityProviderCount": 0,
+  "inHomeProviderCount": 0,
+  "reportedTotal": 0,
+  "result": "BOUNDED_PUBLIC_QUERY_COMPLETED",
+  "finishedAt": "2026-12-08T12:13:01.858Z"
+}

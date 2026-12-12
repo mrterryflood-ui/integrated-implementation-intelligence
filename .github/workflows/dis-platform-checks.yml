@@ -76,7 +76,7 @@ jobs:
     # avoid repeated apt/browser installation and the prior cancelled runner gate.
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
-    timeout-minutes: 18
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/dis-platform
@@ -100,6 +100,7 @@ jobs:
       - name: Verify browser and native fixture dependencies
         run: node -e 'const { chromium, webkit } = require("playwright"); if (!chromium || !webkit) process.exit(1); for (const name of ["esbuild", "tsx", "@electric-sql/pglite", "jszip", "pptxgenjs"]) require.resolve(name)'
       - name: Build exact candidate with private identity intentionally unavailable
+        id: candidate-build
         run: |
           test "$(git rev-parse HEAD)" = "$DIS_SOURCE_EXPECTED_SHA"
           npm run build
@@ -120,6 +121,7 @@ jobs:
         env:
           DIS_E2E_ARTIFACT_DIR: test-results/dis-candidate-browser/organization-native
       - name: Run real candidate Chromium and iPhone WebKit journeys
+        if: ${{ !cancelled() && steps.candidate-build.conclusion == 'success' }}
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/dis-candidate.log 2>&1 &
           SERVER_PID=$!
@@ -128,6 +130,8 @@ jobs:
             if curl -fsS http://127.0.0.1:3000/ > /dev/null; then break; fi
             sleep 1
           done
+          node tests/e2e/panorama-v04.mjs
+          DIS_E2E_PUBLIC_BASE_URL=http://127.0.0.1:3000 node --import tsx tests/e2e/connected-workstreams.mjs
           node tests/e2e/public-site.mjs
           node --import tsx tests/e2e/public-inquiry-ui.mjs
           node --import tsx tests/e2e/council-stakeholder-journey.mjs

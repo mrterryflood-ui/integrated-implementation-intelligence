@@ -1,0 +1,60 @@
+{
+  "schema": "panorama-v04-local-verification-v1",
+  "observedDate": "2026-12-08",
+  "sourceBase": "b2b89998bb1f75234161482111aa516988839aad",
+  "workingTreeCandidate": true,
+  "tests": {
+    "command": "node --import tsx --test --test-concurrency=2 --test-reporter=tap tests/*.test.ts",
+    "passed": 1554,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "durationMs": 130240.589835,
+    "initialAttemptRetained": true,
+    "initialAttempt": "Three navigation assertions failed; links restored without weakening tests. One quota-schema worker suffered allocator abort; isolated file22pass and full bounded-concurrency rerun1554pass. The initial process failure is retained, not a clinical, runtime or human claim."
+  },
+  "typecheck": "node node_modules/typescript/bin/tsc --noEmit passed",
+  "contracts": [
+    "shared operating contract2026-12-04.3 passed",
+    "federated evidence standard1.1 passed",
+    "stack agnostic engineering inquiry protocol0.1.0 passed"
+  ],
+  "productionBuild": {
+    "command": "DIS_HOST_PRODUCTION=1 NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next build",
+    "result": "passed",
+    "nextVersion": "16.4.6",
+    "buildOnly": true
+  },
+  "evaluationAuthorization": "DIS_EVAL_INACTIVE: no exact-head preview evaluation authorization; no protected evaluation was executed",
+  "logs": [
+    {
+      "file": "application-tests.log.gz",
+      "uncompressedSha256": "bfe66c2d6eedf545d87f42565b174239ae6a89875d9b18b1095d4e6d2aee329a",
+      "uncompressedBytes": 379097,
+      "bytes": 74918,
+      "sha256": "ae5e7c85bc5e33f11c6e93d40856ffd2ba2bf5b3ba9487dcbf5d1ec6f7da291a",
+      "encoding": "gzip; original output bytes preserved"
+    },
+    {
+      "file": "initial-application-tests.log.gz",
+      "uncompressedSha256": "26add8a9224f1f804e53ec7741a3b706c5791607fe8675525eef065f50d126f5",
+      "uncompressedBytes": 217202,
+      "bytes": 59365,
+      "sha256": "bbb2870d05a06813cf65216cc910e4d0882b39bbac89a1e1327eddab5e365f8f",
+      "encoding": "gzip; original output bytes preserved"
+    },
+    {
+      "file": "production-build.log.gz",
+      "uncompressedSha256": "b8ac76f11312520cf2ccd05faae6a110fea5a903f6ad7e1329159db6ff355fd7",
+      "uncompressedBytes": 3251,
+      "bytes": 997,
+      "sha256": "4008364dad6dd246ae914c38d5d0d13ed59a248030d00ed314f39cd7458b5da5",
+      "encoding": "gzip; original output bytes preserved"
+    }
+  ],
+  "limits": [
+    "Local tests/build do not deploy the application.",
+    "Source changed after build only for documented wording/test artifacts until final CI rebinds the commit.",
+    "No live database restoration, private identity, referral receiver, named equivalent approval, clinical validity or human outcome is established."
+  ]
+}

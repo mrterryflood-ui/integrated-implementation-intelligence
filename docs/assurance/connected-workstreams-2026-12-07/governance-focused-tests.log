@@ -1,0 +1,39 @@
+✔ Drive readiness discloses names and booleans, never credentials or live success (1.15894ms)
+✔ only canonical HTTPS Drive file links are accepted; no folder or arbitrary URL fetch (0.932146ms)
+✔ real RSA assertion signs the least-privilege read request; full text and stable version are hash-bound (8.162734ms)
+✔ missing configuration and wrong organization make zero outbound calls (0.671551ms)
+✔ source outside the exact intake, inaccessible, malformed or changed never yields a snapshot (15.205595ms)
+✔ bounded capture rejects permission failures, redirects, timeout, invalid JSON, invalid UTF-8 and oversized streams (11.780412ms)
+✔ binary export is complete private custody, not a text-extraction or safety claim (1.783942ms)
+▶ governed contribution SQL and service: privacy, immutable versions, authority, revocation and recovery
+  ✔ technical administrator cannot bootstrap owner authority (24.286658ms)
+  ✔ ambiguous new-draft retry preserves one private record and rejects changed retry content (7.15548ms)
+  ✔ private author content/history is unreadable to administrator and other tenants (5.759977ms)
+  ✔ racing writes preserve one version and reject a stale writer (7.878207ms)
+  ✔ submission requires explicit sharing; private client and missing SQL fields fail closed (15.666223ms)
+  ✔ submitted snapshot is immutable, accessible to the organization, isolated and idempotent (12.898171ms)
+  ✔ review is not approval; root/expiry/scope/current version are required (9.033313ms)
+  ✔ delegates cannot expand scope or delegate onward; root is read-only to app (4.477623ms)
+  ✔ approval and internal distribution are separate immutable attributable records (11.169901ms)
+  ✔ new draft version cannot inherit an old approval (13.236355ms)
+  ✔ revocation invalidates recorded distribution and prevents replay, preserving history (9.961909ms)
+  ✔ appeal and maintenance resolution preserve dissent; urgent author suspension works (16.570742ms)
+  ✔ Drive unknown, changed and revoked sources block exact approval; captured binary cannot leave author custody (83.267415ms)
+  ✔ authority expiring during Drive capture cannot use the transaction-start time to approve (321.29119ms)
+  ✔ database rollback and restart preserve exact snapshots and audit history (168.302279ms)
+  ✔ three independently seeded batches of 100 synthetic authority boundary trials (222.999204ms)
+  ✔ registered route uses current identity, real SQL, production hold, origin and actual streamed-byte limits (90.324249ms)
+  ✔ membership and root expiry/revocation are enforced at current reads and decisions (16.671762ms)
+✔ governed contribution SQL and service: privacy, immutable versions, authority, revocation and recovery (4782.946476ms)
+ℹ Synthetic authority batch seed=1907: 100/100 first-attempt denials matched; live/human acceptance not inferred.
+ℹ Synthetic authority batch seed=8243: 100/100 first-attempt denials matched; live/human acceptance not inferred.
+ℹ Synthetic authority batch seed=65521: 100/100 first-attempt denials matched; live/human acceptance not inferred.
+✔ contribution payload rejects caller-provided capture/authority evidence (0.364404ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5769.095304

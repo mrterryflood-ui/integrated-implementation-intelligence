@@ -4,6 +4,7 @@ import {useUser} from '@clerk/nextjs';
 import CommunityVoicesPanel from './community-voices-panel';
 import PanoramaStoryExplorer from './panorama-story-explorer';
 import MunicipalReference from './municipal-reference';
+import PanoramaFirstContact from './panorama-first-contact';
 import {perspectiveDetail,findCouncilStakeholder,findCouncilJourney,type CouncilStakeholderId,type CouncilJourneyId} from '../lib/council-stakeholder-journeys';
 import {CHANNELS,CHANNELS_ES,HERO_PHOTO,ROLES,ROLES_ES,STATUS_LABEL,STORY,STORY_ES,UI,type Channel,type Lang,type RoleId} from '../lib/panorama-channels';
 
@@ -97,6 +98,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
    </div>
   </section>
 
+  <div className="pw-row-wrap"><PanoramaFirstContact/></div>
   <MunicipalReference lang={lang}/>
 
   <PanoramaStoryExplorer lang={lang} perspective={perspective} additionalPerspectives={prefs.additionalPerspectives} storyId={prefs.storyId} onStory={id=>setPrefs(p=>({...p,storyId:id}))} onPerspective={id=>setPrefs(p=>({...p,perspective:id,role:perspectiveDetail(id).homeRole,additionalPerspectives:p.additionalPerspectives.filter(other=>other!==id)}))} onAdditional={ids=>setPrefs(p=>({...p,perspective,role:perspectiveDetail(perspective).homeRole,additionalPerspectives:ids}))}/>

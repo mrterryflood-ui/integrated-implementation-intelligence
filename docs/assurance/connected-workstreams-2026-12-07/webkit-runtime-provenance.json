@@ -1,0 +1,16 @@
+{
+  "package": "/workspace/scratch/bb77b2b73db0/assurance-tools/webkit-runtime/libwoff1_1.0.2-2+b2_amd64.deb",
+  "packageSha256": "628a2a993556027adaa4e93a675fee341e3d47d306db7f3811ff56ea84a42022",
+  "extraction": "/workspace/scratch/feaccba3d98f/panorama-build/.build-evidence/webkit-runtime",
+  "libraries": {
+    "libwoff2dec.so.1.0.2": "5d3391d91969ebb8d186b634cde99ab207263395d16ab33e947e4c3270ca0f05",
+    "libwoff2common.so.1.0.2": "f72fb76df5153184ff04379b4954ab17409a15ab70bb281c3c84964aeaa58599",
+    "libwoff2enc.so.1.0.2": "bc51ef53077854f3cd523c5bb96c80751b3531a978e0847b06c8fef7b5a918a5"
+  },
+  "lddMissing": [],
+  "offline": true,
+  "hostPackagesChanged": false,
+  "successfulLoadingMechanism": "Process-local LD_PRELOAD of libwoff2common.so.1.0.2 and libwoff2dec.so.1.0.2; bundled MiniBrowser replaces LD_LIBRARY_PATH",
+  "browserExecutableChanged": false,
+  "testAssertionsChanged": false
+}

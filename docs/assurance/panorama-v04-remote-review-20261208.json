@@ -1,0 +1,334 @@
+{
+  "schema": "panorama-v04-independent-remote-source-reconciliation-v1",
+  "recordedAt": "2026-12-08T12:02:41.676497+00:00",
+  "reviewer": "/root/infrastructure",
+  "status": "VERIFIED_SOURCE_BINDING",
+  "repository": "mrterryflood-ui/integrated-implementation-intelligence",
+  "pullRequest": 206,
+  "pullRequestUrl": "https://github.com/mrterryflood-ui/integrated-implementation-intelligence/pull/206",
+  "remoteCommit": "ff1bb1ea9c71a1e5a8e10439c9b4b5e4c8443aec",
+  "remoteTree": "1d1045aa2203fb5031dc3fdbf1da7a38a3dbf7be",
+  "remoteParents": [
+    "ca294ef6373f550447b9112544c01a6975121645",
+    "83ee339433180d4220854da5cbbdaadcaa620472"
+  ],
+  "remoteCommitVerification": {
+    "verified": false,
+    "reason": "unsigned"
+  },
+  "localCommit": "ff1bb1ea9c71a1e5a8e10439c9b4b5e4c8443aec",
+  "localTree": "1d1045aa2203fb5031dc3fdbf1da7a38a3dbf7be",
+  "priorLocalCandidate": "b65e137799313487803b930db8d1b9f1e2ef57e7",
+  "comparisonMethod": [
+    "Read remote Git commit metadata through the existing GitHub connector using the immutable full commit SHA.",
+    "Fetch all sixteen reviewed source files from that immutable SHA with base64 encoding.",
+    "Decode complete bytes locally and independently compute SHA-256 and Git blob SHA-1 with its length/type header.",
+    "Compare each result with the retained subsequent-review manifest, connector-reported blob SHA and current local file bytes.",
+    "Compare the remote Git tree identity with the current local HEAD tree.",
+    "Independently hash/decompress all three retained verification logs and read the full application TAP summary."
+  ],
+  "sourceReviewManifest": {
+    "file": "docs/assurance/panorama-v04-public-source-review-20261208.json",
+    "sha256": "c43cf4b84f082d25a5b84f8ca28343c13f5dc90b85478c7e734d40e94715147b",
+    "reviewSection": "subsequentReview",
+    "reviewRecordedAt": "2026-12-08T11:57:02.004725+00:00"
+  },
+  "sourceComparison": {
+    "filesCompared": 16,
+    "reviewedHashesMatched": 16,
+    "gitBlobsMatched": 16,
+    "localBytesMatched": 16,
+    "mismatches": [],
+    "files": [
+      {
+        "path": "apps/dis-platform/app/panorama-session.tsx",
+        "bytes": 1194,
+        "sha256": "3807b416f815a30a5700593c2696a7c9113b6f818b2534dd9de844a4a47df240",
+        "gitBlobSha": "3f67460831f0565577adaf01668f9341258cc40d",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "bytes": 9161,
+        "sha256": "bf2c39533ce1c24be6d120ff16aba03e1e3a8a4143a096d8d2f6752ea3328a77",
+        "gitBlobSha": "8fcc7301c839a49a772116a88e2e81543aafa0f0",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+        "bytes": 12606,
+        "sha256": "c292b489eafe7614db593993e5538474edd2c393812843d8d7dfea6bebe3241e",
+        "gitBlobSha": "3824799c21bb1ab23bb273579c9b7f121341b982",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/privacy/privacy-choices.tsx",
+        "bytes": 4072,
+        "sha256": "ab9a1a8b066174b0f0653e4f3cdfe675754813abc9cd5c2a6a7d4b83cdae07e2",
+        "gitBlobSha": "a97aa063e0aa8423ab0e92d2d0b79a2b4cca5470",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/privacy/page.tsx",
+        "bytes": 289,
+        "sha256": "c992bad52f364ff2a871fadab4fe42140837275c451ca5316d95be50dc3f8017",
+        "gitBlobSha": "7235da77b136d985b554d559f61df886e4133ee0",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/layout.tsx",
+        "bytes": 1571,
+        "sha256": "19a6b404baa9b0ec7b2b0505bddec7e8fa4ba3c26705dd12cf2be384f6fc482f",
+        "gitBlobSha": "1624f1987d2195d4bb44988e0443d40218cdd9c1",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/persistent-search.tsx",
+        "bytes": 998,
+        "sha256": "8a97fab70aef0785abcc54a613aff9e1564c937072abdab4d59274f983460641",
+        "gitBlobSha": "3664563750ea878786d564a5f9f92eeecd25a2d0",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/page.tsx",
+        "bytes": 9592,
+        "sha256": "2e6df779414a94cc3825810f2d9a3f5c54cafe79795bfa8d412e9fe2987f0269",
+        "gitBlobSha": "827b0313315d3c1cc2ac32d1f7fcdf1b5467b597",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/council-lab.tsx",
+        "bytes": 34212,
+        "sha256": "c97f9aea2c1db2465b82d47387b0716e4d96af2c79d9526e30f776634843975e",
+        "gitBlobSha": "159151728f2bd50d81c22d21158580baf0c94aa9",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+        "bytes": 14830,
+        "sha256": "b9421ac6bf0c4a5d170ca6e8d1777713933f8d24e66ae449ff4c969860f81258",
+        "gitBlobSha": "3c1bd924c2863835eab8aa14b565ee42bb8716c6",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/lib/ecosystem/core5-discovery.ts",
+        "bytes": 7985,
+        "sha256": "6b72cf77724c126451e66b70422d5d3a46a9bfb91bdc57e6f6c958074b6e620e",
+        "gitBlobSha": "fbc88cac912fefef6b26f181e82daf43dc8e8fde",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/api/marketplace/discovery/route.ts",
+        "bytes": 407,
+        "sha256": "f18c5c61ba87c1dbcdd7c5bef33a6584cc9b7509dca72cad1e3568f6f9d80774",
+        "gitBlobSha": "98221831dc4e003556d37cff8ba19d6d6bdc7f87",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+        "bytes": 3012,
+        "sha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+        "gitBlobSha": "c15a3fa1a581f87739605c041cd0fc9364bd73aa",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/tour/page.tsx",
+        "bytes": 4864,
+        "sha256": "19aa3d4eead19c39131283fa8aeda57d3f2034b3e331f6807ebdbb7a4c95fe74",
+        "gitBlobSha": "afa2a7be2b0fda9026a10e86f0aa6f61008650a4",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/lib/ecosystem/core5-discovery-response.ts",
+        "bytes": 8111,
+        "sha256": "a91beb560a131bb83cfd23fe3c32accc78546ca3bc426f7d59566124e59543df",
+        "gitBlobSha": "07b473abc527bdb738819bd5a66867b4a30e4fb6",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-anchor-navigation.tsx",
+        "bytes": 859,
+        "sha256": "9a46fd1decfe9ee36f92ee877f5052df0261511c1f13ee98fa4c9c5610a5a5fa",
+        "gitBlobSha": "71a7f192ec5c8c43365801a759d2322e0efd3775",
+        "gitBlobMatches": true,
+        "reviewMatches": true,
+        "localMatches": true
+      }
+    ]
+  },
+  "retainedVerification": {
+    "receipt": "docs/assurance/panorama-v04-local-verification/receipt.json",
+    "receiptSha256": "84e1f97192d4f1ba09308130820aaa877f3af0d02db906b07a6d71533af299c9",
+    "logDigests": [
+      {
+        "file": "docs/assurance/panorama-v04-local-verification/application-tests.log.gz",
+        "sha256": "ae5e7c85bc5e33f11c6e93d40856ffd2ba2bf5b3ba9487dcbf5d1ec6f7da291a",
+        "uncompressedSha256": "bfe66c2d6eedf545d87f42565b174239ae6a89875d9b18b1095d4e6d2aee329a",
+        "compressedBytes": 74918,
+        "uncompressedBytes": 379097,
+        "compressedDigestAndSizeMatch": true,
+        "uncompressedDigestAndSizeMatch": true
+      },
+      {
+        "file": "docs/assurance/panorama-v04-local-verification/initial-application-tests.log.gz",
+        "sha256": "bbb2870d05a06813cf65216cc910e4d0882b39bbac89a1e1327eddab5e365f8f",
+        "uncompressedSha256": "26add8a9224f1f804e53ec7741a3b706c5791607fe8675525eef065f50d126f5",
+        "compressedBytes": 59365,
+        "uncompressedBytes": 217202,
+        "compressedDigestAndSizeMatch": true,
+        "uncompressedDigestAndSizeMatch": true
+      },
+      {
+        "file": "docs/assurance/panorama-v04-local-verification/production-build.log.gz",
+        "sha256": "4008364dad6dd246ae914c38d5d0d13ed59a248030d00ed314f39cd7458b5da5",
+        "uncompressedSha256": "b8ac76f11312520cf2ccd05faae6a110fea5a903f6ad7e1329159db6ff355fd7",
+        "compressedBytes": 997,
+        "uncompressedBytes": 3251,
+        "compressedDigestAndSizeMatch": true,
+        "uncompressedDigestAndSizeMatch": true
+      }
+    ],
+    "observedTapCounts": {
+      "tests": 1554,
+      "pass": 1554,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "observedDurationMs": 130240.589835,
+    "productionBuildReceiptResult": "passed",
+    "initialFailureLogPreserved": true,
+    "exactBuildSourceLimit": "Source changed after build only for documented wording/test artifacts until final CI rebinds the commit."
+  },
+  "result": "The sixteen independently reviewed public-flow source files are byte-identical to the published immutable candidate. No source change requiring renewed review exists within this scope.",
+  "limits": [
+    "This source reconciliation is an internal independent review receipt, not an owner approval, authenticated signature, named scanner result or deployment receipt.",
+    "The earlier sixteen-case safety execution retains its original classifier hash; later unchanged-source rehearsal evidence is separately recorded.",
+    "Local regression/build logs were verified as retained artifacts; this reviewer did not independently rerun the complete application suite.",
+    "The local build receipt discloses later wording/test changes. Final exact-head hosted results must supply their own source and environment binding.",
+    "No production data recovery, private identity acceptance, signed live referral/receiver journey, first-time participant acceptance, clinical validation or human benefit is established.",
+    "Current HoundDog execution is coordinated in a separate lane; its actual result and Cursor/equivalent disposition are not determined by this receipt."
+  ],
+  "sourceRefresh": {
+    "recordedAt": "2026-12-08T12:24:37.119934+00:00",
+    "sourceCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+    "sourceTree": "79329097b6eee63c42810123fef058fd8cca4694",
+    "publicationState": "LOCAL_FROZEN_SOURCE_AWAITING_COMBINED_EVIDENCE_PUBLICATION",
+    "reviewReceipt": "docs/assurance/panorama-v04-professional-search-review-20261208.json",
+    "reviewReceiptSha256": "60240acb945cdd0a07e6b02eec7ccbc9c73d50d14a2a726ba265d83733dcd254",
+    "files": [
+      {
+        "path": "apps/dis-platform/app/panorama-session.tsx",
+        "bytes": 5681,
+        "sha256": "c886aa4365a65410e1ad22f49d541fbf73742762dc5b08aa1c94315e75b1f8c6",
+        "matchesCommittedBytes": true
+      },
+      {
+        "path": "apps/dis-platform/app/persistent-search.tsx",
+        "bytes": 2429,
+        "sha256": "364b90ea03dd6792ba779816a42a1ea0bb8fbae8a33520b5ddbafddc4a39e3f0",
+        "matchesCommittedBytes": true
+      },
+      {
+        "path": "apps/dis-platform/app/planning/terminal.tsx",
+        "bytes": 60169,
+        "sha256": "b068b1886ddb4cc8e5ea67c62492df81e85a27017ce7f0662d3640eb294b1271",
+        "matchesCommittedBytes": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "bytes": 9178,
+        "sha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456",
+        "matchesCommittedBytes": true
+      },
+      {
+        "path": "apps/dis-platform/lib/panorama-first-contact.ts",
+        "bytes": 12606,
+        "sha256": "f8934e5a75e331175cc32fc80918d488e23db2e8a9c9c885479507ed3007d615",
+        "matchesCommittedBytes": true
+      }
+    ],
+    "result": "NO_ADDITIONAL_BLOCKING_DEFECT_ESTABLISHED_IN_REVIEWED_SCOPE",
+    "limits": "This separate local source refresh does not overwrite the earlier immutable remote comparison. Final published source binding must be recorded independently."
+  },
+  "cosmeticSourceRefresh": {
+    "sourceCommit": "73044e1b95de62f34d283bc2049043d7808e301a",
+    "sourceTree": "807b27a1ef5d7880efcac6fe77a044f6522645e0",
+    "publicationState": "LOCAL_FROZEN_SOURCE_AWAITING_COMBINED_EVIDENCE_PUBLICATION",
+    "literalOnlyChangesVerified": true,
+    "files": [
+      {
+        "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+        "bytes": 14830,
+        "sha256": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c",
+        "previousSha256": "b9421ac6bf0c4a5d170ca6e8d1777713933f8d24e66ae449ff4c969860f81258",
+        "literalSubstitutions": 5,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/page.tsx",
+        "bytes": 9592,
+        "sha256": "ccb0eddb369d7a570f0bff9a2bc8f3d299e4878006c34f04ab66c724ba8d8a66",
+        "previousSha256": "2e6df779414a94cc3825810f2d9a3f5c54cafe79795bfa8d412e9fe2987f0269",
+        "literalSubstitutions": 1,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+        "bytes": 3012,
+        "sha256": "addf3c79aca5233c7ebcc24e5471b24adb99ebe3334b5c39806c1bf27a56d6d7",
+        "previousSha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+        "literalSubstitutions": 1,
+        "normalizedBytesEqual": true
+      },
+      {
+        "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+        "bytes": 9178,
+        "sha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+        "previousSha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456",
+        "literalSubstitutions": 5,
+        "normalizedBytesEqual": true
+      }
+    ]
+  },
+  "freshLocalBuildVerification": {
+    "recordedAt": "2026-12-08T12:28:58.190829+00:00",
+    "sourceRevision": "ccf6da73aa12366ed33ab722e49723232431cb25",
+    "receipt": "docs/assurance/panorama-v04-local-verification/production-build-ccf6da7-receipt.json",
+    "receiptSha256": "3e1358eddd1bac2871b6487190988fcd454fab3f49bf4d5df98c77a962f285d1",
+    "exitCode": 0,
+    "compressedAndRawLogDigestsVerified": true,
+    "limits": "Build executed at ccf6da73, before the separately reviewed twelve-glyph cosmetic change. Not a production deployment or a final hosted full regression."
+  }
+}

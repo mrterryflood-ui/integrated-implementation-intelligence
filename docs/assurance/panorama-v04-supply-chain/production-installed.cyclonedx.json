@@ -1,0 +1,4088 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:6a1b308d-b5d1-431e-9679-6a1eb04ca236",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-08T12:03:23.612Z",
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "tools": [
+      {
+        "vendor": "npm",
+        "name": "cli",
+        "version": "11.19.1"
+      }
+    ],
+    "component": {
+      "bom-ref": "dis-platform@0.1.0",
+      "type": "library",
+      "name": "dis-platform",
+      "version": "0.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/dis-platform@0.1.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": []
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "@aws-sdk/checksums@3.1002.7",
+      "type": "library",
+      "name": "@aws-sdk/checksums",
+      "version": "3.1002.7",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "Checksum algorithms and flexible checksums middleware for the AWS SDK",
+      "purl": "pkg:npm/%40aws-sdk/checksums@3.1002.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/checksums"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/client-s3@3.1179.0",
+      "type": "library",
+      "name": "@aws-sdk/client-s3",
+      "version": "3.1179.0",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS SDK for JavaScript S3 Client for Node.js, Browser and React Native",
+      "purl": "pkg:npm/%40aws-sdk/client-s3@3.1179.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-s3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/core@3.981.2",
+      "type": "library",
+      "name": "@aws-sdk/core",
+      "version": "3.981.2",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "Core functions & classes shared by multiple AWS SDK clients.",
+      "purl": "pkg:npm/%40aws-sdk/core@3.981.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/core"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-env@3.972.86",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-env",
+      "version": "3.972.86",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that sources credentials from known environment variables",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-env@3.972.86",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-env"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-http@3.972.88",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-http",
+      "version": "3.972.88",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider for containers and HTTP sources",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-http@3.972.88",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-http"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-ini@3.973.32",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-ini",
+      "version": "3.973.32",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that sources credentials from ~/.aws/credentials and ~/.aws/config",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-ini@3.973.32",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-ini"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-login@3.972.94",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-login",
+      "version": "3.972.94",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that sources credentials from aws login cached tokens",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-login@3.972.94",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-login"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-node@3.972.99",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-node",
+      "version": "3.972.99",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that sources credentials from a Node.JS environment. ",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-node@3.972.99",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-node"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-process@3.972.86",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-process",
+      "version": "3.972.86",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that sources credential_process from ~/.aws/credentials and ~/.aws/config",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-process@3.972.86",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-process"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-sso@3.973.30",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-sso",
+      "version": "3.973.30",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that exchanges a resolved SSO login token file for temporary AWS credentials",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-sso@3.973.30",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-sso"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/credential-provider-web-identity@3.972.92",
+      "type": "library",
+      "name": "@aws-sdk/credential-provider-web-identity",
+      "version": "3.972.92",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that calls STS assumeRole for temporary AWS credentials",
+      "purl": "pkg:npm/%40aws-sdk/credential-provider-web-identity@3.972.92",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-web-identity"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/middleware-sdk-s3@3.972.92",
+      "type": "library",
+      "name": "@aws-sdk/middleware-sdk-s3",
+      "version": "3.972.92",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "purl": "pkg:npm/%40aws-sdk/middleware-sdk-s3@3.972.92",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-sdk-s3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/nested-clients@3.998.5",
+      "type": "library",
+      "name": "@aws-sdk/nested-clients",
+      "version": "3.998.5",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "Nested clients for AWS SDK packages.",
+      "purl": "pkg:npm/%40aws-sdk/nested-clients@3.998.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages/nested-clients"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/signature-v4-multi-region@3.996.52",
+      "type": "library",
+      "name": "@aws-sdk/signature-v4-multi-region",
+      "version": "3.996.52",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "purl": "pkg:npm/%40aws-sdk/signature-v4-multi-region@3.996.52",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages/signature-v4-multi-region"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/token-providers@3.1177.0",
+      "type": "library",
+      "name": "@aws-sdk/token-providers",
+      "version": "3.1177.0",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "A collection of token providers",
+      "purl": "pkg:npm/%40aws-sdk/token-providers@3.1177.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/types@3.975.1",
+      "type": "library",
+      "name": "@aws-sdk/types",
+      "version": "3.975.1",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "Types for the AWS SDK",
+      "purl": "pkg:npm/%40aws-sdk/types@3.975.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/types"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws-sdk/xml-builder@3.972.43",
+      "type": "library",
+      "name": "@aws-sdk/xml-builder",
+      "version": "3.972.43",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "XML utilities for the AWS SDK",
+      "purl": "pkg:npm/%40aws-sdk/xml-builder@3.972.43",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/aws/aws-sdk-js-v3.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@aws/lambda-invoke-store@0.3.0",
+      "type": "library",
+      "name": "@aws/lambda-invoke-store",
+      "version": "0.3.0",
+      "scope": "required",
+      "author": "Amazon Web Services",
+      "description": "Invoke scoped data storage for AWS Lambda Node.js Runtime Environment",
+      "purl": "pkg:npm/%40aws/lambda-invoke-store@0.3.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/awslabs/aws-lambda-invoke-store.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/awslabs/aws-lambda-invoke-store"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@clerk/backend@3.33.1",
+      "type": "library",
+      "name": "@clerk/backend",
+      "version": "3.33.1",
+      "scope": "required",
+      "description": "Clerk Backend SDK - REST Client for Backend API & JWT verification utilities",
+      "purl": "pkg:npm/%40clerk/backend@3.33.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/clerk/javascript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://clerk.com/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/clerk/javascript/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@clerk/nextjs@7.9.22",
+      "type": "library",
+      "name": "@clerk/nextjs",
+      "version": "7.9.22",
+      "scope": "required",
+      "author": "Clerk",
+      "description": "Clerk SDK for NextJS",
+      "purl": "pkg:npm/%40clerk/nextjs@7.9.22",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/clerk/javascript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://clerk.com/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/clerk/javascript/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@clerk/react@6.19.7",
+      "type": "library",
+      "name": "@clerk/react",
+      "version": "6.19.7",
+      "scope": "required",
+      "author": "Clerk",
+      "description": "Clerk React library",
+      "purl": "pkg:npm/%40clerk/react@6.19.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/clerk/javascript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://clerk.com/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/clerk/javascript/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@clerk/shared@4.50.0",
+      "type": "library",
+      "name": "@clerk/shared",
+      "version": "4.50.0",
+      "scope": "required",
+      "author": "Clerk",
+      "description": "Internal package utils used by the Clerk SDKs",
+      "purl": "pkg:npm/%40clerk/shared@4.50.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/clerk/javascript.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@img/colour@1.1.0",
+      "type": "library",
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "scope": "optional",
+      "description": "The ESM-only 'color' package made compatible for use with CommonJS runtimes",
+      "purl": "pkg:npm/%40img/colour@1.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/lovell/colour.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@img/sharp-libvips-linux-x64@1.3.4",
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-x64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "author": "Lovell Fuller <npm@lovell.info>",
+      "description": "Prebuilt libvips and dependencies for use with sharp on Linux (glibc) x64",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-x64@1.3.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/lovell/sharp-libvips.git"
+        },
+        {
+          "type": "website",
+          "url": "https://sharp.pixelplumbing.com"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@img/sharp-linux-x64@0.35.5",
+      "type": "library",
+      "name": "@img/sharp-linux-x64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "author": "Lovell Fuller <npm@lovell.info>",
+      "description": "Prebuilt sharp for use with Linux (glibc) x64",
+      "purl": "pkg:npm/%40img/sharp-linux-x64@0.35.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/lovell/sharp.git"
+        },
+        {
+          "type": "website",
+          "url": "https://sharp.pixelplumbing.com"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@next/env@16.4.6",
+      "type": "library",
+      "name": "@next/env",
+      "version": "16.4.6",
+      "scope": "required",
+      "author": "Next.js Team <support@vercel.com>",
+      "description": "Next.js dotenv file loading",
+      "purl": "pkg:npm/%40next/env@16.4.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vercel/next.js"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@next/swc-linux-x64-gnu@16.4.6",
+      "type": "library",
+      "name": "@next/swc-linux-x64-gnu",
+      "version": "16.4.6",
+      "scope": "optional",
+      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@16.4.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vercel/next.js"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@smithy/core@3.41.1",
+      "type": "library",
+      "name": "@smithy/core",
+      "version": "3.41.1",
+      "scope": "required",
+      "author": "AWS Smithy Team",
+      "purl": "pkg:npm/%40smithy/core@3.41.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithy-lang/smithy-typescript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/core"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@smithy/credential-provider-imds@4.5.2",
+      "type": "library",
+      "name": "@smithy/credential-provider-imds",
+      "version": "4.5.2",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "AWS credential provider that sources credentials from the EC2 instance metadata service and ECS container metadata service",
+      "purl": "pkg:npm/%40smithy/credential-provider-imds@4.5.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithy-lang/smithy-typescript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/credential-provider-imds"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@smithy/fetch-http-handler@5.8.1",
+      "type": "library",
+      "name": "@smithy/fetch-http-handler",
+      "version": "5.8.1",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "Provides a way to make requests",
+      "purl": "pkg:npm/%40smithy/fetch-http-handler@5.8.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithy-lang/smithy-typescript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/fetch-http-handler"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@smithy/node-http-handler@4.14.2",
+      "type": "library",
+      "name": "@smithy/node-http-handler",
+      "version": "4.14.2",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "Provides a way to make requests",
+      "purl": "pkg:npm/%40smithy/node-http-handler@4.14.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithy-lang/smithy-typescript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/node-http-handler"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@smithy/signature-v4@5.7.5",
+      "type": "library",
+      "name": "@smithy/signature-v4",
+      "version": "5.7.5",
+      "scope": "required",
+      "author": "AWS SDK for JavaScript Team",
+      "description": "A standalone implementation of the AWS Signature V4 request signing algorithm",
+      "purl": "pkg:npm/%40smithy/signature-v4@5.7.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithy-lang/smithy-typescript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/signature-v4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@smithy/types@4.20.0",
+      "type": "library",
+      "name": "@smithy/types",
+      "version": "4.20.0",
+      "scope": "required",
+      "author": "AWS Smithy Team",
+      "purl": "pkg:npm/%40smithy/types@4.20.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smithy-lang/smithy-typescript.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/types"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@stablelib/base64@1.0.1",
+      "type": "library",
+      "name": "@stablelib/base64",
+      "version": "1.0.1",
+      "scope": "required",
+      "author": "Dmitry Chestnykh",
+      "description": "Base64 encoding and decoding",
+      "purl": "pkg:npm/%40stablelib/base64@1.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/StableLib/stablelib"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/StableLib/stablelib/tree/master/packages/base64"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@swc/helpers@0.5.23",
+      "type": "library",
+      "name": "@swc/helpers",
+      "version": "0.5.23",
+      "scope": "required",
+      "author": "강동윤 <kdy1997.dev@gmail.com>",
+      "description": "External helpers for the swc project.",
+      "purl": "pkg:npm/%40swc/helpers@0.5.23",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/swc-project/swc.git"
+        },
+        {
+          "type": "website",
+          "url": "https://swc.rs"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swc-project/swc/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tanstack/query-core@5.108.4",
+      "type": "library",
+      "name": "@tanstack/query-core",
+      "version": "5.108.4",
+      "scope": "required",
+      "author": "tannerlinsley",
+      "description": "The framework agnostic core that powers TanStack Query",
+      "purl": "pkg:npm/%40tanstack/query-core@5.108.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/TanStack/query.git"
+        },
+        {
+          "type": "website",
+          "url": "https://tanstack.com/query"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@vercel/blob@2.9.0",
+      "type": "library",
+      "name": "@vercel/blob",
+      "version": "2.9.0",
+      "scope": "required",
+      "description": "The Vercel Blob JavaScript API client",
+      "purl": "pkg:npm/%40vercel/blob@2.9.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vercel/storage.git"
+        },
+        {
+          "type": "website",
+          "url": "https://vercel.com/storage/blob"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@vercel/cli-config@0.3.6",
+      "type": "library",
+      "name": "@vercel/cli-config",
+      "version": "0.3.6",
+      "scope": "required",
+      "description": "Shared core utilities for Vercel global configuration",
+      "purl": "pkg:npm/%40vercel/cli-config@0.3.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@vercel/cli-config/-/cli-config-0.3.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/vercel/vercel.git"
+        },
+        {
+          "type": "website",
+          "url": "https://vercel.com/docs/projects/project-configuration/global-configuration"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8cab045a2c49fb232cd95dbd7ea1717834d00e096c823ee1bd25c97fda4f9b26084afb93a53b78e63fe0e3b3ba4566deeda27270f6c33a4eee28f1cf03e2c362"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@vercel/cli-exec@1.0.1",
+      "type": "library",
+      "name": "@vercel/cli-exec",
+      "version": "1.0.1",
+      "scope": "required",
+      "description": "Helpers for locating and executing the Vercel CLI",
+      "purl": "pkg:npm/%40vercel/cli-exec@1.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/vercel/vercel.git"
+        },
+        {
+          "type": "website",
+          "url": "https://vercel.com"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/vercel/vercel/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@vercel/oidc@3.8.10",
+      "type": "library",
+      "name": "@vercel/oidc",
+      "version": "3.8.10",
+      "scope": "required",
+      "description": "Runtime OIDC helpers intended for use with Vercel Functions",
+      "purl": "pkg:npm/%40vercel/oidc@3.8.10",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/vercel/vercel.git"
+        },
+        {
+          "type": "website",
+          "url": "https://vercel.com"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/vercel/vercel/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@xmldom/xmldom@0.8.15",
+      "type": "library",
+      "name": "@xmldom/xmldom",
+      "version": "0.8.15",
+      "scope": "required",
+      "description": "A pure JavaScript W3C standard-based (XML DOM Level 2 Core) DOMParser and XMLSerializer module.",
+      "purl": "pkg:npm/%40xmldom/xmldom@0.8.15",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/xmldom/xmldom.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/xmldom/xmldom"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/xmldom/xmldom/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "argparse@1.0.10",
+      "type": "library",
+      "name": "argparse",
+      "version": "1.0.10",
+      "scope": "required",
+      "description": "Very powerful CLI arguments parser. Native port of argparse - python's options parsing library",
+      "purl": "pkg:npm/argparse@1.0.10",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "async-retry@1.3.3",
+      "type": "library",
+      "name": "async-retry",
+      "version": "1.3.3",
+      "scope": "required",
+      "description": "Retrying made simple, easy and async",
+      "purl": "pkg:npm/async-retry@1.3.3",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "base64-js@1.5.1",
+      "type": "library",
+      "name": "base64-js",
+      "version": "1.5.1",
+      "scope": "required",
+      "author": "T. Jameson Little <t.jameson.little@gmail.com>",
+      "description": "Base64 encoding/decoding in pure JS",
+      "purl": "pkg:npm/base64-js@1.5.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/beatgammit/base64-js.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/beatgammit/base64-js"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/beatgammit/base64-js/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "baseline-browser-mapping@2.11.40",
+      "type": "library",
+      "name": "baseline-browser-mapping",
+      "version": "2.11.40",
+      "scope": "required",
+      "description": "A library for obtaining browser versions with their maximum supported Baseline feature set and Widely Available status.",
+      "purl": "pkg:npm/baseline-browser-mapping@2.11.40",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/web-platform-dx/baseline-browser-mapping.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "bowser@2.15.1",
+      "type": "library",
+      "name": "bowser",
+      "version": "2.15.1",
+      "scope": "required",
+      "author": "Dustin Diaz <dustin@dustindiaz.com> (http://dustindiaz.com)",
+      "description": "Lightweight browser detector",
+      "purl": "pkg:npm/bowser@2.15.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/bowser-js/bowser.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/bowser-js/bowser"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/bowser-js/bowser/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "caniuse-lite@1.0.30001828",
+      "type": "library",
+      "name": "caniuse-lite",
+      "version": "1.0.30001828",
+      "scope": "required",
+      "author": "Ben Briggs",
+      "description": "A smaller version of caniuse-db, with only the essentials!",
+      "purl": "pkg:npm/caniuse-lite@1.0.30001828",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "CC-BY-4.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "client-only@0.0.1",
+      "type": "library",
+      "name": "client-only",
+      "version": "0.0.1",
+      "scope": "required",
+      "description": "This is a marker package to indicate that a module can only be used in Client Components.",
+      "purl": "pkg:npm/client-only@0.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://reactjs.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "cross-spawn@7.1.1",
+      "type": "library",
+      "name": "cross-spawn",
+      "version": "7.1.1",
+      "scope": "required",
+      "author": "André Cruz <andre@moxy.studio>",
+      "description": "Cross platform child_process#spawn and child_process#spawnSync",
+      "purl": "pkg:npm/cross-spawn@7.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git@github.com:moxystudio/node-cross-spawn.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/moxystudio/node-cross-spawn"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e42d5fe4424f93a319709411996adfbfc4f9568fbd1ff38865338976b4c06659900de31d999c4c403e881c9324be6176e7749a8db0ef27c507272df18e3f6dc8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "debug@3.2.7",
+      "type": "library",
+      "name": "debug",
+      "version": "3.2.7",
+      "scope": "required",
+      "author": "TJ Holowaychuk <tj@vision-media.ca>",
+      "description": "small debugging utility",
+      "purl": "pkg:npm/debug@3.2.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/visionmedia/debug.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "dequal@2.0.3",
+      "type": "library",
+      "name": "dequal",
+      "version": "2.0.3",
+      "scope": "required",
+      "author": "Luke Edwards",
+      "description": "A tiny (304B to 489B) utility for check for deep equality",
+      "purl": "pkg:npm/dequal@2.0.3",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "detect-libc@2.1.2",
+      "type": "library",
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "scope": "optional",
+      "author": "Lovell Fuller <npm@lovell.info>",
+      "description": "Node.js module to detect the C standard library (libc) implementation family and version",
+      "purl": "pkg:npm/detect-libc@2.1.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/lovell/detect-libc.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "dingbat-to-unicode@1.0.2",
+      "type": "library",
+      "name": "dingbat-to-unicode",
+      "version": "1.0.2",
+      "scope": "required",
+      "author": "Michael Williamson <mike@zwobble.org>",
+      "description": "Mapping from Dingbat fonts, such as Symbol, Webdings and Wingdings, to Unicode code points",
+      "purl": "pkg:npm/dingbat-to-unicode@1.0.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/mwilliamson/dingbat-to-unicode.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/mwilliamson/dingbat-to-unicode#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/mwilliamson/dingbat-to-unicode/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "docx@9.16.1",
+      "type": "library",
+      "name": "docx",
+      "version": "9.16.1",
+      "scope": "required",
+      "author": "Dolan Miu",
+      "description": "Easily generate .docx files with JS/TS with a nice declarative API. Works for Node and on the Browser.",
+      "purl": "pkg:npm/docx@9.16.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/dolanmiu/docx.git"
+        },
+        {
+          "type": "website",
+          "url": "https://docx.js.org"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/dolanmiu/docx/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@types/node@26.6.11",
+      "type": "library",
+      "name": "@types/node",
+      "version": "26.6.11",
+      "scope": "required",
+      "description": "TypeScript definitions for node",
+      "purl": "pkg:npm/%40types/node@26.6.11",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "undici-types@8.9.0",
+      "type": "library",
+      "name": "undici-types",
+      "version": "8.9.0",
+      "scope": "required",
+      "description": "A stand-alone types package for Undici",
+      "purl": "pkg:npm/undici-types@8.9.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/nodejs/undici.git"
+        },
+        {
+          "type": "website",
+          "url": "https://undici.nodejs.org"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/nodejs/undici/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "duck@0.1.12",
+      "type": "library",
+      "name": "duck",
+      "version": "0.1.12",
+      "scope": "required",
+      "author": "Michael Williamson <mike@zwobble.org>",
+      "description": "Rich matchers inspired by Hamcrest. Useful for generating helpful assertion failure messages in tests.",
+      "purl": "pkg:npm/duck@0.1.12",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mwilliamson/duck.js.git"
+        }
+      ]
+    },
+    {
+      "bom-ref": "execa@5.1.1",
+      "type": "library",
+      "name": "execa",
+      "version": "5.1.1",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Process execution for humans",
+      "purl": "pkg:npm/execa@5.1.1",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "fast-sha256@1.3.0",
+      "type": "library",
+      "name": "fast-sha256",
+      "version": "1.3.0",
+      "scope": "required",
+      "author": "Dmitry Chestnykh",
+      "description": "SHA-256, HMAC and PBKDF2 implementation with typed arrays for modern browsers and Node.js",
+      "purl": "pkg:npm/fast-sha256@1.3.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dchest/fast-sha256-js"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Unlicense"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "fflate@0.8.3",
+      "type": "library",
+      "name": "fflate",
+      "version": "0.8.3",
+      "scope": "required",
+      "author": "Arjun Barrett <arjunbarrett@gmail.com>",
+      "description": "High performance (de)compression in an 8kB package",
+      "purl": "pkg:npm/fflate@0.8.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://101arrowz.github.io/fflate"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/101arrowz/fflate/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "get-stream@6.0.1",
+      "type": "library",
+      "name": "get-stream",
+      "version": "6.0.1",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Get a stream as a string, buffer, or array",
+      "purl": "pkg:npm/get-stream@6.0.1",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "glob-to-regexp@0.4.1",
+      "type": "library",
+      "name": "glob-to-regexp",
+      "version": "0.4.1",
+      "scope": "required",
+      "author": "Nick Fitzgerald <fitzgen@gmail.com>",
+      "description": "Convert globs to regular expressions",
+      "purl": "pkg:npm/glob-to-regexp@0.4.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/fitzgen/glob-to-regexp.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "https@1.0.0",
+      "type": "library",
+      "name": "https",
+      "version": "1.0.0",
+      "scope": "required",
+      "author": "hardus van der berg <hardus@sunfork.com> (http://www.sunfork.com)",
+      "description": "https mediation",
+      "purl": "pkg:npm/https@1.0.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "human-signals@2.1.0",
+      "type": "library",
+      "name": "human-signals",
+      "version": "2.1.0",
+      "scope": "required",
+      "author": "ehmicky <ehmicky@gmail.com> (https://github.com/ehmicky)",
+      "description": "Human-friendly process signals",
+      "purl": "pkg:npm/human-signals@2.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://git.io/JeluP"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ehmicky/human-signals/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "image-size@2.0.3",
+      "type": "library",
+      "name": "image-size",
+      "version": "2.0.3",
+      "scope": "required",
+      "author": "netroy <aditya@netroy.in> (http://netroy.in/)",
+      "description": "get dimensions of any image file",
+      "purl": "pkg:npm/image-size@2.0.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/image-size/-/image-size-2.0.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://codeberg.org/image-size/image-size.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f41240b55081b61fbbe8dc2a9c47d6af73e24676216eaba4e8afd44ae4351906a3cf93602f33bbb4db27a0d8c77ceecbb9fb609017fe0821fa8f6f218cc6c861"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "is-buffer@2.0.5",
+      "type": "library",
+      "name": "is-buffer",
+      "version": "2.0.5",
+      "scope": "required",
+      "author": "Feross Aboukhadijeh",
+      "description": "Determine if an object is a Buffer",
+      "purl": "pkg:npm/is-buffer@2.0.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/feross/is-buffer.git"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/feross/is-buffer/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "is-node-process@1.2.0",
+      "type": "library",
+      "name": "is-node-process",
+      "version": "1.2.0",
+      "scope": "required",
+      "description": "Reliably determines if the code is running in Node.js",
+      "purl": "pkg:npm/is-node-process@1.2.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mswjs/is-node-process"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "is-stream@2.0.1",
+      "type": "library",
+      "name": "is-stream",
+      "version": "2.0.1",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Check if something is a Node.js stream",
+      "purl": "pkg:npm/is-stream@2.0.1",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "isexe@2.0.0",
+      "type": "library",
+      "name": "isexe",
+      "version": "2.0.0",
+      "scope": "required",
+      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
+      "description": "Minimal module to check if a file is executable.",
+      "purl": "pkg:npm/isexe@2.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/isaacs/isexe.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/isaacs/isexe#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/isaacs/isexe/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "jose@5.10.0",
+      "type": "library",
+      "name": "jose",
+      "version": "5.10.0",
+      "scope": "required",
+      "author": "Filip Skokan <panva.ip@gmail.com>",
+      "description": "JWA, JWS, JWE, JWT, JWK, JWKS for Node.js, Browser, Cloudflare Workers, Deno, Bun, and other Web-interoperable runtimes",
+      "purl": "pkg:npm/jose@5.10.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/panva/jose"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "js-cookie@3.0.8",
+      "type": "library",
+      "name": "js-cookie",
+      "version": "3.0.8",
+      "scope": "required",
+      "author": "Klaus Hartl",
+      "description": "A simple, lightweight JavaScript API for handling cookies",
+      "purl": "pkg:npm/js-cookie@3.0.8",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/js-cookie/js-cookie.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "leaflet@1.9.4",
+      "type": "library",
+      "name": "leaflet",
+      "version": "1.9.4",
+      "scope": "required",
+      "description": "JavaScript library for mobile-friendly interactive maps",
+      "purl": "pkg:npm/leaflet@1.9.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/Leaflet/Leaflet.git"
+        },
+        {
+          "type": "website",
+          "url": "https://leafletjs.com/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "lop@0.4.2",
+      "type": "library",
+      "name": "lop",
+      "version": "0.4.2",
+      "scope": "required",
+      "author": "Michael Williamson <mike@zwobble.org>",
+      "description": "Create parsers using parser combinators with helpful error messages",
+      "purl": "pkg:npm/lop@0.4.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mwilliamson/lop.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "mammoth@1.13.0",
+      "type": "library",
+      "name": "mammoth",
+      "version": "1.13.0",
+      "scope": "required",
+      "author": "Michael Williamson <mike@zwobble.org>",
+      "description": "Convert Word documents from docx to simple HTML and Markdown",
+      "purl": "pkg:npm/mammoth@1.13.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mwilliamson/mammoth.js.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "merge-stream@2.0.0",
+      "type": "library",
+      "name": "merge-stream",
+      "version": "2.0.0",
+      "scope": "required",
+      "author": "Stephen Sugden <me@stephensugden.com>",
+      "description": "Create a stream that emits events from multiple other streams",
+      "purl": "pkg:npm/merge-stream@2.0.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "mimic-fn@2.1.0",
+      "type": "library",
+      "name": "mimic-fn",
+      "version": "2.1.0",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Make a function mimic another one",
+      "purl": "pkg:npm/mimic-fn@2.1.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "ms@2.1.3",
+      "type": "library",
+      "name": "ms",
+      "version": "2.1.3",
+      "scope": "required",
+      "description": "Tiny millisecond conversion utility",
+      "purl": "pkg:npm/ms@2.1.3",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "nanoid@6.0.2",
+      "type": "library",
+      "name": "nanoid",
+      "version": "6.0.2",
+      "scope": "required",
+      "author": "Andrey Sitnik <andrey@sitnik.es>",
+      "description": "A tiny (117 bytes), secure URL-friendly unique string ID generator",
+      "purl": "pkg:npm/nanoid@6.0.2",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "next@16.4.6",
+      "type": "library",
+      "name": "next",
+      "version": "16.4.6",
+      "scope": "required",
+      "description": "The React Framework",
+      "purl": "pkg:npm/next@16.4.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://nextjs.org"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "node-ensure@0.0.0",
+      "type": "library",
+      "name": "node-ensure",
+      "version": "0.0.0",
+      "scope": "required",
+      "author": "Carl A. Bauer",
+      "description": "Async module-loading library and protocol for bundlers/loaders targeting isomorphic apps and Node.js.",
+      "purl": "pkg:npm/node-ensure@0.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/bauerca/node-ensure.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/bauerca/node-ensure"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/bauerca/node-ensure/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "npm-run-path@4.0.1",
+      "type": "library",
+      "name": "npm-run-path",
+      "version": "4.0.1",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Get your PATH prepended with locally installed binaries",
+      "purl": "pkg:npm/npm-run-path@4.0.1",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "onetime@5.1.2",
+      "type": "library",
+      "name": "onetime",
+      "version": "5.1.2",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Ensure a function is only called once",
+      "purl": "pkg:npm/onetime@5.1.2",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "option@0.2.4",
+      "type": "library",
+      "name": "option",
+      "version": "0.2.4",
+      "scope": "required",
+      "author": "Michael Williamson <mike@zwobble.org>",
+      "description": "The option type, also known as the maybe type, for JavaScript",
+      "purl": "pkg:npm/option@0.2.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mwilliamson/node-options.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "os-paths@4.4.0",
+      "type": "library",
+      "name": "os-paths",
+      "version": "4.4.0",
+      "scope": "required",
+      "author": "Roy Ivy III",
+      "description": "Generate portable common OS paths (home, temp, ...)",
+      "purl": "pkg:npm/os-paths@4.4.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "path-key@3.1.1",
+      "type": "library",
+      "name": "path-key",
+      "version": "3.1.1",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Get the PATH environment variable key cross-platform",
+      "purl": "pkg:npm/path-key@3.1.1",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pdf-parse@1.1.1",
+      "type": "library",
+      "name": "pdf-parse",
+      "version": "1.1.1",
+      "scope": "required",
+      "author": "Mehmet Kozan <mehmet.kozan@live.com>",
+      "description": "Pure javascript cross-platform module to extract text from PDFs.",
+      "purl": "pkg:npm/pdf-parse@1.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://gitlab.com/autokent/pdf-parse.git"
+        },
+        {
+          "type": "website",
+          "url": "https://gitlab.com/autokent/pdf-parse"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://gitlab.com/autokent/pdf-parse/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg@8.23.1",
+      "type": "library",
+      "name": "pg",
+      "version": "8.23.1",
+      "scope": "required",
+      "author": "Brian Carlson <brian.m.carlson@gmail.com>",
+      "description": "PostgreSQL client - pure javascript & libpq with the same API",
+      "purl": "pkg:npm/pg@8.23.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brianc/node-postgres"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "68bf7a00700db568cf2c338baa7871fa7829f7e50aec44c453c549ac3086bec4928bf9862dc598b12e877ab83b96668125ee2ec2b7eab1aee04c415a4a2cc3a1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg-cloudflare@1.4.1",
+      "type": "library",
+      "name": "pg-cloudflare",
+      "version": "1.4.1",
+      "scope": "optional",
+      "description": "A socket implementation that can run on Cloudflare Workers using native TCP connections.",
+      "purl": "pkg:npm/pg-cloudflare@1.4.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e8f41bb05599729f44989130cb97064362daf80316a4fe3a9606dbf17f94fd7b07214c1e603342a5eb8a724e51c4bd8c755162ee4adb6c48b99d7e1987b261ad"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg-connection-string@2.14.1",
+      "type": "library",
+      "name": "pg-connection-string",
+      "version": "2.14.1",
+      "scope": "required",
+      "author": "Blaine Bublitz <blaine@iceddev.com> (http://iceddev.com/)",
+      "description": "Functions for dealing with a PostgreSQL connection string",
+      "purl": "pkg:npm/pg-connection-string@2.14.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/brianc/node-postgres/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a91de418d3c12e908db73d1ebdb280d18fcc4455f0492753fa94c9bd8a7f6d74dc45e65bbd7d64cc5d08c93735427c6a17b0196ce78184d2fc47999841957f30"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pg-pool@3.14.0",
+      "type": "library",
+      "name": "pg-pool",
+      "version": "3.14.0",
+      "scope": "required",
+      "author": "Brian M. Carlson",
+      "description": "Connection pool for node-postgres",
+      "purl": "pkg:npm/pg-pool@3.14.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pg-pool/-/pg-pool-3.14.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/brianc/node-postgres.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/brianc/node-postgres/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "80ab4f9057503d4dc392ca2854b8bd2ec8d9c6bb015192296beeda571f8b579a4d8742b33f86657ae776a68f82a27af16ee5c6049e877deafa85d829201a416b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pgpass@1.0.5",
+      "type": "library",
+      "name": "pgpass",
+      "version": "1.0.5",
+      "scope": "required",
+      "author": "Hannes Hörl <hannes.hoerl+pgpass@snowreporter.com>",
+      "description": "Module for reading .pgpass",
+      "purl": "pkg:npm/pgpass@1.0.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pgpass/-/pgpass-1.0.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/hoegaarden/pgpass.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "15d5bdaff8d066149ea21b35677b08d72c4540d16f31c9e67ee8f85813144f13ab0322cc693704d5a00c0624e56cc35a5ef04242e562d11ee177cb9d0d23fbba"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "picocolors@1.1.1",
+      "type": "library",
+      "name": "picocolors",
+      "version": "1.1.1",
+      "scope": "required",
+      "author": "Alexey Raspopov",
+      "description": "The tiniest and the fastest library for terminal output formatting with ANSI colors",
+      "purl": "pkg:npm/picocolors@1.1.1",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "postcss@8.5.23",
+      "type": "library",
+      "name": "postcss",
+      "version": "8.5.23",
+      "scope": "required",
+      "author": "Andrey Sitnik <andrey@sitnik.es>",
+      "description": "Tool for transforming styles with JS plugins",
+      "purl": "pkg:npm/postcss@8.5.23",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://postcss.org/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/postcss/postcss/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "nanoid@3.3.20",
+      "type": "library",
+      "name": "nanoid",
+      "version": "3.3.20",
+      "scope": "required",
+      "author": "Andrey Sitnik <andrey@sitnik.ru>",
+      "description": "A tiny (116 bytes), secure URL-friendly unique string ID generator",
+      "purl": "pkg:npm/nanoid@3.3.20",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "pptxgenjs@3.12.0",
+      "type": "library",
+      "name": "pptxgenjs",
+      "version": "3.12.0",
+      "scope": "required",
+      "author": "Brent Ely",
+      "description": "Create JavaScript PowerPoint Presentations",
+      "purl": "pkg:npm/pptxgenjs@3.12.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/gitbrent/PptxGenJS.git"
+        },
+        {
+          "type": "website",
+          "url": "https://gitbrent.github.io/PptxGenJS/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/gitbrent/PptxGenJS/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@types/node@18.19.130",
+      "type": "library",
+      "name": "@types/node",
+      "version": "18.19.130",
+      "scope": "required",
+      "description": "TypeScript definitions for node",
+      "purl": "pkg:npm/%40types/node@18.19.130",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "undici-types@5.26.5",
+      "type": "library",
+      "name": "undici-types",
+      "version": "5.26.5",
+      "scope": "required",
+      "description": "A stand-alone types package for Undici",
+      "purl": "pkg:npm/undici-types@5.26.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/nodejs/undici.git"
+        },
+        {
+          "type": "website",
+          "url": "https://undici.nodejs.org"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/nodejs/undici/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react@19.3.1",
+      "type": "library",
+      "name": "react",
+      "version": "19.3.1",
+      "scope": "required",
+      "description": "React is a JavaScript library for building user interfaces.",
+      "purl": "pkg:npm/react@19.3.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/react/react.git"
+        },
+        {
+          "type": "website",
+          "url": "https://react.dev/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react-dom@19.3.1",
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.3.1",
+      "scope": "required",
+      "description": "React package for working with the DOM.",
+      "purl": "pkg:npm/react-dom@19.3.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/react/react.git"
+        },
+        {
+          "type": "website",
+          "url": "https://react.dev/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/react/react/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "retry@0.13.1",
+      "type": "library",
+      "name": "retry",
+      "version": "0.13.1",
+      "scope": "required",
+      "author": "Tim Koschützki <tim@debuggable.com> (http://debuggable.com/)",
+      "description": "Abstraction for exponential and custom retry strategies for failed operations.",
+      "purl": "pkg:npm/retry@0.13.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/tim-kos/node-retry.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/tim-kos/node-retry"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "scheduler@0.28.0",
+      "type": "library",
+      "name": "scheduler",
+      "version": "0.28.0",
+      "scope": "required",
+      "description": "Cooperative scheduler for the browser environment.",
+      "purl": "pkg:npm/scheduler@0.28.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/react/react.git"
+        },
+        {
+          "type": "website",
+          "url": "https://react.dev/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/react/react/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "semver@7.8.6",
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.6",
+      "scope": "optional",
+      "author": "GitHub Inc.",
+      "description": "The semantic version parser used by npm.",
+      "purl": "pkg:npm/semver@7.8.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/npm/node-semver.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "server-only@0.0.1",
+      "type": "library",
+      "name": "server-only",
+      "version": "0.0.1",
+      "scope": "required",
+      "description": "This is a marker package to indicate that a module can only be used in Server Components.",
+      "purl": "pkg:npm/server-only@0.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://reactjs.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "sharp@0.35.5",
+      "type": "library",
+      "name": "sharp",
+      "version": "0.35.5",
+      "scope": "optional",
+      "author": "Lovell Fuller <npm@lovell.info>",
+      "description": "High performance Node.js image processing, the fastest module to resize JPEG, PNG, WebP, GIF, AVIF and TIFF images",
+      "purl": "pkg:npm/sharp@0.35.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/lovell/sharp.git"
+        },
+        {
+          "type": "website",
+          "url": "https://sharp.pixelplumbing.com"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "shebang-command@2.0.0",
+      "type": "library",
+      "name": "shebang-command",
+      "version": "2.0.0",
+      "scope": "required",
+      "author": "Kevin Mårtensson",
+      "description": "Get the command from a shebang",
+      "purl": "pkg:npm/shebang-command@2.0.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "shebang-regex@3.0.0",
+      "type": "library",
+      "name": "shebang-regex",
+      "version": "3.0.0",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Regular expression for matching a shebang line",
+      "purl": "pkg:npm/shebang-regex@3.0.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "signal-exit@3.0.7",
+      "type": "library",
+      "name": "signal-exit",
+      "version": "3.0.7",
+      "scope": "required",
+      "author": "Ben Coe <ben@npmjs.com>",
+      "description": "when you want to fire an event no matter how a process exits.",
+      "purl": "pkg:npm/signal-exit@3.0.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tapjs/signal-exit.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/tapjs/signal-exit"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/tapjs/signal-exit/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "source-map-js@1.2.4",
+      "type": "library",
+      "name": "source-map-js",
+      "version": "1.2.4",
+      "scope": "required",
+      "author": "Valentin 7rulnik Semirulnik <v7rulnik@gmail.com>",
+      "description": "Generates and consumes source maps",
+      "purl": "pkg:npm/source-map-js@1.2.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/7rulnik/source-map-js"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "split2@4.2.0",
+      "type": "library",
+      "name": "split2",
+      "version": "4.2.0",
+      "scope": "required",
+      "author": "Matteo Collina <hello@matteocollina.com>",
+      "description": "split a Text Stream into a Line Stream, using Stream 3",
+      "purl": "pkg:npm/split2@4.2.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/split2/-/split2-4.2.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/mcollina/split2.git"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "http://github.com/mcollina/split2/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "51c8dc24e5a49eb36417a3cb5fcdea70733a28781528d915eb663c6b9b980d5bfdc9d19057000730aa877498ded554d6a658c6d1662908386b09d00e607e135a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "sprintf-js@1.0.3",
+      "type": "library",
+      "name": "sprintf-js",
+      "version": "1.0.3",
+      "scope": "required",
+      "author": "Alexandru Marasteanu <hello@alexei.ro> (http://alexei.ro/)",
+      "description": "JavaScript sprintf implementation",
+      "purl": "pkg:npm/sprintf-js@1.0.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/alexei/sprintf.js.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "standardwebhooks@1.3.0",
+      "type": "library",
+      "name": "standardwebhooks",
+      "version": "1.3.0",
+      "scope": "required",
+      "author": "Standard Webhooks",
+      "description": "Standard Webhooks for TypeScript",
+      "purl": "pkg:npm/standardwebhooks@1.3.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/standard-webhooks/standard-webhooks/tree/main/libraries/javascript"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "strip-final-newline@2.0.0",
+      "type": "library",
+      "name": "strip-final-newline",
+      "version": "2.0.0",
+      "scope": "required",
+      "author": "Sindre Sorhus",
+      "description": "Strip the final newline character from a string/buffer",
+      "purl": "pkg:npm/strip-final-newline@2.0.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "styled-jsx@5.1.6",
+      "type": "library",
+      "name": "styled-jsx",
+      "version": "5.1.6",
+      "scope": "required",
+      "description": "Full CSS support for JSX without compromises",
+      "purl": "pkg:npm/styled-jsx@5.1.6",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "throttleit@2.1.0",
+      "type": "library",
+      "name": "throttleit",
+      "version": "2.1.0",
+      "scope": "required",
+      "description": "Throttle a function to limit its execution rate",
+      "purl": "pkg:npm/throttleit@2.1.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "tslib@2.8.1",
+      "type": "library",
+      "name": "tslib",
+      "version": "2.8.1",
+      "scope": "required",
+      "author": "Microsoft Corp.",
+      "description": "Runtime library for TypeScript helper functions",
+      "purl": "pkg:npm/tslib@2.8.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Microsoft/tslib.git"
+        },
+        {
+          "type": "website",
+          "url": "https://www.typescriptlang.org/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/Microsoft/TypeScript/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "0BSD"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "underscore@1.13.8",
+      "type": "library",
+      "name": "underscore",
+      "version": "1.13.8",
+      "scope": "required",
+      "author": "Jeremy Ashkenas <jeremy@documentcloud.org>",
+      "description": "JavaScript's functional programming helper library.",
+      "purl": "pkg:npm/underscore@1.13.8",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/jashkenas/underscore.git"
+        },
+        {
+          "type": "website",
+          "url": "https://underscorejs.org"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "undici@6.29.1",
+      "type": "library",
+      "name": "undici",
+      "version": "6.29.1",
+      "scope": "required",
+      "description": "An HTTP/1.1 client, written from scratch for Node.js",
+      "purl": "pkg:npm/undici@6.29.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/nodejs/undici.git"
+        },
+        {
+          "type": "website",
+          "url": "https://undici.nodejs.org"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/nodejs/undici/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "which@2.0.2",
+      "type": "library",
+      "name": "which",
+      "version": "2.0.2",
+      "scope": "required",
+      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me)",
+      "description": "Like which(1) unix command. Find the first instance of an executable in the PATH.",
+      "purl": "pkg:npm/which@2.0.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/isaacs/node-which.git"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "xdg-app-paths@5.5.1",
+      "type": "library",
+      "name": "xdg-app-paths",
+      "version": "5.5.1",
+      "scope": "required",
+      "author": "Roy Ivy III",
+      "description": "Generate portable (and XDG-compatible) paths for storing cache, config, data, etc",
+      "purl": "pkg:npm/xdg-app-paths@5.5.1",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "xdg-portable@7.3.0",
+      "type": "library",
+      "name": "xdg-portable",
+      "version": "7.3.0",
+      "scope": "required",
+      "author": "Roy Ivy III",
+      "description": "Generate portable XDG Base Directory paths",
+      "purl": "pkg:npm/xdg-portable@7.3.0",
+      "properties": [],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "xmlbuilder@10.1.1",
+      "type": "library",
+      "name": "xmlbuilder",
+      "version": "10.1.1",
+      "scope": "required",
+      "author": "Ozgur Ozcitak <oozcitak@gmail.com>",
+      "description": "An XML builder for node.js",
+      "purl": "pkg:npm/xmlbuilder@10.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git://github.com/oozcitak/xmlbuilder-js.git"
+        },
+        {
+          "type": "website",
+          "url": "http://github.com/oozcitak/xmlbuilder-js"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "http://github.com/oozcitak/xmlbuilder-js/issues"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "zod@4.6.6",
+      "type": "library",
+      "name": "zod",
+      "version": "4.6.6",
+      "scope": "required",
+      "author": "Colin McDonnell <zod@colinhacks.com>",
+      "description": "TypeScript-first schema declaration and validation library with static type inference",
+      "purl": "pkg:npm/zod@4.6.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/colinhacks/zod.git"
+        },
+        {
+          "type": "website",
+          "url": "https://zod.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/colinhacks/zod/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e149b34141797f1bdf7181e56e30667a353ec3e85b0e7585c78692f24071ee73c11dc3b64aa3dba401bcb276dd83e5ec7b8a5179f47df2182316020c088fd484"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "dis-platform@0.1.0",
+      "dependsOn": [
+        "@aws-sdk/client-s3@3.1179.0",
+        "@clerk/nextjs@7.9.22",
+        "@vercel/blob@2.9.0",
+        "@vercel/oidc@3.8.10",
+        "docx@9.16.1",
+        "leaflet@1.9.4",
+        "mammoth@1.13.0",
+        "next@16.4.6",
+        "pdf-parse@1.1.1",
+        "pg@8.23.1",
+        "pptxgenjs@3.12.0",
+        "react@19.3.1",
+        "react-dom@19.3.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/checksums@3.1002.7",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/client-s3@3.1179.0",
+      "dependsOn": [
+        "@aws-sdk/checksums@3.1002.7",
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/credential-provider-node@3.972.99",
+        "@aws-sdk/middleware-sdk-s3@3.972.92",
+        "@aws-sdk/signature-v4-multi-region@3.996.52",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/fetch-http-handler@5.8.1",
+        "@smithy/node-http-handler@4.14.2",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/core@3.981.2",
+      "dependsOn": [
+        "@aws-sdk/types@3.975.1",
+        "@aws-sdk/xml-builder@3.972.43",
+        "@aws/lambda-invoke-store@0.3.0",
+        "@smithy/core@3.41.1",
+        "@smithy/signature-v4@5.7.5",
+        "@smithy/types@4.20.0",
+        "bowser@2.15.1",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-env@3.972.86",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-http@3.972.88",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/fetch-http-handler@5.8.1",
+        "@smithy/node-http-handler@4.14.2",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-ini@3.973.32",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/credential-provider-env@3.972.86",
+        "@aws-sdk/credential-provider-http@3.972.88",
+        "@aws-sdk/credential-provider-login@3.972.94",
+        "@aws-sdk/credential-provider-process@3.972.86",
+        "@aws-sdk/credential-provider-sso@3.973.30",
+        "@aws-sdk/credential-provider-web-identity@3.972.92",
+        "@aws-sdk/nested-clients@3.998.5",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/credential-provider-imds@4.5.2",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-login@3.972.94",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/nested-clients@3.998.5",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-node@3.972.99",
+      "dependsOn": [
+        "@aws-sdk/credential-provider-env@3.972.86",
+        "@aws-sdk/credential-provider-http@3.972.88",
+        "@aws-sdk/credential-provider-ini@3.973.32",
+        "@aws-sdk/credential-provider-process@3.972.86",
+        "@aws-sdk/credential-provider-sso@3.973.30",
+        "@aws-sdk/credential-provider-web-identity@3.972.92",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/credential-provider-imds@4.5.2",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-process@3.972.86",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-sso@3.973.30",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/nested-clients@3.998.5",
+        "@aws-sdk/token-providers@3.1177.0",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/credential-provider-web-identity@3.972.92",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/nested-clients@3.998.5",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/middleware-sdk-s3@3.972.92",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/signature-v4-multi-region@3.996.52",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/nested-clients@3.998.5",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/signature-v4-multi-region@3.996.52",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/fetch-http-handler@5.8.1",
+        "@smithy/node-http-handler@4.14.2",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/signature-v4-multi-region@3.996.52",
+      "dependsOn": [
+        "@aws-sdk/types@3.975.1",
+        "@smithy/signature-v4@5.7.5",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/token-providers@3.1177.0",
+      "dependsOn": [
+        "@aws-sdk/core@3.981.2",
+        "@aws-sdk/nested-clients@3.998.5",
+        "@aws-sdk/types@3.975.1",
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/types@3.975.1",
+      "dependsOn": [
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws-sdk/xml-builder@3.972.43",
+      "dependsOn": [
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@aws/lambda-invoke-store@0.3.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@clerk/backend@3.33.1",
+      "dependsOn": [
+        "@clerk/shared@4.50.0",
+        "standardwebhooks@1.3.0"
+      ]
+    },
+    {
+      "ref": "@clerk/nextjs@7.9.22",
+      "dependsOn": [
+        "next@16.4.6",
+        "react@19.3.1",
+        "react-dom@19.3.1",
+        "server-only@0.0.1",
+        "tslib@2.8.1",
+        "@clerk/react@6.19.7",
+        "@clerk/backend@3.33.1",
+        "@clerk/shared@4.50.0"
+      ]
+    },
+    {
+      "ref": "@clerk/react@6.19.7",
+      "dependsOn": [
+        "react@19.3.1",
+        "react-dom@19.3.1",
+        "@clerk/shared@4.50.0"
+      ]
+    },
+    {
+      "ref": "@clerk/shared@4.50.0",
+      "dependsOn": [
+        "react@19.3.1",
+        "react-dom@19.3.1",
+        "@tanstack/query-core@5.108.4",
+        "dequal@2.0.3",
+        "glob-to-regexp@0.4.1",
+        "js-cookie@3.0.8"
+      ]
+    },
+    {
+      "ref": "@img/colour@1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@img/sharp-libvips-linux-x64@1.3.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "@img/sharp-linux-x64@0.35.5",
+      "dependsOn": [
+        "@img/sharp-libvips-linux-x64@1.3.4"
+      ]
+    },
+    {
+      "ref": "@next/env@16.4.6",
+      "dependsOn": []
+    },
+    {
+      "ref": "@next/swc-linux-x64-gnu@16.4.6",
+      "dependsOn": []
+    },
+    {
+      "ref": "@smithy/core@3.41.1",
+      "dependsOn": [
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@smithy/credential-provider-imds@4.5.2",
+      "dependsOn": [
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@smithy/fetch-http-handler@5.8.1",
+      "dependsOn": [
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@smithy/node-http-handler@4.14.2",
+      "dependsOn": [
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@smithy/signature-v4@5.7.5",
+      "dependsOn": [
+        "@smithy/core@3.41.1",
+        "@smithy/types@4.20.0",
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@smithy/types@4.20.0",
+      "dependsOn": [
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@stablelib/base64@1.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "@swc/helpers@0.5.23",
+      "dependsOn": [
+        "tslib@2.8.1"
+      ]
+    },
+    {
+      "ref": "@tanstack/query-core@5.108.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "@vercel/blob@2.9.0",
+      "dependsOn": [
+        "@vercel/oidc@3.8.10",
+        "async-retry@1.3.3",
+        "is-buffer@2.0.5",
+        "is-node-process@1.2.0",
+        "throttleit@2.1.0",
+        "undici@6.29.1"
+      ]
+    },
+    {
+      "ref": "@vercel/cli-config@0.3.6",
+      "dependsOn": [
+        "zod@4.6.6",
+        "xdg-app-paths@5.5.1"
+      ]
+    },
+    {
+      "ref": "@vercel/cli-exec@1.0.1",
+      "dependsOn": [
+        "execa@5.1.1"
+      ]
+    },
+    {
+      "ref": "@vercel/oidc@3.8.10",
+      "dependsOn": [
+        "jose@5.10.0",
+        "@vercel/cli-config@0.3.6",
+        "@vercel/cli-exec@1.0.1"
+      ]
+    },
+    {
+      "ref": "@xmldom/xmldom@0.8.15",
+      "dependsOn": []
+    },
+    {
+      "ref": "argparse@1.0.10",
+      "dependsOn": [
+        "sprintf-js@1.0.3"
+      ]
+    },
+    {
+      "ref": "async-retry@1.3.3",
+      "dependsOn": [
+        "retry@0.13.1"
+      ]
+    },
+    {
+      "ref": "base64-js@1.5.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "baseline-browser-mapping@2.11.40",
+      "dependsOn": []
+    },
+    {
+      "ref": "bowser@2.15.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "caniuse-lite@1.0.30001828",
+      "dependsOn": []
+    },
+    {
+      "ref": "client-only@0.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "cross-spawn@7.1.1",
+      "dependsOn": [
+        "path-key@3.1.1",
+        "shebang-command@2.0.0",
+        "which@2.0.2"
+      ]
+    },
+    {
+      "ref": "debug@3.2.7",
+      "dependsOn": [
+        "ms@2.1.3"
+      ]
+    },
+    {
+      "ref": "dequal@2.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "detect-libc@2.1.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "dingbat-to-unicode@1.0.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "docx@9.16.1",
+      "dependsOn": [
+        "@types/node@26.6.11",
+        "fflate@0.8.3",
+        "nanoid@6.0.2"
+      ]
+    },
+    {
+      "ref": "@types/node@26.6.11",
+      "dependsOn": [
+        "undici-types@8.9.0"
+      ]
+    },
+    {
+      "ref": "undici-types@8.9.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "duck@0.1.12",
+      "dependsOn": [
+        "underscore@1.13.8"
+      ]
+    },
+    {
+      "ref": "execa@5.1.1",
+      "dependsOn": [
+        "cross-spawn@7.1.1",
+        "get-stream@6.0.1",
+        "human-signals@2.1.0",
+        "is-stream@2.0.1",
+        "merge-stream@2.0.0",
+        "npm-run-path@4.0.1",
+        "onetime@5.1.2",
+        "signal-exit@3.0.7",
+        "strip-final-newline@2.0.0"
+      ]
+    },
+    {
+      "ref": "fast-sha256@1.3.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "fflate@0.8.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "get-stream@6.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "glob-to-regexp@0.4.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "https@1.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "human-signals@2.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "image-size@2.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "is-buffer@2.0.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "is-node-process@1.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "is-stream@2.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "isexe@2.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "jose@5.10.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "js-cookie@3.0.8",
+      "dependsOn": []
+    },
+    {
+      "ref": "leaflet@1.9.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "lop@0.4.2",
+      "dependsOn": [
+        "duck@0.1.12",
+        "option@0.2.4",
+        "underscore@1.13.8"
+      ]
+    },
+    {
+      "ref": "mammoth@1.13.0",
+      "dependsOn": [
+        "@xmldom/xmldom@0.8.15",
+        "argparse@1.0.10",
+        "base64-js@1.5.1",
+        "dingbat-to-unicode@1.0.2",
+        "lop@0.4.2",
+        "underscore@1.13.8",
+        "xmlbuilder@10.1.1"
+      ]
+    },
+    {
+      "ref": "merge-stream@2.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "mimic-fn@2.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "ms@2.1.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "nanoid@6.0.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "next@16.4.6",
+      "dependsOn": [
+        "react@19.3.1",
+        "react-dom@19.3.1",
+        "@next/env@16.4.6",
+        "@swc/helpers@0.5.23",
+        "baseline-browser-mapping@2.11.40",
+        "caniuse-lite@1.0.30001828",
+        "postcss@8.5.23",
+        "styled-jsx@5.1.6",
+        "sharp@0.35.5",
+        "@next/swc-linux-x64-gnu@16.4.6"
+      ]
+    },
+    {
+      "ref": "node-ensure@0.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm-run-path@4.0.1",
+      "dependsOn": [
+        "path-key@3.1.1"
+      ]
+    },
+    {
+      "ref": "onetime@5.1.2",
+      "dependsOn": [
+        "mimic-fn@2.1.0"
+      ]
+    },
+    {
+      "ref": "option@0.2.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "os-paths@4.4.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "path-key@3.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pdf-parse@1.1.1",
+      "dependsOn": [
+        "debug@3.2.7",
+        "node-ensure@0.0.0"
+      ]
+    },
+    {
+      "ref": "pg@8.23.1",
+      "dependsOn": [
+        "pg-connection-string@2.14.1",
+        "pg-pool@3.14.0",
+        "pgpass@1.0.5",
+        "pg-cloudflare@1.4.1"
+      ]
+    },
+    {
+      "ref": "pg-cloudflare@1.4.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pg-connection-string@2.14.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pg-pool@3.14.0",
+      "dependsOn": [
+        "pg@8.23.1"
+      ]
+    },
+    {
+      "ref": "pgpass@1.0.5",
+      "dependsOn": [
+        "split2@4.2.0"
+      ]
+    },
+    {
+      "ref": "picocolors@1.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "postcss@8.5.23",
+      "dependsOn": [
+        "nanoid@3.3.20",
+        "picocolors@1.1.1",
+        "source-map-js@1.2.4"
+      ]
+    },
+    {
+      "ref": "nanoid@3.3.20",
+      "dependsOn": []
+    },
+    {
+      "ref": "pptxgenjs@3.12.0",
+      "dependsOn": [
+        "@types/node@18.19.130",
+        "https@1.0.0",
+        "image-size@2.0.3"
+      ]
+    },
+    {
+      "ref": "@types/node@18.19.130",
+      "dependsOn": [
+        "undici-types@5.26.5"
+      ]
+    },
+    {
+      "ref": "undici-types@5.26.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "react@19.3.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "react-dom@19.3.1",
+      "dependsOn": [
+        "react@19.3.1",
+        "scheduler@0.28.0"
+      ]
+    },
+    {
+      "ref": "retry@0.13.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "scheduler@0.28.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "semver@7.8.6",
+      "dependsOn": []
+    },
+    {
+      "ref": "server-only@0.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "sharp@0.35.5",
+      "dependsOn": [
+        "@img/colour@1.1.0",
+        "detect-libc@2.1.2",
+        "semver@7.8.6",
+        "@img/sharp-libvips-linux-x64@1.3.4",
+        "@img/sharp-linux-x64@0.35.5"
+      ]
+    },
+    {
+      "ref": "shebang-command@2.0.0",
+      "dependsOn": [
+        "shebang-regex@3.0.0"
+      ]
+    },
+    {
+      "ref": "shebang-regex@3.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "signal-exit@3.0.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "source-map-js@1.2.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "split2@4.2.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "sprintf-js@1.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "standardwebhooks@1.3.0",
+      "dependsOn": [
+        "@stablelib/base64@1.0.1",
+        "fast-sha256@1.3.0"
+      ]
+    },
+    {
+      "ref": "strip-final-newline@2.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "styled-jsx@5.1.6",
+      "dependsOn": [
+        "react@19.3.1",
+        "client-only@0.0.1"
+      ]
+    },
+    {
+      "ref": "throttleit@2.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "tslib@2.8.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "underscore@1.13.8",
+      "dependsOn": []
+    },
+    {
+      "ref": "undici@6.29.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "which@2.0.2",
+      "dependsOn": [
+        "isexe@2.0.0"
+      ]
+    },
+    {
+      "ref": "xdg-app-paths@5.5.1",
+      "dependsOn": [
+        "os-paths@4.4.0",
+        "xdg-portable@7.3.0"
+      ]
+    },
+    {
+      "ref": "xdg-portable@7.3.0",
+      "dependsOn": [
+        "os-paths@4.4.0"
+      ]
+    },
+    {
+      "ref": "xmlbuilder@10.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "zod@4.6.6",
+      "dependsOn": []
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "viewport": {
+      "width": 1365,
+      "height": 950
+    },
+    "status": 200,
+    "audiences": 8,
+    "wraparoundDiscovery": "PASSED",
+    "threeRealitiesRoute": "PASSED",
+    "sixSystems": "PASSED",
+    "learningRoleDisclosure": "PASSED",
+    "noDefenseLink": "PASSED",
+    "researchRoute": "PASSED",
+    "ecosystemCoordinationRoute": "PASSED",
+    "healthcareFocus": "PASSED",
+    "governmentFocus": "PASSED",
+    "syntheticShowcase": "PASSED",
+    "overflow": false,
+    "curiosityRoute": "PASSED",
+    "groupDecisionRoute": "PASSED",
+    "scope": "PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE"
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "status": 200,
+    "audiences": 8,
+    "wraparoundDiscovery": "PASSED",
+    "threeRealitiesRoute": "PASSED",
+    "sixSystems": "PASSED",
+    "learningRoleDisclosure": "PASSED",
+    "noDefenseLink": "PASSED",
+    "researchRoute": "PASSED",
+    "ecosystemCoordinationRoute": "PASSED",
+    "healthcareFocus": "PASSED",
+    "governmentFocus": "PASSED",
+    "syntheticShowcase": "PASSED",
+    "overflow": false,
+    "curiosityRoute": "PASSED",
+    "groupDecisionRoute": "PASSED",
+    "scope": "PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE"
+  }
+]

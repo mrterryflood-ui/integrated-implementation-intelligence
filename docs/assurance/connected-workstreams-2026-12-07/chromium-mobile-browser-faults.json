@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "engine": "chromium",
+  "documents": [
+    {
+      "kind": "document",
+      "documentId": "1796696994011.5:mc5rq17rr7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 2
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696994471.5:2stzswj7wg7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 7
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696994770.2:co9tg0h1ojw",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 12
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696995038.8:3noaz4ciwib",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 17
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696995319.6:k9s2t3dyyuq",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 22
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696995642.4:we8fv600a7m",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 27
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696996828.6:pesrycgvstk",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 32
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696997051.3:ikgp30rrjg",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 37
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696997304.1:2fzal7i1rxe",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 42
+    }
+  ],
+  "navigations": [
+    {
+      "id": 1,
+      "url": "http://127.0.0.1:3140/?focus=funding-contracts#consult",
+      "started": 1,
+      "previousDocumentId": null,
+      "previousOrigin": null,
+      "beforeUnload": null,
+      "pageHide": null,
+      "completed": true,
+      "documentId": "1796696994011.5:mc5rq17rr7",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 3
+    },
+    {
+      "id": 2,
+      "url": "http://127.0.0.1:3140/?focus=research-healthcare#consult",
+      "started": 4,
+      "previousDocumentId": "1796696994011.5:mc5rq17rr7",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 5,
+      "pageHide": 6,
+      "completed": true,
+      "documentId": "1796696994471.5:2stzswj7wg7",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 8
+    },
+    {
+      "id": 3,
+      "url": "http://127.0.0.1:3140/?focus=clinical-health-systems#consult",
+      "started": 9,
+      "previousDocumentId": "1796696994471.5:2stzswj7wg7",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 10,
+      "pageHide": 11,
+      "completed": true,
+      "documentId": "1796696994770.2:co9tg0h1ojw",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 13
+    },
+    {
+      "id": 4,
+      "url": "http://127.0.0.1:3140/?focus=social-health#consult",
+      "started": 14,
+      "previousDocumentId": "1796696994770.2:co9tg0h1ojw",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 15,
+      "pageHide": 16,
+      "completed": true,
+      "documentId": "1796696995038.8:3noaz4ciwib",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 18
+    },
+    {
+      "id": 5,
+      "url": "http://127.0.0.1:3140/?focus=research-universities#consult",
+      "started": 19,
+      "previousDocumentId": "1796696995038.8:3noaz4ciwib",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 20,
+      "pageHide": 21,
+      "completed": true,
+      "documentId": "1796696995319.6:k9s2t3dyyuq",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 23
+    },
+    {
+      "id": 6,
+      "url": "http://127.0.0.1:3140/?focus=software-technology#consult",
+      "started": 24,
+      "previousDocumentId": "1796696995319.6:k9s2t3dyyuq",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 25,
+      "pageHide": 26,
+      "completed": true,
+      "documentId": "1796696995642.4:we8fv600a7m",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 28
+    },
+    {
+      "id": 7,
+      "url": "http://127.0.0.1:3140/?focus=enterprise-leadership#consult",
+      "started": 29,
+      "previousDocumentId": "1796696995642.4:we8fv600a7m",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 30,
+      "pageHide": 31,
+      "completed": true,
+      "documentId": "1796696996828.6:pesrycgvstk",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 33
+    },
+    {
+      "id": 8,
+      "url": "http://127.0.0.1:3140/?focus=policy-community#consult",
+      "started": 34,
+      "previousDocumentId": "1796696996828.6:pesrycgvstk",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 35,
+      "pageHide": 36,
+      "completed": true,
+      "documentId": "1796696997051.3:ikgp30rrjg",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 38
+    },
+    {
+      "id": 9,
+      "url": "http://127.0.0.1:3140/?focus=everyday-learning#consult",
+      "started": 39,
+      "previousDocumentId": "1796696997051.3:ikgp30rrjg",
+      "previousOrigin": "http://127.0.0.1:3140",
+      "beforeUnload": 40,
+      "pageHide": 41,
+      "completed": true,
+      "documentId": "1796696997304.1:2fzal7i1rxe",
+      "finalOrigin": "http://127.0.0.1:3140",
+      "status": 200,
+      "ended": 43
+    }
+  ],
+  "events": [
+    {
+      "kind": "document",
+      "documentId": "1796696994011.5:mc5rq17rr7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 2
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696994011.5:mc5rq17rr7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 5
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696994011.5:mc5rq17rr7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 6
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696994471.5:2stzswj7wg7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 7
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696994471.5:2stzswj7wg7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 10
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696994471.5:2stzswj7wg7",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 11
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696994770.2:co9tg0h1ojw",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 12
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696994770.2:co9tg0h1ojw",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 15
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696994770.2:co9tg0h1ojw",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 16
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696995038.8:3noaz4ciwib",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 17
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696995038.8:3noaz4ciwib",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 20
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696995038.8:3noaz4ciwib",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 21
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696995319.6:k9s2t3dyyuq",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 22
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696995319.6:k9s2t3dyyuq",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 25
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696995319.6:k9s2t3dyyuq",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 26
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696995642.4:we8fv600a7m",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 27
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696995642.4:we8fv600a7m",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 30
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696995642.4:we8fv600a7m",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 31
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696996828.6:pesrycgvstk",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 32
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696996828.6:pesrycgvstk",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 35
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696996828.6:pesrycgvstk",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 36
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696997051.3:ikgp30rrjg",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 37
+    },
+    {
+      "kind": "beforeunload",
+      "documentId": "1796696997051.3:ikgp30rrjg",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 40
+    },
+    {
+      "kind": "pagehide",
+      "documentId": "1796696997051.3:ikgp30rrjg",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 41
+    },
+    {
+      "kind": "document",
+      "documentId": "1796696997304.1:2fzal7i1rxe",
+      "origin": "http://127.0.0.1:3140",
+      "mainFrame": true,
+      "sequence": 42
+    }
+  ],
+  "pageErrors": [],
+  "domFaults": [],
+  "instrumentationFailures": [],
+  "fatalErrors": [],
+  "diagnosticCount": 0
+}

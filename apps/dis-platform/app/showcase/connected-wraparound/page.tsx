@@ -1,0 +1,4 @@
+import JourneyNavigation from '../../journey-navigation';
+import ComparisonExplorer from './comparison-explorer';
+export const metadata={title:'The whole journey | Panorama & Wraparound',description:'Illustrative comparisons of family navigation and governed collaboration, with clear questions for measuring the difference.'};
+export default function ConnectedWraparound(){return <><JourneyNavigation current="story"/><main id="journey-main" className="journey-content"><p className="journey-kicker">People, services, and shared learning</p><h1>What changes when the work stays connected?</h1><p className="journey-lede">Follow a family or contributing team through a decision. See where the platform can help, what still requires people and institutions, and what evidence would show that it made a useful difference.</p><ComparisonExplorer/></main></>;}
