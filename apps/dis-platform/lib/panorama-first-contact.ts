@@ -25,12 +25,19 @@ const paths:Record<string,ContactPath>={
  assistance:{id:'assistance',title:'Personal assistance and benefits',href:'/marketplace?category=funding&track=individual',description:'Explore personal assistance and training routes. Qualification and availability require confirmation.',reason:'Assistance may be relevant to the goal you expressed; no financial hardship is assumed.'},
  opportunities:{id:'opportunities',title:'Choose an opportunity pathway',href:'/marketplace?category=funding',description:'Choose whether you are exploring assistance for a person or family, or funding for an organization. The applicant type determines which sources are relevant.',reason:'A grant request alone does not tell us the applicant type. You can choose the appropriate track without an eligibility assumption.'},
  funding:{id:'funding',title:'Organizational funding',href:'/marketplace?category=funding&track=organization',description:'Use official notices and GrantPath to investigate applicant fit, current deadlines and implementation capacity.',reason:'You asked about grants or support for an organization.'},
+ prevention:{id:'prevention',title:'Gun violence prevention and community safety',href:'#consult',description:'Explore aggregate firearm-harm evidence, community prevention and implementation options. A capability plan is not a live data exchange or an individual risk assessment.',reason:'You asked about understanding or preventing firearm or community violence.'},
  research:{id:'research',title:'Research and implementation',href:'/research-program',description:'Explore evidence, questions, methods and local fit. Recruitment requires separate research governance.',reason:'You asked to explore or conduct research.'},
  understand:{id:'understand',title:'Understand the problem with DIS',href:'#council',description:'Bring your public question to the existing inquiry and evidence tools. Review external-research choices before sending it.',reason:'You asked why a system behaves as it does or how it could improve.'},
  coverage:{id:'coverage',title:'Health coverage and local help',href:'/coverage',description:'Find official coverage pathways and prepare questions for a qualified assister.',reason:'You mentioned coverage or being uninsured.'},
  rosetta:{id:'rosetta',title:'Explore perspectives and evidence',href:'/rosetta',description:'Inspect sources, assumptions, differences and explanations at your preferred depth.',reason:'Understanding the evidence may help you compare next steps.'},
 };
 const normalized=(value:string)=>value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").replace(/\s+/g,' ').toLowerCase();
+/** Population-level inquiry only. Never infer an individual's dangerousness
+ * or select an incident/operational pathway from a public prevention question. */
+export function isPreventionInquiry(question:string):boolean{
+ const q=normalized(question.slice(0,CONTACT_LIMIT));
+ return /\b(?:gun violence|firearm violence|community violence|firearm injur(?:y|ies)|gun-related harm)\b/.test(q)&&/\b(?:prevent(?:ion|ing)?|research|study|studies|evidence|policy|programs?|evaluation|public health|funding|grants?)\b/.test(q);
+}
 function active(text:string,patterns:RegExp[]):boolean{
  return patterns.some(pattern=>{const all=new RegExp(pattern.source,'g');for(const match of text.matchAll(all)){
   const before=text.slice(Math.max(0,match.index!-44),match.index);
@@ -85,10 +92,12 @@ export function routeFirstContact(question:string,intent?:ContactIntent):Contact
  let primary:ContactPath|null=null;
  const organizationalApplicant=/\b(?:nonprofit|non-profit|organization|organisation|foundation|university|research team|our agency|our clinic|our program)\b/.test(q);
  const fundingRequest=/\b(?:grant|grants|funding|fund|finance|financial)\b/.test(q);
+ const preventionMission=isPreventionInquiry(question);
  const personalBeneficiary=/\bpersonal\b|\b(?:my|our) (?:family|household|rent|bills|tuition|child|children)\b/.test(q);
  if(fundingRequest&&personalBeneficiary)primary=paths.assistance;
  else if(organizationalApplicant&&fundingRequest)primary=paths.funding;
  else if(/\b(?:childcare|child care|daycare|day care|cuidado infantil)\b/.test(q))primary=paths.childcare;
+ else if(preventionMission)primary=paths.prevention;
  else if(intent==='research'||/\b(?:research(?:er|ers|ing)?|recruit|participants|study|studies|studying)\b/.test(q))primary=paths.research;
  else if(intent==='understand'||/\b(?:why|understand|discharge|readmission|implementation)\b/.test(q))primary=paths.understand;
  else if(fundingRequest)primary=/\b(?:my|i|family|household|personal|rent|bills)\b/.test(q)?paths.assistance:paths.opportunities;
@@ -98,7 +107,8 @@ export function routeFirstContact(question:string,intent?:ContactIntent):Contact
  else if(intent==='help'||/\b(?:food|housing|transportation|rent|utility|community service)\b/.test(q))primary=paths.community;
  const related:ContactPath[]=[];
  if(primary?.id==='childcare'){if(mentionedRoles.includes('Veteran'))related.push(paths.veteran);related.push(paths.assistance);}
- else if(primary?.id==='funding')related.push(paths.research,paths.community);
+ else if(primary?.id==='funding')related.push(preventionMission?paths.prevention:paths.research,paths.community);
+ else if(primary?.id==='prevention')related.push(paths.rosetta,paths.research);
  else if(primary?.id==='research'||primary?.id==='understand')related.push(paths.rosetta,paths.community);
  else if(primary?.id==='veteran')related.push(paths.community,paths.assistance);
  else if(primary)related.push(paths.coverage,paths.rosetta);

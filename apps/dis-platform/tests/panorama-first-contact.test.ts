@@ -6,6 +6,7 @@ import {
   SELF_DESCRIBED_ROLES,
   defaultOptionalPermissions,
   routeFirstContact,
+  isPreventionInquiry,
   safetyRoute,
 } from '../lib/panorama-first-contact';
 
@@ -292,4 +293,21 @@ test('all seven optional permissions start off independently and stated roles ar
   assert.ok(SELF_DESCRIBED_ROLES.includes('Single parent'));
   assert.ok(SELF_DESCRIBED_ROLES.includes('Community health worker'));
   assert.doesNotMatch(SELF_DESCRIBED_ROLES.join(' '), /eligible|disability|hardship|credentialed/i);
+});
+
+
+test('population prevention questions reach the existing investigation without inferring individual risk', () => {
+  for (const input of ['How can our city use evidence to prevent gun violence?', 'Research community violence prevention', 'Evaluate firearm injury prevention programs']) {
+    assert.equal(isPreventionInquiry(input), true, input);
+    const result=routeFirstContact(input,'research');
+    assert.equal(result.safety,'routine');
+    assert.equal(result.primary?.id,'prevention');
+    assert.equal(result.primary?.href,'#consult');
+    assert.deepEqual(result.related.map(p=>p.id),['rosetta','research']);
+    assert.match(result.primary!.description,/not a live data exchange or an individual risk assessment/);
+  }
+  assert.equal(isPreventionInquiry('What is a gun?'),false);
+  assert.equal(routeFirstContact('Research gun violence prevention but I cannot breathe.').primary,null);
+  assert.equal(routeFirstContact('Our nonprofit seeks funding for gun violence prevention').primary?.id,'funding');
+  assert.equal(routeFirstContact('Our nonprofit seeks funding for gun violence prevention').related[0]?.id,'prevention');
 });

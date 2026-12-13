@@ -37,3 +37,14 @@ test('1000 context-varied coverage reconciliations retain every selected and def
   assert.ok(rows.every(x=>x.state==='CONSENT_REQUIRED'||x.state==='NEEDS_CONTEXT'||x.state==='DEFERRED_NOT_RUN'));
  }
 });
+
+
+test('gun violence prevention reaches the reviewed aggregate capability, not operational incident information',()=>{
+ const plan=publicPlan({problem:'How can our city use evidence to prevent gun violence?',geography:{kind:'city',label:'Manor',stateFips:'48',countyFips:'48453'}});
+ assert.equal(plan.state,'PLAN_ONLY');assert.equal(plan.networkRequests,0);
+ const scorecard=plan.selected.find(cap=>cap.id==='community-firearm-count-comparison');
+ assert.ok(scorecard,'the registered aggregate scorecard is discoverable from the prevention mission');
+ assert.equal(scorecard.platformId,'safety');assert.equal(scorecard.technicalState,'BOUND_READ_CONTRACT');
+ assert.match(scorecard.purpose,/not completeness or prevention effect/);
+ assert.ok(!plan.selected.some(cap=>cap.platformId==='defense'));
+});

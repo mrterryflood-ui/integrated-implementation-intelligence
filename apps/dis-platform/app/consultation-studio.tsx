@@ -13,6 +13,8 @@ import KnowledgeMap from "./knowledge-map";
 import {retainCouncilDraft,isReleasedCouncilDraft,resumeEngagement,engagementGeography} from '../lib/ecosystem/continuity';
 import type {EngagementInput} from '../lib/ecosystem/contracts';
 import EcosystemEngagementPanel from "./ecosystem-engagement-panel";
+import {usePanoramaSession} from './panorama-session';
+import {isPreventionInquiry,safetyRoute} from '../lib/panorama-first-contact';
 import UnknownsRadar from "./unknowns-radar-panel";
 import {useEffect,useLayoutEffect,useMemo,useState,useRef} from "react";
 import {sanitizeIntake,type Intake} from "../lib/consultation";
@@ -53,6 +55,7 @@ function retainedSessionContent(intake:Intake,mode:"startup"|"general",pkg:Consu
  return {intake:{...intake,mode},slides:pkg.slides,artifacts:pkg.documents,research:{...pkg.intelligence,designTheme:theme,mode,stakeholderNotes,parallax,savedEcosystemRun,ecosystemContext:ecosystemContext?{...ecosystemContext,externalConsent:false}:null},reviewStatus};
 }
 export default function ConsultationStudio({privateReady=false}:{privateReady?:boolean}){
+ const panoramaSession=usePanoramaSession();
  const [interactive,setInteractive]=useState(false);
  const [mode,setMode]=useState<"startup"|"general">("startup");
  const workflowPanelRef=useRef<HTMLDivElement|null>(null);
@@ -123,6 +126,13 @@ export default function ConsultationStudio({privateReady=false}:{privateReady?:b
  };
  const cancelOwned=()=>{const inFlight=Boolean(ownedRequestRef.current);ownedRevisionRef.current++;ownedRequestRef.current?.abort();ownedRequestRef.current=null;setOwnedIntel(null);setAllowOwnedIntel(false);if(inFlight)setWorking(false)};
  const update=(key:keyof Intake,value:string)=>{if(['mission','audience','geography'].includes(key)){setEcosystemContext(null);setAllowEcosystemCouncil(false);setCouncilReport(null);setReview('DRAFT');setStatus('The decision context changed. Earlier draft documents are preserved but need a refreshed source review.');}cancelResearch();cancelOwned();reviewRevisionRef.current++;councilRequestRef.current?.abort();rplRequestRef.current?.abort();setWorking(false);setIntake(old=>({...old,[key]:value}));};
+ // A deliberate public-to-workbench handoff reuses the in-memory question.
+ // Never replace a saved consultation or an in-progress draft implicitly.
+ const firstContactQuestion=panoramaSession.question;
+ const preventionHandoff=isPreventionInquiry(firstContactQuestion)&&safetyRoute(firstContactQuestion)==='routine'&&firstContactQuestion!==intake.mission;
+ const existingConsultation=Boolean(savedId||pkg||title||savedEcosystemRun||Object.values(intake).some(value=>value.trim()));
+ const canBringPrevention=interactive&&!working&&!existingConsultation&&firstContactQuestion.length<=1200&&firstContactQuestion.trim().length>=8;
+ const bringPrevention=()=>{if(!preventionHandoff||!canBringPrevention)return;update('mission',firstContactQuestion);setMode('general');goToTab('Consult');setStatus('Your question is ready. Review the geography and choose Show the capability plan. No specialist service has been contacted.');};
  const generate=(researchIntel:IntelligenceBundle|null=intel,report:any=councilReport)=>{const result=retainInquiryExampleBrief(buildPackage(sanitizeIntake(intake),mode,researchIntel,isReleasedCouncilDraft(report)?report:undefined),pkg);setPkg(result);setSlideIndex(0);setStatus("Draft consultation package built. Review the evidence gates and edit any slides or reports.");setError("");return result};
  const startExample=(question:string)=>{setEcosystemContext(null);setAllowEcosystemCouncil(false);cancelResearch();cancelOwned();
   // A local, substantive draft: the user sees an actual result immediately.
@@ -253,6 +263,7 @@ export default function ConsultationStudio({privateReady=false}:{privateReady?:b
  <fieldset className="lab-card" aria-label="Consultation editor" disabled={!interactive} aria-busy={!interactive} style={{border:0,margin:0,minWidth:0}}>
  <div className="selection-mode" aria-label="Consultation type"><button type="button" aria-pressed={mode==="startup"} onClick={()=>setMode("startup")}>Founder & MVP</button><button type="button" aria-pressed={mode==="general"} onClick={()=>setMode("general")}>Any question or organization</button><button type="button" onClick={reset}>New consultation</button></div>
  <p className="consult-mode-help" role="status">{mode==="startup"?"Founder & MVP: evaluate the idea, customer and evidence before launch.":"Any question or organization: investigate the problem, compare alternatives and evaluate outcomes."}</p>
+ {preventionHandoff&&<section className="consult-focus-intro" aria-label="Continue your prevention question"><h3>Continue your question without starting over</h3><p>Bring the question you entered into this investigation. Review it before requesting an evidence plan from Panorama. This does not send the question to any specialist or fetch external data.</p>{firstContactQuestion.length>1200?<p role="status">The investigation editor accepts 1,200 characters. Shorten your question first; it has not been truncated.</p>:existingConsultation?<p role="status">Your current consultation is protected. Finish or save it before starting a new consultation.</p>:null}<button type="button" disabled={!canBringPrevention} onClick={bringPrevention}>Use my prevention question</button></section>}
  <div className="consult-tabs" role="tablist" aria-label="Consultation workflow">{tabs.map((x,i)=><button key={x} role="tab" type="button" aria-controls="consult-workflow-panel" aria-selected={tab===x} onClick={()=>goToTab(x)}>{i+1}. {x}</button>)}</div>
  <div id="consult-workflow-panel" ref={workflowPanelRef} role="tabpanel" aria-label={tab+" workflow"} tabIndex={-1}>
  {tab==="Consult"&&<div className="consult-panel">
