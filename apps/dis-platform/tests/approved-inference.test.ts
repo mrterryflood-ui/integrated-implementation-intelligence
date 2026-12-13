@@ -1,7 +1,7 @@
 /** Synthetic provider responses only. No credentials, catalog or inference calls leave this process. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {approvedModel,preflightApprovedModel,requestApprovedInference,ApprovedInferenceError} from '../lib/approved-inference';
+import {approvedModel,approvedInferenceConfigurationIssues,preflightApprovedModel,requestApprovedInference,ApprovedInferenceError} from '../lib/approved-inference';
 import {research,infer} from '../lib/council-runtime';
 const env={DIS_AI_TRANSPORT:'openrouter',OPENROUTER_API_KEY:'synthetic-openrouter-key-only',AI_GATEWAY_MODEL:'openai/synthetic:free'};
 const wire=(data:unknown,status=200)=>Response.json(data,{status});
@@ -15,6 +15,29 @@ test('missing, disabled or retired transports cause zero network calls and no im
  }
  assert.equal(approvedModel(env,'google/not-explicitly-selected'),null);assert.equal(calls,0);
  assert.equal(approvedModel({...env,AI_GATEWAY_MODEL:undefined,AI_GATEWAY_PRIMARY_A_MODEL:'openai/leftover'},'openai/leftover'),null,'a role-specific key cannot activate a model behind an unconfigured preview');
+});
+test('configured model whitespace is normalized consistently without broadening transport, credential or model authority',()=>{
+ const configured={...env,AI_GATEWAY_MODEL:'  openai/synthetic:free\n',AI_GATEWAY_PRIMARY_A_MODEL:'\tgoogle/explicit:free  ',AI_GATEWAY_PRIMARY_B_MODEL:'  synthetic/second:free ',AI_GATEWAY_RED_MODEL:' synthetic/challenge:free\n',AI_GATEWAY_SYNTHESIS_MODEL:' synthetic/synthesis:free ',AI_GATEWAY_PLAN_MODEL:'\tsynthetic/plan:free '};
+ assert.equal(approvedModel(configured)?.model,'openai/synthetic:free');
+ for(const model of ['google/explicit:free','synthetic/second:free','synthetic/challenge:free','synthetic/synthesis:free','synthetic/plan:free']){
+  assert.equal(approvedModel(configured,model)?.model,model);
+  assert.equal(approvedModel(configured,' '+model+'\n')?.model,model);
+ }
+ assert.deepEqual(approvedInferenceConfigurationIssues(configured),[]);
+ for(const patch of [{DIS_AI_TRANSPORT:' openrouter '},{OPENROUTER_API_KEY:' '+env.OPENROUTER_API_KEY},{AI_GATEWAY_MODEL:' openrouter/auto '},{AI_GATEWAY_MODEL:'openai/synthetic :free'}])assert.equal(approvedModel({...configured,...patch}),null);
+ assert.equal(approvedModel(configured,'google/not-explicitly-selected:free'),null);
+});
+test('configuration diagnostics identify fixed failing gates without returning supplied values or claiming availability',()=>{
+ assert.deepEqual(approvedInferenceConfigurationIssues({}),['APPROVED_TRANSPORT_NOT_SELECTED','DEFAULT_MODEL_NOT_CONFIGURED','APPROVED_CREDENTIAL_NOT_CONFIGURED']);
+ assert.deepEqual(approvedInferenceConfigurationIssues({...env,DIS_AI_TRANSPORT:'neon'}),['APPROVED_TRANSPORT_NOT_SELECTED']);
+ assert.deepEqual(approvedInferenceConfigurationIssues({...env,AI_GATEWAY_MODEL:'https://private.example/model-value'}),['DEFAULT_MODEL_INVALID']);
+ assert.deepEqual(approvedInferenceConfigurationIssues({...env,AI_GATEWAY_MODEL:'openrouter/auto'}),['DEFAULT_MODEL_INVALID']);
+ assert.deepEqual(approvedInferenceConfigurationIssues({...env,OPENROUTER_API_KEY:'private credential value'}),['APPROVED_CREDENTIAL_NOT_CONFIGURED']);
+ assert.deepEqual(approvedInferenceConfigurationIssues(env,'unapproved/model'),['SELECTED_MODEL_NOT_APPROVED']);
+ assert.deepEqual(approvedInferenceConfigurationIssues(env),[],'valid configuration is not a provider availability assertion');
+ const supplied={DIS_AI_TRANSPORT:'private-transport-value',AI_GATEWAY_MODEL:'https://private.example/model-value',OPENROUTER_API_KEY:'private credential value'};
+ const serialized=JSON.stringify(approvedInferenceConfigurationIssues(supplied));
+ for(const value of Object.values(supplied))assert.ok(!serialized.includes(value));
 });
 test('catalog zero pricing must be complete and literal, never unknown, negative, dynamic or paid',async()=>{
  for(const pricing of [undefined,null,[],{}, {prompt:'0'}, {prompt:'0',completion:'1'}, {prompt:'-1',completion:'-1'}, {prompt:'0',completion:'0',request:'0.01'}, {prompt:'',completion:'0'}, {prompt:false,completion:'0'}]){

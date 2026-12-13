@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {publicQuestion,publicAiModel,publicSourceLeads,publicResearchQueries,publicInquiryCapacity} from "../lib/public-inquiry";
+import {publicQuestion,publicInquiryIntent,publicAiModel,publicSourceLeads,publicResearchQueries,publicInquiryCapacity,publicPanoramaHandoff} from "../lib/public-inquiry";
+import {COUNCIL_JOURNEYS,PANORAMA_STAKEHOLDERS,councilJourneyQuestion,panoramaJourneyQuestion} from "../lib/council-stakeholder-journeys";
 
 test("anonymous public question accepts valid nonsensitive text without requiring an account",()=>{
  const q=publicQuestion("How does evidence change an implementation decision?");
@@ -11,6 +12,73 @@ test("public question rejects empty/oversize/identifying private information",()
  for(const item of ["", "short","a".repeat(3001),"What about John@example.org?", "My MRN: A912302 diagnosis", "Patient DOB: 01/01/2000 and medicine"]){
   const result=publicQuestion(item);
   assert.equal(result.ok,false,"must reject "+item.slice(0,25));
+ }
+});
+test("scholarly scope refuses recognized official-source decisions while ordinary question handoffs retain the text",()=>{
+ for(const question of [
+  "Which grants are currently open in Texas?",
+  "How can a Canadian nonprofit find grants?",
+  "How can a nonprofit in Kenya apply for grants?",
+  "Is our nonprofit eligible for this grant?",
+  "What are the eligibility requirements for housing benefits?",
+  "According to research, is my organization eligible for this grant?",
+  "Where can I find a free dental clinic near me?",
+  "Which clinics are accepting patients?",
+  "Find nearby transportation services.",
+  "What are the current rules for school accommodations in Connecticut?",
+  "Which regulations apply to a nonprofit in Canada?",
+  "Review the literature on grant funding; then find grants in Canada.",
+  "Which studies are relevant, and find dental clinics near me?",
+ ]){
+  const scoped=publicQuestion(question,"Standard","SCHOLARLY_ABSTRACTS");
+  assert.equal(scoped.ok,false,question);
+  if(!scoped.ok){assert.equal(scoped.code,"AUTHORITATIVE_SOURCE_REQUIRED");assert.match(scoped.message,/scholarly abstracts/);assert.match(scoped.message,/No external search or AI request was made/);}
+  const ordinary=publicQuestion(question);
+  assert.equal(ordinary.ok,true,"source requirements must not change general input validation");
+  if(ordinary.ok)assert.equal(ordinary.question,question);
+  assert.equal(publicPanoramaHandoff(question,"Simple").ok,true,"preparation remains distinct from scholarly dispatch");
+ }
+});
+test("literature questions about funding, eligibility barriers, local services and policy remain in scope",()=>{
+ for(const question of [
+  "What does research say about barriers to grant eligibility?",
+  "Review the literature on grant funding and implementation outcomes.",
+  "What evidence shows the effects of housing benefit eligibility on health?",
+  "Which studies show effective interventions to improve access to local dental services?",
+  "What is the impact of state regulations on service access?",
+  "How does Medicaid eligibility affect healthcare access?",
+  "What does research say about how nonprofits find grants?",
+  "Which studies compare strategies that help patients find affordable dental clinics?",
+  "Review the literature on how communities find local housing services.",
+  "Which synthetic implementation strategies support community education outcomes?",
+ ])assert.equal(publicQuestion(question,"Standard","SCHOLARLY_ABSTRACTS").ok,true,question);
+});
+test("all 84 story-role inquiries and 84 three-role compositions retain their research and coordination scope",()=>{
+ let singleCount=0,composedCount=0;
+ for(const journey of COUNCIL_JOURNEYS)for(let i=0;i<PANORAMA_STAKEHOLDERS.length;i++){
+  const primary=PANORAMA_STAKEHOLDERS[i];
+  const question=councilJourneyQuestion(journey.id,primary.id);
+  const single=publicQuestion(question,"Standard","SCHOLARLY_ABSTRACTS");
+  assert.equal(single.ok,true,`${journey.id}/${primary.id}`);
+  if(single.ok)assert.equal(single.question,question);
+  singleCount++;
+  const additions=[1,2].map(n=>PANORAMA_STAKEHOLDERS[(i+n)%PANORAMA_STAKEHOLDERS.length].id);
+  const composed=panoramaJourneyQuestion(journey.id,primary.id,additions,{setting:"Community partnerships",place:"Local services and care access",audience:"Households, providers and funders",purpose:"Research a feasible coordination plan"});
+  const checked=publicQuestion(composed,"Standard","SCHOLARLY_ABSTRACTS");
+  assert.equal(checked.ok,true,`${journey.id}/${primary.id} with ${additions.join(", ")}`);
+  if(checked.ok)assert.equal(checked.question,composed);
+  composedCount++;
+ }
+ assert.equal(singleCount,84);assert.equal(composedCount,84);
+});
+test("story framing never exempts an appended concrete eligibility, availability or governing-rule request",()=>{
+ for(const journey of COUNCIL_JOURNEYS)for(const stakeholder of PANORAMA_STAKEHOLDERS){
+  const story=councilJourneyQuestion(journey.id,stakeholder.id);
+  for(const request of ["Is this household eligible for housing benefits?","Which dental clinics in Jackson are accepting patients now?","What current laws govern school accommodations in Connecticut?"]){
+   const checked=publicQuestion(story+"\n"+request,"Standard","SCHOLARLY_ABSTRACTS");
+   assert.equal(checked.ok,false,`${journey.id}/${stakeholder.id}: ${request}`);
+   if(!checked.ok)assert.equal(checked.code,"AUTHORITATIVE_SOURCE_REQUIRED");
+  }
  }
 });
 test("public provider selection never implicitly selects a fallback or retired or implicit vendor",()=>{
@@ -45,11 +113,12 @@ test("public API enforces same-origin consent and optional identity cannot autho
  assert.match(src,/publicCaller\(req,secret,verifiedSubject\)/);
  assert.doesNotMatch(src,/requestNeonInference|getVercelOidcToken|ai-gateway\.vercel\.sh/);
 });
-test("existing public Council UI uses new public endpoint and protects deeper saves",()=>{
+test("existing public Council UI uses the public endpoint and permits deeper saves only for authenticated accepted drafts",()=>{
  const src=readFileSync("app/council-lab.tsx","utf8");
  const page=readFileSync("app/page.tsx","utf8");
  assert.match(src,/usePrivate\?"\/api\/council":"\/api\/public-inquiry"/);
- assert.match(src,/\{usePrivate&&<div className="case-save"/);
+ assert.match(src,/\{usePrivate&&answerVisible&&<div className="case-save"/);
+ assert.match(src,/async function saveCurrentCase\(\)\{if\(!usePrivate\|\|!result\|\|!answerVisible\)return;/);
  assert.match(page,/authenticated=\{Boolean\(userId\)\}/);
  assert.doesNotMatch(src,/loading\|\|!privateReady\|\|prompt/);
 });
@@ -75,8 +144,24 @@ test("public API performs no more than two scientific searches before model avai
  const source=readFileSync("app/api/public-inquiry/route.ts","utf8");
  assert.match(source,/publicResearchQueries\(question\)/);
  assert.match(source,/for\(const query of queries\)/);
- assert.match(source,/sources=publicSourceLeads\(unique,capacity.depth\)/);
+ assert.match(source,/admitPublicSources\(question,rawCandidates,capacity.depth,sourceAudit\)/);
  assert.match(source,/sources.length>=capacity.maxSources/);
- assert.match(source,/scholarlyQueries:attempted/);
+ assert.match(source,/scholarlyQueries:plan.route==='SCHOLARLY'\?attempted:\[\]/);
  assert.doesNotMatch(source,/research\(question\)/);
+});
+
+
+test("bounded source intent distinguishes official decisions from explanation, research and planning",()=>{
+ const examples:Array<[string,ReturnType<typeof publicInquiryIntent>]>=[
+  ["What is an implementation strategy?","GENERAL_EXPLANATION"],
+  ["What do studies show about school mental health access?","SCIENTIFIC_RESEARCH"],
+  ["Plan a feasible coordination pilot and name evidence needed.","DECISION_PLANNING"],
+  ["What grants can pay for dental equipment for a nonprofit in Georgia?","OFFICIAL_FUNDING"],
+  ["How does my nonprofit register for a federal grant?","OFFICIAL_FUNDING"],
+  ["Find U.S. federal grants for dental equipment.","OFFICIAL_FUNDING"],
+  ["Which clinics accept Medicaid in Harris County?","SERVICE_DISCOVERY"],
+  ["Browse unfiltered public veteran resources.","SERVICE_DISCOVERY"],
+  ["Search Federal Register notices about dental equipment.","OFFICIAL_RULES"],
+ ];
+ for(const [question,expected] of examples)assert.equal(publicInquiryIntent(question),expected,question);
 });

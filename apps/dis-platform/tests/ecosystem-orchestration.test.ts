@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {parseEngagement} from '../lib/ecosystem/contracts';import {planEngagement,publicPlan} from '../lib/ecosystem/planner';
 import {executeEngagement,engagementCoverage,serviceBindings} from '../lib/ecosystem/orchestrator';import {NetworkBudget,callMcpRead,parseRpc} from '../lib/ecosystem/transport';
-import {buildEngagementPackage} from '../lib/ecosystem/deliverables';import {FUNDING_AUTHORITY} from '../lib/ecosystem/catalog';
+import {buildEngagementPackage} from '../lib/ecosystem/deliverables';import {FUNDING_AUTHORITY,ECOSYSTEM_CAPABILITIES} from '../lib/ecosystem/catalog';
 import {dispatch} from '../app/api/mcp/dispatch';
 const input={problem:'Assess community impact, CEDS alignment, economic development and funding.',audience:'City and community stakeholders',geography:{kind:'city',label:'Manor',stateFips:'48',countyFips:'48453'},domains:['community','civic','funding','business','research'],externalConsent:true};
 const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{'content-type':'application/json'}});
@@ -23,7 +23,7 @@ test('new UI uses existing authentication, consent and quota-controlled executio
 
 test('CEDS source-declared geographic inconsistency is withheld, not converted to empty regional success',async()=>{const {runPublicAdapter}=await import('../lib/ecosystem/public-adapters');const {ECOSYSTEM_CAPABILITIES}=await import('../lib/ecosystem/catalog');const cap=ECOSYSTEM_CAPABILITIES.find(c=>c.id==='ceds-regional-context')!;const result=await runPublicAdapter(cap,parseEngagement(input),new NetworkBudget(2,1000,12000,async()=>json({regions:[],goals:[],geographyIssues:[{county:'Travis',expectedFips:'48453'}]})));assert.equal(result.state,'INVALID_RESPONSE');assert.equal(result.items.length,0);assert.match(result.reason,/inconsistent/);});
 test('CEDS plan and goal field names survive real partner contract translation',async()=>{const {runPublicAdapter}=await import('../lib/ecosystem/public-adapters');const {ECOSYSTEM_CAPABILITIES}=await import('../lib/ecosystem/catalog');const cap=ECOSYSTEM_CAPABILITIES.find(c=>c.id==='ceds-regional-context')!;const result=await runPublicAdapter(cap,parseEngagement(input),new NetworkBudget(2,1000,12000,async()=>json({regions:[{id:1,eddName:'Synthetic test region',countyFips:['48453'],state:'TX',cedsYear:2024,cedsDocUrl:'https://example.org/adopted-plan'}],goals:[{regionId:1,goalTitle:'Coordinate existing services',goalDescription:'Verify local service gaps before expansion',category:'quality_of_life'}],geographyIssues:[]})));assert.equal(result.state,'RETURNED');assert.equal(result.items[0].referencePeriod,'2024');assert.equal(result.items[0].data.planUrl,'https://example.org/adopted-plan');assert.match(result.items[0].summary,/Coordinate existing services/);assert.equal(result.items[0].data.adoptedPlanVerified,false);});
-test('city statistics do not fall back to direct provider credentials or county identity',()=>{const source=readFileSync('lib/ecosystem/public-adapters.ts','utf8');assert.doesNotMatch(source,/CENSUS_API_KEY|async function census\(/);const registry=readFileSync('lib/ecosystem/catalog.ts','utf8');assert.match(registry,/thrivingcommunitiesforall.com\/api\/community\/acs-baseline/);const adapter=readFileSync('lib/ecosystem/census-baseline-adapter.ts','utf8');assert.doesNotMatch(adapter,/CENSUS_API_KEY/);assert.match(adapter,/Postal ZIP, point and county values are not substituted/);});
+test('city statistics do not fall back to direct provider credentials or county identity',()=>{const source=readFileSync('lib/ecosystem/public-adapters.ts','utf8');assert.doesNotMatch(source,/CENSUS_API_KEY|async function census\(/);assert.equal(ECOSYSTEM_CAPABILITIES.find(cap=>cap.id==='census-community-baseline')?.endpoint,'https://thrivingcommunitiesforall.com/api/community/acs-baseline');const adapter=readFileSync('lib/ecosystem/census-baseline-adapter.ts','utf8');assert.doesNotMatch(adapter,/CENSUS_API_KEY/);assert.match(adapter,/Postal ZIP, point and county values are not substituted/);});
 
 test('1000 context-varied coverage reconciliations retain every selected and deferred capability without inventing execution',async()=>{
  const domains=['health','veterans','social-care','education','business','research','community','funding','civic','hazards','security','safety'] as const;
@@ -36,4 +36,15 @@ test('1000 context-varied coverage reconciliations retain every selected and def
   assert.deepEqual(new Set(rows.map(x=>x.capabilityId)),expected);assert.equal(rows.length,expected.size);
   assert.ok(rows.every(x=>x.state==='CONSENT_REQUIRED'||x.state==='NEEDS_CONTEXT'||x.state==='DEFERRED_NOT_RUN'));
  }
+});
+
+
+test('gun violence prevention reaches the reviewed aggregate capability, not operational incident information',()=>{
+ const plan=publicPlan({problem:'How can our city use evidence to prevent gun violence?',geography:{kind:'city',label:'Manor',stateFips:'48',countyFips:'48453'}});
+ assert.equal(plan.state,'PLAN_ONLY');assert.equal(plan.networkRequests,0);
+ const scorecard=plan.selected.find(cap=>cap.id==='community-firearm-count-comparison');
+ assert.ok(scorecard,'the registered aggregate scorecard is discoverable from the prevention mission');
+ assert.equal(scorecard.platformId,'safety');assert.equal(scorecard.technicalState,'BOUND_READ_CONTRACT');
+ assert.match(scorecard.purpose,/not completeness or prevention effect/);
+ assert.ok(!plan.selected.some(cap=>cap.platformId==='defense'));
 });

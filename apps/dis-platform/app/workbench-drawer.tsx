@@ -8,12 +8,13 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 export default function WorkbenchDrawer({children,initiallyOpen=false}:{children:ReactNode,initiallyOpen?:boolean}){
  const ref=useRef<HTMLDivElement>(null),[open,setOpen]=useState(initiallyOpen);
  useEffect(()=>{
-  const reveal=()=>{
-   const hash=decodeURIComponent(location.hash.slice(1)).split('=')[0];
-   const wanted=new URLSearchParams(location.search).has('focus')||/^(community-research|panorama)/.test(hash)||(hash&&ref.current?.querySelector('#'+CSS.escape(hash)));
+  const reveal=(event?:Event)=>{
+   const rawHash=location.hash.slice(1).split('=')[0];
+   let hash:string;try{hash=decodeURIComponent(rawHash)}catch{return}
+   const wanted=new URLSearchParams(location.search).has('focus')||hash==='community-research'||hash==='panorama-inquiry'||(hash&&ref.current?.querySelector('#'+CSS.escape(hash)));
    if(!wanted)return;
    setOpen(true);
-   requestAnimationFrame(()=>{const target=hash?document.getElementById(hash):null;target?.scrollIntoView({block:'start'});});
+   requestAnimationFrame(()=>{const target=hash?document.getElementById(hash):null;target?.scrollIntoView({block:'start'});if(event?.type==='hashchange'&&target instanceof HTMLElement){target.tabIndex=-1;target.focus({preventScroll:true});}});
   };
   const ask=()=>{setOpen(true);requestAnimationFrame(()=>document.getElementById('council')?.scrollIntoView({block:'start'}));};
   reveal();window.addEventListener('hashchange',reveal);window.addEventListener('dis:public-question',ask);

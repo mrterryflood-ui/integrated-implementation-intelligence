@@ -15,6 +15,6 @@ export function checkReservation(size:number,used:number,reserved:number,limits=
  if(used+reserved+size>limits.workspaceBytes)throw Error('Workspace capacity would be exceeded');
  return {remainingBytes:limits.workspaceBytes-used-reserved-size};
 }
-export const DOCUMENT_TYPES:Record<string,string>={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',json:'application/json',txt:'text/plain',md:'text/plain'};
-export function documentType(name:string){const ext=name.split('.').at(-1)?.toLowerCase()||'';if(!DOCUMENT_TYPES[ext])throw Error('Use PDF, DOCX, XLSX, CSV, JSON, TXT or MD. Executables and macro-enabled files are blocked.');return DOCUMENT_TYPES[ext];}
+export const DOCUMENT_TYPES:Record<string,string>={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',csv:'text/csv',json:'application/json',txt:'text/plain',md:'text/plain'};
+export function documentType(name:string){const ext=name.split('.').at(-1)?.toLowerCase()||'';if(!DOCUMENT_TYPES[ext])throw Error('Use PDF, DOCX, XLSX, PPTX, CSV, JSON, TXT or MD. Executables and macro-enabled files are blocked.');return DOCUMENT_TYPES[ext];}
 export function safeFilename(name:string){return name.normalize('NFKC').replace(/[\x00-\x1f\x7f/\\]/g,'_').replace(/[^a-zA-Z0-9._ -]/g,'_').slice(0,160)||'document';}

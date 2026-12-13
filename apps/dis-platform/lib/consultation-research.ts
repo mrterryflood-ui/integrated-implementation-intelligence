@@ -15,6 +15,15 @@ async function jsonRequest(url:string,options:RequestInit,fetcher:typeof fetch){
  try{const r=await fetcher(url,{...options,signal:c.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(time)}
 }
 function publicLink(id:unknown){const n=Number(id);return Number.isInteger(n)&&n>0?"https://www.grants.gov/search-results-detail/"+n:"https://www.grants.gov/search-grants";}
+/** Existing public Grants.gov index read, shared without the investigator's
+ * unrelated scholarly, historical-award or landscape fan-out. No eligibility
+ * assessment is performed. Callers retain their own consent and admission gates. */
+export async function searchGrantOpportunities(query:string,fetcher:typeof fetch=fetch,at=new Date()):Promise<IntelligenceRecord[]>{
+ const found=await jsonRequest("https://api.grants.gov/v1/api/search2",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({keyword:query.trim().slice(0,100),rows:10,oppStatuses:"posted|forecasted",startRecordNum:0})},fetcher);
+ if(found.errorcode!==0||!Array.isArray(found.data?.oppHits))throw Error("Invalid Grants.gov response");
+ const retrievedAt=at.toISOString();
+ return found.data.oppHits.slice(0,8).map((x:any,i:number)=>({id:"G"+String(x.id||i+1),kind:"OPEN_GRANT",title:safeText(x.title,230),summary:[safeText(x.agencyName,140),safeText(x.number,90),x.oppStatus==="forecasted"?"Forecasted opportunity":"Posted opportunity"].filter(Boolean).join(" · "),source:"Grants.gov",url:publicLink(x.id),retrievedAt,sourceStatus:"OFFICIAL_RECORD",opportunityStatus:safeText(x.oppStatus,40),closeDate:safeText(x.closeDate,40),eligibilityStatus:"UNVERIFIED"}));
+}
 export async function investigate(intake:Intake,fetcher:typeof fetch=fetch,at=new Date()):Promise<IntelligenceBundle>{
  const fullText=[intake.mission,intake.audience,intake.stage,intake.geography].join(" ");
  const realty=/foreclos|mortgag|real estate|homeowner|house flipp|property acquisit|vacant land|parcel|land acquisition/i.test(fullText);
@@ -33,10 +42,9 @@ export async function investigate(intake:Intake,fetcher:typeof fetch=fetch,at=ne
    for(const found of results){for(const x of found.sources.slice(0,6))records.push({id:"W"+(records.length+1),kind:"SCHOLARLY",title:x.title,summary:safeText(x.abstract,600)||"Abstract not available; evaluate full text before citing claims.",source:"OpenAlex bibliographic index",url:x.url,retrievedAt,sourceStatus:"DISCOVERY_ONLY"});if(found.error)errors.push("OpenAlex: "+found.error)}
   }catch{errors.push("OpenAlex unavailable")}})(),
   (async()=>{if(realty&&!federalGrantRequested){coverage.grants="NOT_APPLICABLE_COMMERCIAL_ACQUISITION";return}try{
-   const found=await jsonRequest("https://api.grants.gov/v1/api/search2",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({keyword:q.slice(0,100),rows:10,oppStatuses:"posted|forecasted",startRecordNum:0})},fetcher);
-   if(found.errorcode!==0||!Array.isArray(found.data?.oppHits))throw Error("Invalid Grants.gov response");
+   const grants=await searchGrantOpportunities(q,fetcher,at);
    coverage.grants="OFFICIAL_INDEX";
-   for(const x of found.data.oppHits.slice(0,8))records.push({id:"G"+String(x.id||records.length+1),kind:"OPEN_GRANT",title:safeText(x.title,230),summary:[safeText(x.agencyName,140),safeText(x.number,90),x.oppStatus==="forecasted"?"Forecasted opportunity":"Posted opportunity"].filter(Boolean).join(" · "),source:"Grants.gov",url:publicLink(x.id),retrievedAt,sourceStatus:"OFFICIAL_RECORD",opportunityStatus:safeText(x.oppStatus,40),closeDate:safeText(x.closeDate,40),eligibilityStatus:"UNVERIFIED"});
+   records.push(...grants);
   }catch(e){errors.push("Grants.gov: "+String(e instanceof Error?e.message:e).slice(0,120))}})(),
   (async()=>{if(realty||!biomedical){coverage.pastAwards="NOT_APPLICABLE";return}try{
    const found=await jsonRequest("https://api.reporter.nih.gov/v2/projects/search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({criteria:{advanced_text_search:{operator:"and",search_field:"projecttitle,abstracttext",search_text:q.split(" ").slice(0,3).join(" ").slice(0,100)}},limit:5,offset:0})},fetcher);

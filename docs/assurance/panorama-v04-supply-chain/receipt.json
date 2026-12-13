@@ -1,0 +1,179 @@
+{
+  "schema": "panorama-v04-production-dependency-review-v1",
+  "reviewer": "/root/infrastructure",
+  "recordedAt": "2026-12-08T12:05:27.756280+00:00",
+  "startedAt": "2026-12-08T12:03:15.827661+00:00",
+  "completedAt": "2026-12-08T12:03:59.190255+00:00",
+  "sourceCommit": "ff1bb1ea9c71a1e5a8e10439c9b4b5e4c8443aec",
+  "sourceTree": "1d1045aa2203fb5031dc3fdbf1da7a38a3dbf7be",
+  "workingDirectory": "apps/dis-platform",
+  "toolVersions": {
+    "node": "v24.22.3",
+    "npm": "11.19.1"
+  },
+  "networkBounds": {
+    "fetchRetries": 0,
+    "fetchTimeoutMs": 20000,
+    "auditProcessDeadlineSeconds": 35
+  },
+  "inputs": [
+    {
+      "file": "apps/dis-platform/package.json",
+      "sha256": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2",
+      "unchangedDuringCommands": true,
+      "matchesRecordedCommit": true,
+      "unchangedSincePR204": true
+    },
+    {
+      "file": "apps/dis-platform/package-lock.json",
+      "sha256": "b26c0940a448b35d092a28e10c61363d2836cc062ffcbc2e43df935acd62aa91",
+      "unchangedDuringCommands": true,
+      "matchesRecordedCommit": true,
+      "unchangedSincePR204": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "audit",
+      "command": [
+        "npm",
+        "audit",
+        "--omit=dev",
+        "--json"
+      ],
+      "startedAt": "2026-12-08T12:03:16.230095+00:00",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationSeconds": 6.817,
+      "stdoutArtifact": "production-audit.json",
+      "stderrArtifact": "npm-diagnostic.txt",
+      "stderrSha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829"
+    },
+    {
+      "name": "sbom",
+      "command": [
+        "npm",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--omit=dev"
+      ],
+      "startedAt": "2026-12-08T12:03:23.047962+00:00",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationSeconds": 0.67,
+      "stdoutArtifact": "production-installed.cyclonedx.json",
+      "stderrArtifact": "npm-diagnostic.txt",
+      "stderrSha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829"
+    },
+    {
+      "name": "sbom-lock",
+      "command": [
+        "npm",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--omit=dev",
+        "--package-lock-only"
+      ],
+      "startedAt": "2026-12-08T12:03:58.529995+00:00",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationSeconds": 0.659,
+      "stdoutArtifact": "production-lock.cyclonedx.json",
+      "stderrArtifact": "npm-diagnostic.txt",
+      "stderrSha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829"
+    }
+  ],
+  "productionAdvisoryReview": {
+    "result": "NO_REPORTED_KNOWN_VULNERABILITIES",
+    "auditReportVersion": 2,
+    "severityCounts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "advisoryReferences": [],
+    "dependencyMetadataAsReported": {
+      "prod": 136,
+      "dev": 40,
+      "optional": 67,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 215
+    },
+    "scope": "npm audit --omit=dev against the current application lockfile at execution time; dependency metadata counts are preserved as reported and are not all claimed to be scanned development dependencies.",
+    "criticalOrHighFindingDiagnosis": "No critical/high advisory was returned. No historical finding is relabeled as a current one."
+  },
+  "sbom": {
+    "format": "CycloneDX",
+    "specVersion": "1.5",
+    "installedProductionComponents": 122,
+    "lockedProductionComponents": 154,
+    "canonicalLockedInventory": "production-lock.cyclonedx.json",
+    "countExplanation": "Default npm sbom loads the installed dependency tree. --package-lock-only loads the virtual locked tree. The locked inventory includes 32 additional platform-conditional SWC/Sharp packages and a related runtime that are absent from the installed tree. This command behavior was verified in the installed npm sbom implementation.",
+    "productionRoot": {
+      "name": "dis-platform",
+      "version": "0.1.0"
+    }
+  },
+  "sourceSecretsScan": {
+    "status": "NOT_VERIFIED",
+    "executed": false,
+    "inventoryScope": "PATH, app node_modules/.bin and top-level temporary review directories. No existing gitleaks, trufflehog, detect-secrets, semgrep, codeql or git-secrets executable found.",
+    "separatePrivacyScan": "The coordinator reports a separate HoundDog lane; its receipt is not substituted for a source-secret scanner."
+  },
+  "artifactSanitization": {
+    "credentialBearingUrlsOrSensitiveFieldsDetected": 0,
+    "redactions": 0,
+    "scope": "Checked these command-output artifacts only; not a source-secret scan."
+  },
+  "artifacts": [
+    {
+      "file": "production-audit.json",
+      "bytes": 364,
+      "sha256": "8a0f370667e2a4302b3649ea3c619588f0dce61a2e800940be780fbccb6857d0",
+      "contentTreatment": "Complete original command output; inspected for credential-bearing URLs/sensitive fields; no redaction necessary."
+    },
+    {
+      "file": "production-installed.cyclonedx.json",
+      "bytes": 103964,
+      "sha256": "c1f28599d026b068434a820220334e02ebd7833b159c76d440a8d614169a1d5f",
+      "contentTreatment": "Complete original command output; inspected for credential-bearing URLs/sensitive fields; no redaction necessary."
+    },
+    {
+      "file": "production-lock.cyclonedx.json",
+      "bytes": 98063,
+      "sha256": "d9a53c66249c26a2b2dcee8d4a56787432822a29effe4d6b2ae741ff22a3bd22",
+      "contentTreatment": "Complete original command output; inspected for credential-bearing URLs/sensitive fields; no redaction necessary."
+    },
+    {
+      "file": "npm-diagnostic.txt",
+      "bytes": 150,
+      "sha256": "9aac3da9a7039a99c345545c32f286aa65c358d571bfce7e00d94625d095c829",
+      "contentTreatment": "Complete original command output; inspected for credential-bearing URLs/sensitive fields; no redaction necessary."
+    }
+  ],
+  "mutations": {
+    "dependencyEdits": false,
+    "installs": false,
+    "auditFix": false,
+    "licensesOrSubscriptions": false,
+    "productionChanges": false
+  },
+  "limits": [
+    "An advisory database query reports known findings at one time; zero returned findings is not a security certification or proof of absence of vulnerabilities.",
+    "Development dependencies are outside the requested audit scope.",
+    "SBOM inventories do not establish package safety, license approval, deployed artifact identity or actual production runtime contents.",
+    "Source secrets detection remains unverified because no existing approved executable was available; no passing result is fabricated.",
+    "No named reviewer/equivalent approval, deployment, data recovery, clinical validity or human outcome follows from this dependency review."
+  ],
+  "subsequentSourceSecretsReview": {
+    "receipt": "../panorama-v04-gitleaks-20261208.json",
+    "status": "EXECUTED_FINDINGS_REVIEWED_WITH_LIMITS",
+    "fullSourceCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+    "cosmeticDeltaCommit": "73044e1b95de62f34d283bc2049043d7808e301a",
+    "note": "The earlier no-installed-scanner observation was historical. Later pinned standalone Gitleaks executed with retained raw findings, controls and explicit limits."
+  }
+}

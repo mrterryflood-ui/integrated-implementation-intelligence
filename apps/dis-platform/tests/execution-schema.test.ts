@@ -5,6 +5,66 @@ import {applyExecutionSchema,executionSchemaBundle,executionSchemaMode,verifyExe
 import type {Queryable} from '../lib/organizations/database';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {verifyConnectedSchema} from '../scripts/connected-schema';
+
+test('contribution and family readiness are independent and name the missing family before receipt checks',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  await db.exec(readFileSync('db/011_governed_contributions.sql','utf8'));
+  assert.deepEqual(await verifyConnectedSchema(q,{contributions:true,familyCoverage:false}),{contributionSchemaReady:true,familyCoverageSchemaReady:false});
+  await assert.rejects(verifyExecutionSchema(q,executionSchemaBundle()),/FAMILY_COVERAGE_SCHEMA_TABLE_MISSING/);
+  await db.exec(readFileSync('db/012_family_coverage.sql','utf8'));
+  assert.deepEqual(await verifyConnectedSchema(q,{contributions:false,familyCoverage:true}),{contributionSchemaReady:false,familyCoverageSchemaReady:true});
+  await db.exec('DROP TABLE dis_contribution_delegations CASCADE');
+  await assert.rejects(verifyConnectedSchema(q,{contributions:true,familyCoverage:false}),/CONTRIBUTION_SCHEMA_TABLE_MISSING/);
+ }finally{await db.close();}
+});
+
+test('the reviewed eight-migration release upgrades to all operating controls without replacing prior evidence',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  const prior=executionSchemaBundle(undefined,true,true,true,true,true,false),current=executionSchemaBundle(),source='a'.repeat(40);
+  assert.equal(prior.migrations.length,8);assert.equal(current.migrations.length,12);
+  await applyExecutionSchema(q,prior,prior.sha256,source);
+  const receipt=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0];
+  const controls=(await db.query('SELECT * FROM dis_public_inquiry_control')).rows;
+  const upgraded=await applyExecutionSchema(q,current,current.sha256,source);
+  for(const flag of ['integrationAcceptanceSchemaReady','documentScanSchemaReady','coverageHandoffSchemaReady','marketplaceCapacitySchemaReady'] as const)assert.equal(upgraded[flag],true);
+  assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0],receipt);
+  assert.deepEqual((await db.query('SELECT * FROM dis_public_inquiry_control')).rows,controls);
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
+ }finally{await db.close();}
+});
+
+test('the reviewed 010 installation upgrades both workstreams without rewriting the old receipt or control data',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  const prior=executionSchemaBundle(undefined,true,true,true,false),current=executionSchemaBundle(),source='a'.repeat(40);
+  await applyExecutionSchema(q,prior,prior.sha256,source);
+  const receipt=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0];
+  const controls=(await db.query('SELECT * FROM dis_public_inquiry_control')).rows;
+  const upgraded=await applyExecutionSchema(q,current,current.sha256,source);
+  assert.equal(upgraded.contributionSchemaReady,true);assert.equal(upgraded.familyCoverageSchemaReady,true);
+  assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0],receipt);
+  assert.deepEqual((await db.query('SELECT * FROM dis_public_inquiry_control')).rows,controls);
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
+  await db.exec('BEGIN;SET LOCAL ROLE dis_app_safe');assert.equal((await verifyExecutionSchemaAsApplication(q,current)).familyCoverageSchemaReady,true);await db.exec('COMMIT');
+  // Independent privilege inspection rejects technical-admin authority writes.
+  await db.exec('GRANT INSERT ON dis_contribution_roots TO dis_app_safe');
+  await assert.rejects(verifyConnectedSchema(q),/CONNECTED_SCHEMA_PRIVILEGES_INVALID/);
+  await db.exec('REVOKE INSERT ON dis_contribution_roots FROM dis_app_safe');
+  await verifyExecutionSchema(q,current);
+  // Pin real definitions, not only policy names: a weakened owner clause fails.
+  await db.exec("ALTER POLICY dis_coverage_read ON dis_family_coverage_plans USING(dis_organization_role(organization_id) IS NOT NULL)");
+  await assert.rejects(verifyExecutionSchema(q,current),/SCHEMA_POLICY_FINGERPRINT_MISMATCH/);
+ }finally{await db.close();}
+});
 
 test('schema CLI defaults to no-op planning and rejects ambiguous or unsupported modes',()=>{
  assert.equal(executionSchemaMode([],{}),'plan');
@@ -74,4 +134,24 @@ test('reviewed additive migration is transactional, digest-pinned, idempotent, a
   await db.exec("RESET ROLE;ALTER POLICY dis_ecosystem_owner ON dis_ecosystem_runs USING(owner_subject=current_setting('dis.subject_id',true) OR true)");
   await assert.rejects(verifyExecutionSchema(q,bundle),/SCHEMA_ROW_POLICY_MISMATCH/);
  }finally{await db.close()}
+});
+
+test('production Community Voices prefix upgrades additively and keeps prior receipt and records',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  const prior=executionSchemaBundle(undefined,true,true,true,true,false),current=executionSchemaBundle(),source='a'.repeat(40);
+  assert.deepEqual(prior.migrations.map(m=>m.name),['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_community_voices.sql']);
+  assert.deepEqual(current.migrations.slice(0,6),prior.migrations);
+  await applyExecutionSchema(q,prior,prior.sha256,source);
+  await db.exec("INSERT INTO dis_community_moderators(subject_id,display_name) VALUES ('synthetic-moderator','Synthetic moderator')");
+  const record=(await db.query('SELECT * FROM dis_community_moderators')).rows;
+  const receipt=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows;
+  const upgraded=await applyExecutionSchema(q,current,current.sha256,source);
+  assert.equal(upgraded.communityVoicesSchemaReady,true);assert.equal(upgraded.contributionSchemaReady,true);assert.equal(upgraded.marketplaceCapacitySchemaReady,true);
+  assert.deepEqual((await db.query('SELECT * FROM dis_community_moderators')).rows,record);
+  assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows,receipt);
+  assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
+ }finally{await db.close();}
 });

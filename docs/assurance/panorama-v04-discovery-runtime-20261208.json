@@ -1,0 +1,348 @@
+{
+  "schema": "panorama-discovery-runtime-review-v1",
+  "reviewer": "/root/core5_discovery",
+  "baseCommit": "b2b89998bb1f75234161482111aa516988839aad",
+  "startedAt": "2026-12-08T11:54:59.217Z",
+  "finishedAt": "2026-12-08T11:55:29.149Z",
+  "status": "PASSED",
+  "sourceSnapshot": {
+    "root": "apps/dis-platform",
+    "manifest": "docs/assurance/panorama-v04-discovery-runtime-source-manifest-20261208.json",
+    "manifestSha256": "cd5545faf5f2d688f202489f628930488581dc86bf0ffe74c23c83e9d42b2e58",
+    "fileCount": 622,
+    "sourceFiles": [
+      {
+        "path": "app/api/marketplace/discovery/route.ts",
+        "sha256": "f18c5c61ba87c1dbcdd7c5bef33a6584cc9b7509dca72cad1e3568f6f9d80774",
+        "bytes": 407
+      },
+      {
+        "path": "app/layout.tsx",
+        "sha256": "19a6b404baa9b0ec7b2b0505bddec7e8fa4ba3c26705dd12cf2be384f6fc482f",
+        "bytes": 1571
+      },
+      {
+        "path": "app/marketplace/marketplace.tsx",
+        "sha256": "b9421ac6bf0c4a5d170ca6e8d1777713933f8d24e66ae449ff4c969860f81258",
+        "bytes": 14830
+      },
+      {
+        "path": "app/marketplace/page.tsx",
+        "sha256": "3b62c3d47d1a24957f603aa086b72d1e08b1be16676fb84124a0db062209ba69",
+        "bytes": 889
+      },
+      {
+        "path": "app/page.tsx",
+        "sha256": "2e6df779414a94cc3825810f2d9a3f5c54cafe79795bfa8d412e9fe2987f0269",
+        "bytes": 9592
+      },
+      {
+        "path": "app/panorama-evidence-footer.tsx",
+        "sha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+        "bytes": 3012
+      },
+      {
+        "path": "app/panorama-session.tsx",
+        "sha256": "3807b416f815a30a5700593c2696a7c9113b6f818b2534dd9de844a4a47df240",
+        "bytes": 1194
+      },
+      {
+        "path": "app/panorama.css",
+        "sha256": "4d2048fcd1230757add58704955218dfe8eb019567fde67e3965efbf7b4ba7ab",
+        "bytes": 23687
+      },
+      {
+        "path": "lib/bounded-json-request.ts",
+        "sha256": "1e54ca247f55b6ada8e340d50fb59c11c50a7fdc5c9c1c8ba9fd9cd3bc286d78",
+        "bytes": 1672
+      },
+      {
+        "path": "lib/ecosystem/catalog.ts",
+        "sha256": "4a6ec81823e2d34d3ce61bdec8e2a5ef04e5b921a4700ba9a337281dab3d8a31",
+        "bytes": 21868
+      },
+      {
+        "path": "lib/ecosystem/childcore-public-directory-adapter.ts",
+        "sha256": "0c52ce970d9c9c9314d5dc403b39fa198a8d163ee946474f1da6c25e7a9d4752",
+        "bytes": 10297
+      },
+      {
+        "path": "lib/ecosystem/contracts.ts",
+        "sha256": "d588cb12b4fdfdda8c90dc241a534c353d7df2d982cd0ebf8ee11886bb5f8ff5",
+        "bytes": 6177
+      },
+      {
+        "path": "lib/ecosystem/core5-discovery-response.ts",
+        "sha256": "a91beb560a131bb83cfd23fe3c32accc78546ca3bc426f7d59566124e59543df",
+        "bytes": 8111
+      },
+      {
+        "path": "lib/ecosystem/core5-discovery.ts",
+        "sha256": "6b72cf77724c126451e66b70422d5d3a46a9bfb91bdc57e6f6c958074b6e620e",
+        "bytes": 7985
+      },
+      {
+        "path": "lib/ecosystem/core5-local-resources.ts",
+        "sha256": "7b2d4c41da57eefa0bff862504212585691fb14937847bda4bb2119992f46463",
+        "bytes": 22556
+      },
+      {
+        "path": "lib/ecosystem/public-resource-adapters.ts",
+        "sha256": "4a9e78eccb8ad8544a56823dc1b48f02d1f37989d8c6cff7f96b03f9ddbb034c",
+        "bytes": 14689
+      },
+      {
+        "path": "lib/ecosystem/transport.ts",
+        "sha256": "6ab2acfe93960234eb8075cc52a0d4228d8ec015aefdf2e539768f962ad638e2",
+        "bytes": 8524
+      },
+      {
+        "path": "lib/panorama-page-evidence.ts",
+        "sha256": "17e199485cf43824bc33ba6477f95a23094f6297608d77367218a3e985ba01f7",
+        "bytes": 31260
+      },
+      {
+        "path": "lib/release-gates.ts",
+        "sha256": "24aca93e704521114f0ff2c7096ae1a0c011a6637664d9dc037126fc8e47f761",
+        "bytes": 1844
+      },
+      {
+        "path": "lib/request-origin.ts",
+        "sha256": "072cfb9fd696397cdc400dc15f10b39db65533794b20608604569576f1eb1afe",
+        "bytes": 3275
+      },
+      {
+        "path": "next.config.mjs",
+        "sha256": "77dfdd768c5e504b1a88230279c6a190692e90b2aa1a72a4a175f1cc16744488",
+        "bytes": 687
+      },
+      {
+        "path": "package-lock.json",
+        "sha256": "b26c0940a448b35d092a28e10c61363d2836cc062ffcbc2e43df935acd62aa91",
+        "bytes": 76403
+      },
+      {
+        "path": "package.json",
+        "sha256": "f0ae8e3a64a741dc445591dcbb6a458647535255c53673c1a5f30f09efd82bd2",
+        "bytes": 1306
+      },
+      {
+        "path": "proxy.ts",
+        "sha256": "009ab95684077f59c611532e5641f58e5eaf906f89626116141f529bfbc836b4",
+        "bytes": 3461
+      }
+    ],
+    "criticalFilesUnchangedDuringRun": true
+  },
+  "runtime": {
+    "node": "v24.22.3",
+    "next": "16.4.6",
+    "environment": "isolated temporary Next development server with production identity/origin guard enabled",
+    "transport": "local HTTP with configured production Host/Origin headers; simulates reverse-proxy routing and does not establish TLS",
+    "productionCredentialsSupplied": false
+  },
+  "apiChecks": [
+    {
+      "name": "consent-declined",
+      "passed": true,
+      "expectedStatus": 403,
+      "status": 403,
+      "code": "CONSENT_REQUIRED",
+      "responseSha256": "5aae858a224b6037c587926e3df3939fbf591582d4235c31bda7e4a12c36304e",
+      "responseBytes": 93,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "consent-missing",
+      "passed": true,
+      "expectedStatus": 403,
+      "status": 403,
+      "code": "CONSENT_REQUIRED",
+      "responseSha256": "5aae858a224b6037c587926e3df3939fbf591582d4235c31bda7e4a12c36304e",
+      "responseBytes": 93,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "question-denied",
+      "passed": true,
+      "expectedStatus": 400,
+      "status": 400,
+      "code": "UNKNOWN_FIELD",
+      "responseSha256": "d11486e41fb315d8c2cecdc6ae3f70954bd3e4966a6f055cbcda9c4844158232",
+      "responseBytes": 125,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "geography-denied",
+      "passed": true,
+      "expectedStatus": 400,
+      "status": 400,
+      "code": "UNKNOWN_FIELD",
+      "responseSha256": "d11486e41fb315d8c2cecdc6ae3f70954bd3e4966a6f055cbcda9c4844158232",
+      "responseBytes": 125,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "category-denied",
+      "passed": true,
+      "expectedStatus": 400,
+      "status": 400,
+      "code": "INVALID_CATEGORY",
+      "responseSha256": "6865716e79b748756b37d118374ea37e8b569e803edd20f92119e81f9e016335",
+      "responseBytes": 76,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "foreign-origin",
+      "passed": true,
+      "expectedStatus": 403,
+      "status": 403,
+      "code": "ORIGIN_DENIED",
+      "responseSha256": "751ae1d2127739b00b004721014c94d4f00d28f099c53afb11a2891fd43d77f9",
+      "responseBytes": 80,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "spoofed-host",
+      "passed": true,
+      "expectedStatus": 403,
+      "status": 403,
+      "code": "ORIGIN_DENIED",
+      "responseSha256": "c76dc2241e552d8a2c5b967677e60393d1bbf6967118a22936fa1dd087c71acb",
+      "responseBytes": 83,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "missing-origin",
+      "passed": true,
+      "expectedStatus": 403,
+      "status": 403,
+      "code": "ORIGIN_DENIED",
+      "responseSha256": "751ae1d2127739b00b004721014c94d4f00d28f099c53afb11a2891fd43d77f9",
+      "responseBytes": 80,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "oversized-body",
+      "passed": true,
+      "expectedStatus": 413,
+      "status": 413,
+      "code": "INVALID_REQUEST",
+      "responseSha256": "0b875924de4193cf9c0f323575cc0d1a617b47fba2f6e3628927621efba0e226",
+      "responseBytes": 54,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "wrong-content-type",
+      "passed": true,
+      "expectedStatus": 415,
+      "status": 415,
+      "code": "JSON_REQUIRED",
+      "responseSha256": "2197b9812a9988cdf305fab59ef33adec54c4e96962be540ca557d726fc08921",
+      "responseBytes": 65,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    },
+    {
+      "name": "malformed-json",
+      "passed": true,
+      "expectedStatus": 400,
+      "status": 400,
+      "code": "INVALID_REQUEST",
+      "responseSha256": "cf84376990cfa6d886d245e547ded38cefd92ef6995cd154763c3f52f333d870",
+      "responseBytes": 49,
+      "cacheControl": "private, no-store",
+      "contentTypeOptions": "nosniff",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "privateTestMarkerEchoed": false
+    }
+  ],
+  "fundingViews": [
+    {
+      "name": "funding-individual",
+      "passed": true,
+      "status": 200,
+      "authenticationRedirect": false,
+      "externalFundingLink": false,
+      "pathwayCount": 4,
+      "htmlSha256": "5cbc910341f16827c7719a5b0ce2ba34bd4cdf836d7e3db4fea15a5b05d54d16",
+      "htmlBytes": 26937
+    },
+    {
+      "name": "funding-organization",
+      "passed": true,
+      "status": 200,
+      "authenticationRedirect": false,
+      "externalFundingLink": true,
+      "pathwayCount": 1,
+      "htmlSha256": "a6c935f105ec3483e3c33a49b21505243839d2585d11297fd2d608c389993721",
+      "htmlBytes": 25751
+    }
+  ],
+  "liveAdapters": [
+    {
+      "category": "childcare",
+      "passed": true,
+      "httpStatus": 200,
+      "state": "EMPTY_SOURCE_RESULT",
+      "admittedWholeReceipt": true,
+      "records": 0,
+      "sourceUrl": "https://acoustic-gull-63.convex.cloud/api/query",
+      "upstreamResponseSha256": "3620af34c6e7adc06eaac7745e8ea5bf48ea3c9fa65922af0eaeadde1a6e06c8",
+      "receiptSha256": "4c4737df28a88a13f8fe46ca9e81ecc936545f9c30badcd63dee58a9660f92bd",
+      "retrievedAt": "2026-12-08T11:55:24.705Z",
+      "requestCount": 1,
+      "privateDataTransferred": false,
+      "claimVerification": "NOT_PERFORMED"
+    },
+    {
+      "category": "veteran",
+      "passed": true,
+      "httpStatus": 200,
+      "state": "RETURNED",
+      "admittedWholeReceipt": true,
+      "records": 161,
+      "sourceUrl": "https://vetmissiontransition.com/api/resources",
+      "upstreamResponseSha256": "13f3d8c5a704469ac90a4fedce2f2e1865c71dab96f627dbd1b0cd6982287979",
+      "receiptSha256": "64ecbcc4d3bd57be8407fd65ca605e88098d79500dac4eb8f1d6be02b6fbe308",
+      "retrievedAt": "2026-12-08T11:55:29.126Z",
+      "requestCount": 1,
+      "privateDataTransferred": false,
+      "claimVerification": "NOT_PERFORMED"
+    }
+  ],
+  "limits": [
+    "Working-tree source snapshot, not an exact deployed revision.",
+    "No TLS, full browser, clinical validation, referral or recipient outcome is established.",
+    "No provider contact, application, database write, credential provisioning or paid service was performed."
+  ]
+}

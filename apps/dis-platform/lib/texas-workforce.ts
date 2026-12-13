@@ -30,7 +30,14 @@ async function boundedHtml(url:string,fetcher:typeof fetch){
  try{while(true){const item=await reader.read();if(item.done)break;total+=item.value.byteLength;if(total>1500000)throw Error('Source exceeds retrieval boundary');chunks.push(item.value);}}finally{await reader.cancel().catch(()=>{});}
  const html=Buffer.concat(chunks).toString('utf8');
  if(/verify you are human|access denied|just a moment|captcha/i.test(html.slice(0,10000)))throw Error('Source access blocked; no claim verification');
- return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+ // This extracts bounded source text; it never produces sanitized HTML. Omit
+ // script/style content through an appropriate closing tag or EOF, including
+ // whitespace and quoted attributes. Reject malformed openings we cannot omit.
+ const withoutExecutableText=html
+  .replace(/<script(?=[\t\n\f\r />])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/script(?=[\t\n\f\r />])(?:[^"'<>]|"[^"]*"|'[^']*')*>|$)/gi,' ')
+  .replace(/<style(?=[\t\n\f\r />])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/style(?=[\t\n\f\r />])(?:[^"'<>]|"[^"]*"|'[^']*')*>|$)/gi,' ');
+ if(/<(?:script|style)(?=[\t\n\f\r />])/i.test(withoutExecutableText))throw Error('Malformed script or style block; no source passages admitted');
+ return withoutExecutableText.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 }
 export async function texasWorkforceEvidence(fetcher:typeof fetch=fetch){
  const records:IntelligenceRecord[]=[],errors:string[]=[],receipts:{id:string;url:string;retrievedAt:string;sha256:string;passages:string[];qualification:string}[]=[];
@@ -40,7 +47,8 @@ export async function texasWorkforceEvidence(fetcher:typeof fetch=fetch){
    const passages=route.terms.flatMap(term=>{const i=lower.indexOf(term.toLowerCase());return i<0?[]:[text.slice(Math.max(0,i-120),i+420)];}).slice(0,5);
    if(!passages.length)throw Error('Expected program content absent; manual source review needed');
    const retrievedAt=new Date().toISOString(),sha256=createHash('sha256').update(text).digest('hex');
-   records.push({id:'TX-'+route.id,kind:route.url.includes('tcss.legis.texas.gov')?'REGULATION':'TECHNICAL_REPORT',title:route.name+' — applicant and readiness review',url:route.url,source:'Texas public authority ('+new URL(route.url).hostname+')',sourceStatus:'OFFICIAL_RECORD',retrievedAt,summary:'PLANNING LEAD; ELIGIBILITY NOT CERTIFIED. Curated interpretation checked '+route.checkedAt+': '+route.planningImplication+' Retrieved passages: '+passages.join(' | '),eligibilityStatus:'UNVERIFIED'});
+   const sourceUrl=new URL(route.url);
+   records.push({id:'TX-'+route.id,kind:sourceUrl.hostname==='tcss.legis.texas.gov'?'REGULATION':'TECHNICAL_REPORT',title:route.name+' — applicant and readiness review',url:route.url,source:'Texas public authority ('+sourceUrl.hostname+')',sourceStatus:'OFFICIAL_RECORD',retrievedAt,summary:'PLANNING LEAD; ELIGIBILITY NOT CERTIFIED. Curated interpretation checked '+route.checkedAt+': '+route.planningImplication+' Retrieved passages: '+passages.join(' | '),eligibilityStatus:'UNVERIFIED'});
    receipts.push({id:'TX-'+route.id,url:route.url,retrievedAt,sha256,passages,qualification:'SOURCE_RETRIEVED_NOT_APPLICANT_CERTIFIED'});
   }catch(e){errors.push(route.name+': '+(e instanceof Error?e.message:'Unavailable'));}
  }));

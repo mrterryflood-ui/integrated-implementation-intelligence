@@ -11,7 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Verify the exact candidate checkout
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+          git show --no-patch --format='Tested revision: %H%nTested tree: %T' HEAD
       - name: Compile the receipt validator
         run: python3 -m py_compile scripts/engineering_receipt_gate.py
       - name: Exercise fail-closed policy fixtures, not application acceptance

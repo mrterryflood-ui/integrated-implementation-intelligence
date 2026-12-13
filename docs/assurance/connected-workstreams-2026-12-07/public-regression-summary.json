@@ -1,0 +1,40 @@
+{
+  "kind": "VERIFIER_RECORDED_EXECUTION_SUMMARY",
+  "recordedAt": "2026-12-08T02:31:47.130834+00:00",
+  "testScript": "tests/e2e/public-site.mjs",
+  "scriptSha256": "cf9346973b64d10b7f42ba1252eadaad3cafa96b9ecc3c3f1977c9bfbcb0c956",
+  "base": "http://127.0.0.1:3140",
+  "identity": "public-only",
+  "observedExitCode": 0,
+  "observedConsoleResult": {
+    "chromium-mobile": "PASS: nine links, visible previews, Markdown, tabs, reset, negative auth checks, no external calls",
+    "webkit-iphone": "PASS: nine links, visible previews, Markdown, tabs, reset, negative auth checks, no external calls"
+  },
+  "testOwnedArtifacts": [
+    "chromium-mobile-browser-faults.json",
+    "chromium-mobile-fault-observer-controls.json",
+    "chromium-mobile-software-preview.png",
+    "webkit-iphone-browser-faults.json",
+    "webkit-iphone-fault-observer-controls.json",
+    "webkit-iphone-software-preview.png"
+  ],
+  "runtimeProvenance": "/workspace/scratch/feaccba3d98f/panorama-build/.build-evidence/webkit-runtime/runtime-provenance.json",
+  "preservedFailedRuns": [
+    "test-results/connected-public-regression",
+    "test-results/connected-public-regression-offline-runtime"
+  ],
+  "sourceChangesSinceConnectedReceipts": {
+    "native": [
+      "app/journey.css"
+    ],
+    "public": []
+  },
+  "sourceChangeExplanation": "Only app/journey.css differs from the earlier native receipt: the final fixed keyboard skip link. The final public receipt matches current source inputs and tests that correction.",
+  "sourceRevision": "6437983595cbcd5ce6ed03877ffabeda0d8fb005",
+  "realIdentityAccepted": false,
+  "productionDeploymentAccepted": false,
+  "realUsersObserved": false,
+  "providerCredentialsUsed": false,
+  "hostPackageInstallation": false,
+  "networkPackageDownload": false
+}

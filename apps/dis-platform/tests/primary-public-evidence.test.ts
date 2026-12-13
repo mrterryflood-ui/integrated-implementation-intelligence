@@ -29,7 +29,12 @@ test('public-only evidence actually reaches inference rather than ending as EVID
 });
 test('external sources join scholarly discovery with explicit failures and no applicant certification',async()=>{
  const text='third-party 40 percent high demand only in partnership Sec. 303.003. JET grants TWC will release the 2027 application period for the Texas Talent Connection Sec. 309.002. support services low-income';
- const fetcher:typeof fetch=async(input)=>String(input).includes('api.openalex.org')?Response.json({results:[]}):new Response('<html>'+text+'</html>',{headers:{'content-type':'text/html'}});
+ const fetcher:typeof fetch=async(input)=>{
+  const target=new URL(String(input));assert.equal(target.username,'');assert.equal(target.password,'');
+  if(target.origin==='https://api.openalex.org'&&target.pathname==='/works')return Response.json({results:[]});
+  assert.ok(['https://tcss.legis.texas.gov','https://gov.texas.gov'].some(origin=>origin===target.origin),'Unexpected public-source fixture authority');
+  return new Response('<html>'+text+'</html>',{headers:{'content-type':'text/html'}});
+ };
  const found=await integratedCouncilResearch('Austin workforce funding',fetcher);assert.equal(found.sources.length,5);assert.equal(selectAnswerEvidence(found.sources,6).length,5);assert.ok(found.sources.every(s=>s.evidenceKind==='PRIMARY_PUBLIC_DOCUMENT'));assert.ok(found.sources.every(s=>s.abstract?.includes('ELIGIBILITY NOT CERTIFIED')));
 });
 test('external-public and internal-platform evidence remain separately identifiable in one register',()=>{

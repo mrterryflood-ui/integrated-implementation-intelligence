@@ -1,0 +1,35 @@
+[
+  {
+    "file": "marcus.webp",
+    "source": "Panorama_45_Slide_Master_Integrated.pptx",
+    "slide": 4,
+    "sha256": "0c1d9f9db784d90b545a522ab386e57d3bd26b3e159b29c33971353b1d28c79b",
+    "dimensions": [
+      1000,
+      699
+    ],
+    "designation": "Fictional illustrative scene, not a real participant or observed outcome"
+  },
+  {
+    "file": "danielle.webp",
+    "source": "Panorama_45_Slide_Master_Integrated.pptx",
+    "slide": 5,
+    "sha256": "16fc4e885c83c5d731a4c89384d6b9d3ed69c6713495de8493dcc1194cacc473",
+    "dimensions": [
+      1000,
+      699
+    ],
+    "designation": "Fictional illustrative scene, not a real participant or observed outcome"
+  },
+  {
+    "file": "bennetts.webp",
+    "source": "Panorama_45_Slide_Master_Integrated.pptx",
+    "slide": 6,
+    "sha256": "ea2b76dc6a7d68d11652d2372073b0a29350f2af4a0bef49e4e2b82191cd43f0",
+    "dimensions": [
+      1000,
+      699
+    ],
+    "designation": "Fictional illustrative scene, not a real participant or observed outcome"
+  }
+]

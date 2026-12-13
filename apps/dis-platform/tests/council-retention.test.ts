@@ -66,8 +66,9 @@ test('a refreshed Council annex preserves edited work and its earlier evidence b
  assert.equal(next.documents[0].body,previous.documents[0].body);
  assert.equal(next.intelligence,earlier);
  assert.deepEqual(next.slides,previous.slides);
- assert.match(annex(next).body,/https:\/\/example.test\/current/);
- assert.ok(!annex(next).body.includes('https://example.test/earlier'));
+ const sourceUrls=[...annex(next).body.matchAll(/https:\/\/[^\s<>"']+/g)].map(match=>new URL(match[0]).href);
+ assert.deepEqual(sourceUrls,[current.records[0].url]);
+ assert.equal(sourceUrls.some(url=>url===earlier.records[0].url),false);
  assert.match(annex(next).body,/belong only to the following register/);
  const repeated=retainCouncilDraft(next,intake,'general',current,report());
  assert.equal(repeated.documents.filter(d=>d.id==='ecosystem-council-review').length,1);

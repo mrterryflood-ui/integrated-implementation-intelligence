@@ -7,6 +7,13 @@ import {build} from "esbuild";
 import {mkdirSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
+import {execFileSync} from 'node:child_process';
+const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const eventRevision=process.env.GITHUB_SHA||null;
+for(const variable of ['DIS_E2E_EXPECTED_SHA','DIS_SOURCE_EXPECTED_SHA']){
+ const expectedRevision=process.env[variable];
+ if(expectedRevision!==undefined)assert.equal(sourceRevision,expectedRevision,variable+' must identify the actual checkout');
+}
 const out=process.env.DIS_E2E_ARTIFACT_DIR||"test-results/dis-candidate-browser";
 mkdirSync(out,{recursive:true});
 const caseId="10000000-0000-4000-8000-000000000001",eventId="20000000-0000-4000-8000-000000000001";
@@ -142,6 +149,6 @@ for(const[label,engine,device]of[["desktop",chromium,{viewport:{width:1280,heigh
    checks.push(action+"_locks_all_edits_while_pending_"+(failure?"and_unlocks_without_losing_draft_on_failure":"and_unlocks_after_confirmed_response"));
   }}
   checks.push("recheck_requires_saved_revision_permission","consent_selection_does_not_dispatch","recheck_consent_resets_after_success_and_failure");
-  assert.deepEqual(errors,[]);writeFileSync(join(out,"case-recovery-"+label+".json"),JSON.stringify({kind:"SYNTHETIC_COMPONENT_BROWSER_FIXTURE",revision:process.env.GITHUB_SHA||null,device:label,bundleSha256,checks,clientErrors:errors,clerkSignInVerified:false,productionDatabaseUsed:false},null,2));console.log("PASS case recovery "+label+": "+checks.length+" component behavior checks");
+  assert.deepEqual(errors,[]);writeFileSync(join(out,"case-recovery-"+label+".json"),JSON.stringify({kind:"SYNTHETIC_COMPONENT_BROWSER_FIXTURE",revision:sourceRevision,eventRevision,device:label,bundleSha256,checks,clientErrors:errors,clerkSignInVerified:false,productionDatabaseUsed:false},null,2));console.log("PASS case recovery "+label+": "+checks.length+" component behavior checks");
  }finally{await context.close();await browser.close();}
 }

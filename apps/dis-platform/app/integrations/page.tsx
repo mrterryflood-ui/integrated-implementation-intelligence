@@ -1,31 +1,60 @@
-import Link from "next/link";
-import {CONNECTOR_REGISTRY,connectorSummary} from "../../lib/integration-registry";
-const labels={PUBLIC_NO_KEY:"Public source · no key",OWN_OAUTH_REQUIRED:"Requires your permission",CHATGPT_PLUGIN_CONTEXT:"ChatGPT workflow",PARTNER_CREDENTIALS_REQUIRED:"DIS infrastructure"} as const;
+import Link from 'next/link';
+import JourneyNavigation from '../journey-navigation';
+import {CONNECTOR_REGISTRY} from '../../lib/integration-registry';
+import {driveReadiness} from '../../lib/integrations/google-drive';
+import {marketplaceCapability} from '../../lib/integrations/marketplace';
+
+export const dynamic='force-dynamic';
+export const metadata={title:'Connections and Integrations | Panorama Wraparound'};
+const labels={PUBLIC_NO_KEY:'Public source',OWN_OAUTH_REQUIRED:'Individual authorization',CHATGPT_PLUGIN_CONTEXT:'Separate ChatGPT workflow',PARTNER_CREDENTIALS_REQUIRED:'Platform connection'} as const;
+
 export default function Integrations(){
- const overview=connectorSummary();
- return <main style={{maxWidth:1120,margin:"36px auto",padding:"24px",fontFamily:"system-ui",color:"#183449"}}>
- <header style={{display:"flex",gap:20,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap"}}>
- <Link href="/" style={{color:"#174968"}}>← Back to Dynamic Intelligence</Link><strong>DIS / CONNECTION CENTER</strong></header>
- <h1 style={{fontSize:"clamp(34px,4.5vw,56px)",marginBottom:8}}>Knowledge without silos.</h1>
- <p style={{fontSize:18,lineHeight:1.6,maxWidth:780,color:"#576C7C"}}>Bring the research tools, documents and accounts that matter into a single evidence trail. Public repositories can be searched without a password; private accounts need your explicit authorization.</p>
- <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"30px 0"}}>
- <span style={{padding:15,borderRadius:12,background:"#E2F2EC"}}>{overview.publicConnected} public research sources configured</span>
- <span style={{padding:15,borderRadius:12,background:"#EAF0F6"}}>{overview.authenticatedInfrastructure} authenticated platform services</span>
- <span style={{padding:15,borderRadius:12,background:"#FFF1E0"}}>{overview.userOAuthConnected} external personal accounts linked</span></div>
- <section style={{background:"#112A3C",color:"white",padding:30,borderRadius:18,marginBottom:30}}>
- <p style={{color:"#D7BB83",letterSpacing:2,fontSize:12,fontWeight:700}}>CHATGPT + DIS</p>
- <h2 style={{marginTop:4}}>Make the council available inside ChatGPT.</h2>
- <p style={{lineHeight:1.6}}>DIS exposes a public read-only MCP endpoint for planning consultations, selecting analytical lenses, and discovering available source families. It never grants ChatGPT access to private DIS files or vice versa automatically.</p>
- <p style={{fontFamily:"monospace",wordBreak:"break-all",background:"#24445A",padding:14,borderRadius:9}}>https://www.dynamicintel.io/api/mcp</p>
- <p>On ChatGPT web, open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer" style={{color:"#D9C391"}}>Plugins</a>, choose Add custom MCP server, enter the URL above and choose No authentication for the read-only public tools. Review the permissions, create the plugin, and install it.</p>
- <p style={{fontSize:13,color:"#C6D8E2"}}>Personal GitHub, Gmail, Google Drive or scholarly plugin data requires a separate consent and auth flow. DIS does not inherit or silently reuse a ChatGPT session's connected accounts.</p>
- </section>
- <h2>Source and connector catalog</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(265px,1fr))",gap:14}}>
- {CONNECTOR_REGISTRY.map(c=><article key={c.id} style={{padding:18,border:"1px solid #D9E2E8",borderRadius:13,background:"white"}}>
- <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"start"}}><strong>{c.name}</strong><span style={{fontSize:11,color:c.configured?"#15735A":"#9A672D",fontWeight:700}}>{c.configured?"Connected / configured":"Consent or setup needed"}</span></div>
- <p style={{fontSize:12,color:"#61788A"}}>{labels[c.access]} · {c.category}</p>
- <p style={{fontSize:13,lineHeight:1.55}}>{c.policy}</p>
- <a href={c.site} target="_blank" rel="noopener noreferrer" style={{color:"#205F82",fontSize:13}}>Provider documentation</a>
- </article>)}
- </div><p style={{color:"#6B7881",marginTop:28,fontSize:13}}>Integration catalog is a live development inventory, not an assertion that every third-party provider is authorized. Personal providers marked “setup needed” cannot read your data in this application until you connect them.</p></main>
+ const drive=driveReadiness(),marketplace=marketplaceCapability();
+ return <><JourneyNavigation current="connections"/><main id="journey-main" className="journey-main">
+  <header className="journey-hero"><p className="journey-eyebrow">PANORAMA & WRAPAROUND · CONNECTION CENTER</p>
+   <h1>Keep the next step within reach.</h1>
+   <p>Guidance, private planning, evidence review and approval belong in one journey. Each connection below explains what is available and what still needs to be verified.</p>
+  </header>
+  <section aria-labelledby="connection-paths"><h2 id="connection-paths">Start with the work you need to do</h2><div className="journey-grid">
+   <article className="journey-card"><p className="journey-eyebrow">FAMILY COVERAGE</p><h3>Explore benefits and keep follow-up together</h3>
+    <p>Official state and coverage-year routes, comparison questions and a private follow-up checklist are available. A live plan preview needs the CMS connection.</p>
+    <p role="status"><strong>{marketplace.configured?'CMS key configured · review scoped evidence in your workspace':'CMS plan previews · setup needed'}</strong></p>
+    <p>{marketplace.notice}</p><Link className="journey-button" href="/coverage">Find coverage support</Link>
+   </article>
+   <article className="journey-card"><p className="journey-eyebrow">GOVERNED COLLABORATION</p><h3>Submit a contribution and follow its review</h3>
+    <p>A contributor can save a private draft and submit a fixed version for review. Approval and release require Terry or a currently authorized delegate for that specific use.</p>
+    <p role="status"><strong>{drive.configured?'Drive intake configured · review scoped evidence in your workspace':'Drive capture · setup needed'}</strong></p>
+    <p>Link and pasted-text submissions work without Drive capture. Shared organization intake requires a dedicated service identity and access to the selected folder.</p>
+    <Link className="journey-button" href="/collaborate">Contribute to the work</Link>
+   </article>
+   <article className="journey-card"><p className="journey-eyebrow">CONTINUITY</p><h3>Return to your own workspace</h3>
+    <p>Saved private work requires the platform’s verified sign-in and approved database. Coverage checklists stay private to their author, including within a shared organization.</p>
+    <p>Public guidance remains available when private workspace access is unavailable. A configuration label is never proof that a connection or service has succeeded.</p>
+    <Link className="journey-button" href="/planning">Open my workspace</Link>
+   </article>
+  </div></section>
+  <section className="journey-card" aria-labelledby="activation-heading"><h2 id="activation-heading">Connection setup and acceptance</h2>
+   <p>The platform can be explored before credentials are supplied. The platform owner adds credentials to protected server settings when ready, then verifies each connection with a controlled example.</p>
+   <p>The verified owner can retain a controlled synthetic exchange, record the completed adverse-case review, and withdraw or renew acceptance in the existing workspace. These records are scoped to the organization, deployment, exact source and configuration; the public page does not expose them.</p>
+   <Link className="journey-button" href="/planning?view=connections">Open connection evidence in my workspace</Link>
+   <details><summary>For the platform owner: what the two connections require</summary>
+    <h3>CMS Marketplace preview</h3><p>Use an authorized CMS Marketplace API key. Verify supported years, the selected county, plan details and failure recovery before relying on live previews. A preview is an estimate; official Marketplace decisions and insurer confirmation remain separate steps.</p>
+    <p><a href="https://developer.cms.gov/marketplace-api" target="_blank" rel="noopener noreferrer">CMS Marketplace API documentation</a></p>
+    <h3>Google Drive intake</h3><p>Configure a dedicated service account, signing key, organization identifier and intake folder identifier. Share only an organization intake folder whose contents are authorized for its contributing members with that service identity. The adapter does not verify the requesting person’s separate Google permissions. The adapter reads direct children of that folder and never changes Google sharing permissions.</p>
+    <p>Text exports preserve the captured text and its version, with representation limits recorded. Binary files remain private and cannot be submitted to the shared review workflow until the approved scanning and custody path is available.</p>
+    <p><a href="https://developers.google.com/identity/protocols/oauth2/service-account" target="_blank" rel="noopener noreferrer">Google service-account authorization</a></p>
+    <h3>Approval authority and private storage</h3><p>The verified owner’s platform identity must be provisioned separately. Ordinary workspace administration does not grant approval authority. Apply the reviewed database migrations through the existing operator process; verify isolation, recovery and revocation before live use.</p>
+    <p>Successful connection tests, first-time user observations and release approval are separate acceptance records. No external enrollment, message, repository publication or deployment is implied by this page.</p>
+   </details>
+  </section>
+  <section aria-labelledby="source-catalog"><h2 id="source-catalog">Sources and tools across the ecosystem</h2>
+   <p>The catalog describes implementation and permission boundaries. It does not certify current provider availability or inherit connected accounts from ChatGPT.</p>
+   <div className="journey-grid">{CONNECTOR_REGISTRY.map(c=><article className="journey-card" key={c.id}>
+    <p className="journey-eyebrow">{c.category}</p><h3>{c.name}</h3>
+    <p><strong>{c.configured?'Implementation listed as configured':'Setup or authorization required'}</strong> · {labels[c.access]}</p>
+    <p>{c.policy}</p><a href={c.site} target="_blank" rel="noopener noreferrer">Provider documentation</a>
+   </article>)}</div>
+  </section>
+  <section className="journey-card"><h2>See how the experience fits together</h2><p>Compare a family or team’s current journey with the proposed coordinated workflow. The comparison describes changes in work and accountability; it does not claim measured improvements in health or cost.</p><Link href="/showcase/connected-wraparound">Explore the illustrated journeys</Link></section>
+ </main></>;
 }

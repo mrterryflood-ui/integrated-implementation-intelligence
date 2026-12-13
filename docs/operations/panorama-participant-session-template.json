@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "panorama.participant-session-template.v1",
+  "status": "NOT_STARTED",
+  "notice": "Blank template only. Store completed consented raw observations in the approved restricted location, not public source.",
+  "candidate": {"sourceRevision": null, "buildDigest": null, "environment": null, "deploymentId": null, "instrumentClass": null},
+  "participant": {"pseudonymousId": null, "persona": null, "firstTimeVerified": null, "consentReference": null, "recordingPermission": null},
+  "setting": {"device": null, "browser": null, "browserTimeZone": null, "connectivity": null, "accessNeedsConsentedSummary": null, "language": null},
+  "attempt": {"attemptId": null, "taskId": null, "observer": null, "startedAt": null, "firstUsefulValueAt": null, "endedAt": null, "disposition": "NOT_OBSERVED", "unassisted": null, "assistance": [], "errors": [], "teachBack": [], "participantComments": [], "burdenObservation": null},
+  "evidence": [],
+  "correctiveActions": [],
+  "limitations": [],
+  "independentReview": {"reviewer": null, "at": null, "decision": "NOT_REVIEWED", "evidenceReference": null},
+  "followUp": {"acceptedOwner": null, "date": null, "criterion": null, "outcome": "NOT_OBSERVED"}
+}

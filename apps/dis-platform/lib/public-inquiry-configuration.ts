@@ -1,4 +1,4 @@
-import {approvedModel} from "./approved-inference";
+import {approvedModel,approvedInferenceConfigurationIssues} from "./approved-inference";
 import {councilExecutionPlan} from "./council-model-policy";
 import {allowedPublicReviews,publicPeerReviewConfigured,type PublicInquiryConfiguration} from "./public-review-providers";
 
@@ -32,6 +32,6 @@ export function privateCouncilConfiguration(env: Environment = process.env) {
     multiModelConfigured,
     configuredModelCount: configuration ? plan.configuredModelCount : 0,
     configuredModelOwnerCount: configuration ? plan.configuredModelOwnerCount : 0,
-    configurationIssues: !configuration ? ["APPROVED_TRANSPORT_NOT_CONFIGURED"] : [...plan.issues,...(!selectedModelsApproved?["ROLE_MODEL_NOT_APPROVED"]:[])],
+    configurationIssues: !configuration ? approvedInferenceConfigurationIssues(env) : [...plan.issues,...(!selectedModelsApproved?["ROLE_MODEL_NOT_APPROVED"]:[])],
   };
 }

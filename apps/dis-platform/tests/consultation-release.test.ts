@@ -15,8 +15,8 @@ test("federal source selection is based on query and cannot include unknown IDs"
 });
 test("federal records are marked as historical and never active without proof",async()=>{
  const fetcher=async(url:RequestInfo|URL)=>{
-  const s=String(url);
-  if(s.includes("api.nsf.gov"))return new Response(JSON.stringify({response:{award:[{id:"12345",title:"Prior research",awardeeName:"Example College",fundsObligatedAmt:"10000"}]}}),{status:200});
+  const target=new URL(String(url));
+  if(target.origin==="https://api.nsf.gov"&&target.pathname==="/services/v1/awards.json"&&!target.username&&!target.password)return new Response(JSON.stringify({response:{award:[{id:"12345",title:"Prior research",awardeeName:"Example College",fundsObligatedAmt:"10000"}]}}),{status:200});
   throw Error("offline fixture");
  };
  const r=await searchFederal("research health",fetcher as typeof fetch,new Date("2026-10-29T00:00:00Z"),["nsf"]);
@@ -93,7 +93,7 @@ test("aerospace consultations do not ingest unrelated NIH clinical awards",async
  const fetcher=async(url:RequestInfo|URL)=>{called.push(String(url));throw Error("Network off in fixture")};
  const result=await investigate(query,fetcher as typeof fetch,new Date("2026-10-29T00:00:00Z"));
  assert.equal(result.coverage.pastAwards,"NOT_APPLICABLE");
- assert.equal(called.some(x=>x.includes("api.reporter.nih.gov")),false);
+ assert.equal(called.some(x=>new URL(x).hostname==="api.reporter.nih.gov"),false);
 });
 test("unrelated funding records stay in provenance but not ranked pitch recommendations",()=>{
  const research={query:"satellite telemetry",retrievedAt:"2026-10-29T00:00:00Z",records:[{id:"E1",kind:"OPEN_GRANT" as const,title:"Unrelated social services grant",summary:"Unrelated policy",source:"Grants.gov",url:"https://www.grants.gov/search-results-detail/12345",retrievedAt:"2026-10-29T00:00:00Z",sourceStatus:"OFFICIAL_RECORD" as const,queryMatchStatus:"NO_TEXT_OVERLAP" as const}],errors:[],coverage:{},researchStandard:"Discovery only"};

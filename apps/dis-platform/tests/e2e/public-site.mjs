@@ -62,7 +62,7 @@ async function journey(browserType,label){
    const chosen=page.getByRole("region",{name:"Selected focus: "+name});
    await chosen.waitFor({state:"visible"});
    assert.equal(await page.locator("body").getAttribute("data-dis-identity"),publicOnly?"public-only":"clerk-enabled","root identity must match the declared test environment");
-   assert.equal(await page.getByText("Private workspace pending",{exact:true}).count()>0,publicOnly,"home and root must agree on identity release");
+   assert.equal(await page.getByRole("link",{name:"Explore what’s available",exact:true}).count()>0,publicOnly,"public-only home exposes capability boundaries instead of an unavailable private sign-in");
    if(!publicOnly)assert.equal(await page.getByRole("button",{name:"Sign in",exact:true}).isVisible(),true,"live test remains an anonymous visitor");
    const example=chosen.getByRole("button",{name:/Explore example:/}).first();
    await clickAndObserve(page,example,"example from "+name);

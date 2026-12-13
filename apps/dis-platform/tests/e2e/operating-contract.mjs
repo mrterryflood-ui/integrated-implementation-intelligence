@@ -4,6 +4,13 @@ import {chromium,webkit,devices} from 'playwright';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
+import {execFileSync} from 'node:child_process';
+const sourceRevision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const eventRevision=process.env.GITHUB_SHA||null;
+for(const variable of ['DIS_E2E_EXPECTED_SHA','DIS_SOURCE_EXPECTED_SHA']){
+ const expectedRevision=process.env[variable];
+ if(expectedRevision!==undefined)assert.equal(sourceRevision,expectedRevision,variable+' must identify the actual checkout');
+}
 const base=(process.env.DIS_E2E_BASE_URL||'http://127.0.0.1:3000').replace(/\/$/,'');
 const out=process.env.DIS_E2E_ARTIFACT_DIR||'test-results/dis-candidate-browser';
 mkdirSync(out,{recursive:true});
@@ -126,12 +133,12 @@ for(const [name,engine,profile]of [
   const widths=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(widths.scroll<=widths.client+3,'page fits the viewport after source editing');
   await refs.scrollIntoViewIfNeeded();await page.screenshot({path:join(out,'operating-contract-'+name+'.png'),fullPage:false});
-  receipts.push({device:name,status:'PASS',contractSha256:contract.sha256,sourceRevision:process.env.GITHUB_SHA||'LOCAL_WORKING_TREE',
+  receipts.push({device:name,status:'PASS',contractSha256:contract.sha256,sourceRevision,eventRevision,
    checks:['served contract metadata','public standard retrieved with two verified SHA-256 documents',...(name==='desktop-keyboard'?['initial input waits for editor readiness']:[]),'keyboard or touch draft entry','sequential multi-ID typing preserves text','unknown citation blocks Markdown','source limitation explanation','actual draft download','successive research imports retain distinct IDs and export','local inquiry method and competing-explanation editor exercised',...(identityDenialChecked?['public identity denial']:[]),'no model call','no page error','viewport fit'],
    identityDenialChecked,authenticatedAcceptance:false,modelComplianceVerified:false,realOutcomeMeasured:false});
  }catch(error){
   const dimensions=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})).catch(()=>null);
-  receipts.push({device:name,status:'FAIL',error:error instanceof Error?error.message:String(error),dimensions,pageErrors:errors,sourceRevision:process.env.GITHUB_SHA||'LOCAL_WORKING_TREE'});
+  receipts.push({device:name,status:'FAIL',error:error instanceof Error?error.message:String(error),dimensions,pageErrors:errors,sourceRevision,eventRevision});
   await page.screenshot({path:join(out,'operating-contract-'+name+'-failure.png'),fullPage:false}).catch(()=>{});
   throw error;
  }finally{

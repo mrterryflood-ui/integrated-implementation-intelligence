@@ -1,0 +1,110 @@
+{
+  "schema": "panorama-local-hounddog-cosmetic-delta-v1",
+  "recordedAt": "2026-12-08T12:27:00.530580+00:00",
+  "reviewer": "/root/core5_discovery",
+  "status": "LOCAL_SCANNER_PASS_WITH_STATED_SCOPE",
+  "sourceCommit": "73044e1b95de62f34d283bc2049043d7808e301a",
+  "parentCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+  "previousFullScanCommit": "ccf6da73aa12366ed33ab722e49723232431cb25",
+  "literalChangeProof": {
+    "substitutions": 12,
+    "from": "↗",
+    "to": "→",
+    "method": "For every changed file, replace the UTF-8 decorative glyph in the parent commit and require byte-for-byte equality with this exact commit.",
+    "normalizedBytesEqual": true,
+    "statement": "All 12 changes are glyph substitutions; hrefs, attributes, logic and surrounding wording remain identical."
+  },
+  "binary": {
+    "version": "4.0.0",
+    "sha256": "971b2b3656e9ba25e77eca3e0b9272d6a05cf8cde4d326abc03657de51801493",
+    "officialSource": "https://github.com/hounddogai/hounddog/releases/download/4.0.0/hounddog-linux-amd64",
+    "checksumVerification": "panorama-v04-hounddog-20261208.json"
+  },
+  "mode": {
+    "arguments": [
+      "--local",
+      "--no-cloud-upload",
+      "--no-color",
+      "scan",
+      "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r3-20261208/delta",
+      "--no-git",
+      "--no-cache",
+      "--no-tips",
+      "--fail-severity-threshold",
+      "low",
+      "--output-format",
+      "json",
+      "--output-path",
+      "/workspace/scratch/dfd592e85f76/hounddog-v4-review-r3-20261208/delta-report.json"
+    ],
+    "autoUpdateDisabled": true,
+    "apiKeySupplied": false,
+    "aiApiKeySupplied": false,
+    "codeUploadEnabled": false,
+    "accountLicensePromptObserved": false,
+    "networkObservation": "Not repeated. Prior ptrace attempt was denied; no packet-level no-egress attestation is made."
+  },
+  "files": [
+    {
+      "path": "apps/dis-platform/app/marketplace/marketplace.tsx",
+      "previousSha256": "b9421ac6bf0c4a5d170ca6e8d1777713933f8d24e66ae449ff4c969860f81258",
+      "sha256": "8146661879b27c5e056d7e9047e574574b66f7b6d089b2d4d21e88cd5dadd58c",
+      "bytes": 14830,
+      "literalSubstitutions": 5,
+      "normalizedBytesEqual": true
+    },
+    {
+      "path": "apps/dis-platform/app/page.tsx",
+      "previousSha256": "2e6df779414a94cc3825810f2d9a3f5c54cafe79795bfa8d412e9fe2987f0269",
+      "sha256": "ccb0eddb369d7a570f0bff9a2bc8f3d299e4878006c34f04ab66c724ba8d8a66",
+      "bytes": 9592,
+      "literalSubstitutions": 1,
+      "normalizedBytesEqual": true
+    },
+    {
+      "path": "apps/dis-platform/app/panorama-evidence-footer.tsx",
+      "previousSha256": "c797a653925e7058702c64733b5d1aeb7a63637628d4f79414aa2806a7429016",
+      "sha256": "addf3c79aca5233c7ebcc24e5471b24adb99ebe3334b5c39806c1bf27a56d6d7",
+      "bytes": 3012,
+      "literalSubstitutions": 1,
+      "normalizedBytesEqual": true
+    },
+    {
+      "path": "apps/dis-platform/app/panorama-first-contact.tsx",
+      "previousSha256": "318aad34e46f2483430d5cd05c4a3f756f95123076c44a9ee8d3fd4f9ea20456",
+      "sha256": "26ff24b2328ed213389bc8540d7c825399041ca0184e6e117fd27acb34365f18",
+      "bytes": 9178,
+      "literalSubstitutions": 5,
+      "normalizedBytesEqual": true
+    }
+  ],
+  "result": {
+    "exitCode": 0,
+    "filesReportedScanned": 4,
+    "dataflows": 0,
+    "dataElementOccurrences": 3,
+    "dataSinkOccurrences": 1,
+    "startedAt": "2026-12-08T12:26:59.509919167Z",
+    "finishedAt": "2026-12-08T12:26:59.623598923Z",
+    "reportSha256": "824e21909152b038fb7958f4d5c73c253830b51c24ef8ae07f0a538f2472aca3",
+    "scannerVersion": "4.0.0",
+    "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff"
+  },
+  "controls": "Same verified binary; positive and negative controls passed in panorama-v04-hounddog-r2-20261208.json. They were not repeated for this glyph-only delta.",
+  "artifacts": {
+    "rawArchive": "panorama-v04-hounddog-r3-raw-20261208.tar.gz",
+    "rawArchiveSha256": "97b1e54f7f687f5cbc614de9286008e4c4618542816acb1b95d19846f3b84b6b",
+    "rawArchiveBytes": 21094,
+    "contains": [
+      "source-manifest.json",
+      "delta-report.json",
+      "delta-console.txt"
+    ]
+  },
+  "limits": [
+    "Only the four changed files were rescanned; prior full candidate scan remains separately bound to ccf6da73.",
+    "A zero-flow scanner result is not proof that no privacy/security defect exists.",
+    "No broader test suite or live runtime test was repeated for this literal-only cosmetic change.",
+    "The marketplace, homepage, first-contact UI and evidence-footer hashes now differ from their previous runtime receipts; those earlier receipts remain version-bound. Discovery API/controller/validator/adapters were not modified."
+  ]
+}

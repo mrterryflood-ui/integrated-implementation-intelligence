@@ -1,0 +1,228 @@
+{
+  "schema": "panorama-local-hounddog-review-v1",
+  "reviewer": "/root/core5_discovery",
+  "recordedAt": "2026-12-08T12:03:42.162140+00:00",
+  "status": "LOCAL_SCANNER_PASS_WITH_STATED_SCOPE",
+  "binary": {
+    "version": "4.0.0",
+    "source": "https://github.com/hounddogai/hounddog/releases/download/4.0.0/hounddog-linux-amd64",
+    "checksumSource": "https://github.com/hounddogai/hounddog/releases/download/4.0.0/SHA256SUMS",
+    "sha256": "971b2b3656e9ba25e77eca3e0b9272d6a05cf8cde4d326abc03657de51801493",
+    "bytes": 79292592,
+    "checksumVerified": true,
+    "recordedAt": "2026-12-08T11:56:44.501Z"
+  },
+  "mode": {
+    "arguments": [
+      "--local",
+      "--no-cloud-upload",
+      "--no-color",
+      "scan",
+      "SCOPE",
+      "--no-git",
+      "--no-cache",
+      "--no-tips",
+      "--fail-severity-threshold",
+      "low",
+      "--output-format",
+      "json",
+      "--output-path",
+      "LOCAL_REPORT"
+    ],
+    "autoUpdateDisabled": true,
+    "platformApiKeySupplied": false,
+    "aiApiKeySupplied": false,
+    "accountOrLicensePromptObserved": false,
+    "codeUploadEnabled": false,
+    "aiReviewUsed": false,
+    "networkObservation": "strace was attempted but PTRACE_TRACEME/PTRACE_SETOPTIONS were denied with Operation not permitted. No packet-level or syscall-level no-egress attestation is made. No bypass or escalation was attempted."
+  },
+  "sourceScope": {
+    "candidateCommit": "b65e137799313487803b930db8d1b9f1e2ef57e7",
+    "candidateFiles": 357,
+    "allCandidateFilesMatchCommit": true,
+    "baselineCommit": "b2b89998bb1f75234161482111aa516988839aad",
+    "baselineFiles": 341,
+    "included": [
+      "apps/dis-platform/app/**",
+      "apps/dis-platform/lib/**",
+      "apps/dis-platform/proxy.ts",
+      "apps/dis-platform/package.json",
+      "apps/dis-platform/tsconfig.json"
+    ],
+    "excludedByPreparation": [
+      "production environment files",
+      "credentials",
+      "node_modules",
+      "build outputs",
+      "tests",
+      "scripts",
+      "other repositories"
+    ],
+    "scannerReported": {
+      "totalDetectedFiles": 341,
+      "typescriptFiles": 331,
+      "typescriptLines": 24701,
+      "jsonFiles": 1,
+      "otherFiles": 9
+    },
+    "scopeTypescriptFiles": 344,
+    "typescriptDefaultExclusions": 13,
+    "changedSourceCoverage": {
+      "filesProvided": 20,
+      "filesReportedScanned": 20,
+      "linesReported": 1514,
+      "reportedRiskyFlows": 0,
+      "files": [
+        "app/api/marketplace/discovery/route.ts",
+        "app/council-lab.tsx",
+        "app/journey-navigation.tsx",
+        "app/layout.tsx",
+        "app/marketplace/marketplace.tsx",
+        "app/marketplace/page.tsx",
+        "app/page.tsx",
+        "app/panorama-anchor-navigation.tsx",
+        "app/panorama-evidence-footer.tsx",
+        "app/panorama-first-contact.tsx",
+        "app/panorama-session.tsx",
+        "app/persistent-search.tsx",
+        "app/privacy/page.tsx",
+        "app/privacy/privacy-choices.tsx",
+        "app/tour/page.tsx",
+        "lib/ecosystem/core5-discovery-response.ts",
+        "lib/ecosystem/core5-discovery.ts",
+        "lib/ecosystem/core5-local-resources.ts",
+        "lib/panorama-first-contact.ts",
+        "lib/panorama-page-evidence.ts"
+      ]
+    },
+    "candidateManifestSha256": "bddcb1c87fba2e91572c26ba12d5c508badc9e83f44ee6eb46c6766d03bcc7fe",
+    "baselineManifestSha256": "d9a374706f68c0b67a5a5a2896e5c3bb92f415e89d62de980312e6acf8c2919c"
+  },
+  "results": {
+    "candidate": {
+      "exitCode": 0,
+      "startedAt": "2026-12-08T12:00:09.454623865Z",
+      "finishedAt": "2026-12-08T12:00:10.937600436Z",
+      "rawReportSha256": "27deb643a7b1fffe616eeab3835b81485924191c003b63e5a9e1189712c9fec2",
+      "dataflows": 0,
+      "riskyDataflows": 0,
+      "elementOccurrences": 1089,
+      "sinkOccurrences": 92,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff"
+    },
+    "baseline": {
+      "exitCode": 0,
+      "startedAt": "2026-12-08T12:00:12.278353224Z",
+      "finishedAt": "2026-12-08T12:00:13.686303732Z",
+      "rawReportSha256": "f534fe5bfb94cdf49d862de467947f6142fb81b0df15d1821b6bc62416714e54",
+      "dataflows": 0,
+      "riskyDataflows": 0,
+      "elementOccurrences": 1066,
+      "sinkOccurrences": 92,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff"
+    },
+    "positive": {
+      "exitCode": 3,
+      "startedAt": "2026-12-08T11:57:38.898870420Z",
+      "finishedAt": "2026-12-08T11:57:38.929838636Z",
+      "rawReportSha256": "b0b6409ebf95882950b1a1e6de5498f6327dcc699290bd4efc092469a1ecf9de",
+      "dataflows": 2,
+      "riskyDataflows": 2,
+      "elementOccurrences": 7,
+      "sinkOccurrences": 2,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff"
+    },
+    "negative": {
+      "exitCode": 0,
+      "startedAt": "2026-12-08T11:57:39.864161400Z",
+      "finishedAt": "2026-12-08T11:57:39.889483716Z",
+      "rawReportSha256": "130c8c43f57cd959b2e3452ed4e07cb052028e7013b4ed090dcce371cbb118bb",
+      "dataflows": 0,
+      "riskyDataflows": 0,
+      "elementOccurrences": 0,
+      "sinkOccurrences": 1,
+      "scannerVersion": "4.0.0",
+      "scannerBuild": "5bb92c3f8713c96d5ed2ce0820ec1f33020565ff"
+    }
+  },
+  "controls": {
+    "positive": {
+      "source": "Synthetic parameter names, no real person or credential values; deliberately writes password/SSN/email to console and email to localStorage.",
+      "sourceSha256": "3ae2c12bd89cfd3793a3502f7f563825337e212b03d873060d37547b7d0d7fce",
+      "expectedExitCode": 3,
+      "observedExitCode": 3,
+      "findings": [
+        {
+          "severity": "high",
+          "sink": "stdout",
+          "dataElements": [
+            "password",
+            "ssn",
+            "email"
+          ]
+        },
+        {
+          "severity": "low",
+          "sink": "local-storage",
+          "dataElements": [
+            "email"
+          ]
+        }
+      ]
+    },
+    "negative": {
+      "source": "A function logs only a public resource count.",
+      "sourceSha256": "7e9c204aa9b68af955ca7b7bbe5d5aeb5a91d939f367eb42b5651551f3d7f69e",
+      "expectedExitCode": 0,
+      "observedExitCode": 0,
+      "dataflows": 0
+    }
+  },
+  "artifacts": {
+    "rawArchive": "panorama-v04-hounddog-raw-20261208.tar.gz",
+    "rawArchiveSha256": "f857f79d9dbd9f2d7d2c649524ad1df495c8c38a3b97f251de36e77a058ea6a4",
+    "rawArchiveBytes": 252239,
+    "contains": [
+      "candidate-report.json",
+      "baseline-report.json",
+      "positive-report.json",
+      "negative-report.json",
+      "candidate-console.txt",
+      "changed-source-console.txt",
+      "candidate-manifest.json",
+      "baseline-manifest.json",
+      "changed-source-files.json",
+      "candidate-commit-binding.json",
+      "candidate-run.json",
+      "baseline-run.json",
+      "positive-run.json",
+      "negative-run.json",
+      "version.txt",
+      "help.txt",
+      "scan-help.txt",
+      "download-receipt.json",
+      "SHA256SUMS",
+      "candidate-network.log",
+      "controls/positive/index.ts",
+      "controls/negative/index.ts"
+    ]
+  },
+  "limits": [
+    "Zero reported dataflows is a bounded scanner result, not proof that no privacy or security defect exists.",
+    "The full scope contains 344 TS/TSX files; the scanner reports 331 after default exclusions. The separate changed-source scan reports all 20 changed TS/TSX files.",
+    "The source tree is pinned to b65e137799313487803b930db8d1b9f1e2ef57e7; later code changes need renewed review.",
+    "This is HoundDog evidence only. It does not satisfy a separately required Cursor/Bugbot review, clinical validation, deployment proof or human outcome evidence.",
+    "The bundled scanner was deliberately pinned to 4.0.0 and is not asserted to be the latest release.",
+    "A full network observation was unavailable; local mode, no-upload flags, absent credentials and disabled auto-update are the recorded transfer controls."
+  ],
+  "officialReferences": [
+    "https://github.com/hounddogai/hounddog/releases/tag/4.0.0",
+    "https://github.com/hounddogai/hounddog",
+    "https://docs.hounddog.ai/scanner/",
+    "https://docs.hounddog.ai/scanner/configuration/"
+  ]
+}
