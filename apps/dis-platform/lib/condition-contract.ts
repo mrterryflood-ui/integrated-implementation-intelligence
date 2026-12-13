@@ -1,10 +1,10 @@
 /**
- * Condition contract (AI review, unverified by human — not scientific acceptance, not clinical acceptance,
+ * Condition contract (AI review, unverified by human â not scientific acceptance, not clinical acceptance,
  * no patient benefit claimed or measured).
  *
  * WHY THIS MODULE EXISTS (ledger G13): medical measurement obligations used to follow a site literal, so a
  * clinical condition entered under the overloaded literal "general" with nothing declared lost all three
- * obligations — a fail-open false clean bill. The literal is overloaded in the shipped builders:
+ * obligations â a fail-open false clean bill. The literal is overloaded in the shipped builders:
  * jacksonCancerCase("general") is the all-cancer-sites case (indicators, public sources, a county proxy),
  * while unsourcedResearchCase(...) is the no-condition service study (no indicators, no sources, no proxy).
  * No rule keyed on that literal can separate them, so the obligations now follow a DECLARED condition profile.
@@ -21,9 +21,9 @@ export type MedicalObligationId =
 export type ConditionClass = "CLINICAL" | "SERVICE" | "AMBIGUOUS";
 
 /**
- * ALWAYS — the three medical obligations are raised for this condition whatever else is declared.
- * NEVER — no medical obligation is raised; this is a service or method study, not a clinical condition.
- * DECLARED_MEASUREMENT — the identifier alone cannot decide it; the caller must supply the declared-
+ * ALWAYS â the three medical obligations are raised for this condition whatever else is declared.
+ * NEVER â no medical obligation is raised; this is a service or method study, not a clinical condition.
+ * DECLARED_MEASUREMENT â the identifier alone cannot decide it; the caller must supply the declared-
  * measurement determination, and the ambiguity is named in the profile rather than hidden.
  */
 export type ObligationBasis = "ALWAYS" | "NEVER" | "DECLARED_MEASUREMENT";
@@ -142,4 +142,93 @@ export function declaresMedicalObligations(
     return declaresClinicalMeasurement;
   }
   return true;
+}
+
+/**
+ * Nine-parameter condition measurement contract (ledger G13; AI-authored, unverified by human - not
+ * scientific acceptance, not clinical acceptance, no patient benefit claimed or measured).
+ *
+ * WHY THIS EXISTS. ConditionProfile says WHICH obligations a declared condition raises; it says nothing
+ * about WHAT is measured. At main 3c90fed0 a second condition therefore had to borrow the pilot's
+ * parameters or be measured by nothing: of the nine parameters below, six had no field anywhere in the
+ * declared surface, two existed only as per-indicator free text (numeratorDefinition, denominatorDefinition)
+ * that reads as a contract and cannot be validated, and one was structured (strata). This record is the
+ * standing contract a non-pilot condition supplies, and coverage of it is computed rather than asserted.
+ *
+ * DECLARATION RULE. An explicitly empty array is a declaration ("this condition excludes nothing here")
+ * and counts as supplied. An absent field, a blank string and a missing key do not.
+ */
+export const MEASURE_CONTRACT_PARAMETERS = [
+  "indexTest",
+  "eligibilityAndAgeBand",
+  "exclusionSet",
+  "followUpClock",
+  "numeratorEvent",
+  "denominator",
+  "careSettingExclusion",
+  "stewardAndVersion",
+  "stratificationDimension",
+] as const;
+
+export type MeasureContractParameter = (typeof MEASURE_CONTRACT_PARAMETERS)[number];
+
+export type ConditionMeasureContract = {
+  readonly conditionId: string;
+  readonly indexTest: string;
+  readonly eligibilityAndAgeBand: string;
+  readonly exclusionSet: readonly string[];
+  readonly followUpClock: string;
+  readonly numeratorEvent: string;
+  readonly denominator: string;
+  readonly careSettingExclusion: readonly string[];
+  readonly stewardAndVersion: string;
+  readonly stratificationDimension: string;
+};
+
+export type MeasureContractCoverage = {
+  readonly supplied: readonly MeasureContractParameter[];
+  readonly missing: readonly MeasureContractParameter[];
+  readonly complete: boolean;
+};
+
+/** Counts the nine parameters a contract actually supplies. Never infers a missing parameter. */
+export function measureContractCoverage(
+  contract: Partial<ConditionMeasureContract> | null | undefined,
+): MeasureContractCoverage {
+  const source = (contract ?? {}) as unknown as Record<string, unknown>;
+  const supplied: MeasureContractParameter[] = [];
+  const missing: MeasureContractParameter[] = [];
+  for (const parameter of MEASURE_CONTRACT_PARAMETERS) {
+    const value = source[parameter];
+    let present = false;
+    if (Array.isArray(value)) present = true;
+    else if (typeof value === "string") present = value.trim().length > 0;
+    if (present) supplied.push(parameter);
+    else missing.push(parameter);
+  }
+  return { supplied, missing, complete: missing.length === 0 };
+}
+
+export class IncompleteMeasureContractError extends Error {
+  readonly conditionId: string;
+  readonly missing: readonly MeasureContractParameter[];
+  constructor(conditionId: string, missing: readonly MeasureContractParameter[]) {
+    super(
+      "Incomplete measurement contract for " +
+        JSON.stringify(conditionId) +
+        ": " +
+        missing.join(", ") +
+        " not supplied. A condition other than the pilot is never silently measured by the pilot's parameters.",
+    );
+    this.name = "IncompleteMeasureContractError";
+    this.conditionId = conditionId;
+    this.missing = missing;
+  }
+}
+
+/** Fail-closed admission: refuses a partial contract by name instead of measuring a condition partially. */
+export function assertMeasureContract(contract: ConditionMeasureContract): ConditionMeasureContract {
+  const coverage = measureContractCoverage(contract);
+  if (!coverage.complete) throw new IncompleteMeasureContractError(contract.conditionId, coverage.missing);
+  return contract;
 }
