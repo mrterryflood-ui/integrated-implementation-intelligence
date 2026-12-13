@@ -1,8 +1,8 @@
 /**
- * DIS Research-to-Implementation programme â public aggregate evidence only.
+ * DIS Research-to-Implementation programme — public aggregate evidence only.
  *
- * A reusable research question â population â measurement â competing
- * hypotheses â proposed strategies â validation and implementation contract.
+ * A reusable research question → population → measurement → competing
+ * hypotheses → proposed strategies → validation and implementation contract.
  * No patient data, clinical advice, diagnosis, experimental efficacy claim,
  * causal attribution, autonomous action, or population-level imputation.
  */
@@ -92,19 +92,19 @@ export type ResearchProgram={
 };
 
 const STAGES:ImplementationStep[]=[
-  {order:1,window:"Days 0â30",mission:"Confirm site-specific case definition and catchment boundaries; audit published and local data availability, eligibility and diagnosis pathways.",
+  {order:1,window:"Days 0–30",mission:"Confirm site-specific case definition and catchment boundaries; audit published and local data availability, eligibility and diagnosis pathways.",
     accountableRole:"Registry epidemiologist + community health research lead",
     measure:"Validated evidence register, numerator/denominator, geography, time, suppression and data rights",
     closureRequirement:"Owner-signed measurement protocol; disclose unavailable demographic cells and inherited sampling bias"},
-  {order:2,window:"Days 31â90",mission:"Partner with clinical and community organizations; study patient journeys and identify which delays or missed opportunities are actually occurring.",
+  {order:2,window:"Days 31–90",mission:"Partner with clinical and community organizations; study patient journeys and identify which delays or missed opportunities are actually occurring.",
     accountableRole:"Clinician + patient navigator + community co-investigator",
     measure:"Process map with documented screening, abnormal result, referral, diagnostic resolution and encounter denominators",
     closureRequirement:"Independent qualitative/quantitative triangulation, equity review, authorized data sharing and ranked hypotheses with uncertainty"},
-  {order:3,window:"Days 91â180",mission:"Co-design a bounded, reversible intervention with a credible current-practice comparator and separate safety/implementation monitoring.",
+  {order:3,window:"Days 91–180",mission:"Co-design a bounded, reversible intervention with a credible current-practice comparator and separate safety/implementation monitoring.",
     accountableRole:"Program implementation lead + clinical owner",
     measure:"Appropriate screening and diagnostic follow-up completion, time-to-resolution, navigation fidelity, burden and harms",
     closureRequirement:"Predefined study design, ethics/privacy decision, resources, training, counterfactual and prospective stop criteria"},
-  {order:4,window:"Months 6â24+",mission:"Compare the intervention with competent existing care; reassess subgroup reach, access, diagnostic timeliness, cost and unintended effects.",
+  {order:4,window:"Months 6–24+",mission:"Compare the intervention with competent existing care; reassess subgroup reach, access, diagnostic timeliness, cost and unintended effects.",
     accountableRole:"Independent evaluator + data custodian + community oversight",
     measure:"Prespecified patient pathway metrics now, registry-based site-specific stage distribution only after reporting lag",
     closureRequirement:"Unfavorable findings retained, cost/benefit and transferability assessed, named sustainment owner and post-success re-evaluation"}
