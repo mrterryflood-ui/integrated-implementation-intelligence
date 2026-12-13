@@ -49,4 +49,7 @@ export function PanoramaSession({children}:{children:ReactNode}){
  const reset=useCallback(()=>{setQuestion('');setRoles([]);setPermissions(defaultOptionalPermissions());setProfessionalQuestion('');clearProfessionalInquiry();scopeRef.current=null;lastSubject.current=null;setScope(null);setResetVersion(v=>v+1);},[clearProfessionalInquiry]);
  return <Context.Provider value={{question,setQuestion,roles,setRoles,permissions,setPermission:(key,value)=>setPermissions(p=>({...p,[key]:value})),reset,resetVersion,professionalQuestion,setProfessionalQuestion,professionalScope,pendingInquiry,setProfessionalScope,queueProfessionalInquiry,confirmProfessionalInquiry,takeProfessionalInquiry,clearProfessionalInquiry}}>{children}</Context.Provider>;
 }
-export function usePanoramaSession(){const value=useContext(Context);if(!value)throw new Error('Panorama session provider is required.');return value;}
+/** The standalone consultation editor can be used without a public-session handoff.
+ * All consumers that require identity/session state keep the strict accessor. */
+export function useOptionalPanoramaSession(){return useContext(Context);}
+export function usePanoramaSession(){const value=useOptionalPanoramaSession();if(!value)throw new Error('Panorama session provider is required.');return value;}

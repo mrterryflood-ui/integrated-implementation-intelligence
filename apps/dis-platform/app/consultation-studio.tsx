@@ -13,7 +13,7 @@ import KnowledgeMap from "./knowledge-map";
 import {retainCouncilDraft,isReleasedCouncilDraft,resumeEngagement,engagementGeography} from '../lib/ecosystem/continuity';
 import type {EngagementInput} from '../lib/ecosystem/contracts';
 import EcosystemEngagementPanel from "./ecosystem-engagement-panel";
-import {usePanoramaSession} from './panorama-session';
+import {useOptionalPanoramaSession} from './panorama-session';
 import {isPreventionInquiry,safetyRoute} from '../lib/panorama-first-contact';
 import UnknownsRadar from "./unknowns-radar-panel";
 import {useEffect,useLayoutEffect,useMemo,useState,useRef} from "react";
@@ -55,7 +55,7 @@ function retainedSessionContent(intake:Intake,mode:"startup"|"general",pkg:Consu
  return {intake:{...intake,mode},slides:pkg.slides,artifacts:pkg.documents,research:{...pkg.intelligence,designTheme:theme,mode,stakeholderNotes,parallax,savedEcosystemRun,ecosystemContext:ecosystemContext?{...ecosystemContext,externalConsent:false}:null},reviewStatus};
 }
 export default function ConsultationStudio({privateReady=false}:{privateReady?:boolean}){
- const panoramaSession=usePanoramaSession();
+ const panoramaSession=useOptionalPanoramaSession();
  const [interactive,setInteractive]=useState(false);
  const [mode,setMode]=useState<"startup"|"general">("startup");
  const workflowPanelRef=useRef<HTMLDivElement|null>(null);
@@ -128,7 +128,7 @@ export default function ConsultationStudio({privateReady=false}:{privateReady?:b
  const update=(key:keyof Intake,value:string)=>{if(['mission','audience','geography'].includes(key)){setEcosystemContext(null);setAllowEcosystemCouncil(false);setCouncilReport(null);setReview('DRAFT');setStatus('The decision context changed. Earlier draft documents are preserved but need a refreshed source review.');}cancelResearch();cancelOwned();reviewRevisionRef.current++;councilRequestRef.current?.abort();rplRequestRef.current?.abort();setWorking(false);setIntake(old=>({...old,[key]:value}));};
  // A deliberate public-to-workbench handoff reuses the in-memory question.
  // Never replace a saved consultation or an in-progress draft implicitly.
- const firstContactQuestion=panoramaSession.question;
+ const firstContactQuestion=panoramaSession?.question??'';
  const preventionHandoff=isPreventionInquiry(firstContactQuestion)&&safetyRoute(firstContactQuestion)==='routine'&&firstContactQuestion!==intake.mission;
  const existingConsultation=Boolean(savedId||pkg||title||savedEcosystemRun||Object.values(intake).some(value=>value.trim()));
  const canBringPrevention=interactive&&!working&&!existingConsultation&&firstContactQuestion.length<=1200&&firstContactQuestion.trim().length>=8;

@@ -31,6 +31,7 @@ const entry=`import React from 'react';import {createRoot} from 'react-dom/clien
  window.__renderHandoff=(id,version,disabled=false)=>root.render(<Handoff kind="consultation" sourceId={id} sourceVersion={version} sourceTitle="Synthetic saved investigation" disabled={disabled}/>);
  window.__renderImporter=(id,disabled=false)=>root.render(<Importer organizationId={id} organizationName={'Synthetic '+id} disabled={disabled} onImported={row=>window.__imported=row}/>);
  if(location.pathname==='/rosetta')root.render(<Rosetta/>);
+ // Standalone editor deliberately has no PanoramaSession provider: do not wrap this fixture to mask a regression.
  else if(location.pathname==='/studio')root.render(<Studio privateReady={true}/>);
  else if(location.pathname==='/handoff')window.__renderHandoff('${ids.session}',1);
  else if(location.pathname==='/import')window.__renderImporter('${ids.orgA}');
