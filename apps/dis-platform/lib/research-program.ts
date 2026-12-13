@@ -1,12 +1,12 @@
 /**
- * DIS Research-to-Implementation programme — public aggregate evidence only.
+ * DIS Research-to-Implementation programme â public aggregate evidence only.
  *
- * A reusable research question → population → measurement → competing
- * hypotheses → proposed strategies → validation and implementation contract.
+ * A reusable research question â population â measurement â competing
+ * hypotheses â proposed strategies â validation and implementation contract.
  * No patient data, clinical advice, diagnosis, experimental efficacy claim,
  * causal attribution, autonomous action, or population-level imputation.
  */
-import {tryResolveConditionProfile} from "./condition-contract";
+import {measureContractCoverage,tryResolveConditionProfile,type ConditionMeasureContract,type MeasureContractCoverage} from "./condition-contract";
 export type EvidenceState="PUBLISHED_AGGREGATE"|"MODELED_ESTIMATE"|"SOURCE_CATALOG_ONLY"|"NOT_OBSERVED";
 export type SiteKey="colorectal"|"breast"|"general";
 export type PopulationFrame={
@@ -63,6 +63,7 @@ export type ResearchProgramSpec={
   indicators:ResearchIndicator[];dataSources:DataSource[];
   strata:PopulationStratum[];drivers:DriverQuestion[];
   strategies:StrategyCandidate[];
+  measureContract?:ConditionMeasureContract;
 };
 export type ProgramIssue={
   code:string;severity:"BLOCK_PROGRAM_CLAIM"|"RESEARCH_GAP";
@@ -91,19 +92,19 @@ export type ResearchProgram={
 };
 
 const STAGES:ImplementationStep[]=[
-  {order:1,window:"Days 0–30",mission:"Confirm site-specific case definition and catchment boundaries; audit published and local data availability, eligibility and diagnosis pathways.",
+  {order:1,window:"Days 0â30",mission:"Confirm site-specific case definition and catchment boundaries; audit published and local data availability, eligibility and diagnosis pathways.",
     accountableRole:"Registry epidemiologist + community health research lead",
     measure:"Validated evidence register, numerator/denominator, geography, time, suppression and data rights",
     closureRequirement:"Owner-signed measurement protocol; disclose unavailable demographic cells and inherited sampling bias"},
-  {order:2,window:"Days 31–90",mission:"Partner with clinical and community organizations; study patient journeys and identify which delays or missed opportunities are actually occurring.",
+  {order:2,window:"Days 31â90",mission:"Partner with clinical and community organizations; study patient journeys and identify which delays or missed opportunities are actually occurring.",
     accountableRole:"Clinician + patient navigator + community co-investigator",
     measure:"Process map with documented screening, abnormal result, referral, diagnostic resolution and encounter denominators",
     closureRequirement:"Independent qualitative/quantitative triangulation, equity review, authorized data sharing and ranked hypotheses with uncertainty"},
-  {order:3,window:"Days 91–180",mission:"Co-design a bounded, reversible intervention with a credible current-practice comparator and separate safety/implementation monitoring.",
+  {order:3,window:"Days 91â180",mission:"Co-design a bounded, reversible intervention with a credible current-practice comparator and separate safety/implementation monitoring.",
     accountableRole:"Program implementation lead + clinical owner",
     measure:"Appropriate screening and diagnostic follow-up completion, time-to-resolution, navigation fidelity, burden and harms",
     closureRequirement:"Predefined study design, ethics/privacy decision, resources, training, counterfactual and prospective stop criteria"},
-  {order:4,window:"Months 6–24+",mission:"Compare the intervention with competent existing care; reassess subgroup reach, access, diagnostic timeliness, cost and unintended effects.",
+  {order:4,window:"Months 6â24+",mission:"Compare the intervention with competent existing care; reassess subgroup reach, access, diagnostic timeliness, cost and unintended effects.",
     accountableRole:"Independent evaluator + data custodian + community oversight",
     measure:"Prespecified patient pathway metrics now, registry-based site-specific stage distribution only after reporting lag",
     closureRequirement:"Unfavorable findings retained, cost/benefit and transferability assessed, named sustainment owner and post-success re-evaluation"}
@@ -236,4 +237,18 @@ export function buildResearchProgram(spec:ResearchProgramSpec):ResearchProgram{
       "Do not claim improved health outcomes until appropriate comparative data and independent review exist."
     ]:GENERIC_GUARDRAILS
   };
+}
+
+/**
+ * Second-condition readiness (ledger G13; AI-authored, unverified by human - not scientific acceptance,
+ * not clinical acceptance, no patient benefit claimed or measured).
+ *
+ * Reports the nine-parameter coverage a programme supplies through the declared spec. At main 3c90fed0
+ * no field existed for six of the nine, so a non-pilot condition could be built and reported with no
+ * declared measurement contract at all. This reports that state; it does not repair a missing contract.
+ */
+export function measureContractReadiness(spec:ResearchProgramSpec):{
+  caseId:string;site:SiteKey;coverage:MeasureContractCoverage;
+}{
+  return {caseId:spec.id,site:spec.site,coverage:measureContractCoverage(spec.measureContract)};
 }
