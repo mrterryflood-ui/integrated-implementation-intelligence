@@ -1,10 +1,10 @@
 /**
- * Condition contract (AI review, unverified by human â not scientific acceptance, not clinical acceptance,
+ * Condition contract (AI review, unverified by human — not scientific acceptance, not clinical acceptance,
  * no patient benefit claimed or measured).
  *
  * WHY THIS MODULE EXISTS (ledger G13): medical measurement obligations used to follow a site literal, so a
  * clinical condition entered under the overloaded literal "general" with nothing declared lost all three
- * obligations â a fail-open false clean bill. The literal is overloaded in the shipped builders:
+ * obligations — a fail-open false clean bill. The literal is overloaded in the shipped builders:
  * jacksonCancerCase("general") is the all-cancer-sites case (indicators, public sources, a county proxy),
  * while unsourcedResearchCase(...) is the no-condition service study (no indicators, no sources, no proxy).
  * No rule keyed on that literal can separate them, so the obligations now follow a DECLARED condition profile.
@@ -21,9 +21,9 @@ export type MedicalObligationId =
 export type ConditionClass = "CLINICAL" | "SERVICE" | "AMBIGUOUS";
 
 /**
- * ALWAYS â the three medical obligations are raised for this condition whatever else is declared.
- * NEVER â no medical obligation is raised; this is a service or method study, not a clinical condition.
- * DECLARED_MEASUREMENT â the identifier alone cannot decide it; the caller must supply the declared-
+ * ALWAYS — the three medical obligations are raised for this condition whatever else is declared.
+ * NEVER — no medical obligation is raised; this is a service or method study, not a clinical condition.
+ * DECLARED_MEASUREMENT — the identifier alone cannot decide it; the caller must supply the declared-
  * measurement determination, and the ambiguity is named in the profile rather than hidden.
  */
 export type ObligationBasis = "ALWAYS" | "NEVER" | "DECLARED_MEASUREMENT";
