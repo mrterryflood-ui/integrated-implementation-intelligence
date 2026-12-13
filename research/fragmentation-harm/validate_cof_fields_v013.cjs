@@ -617,4 +617,4 @@ function run() {
 
 if (require.main === module) run();
 
-module.exports = { compileClause: compileClause, checkRecord: checkRecord, checkStructuralCompleteness: checkStructuralCompleteness, FIELD_CHECKERS: FIELD_CHECKERS, BASE_FIELDS: BASE_FIELDS, SUPPLEMENT_FIELDS: SUPPLEMENT_FIELDS, Refusal: Refusal };
+module.exports = { compileClause: compileClause, checkRecord: checkRecord, checkStructuralCompleteness: checkStructuralCompleteness, FIELD_CHECKERS: FIELD_CHECKERS, BASE_FIELDS: BASE_FIELDS, SUPPLEMENT_FIELDS: SUPPLEMENT_FIELDS, Refusal: Refusal, syntheticFixture: fullRecord };
