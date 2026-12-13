@@ -6,7 +6,7 @@
  * No patient data, clinical advice, diagnosis, experimental efficacy claim,
  * causal attribution, autonomous action, or population-level imputation.
  */
-import {tryResolveConditionProfile} from "./condition-contract";
+import {measureContractCoverage,tryResolveConditionProfile,type ConditionMeasureContract,type MeasureContractCoverage} from "./condition-contract";
 export type EvidenceState="PUBLISHED_AGGREGATE"|"MODELED_ESTIMATE"|"SOURCE_CATALOG_ONLY"|"NOT_OBSERVED";
 export type SiteKey="colorectal"|"breast"|"general";
 export type PopulationFrame={
@@ -63,6 +63,7 @@ export type ResearchProgramSpec={
   indicators:ResearchIndicator[];dataSources:DataSource[];
   strata:PopulationStratum[];drivers:DriverQuestion[];
   strategies:StrategyCandidate[];
+  measureContract?:ConditionMeasureContract;
 };
 export type ProgramIssue={
   code:string;severity:"BLOCK_PROGRAM_CLAIM"|"RESEARCH_GAP";
@@ -236,4 +237,18 @@ export function buildResearchProgram(spec:ResearchProgramSpec):ResearchProgram{
       "Do not claim improved health outcomes until appropriate comparative data and independent review exist."
     ]:GENERIC_GUARDRAILS
   };
+}
+
+/**
+ * Second-condition readiness (ledger G13; AI-authored, unverified by human - not scientific acceptance,
+ * not clinical acceptance, no patient benefit claimed or measured).
+ *
+ * Reports the nine-parameter coverage a programme supplies through the declared spec. At main 3c90fed0
+ * no field existed for six of the nine, so a non-pilot condition could be built and reported with no
+ * declared measurement contract at all. This reports that state; it does not repair a missing contract.
+ */
+export function measureContractReadiness(spec:ResearchProgramSpec):{
+  caseId:string;site:SiteKey;coverage:MeasureContractCoverage;
+}{
+  return {caseId:spec.id,site:spec.site,coverage:measureContractCoverage(spec.measureContract)};
 }
