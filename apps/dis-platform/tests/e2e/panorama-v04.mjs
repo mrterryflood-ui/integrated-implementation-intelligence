@@ -47,7 +47,7 @@ async function within(promise,label){let timer;try{return await Promise.race([pr
 async function paint(page){await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));}
 async function noOverflow(page){const size=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.ok(size.scroll<=size.client+3,'no horizontal document overflow: '+JSON.stringify(size));}
 async function openDetails(scope,label){const summary=scope.locator('summary').filter({hasText:label});if(await summary.locator('..').getAttribute('open')===null)await summary.click();}
-async function ask(page,question){await page.locator('#first-question').fill(question);await page.getByRole('button',{name:/^Find my starting point/}).click();await page.locator('.panorama-response').waitFor({state:'visible'});}
+async function ask(page,question){const form=page.locator('#first-contact[data-panorama-first-contact-ready="true"]');await form.waitFor({state:'visible'});const field=form.locator('#first-question');await field.fill(question);assert.equal(await field.inputValue(),question,'The current visible question must retain the exact typed text');await form.getByRole('button',{name:/^Find my starting point/}).click();await form.locator('.panorama-response').waitFor({state:'visible'});}
 async function verifyEvidence(page){
  const footer=page.locator('#page-evidence');
  await openDetails(footer,'Why this page was designed this way');
@@ -127,6 +127,7 @@ for(const [label,engine,profile] of profiles){
    assert.equal(await page.locator('body').getAttribute('data-dis-identity'),'public-only');
    await page.getByRole('heading',{name:'What would you like help with today?',exact:true}).waitFor();
    assert.equal(await page.locator('#first-question').getAttribute('maxlength'),'2400');
+   assert.equal(await page.locator('#first-contact > p a[href="tel:911"]').count(),1,'Emergency guidance is available without submitting a question');
    for(const [question,heading,href] of [
     ['I am having a heart attack','Get emergency help now','tel:911'],
     ['I am having a medical emergency','Get emergency help now','tel:911'],
@@ -142,7 +143,7 @@ for(const [label,engine,profile] of profiles){
    ]){
     await ask(page,question);
     const response=page.locator('.panorama-response');
-    await response.getByRole('heading',{name:heading,exact:true}).waitFor();
+    try{await response.getByRole('heading',{name:heading,exact:true}).waitFor();}catch(error){throw Error('First-contact case failed: expected '+heading+'; current input='+JSON.stringify(await page.locator('#first-question').inputValue())+'; displayed='+JSON.stringify(await response.locator('h3').allTextContents()),{cause:error});}
     assert.equal(await response.locator('.panorama-primary-path').count(),0,'safety bypasses ordinary discovery');
     assert.equal(await response.locator('a').filter({hasText:/Call 911|Read urgent maternal guidance|Find a health center|Find immediate local support|Official safety support/}).getAttribute('href'),href);
     assert.match(await response.innerText(),/not a clinically validated triage tool/);

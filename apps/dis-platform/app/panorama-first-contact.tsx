@@ -18,22 +18,28 @@ export default function PanoramaFirstContact(){
  const session=usePanoramaSession();
  const [question,setQuestion]=useState(session.question),[depth,setDepth]=useState<ContactDepth>('guided'),[result,setResult]=useState<ContactRoute|null>(null),[clarity,setClarity]=useState(''),[notice,setNotice]=useState('');
  const response=useRef<HTMLDivElement>(null),input=useRef<HTMLTextAreaElement>(null);
+ const [ready,setReady]=useState(false);
+ useEffect(()=>{setReady(true)},[]);
  useEffect(()=>{if(session.question!==question){setQuestion(session.question);setResult(null);setNotice('');}},[session.question]);
  function route(value:string,intent?:ContactIntent){setClarity('');setNotice('');const next=routeFirstContact(value,intent);setResult(next);requestAnimationFrame(()=>response.current?.focus());}
+ // Read the actual form value at the deliberate interaction boundary. Do not
+ // route a stale render's question if a mobile input event is still settling.
+ function submitCurrent(intent?:ContactIntent){if(!ready)return;const value=input.current?.value??question;setQuestion(value);session.setQuestion(value);route(value,intent);}
  function askCouncil(){const checked=publicQuestion(question,depth==='simple'?'Quick':depth==='professional'?'Deep':'Standard');if(!checked.ok){setNotice(checked.message);return;}
   window.dispatchEvent(new CustomEvent('panorama:public-question',{detail:{question:checked.question,depth:depth==='simple'?'Quick':depth==='professional'?'Deep':'Standard'}}));
   location.hash='council';requestAnimationFrame(()=>{document.getElementById('council')?.scrollIntoView({behavior:'auto'});document.getElementById('mission')?.focus();});
  }
- return <section className="panorama-inquiry" id="first-contact" aria-labelledby="inquiry-title">
+ return <section className="panorama-inquiry" id="first-contact" data-panorama-first-contact-ready={ready?"true":"false"} aria-labelledby="inquiry-title">
   <div className="panorama-inquiry-top"><span className="panorama-eyebrow">START WITH WHAT MATTERS TO YOU</span><span className="panorama-status">No account required</span></div>
   <h2 id="inquiry-title">What would you like help with today?</h2>
-  <form onSubmit={event=>{event.preventDefault();session.setQuestion(question);route(question);}}>
+  <p className="panorama-small">For a life-threatening emergency in the United States, <a href="tel:911">call 911 immediately</a>. Do not wait for this navigation tool.</p>
+  <form aria-busy={!ready} onSubmit={event=>{event.preventDefault();submitCurrent();}}>
    <label className="panorama-sr-only" htmlFor="first-question">Describe what you would like help with</label>
-   <textarea id="first-question" ref={input} rows={3} value={question} maxLength={CONTACT_LIMIT} placeholder="I need childcare that fits my evening shifts…" aria-describedby="question-privacy" onChange={e=>{setQuestion(e.target.value);setResult(null);setNotice('');}}/>
-   <div className="panorama-inquiry-actions"><p id="question-privacy">Your first step stays in this page’s memory. Leave out names, contact details and private records.</p><button className="panorama-primary" type="submit">Find my starting point <span aria-hidden="true">→</span></button></div>
+   <textarea id="first-question" ref={input} disabled={!ready} rows={3} value={question} maxLength={CONTACT_LIMIT} placeholder="I need childcare that fits my evening shifts…" aria-describedby="question-privacy" onChange={e=>{setQuestion(e.target.value);setResult(null);setNotice('');}}/>
+   <div className="panorama-inquiry-actions"><p id="question-privacy">Your first step stays in this page’s memory. Leave out names, contact details and private records.</p><button className="panorama-primary" type="submit" disabled={!ready}>Find my starting point <span aria-hidden="true">→</span></button></div>
   </form>
-  <div className="panorama-intents" aria-label="Choose a direction">{intentions.map(item=><button key={item.id} type="button" onClick={()=>route(question,item.id)}>{item.label}<span aria-hidden="true">→</span></button>)}</div>
-  <details className="panorama-examples"><summary>Try an example</summary><p>Fictional examples for exploring navigation; no person or provider is contacted.</p><ul>{examples.map(example=><li key={example}><button onClick={()=>{setQuestion(example);session.setQuestion(example);route(example);}}>{example}</button></li>)}</ul></details>
+  <div className="panorama-intents" aria-label="Choose a direction">{intentions.map(item=><button key={item.id} type="button" disabled={!ready} onClick={()=>submitCurrent(item.id)}>{item.label}<span aria-hidden="true">→</span></button>)}</div>
+  <details className="panorama-examples"><summary>Try an example</summary><p>Fictional examples for exploring navigation; no person or provider is contacted.</p><ul>{examples.map(example=><li key={example}><button type="button" disabled={!ready} onClick={()=>{setQuestion(example);session.setQuestion(example);route(example);}}>{example}</button></li>)}</ul></details>
   {result&&<div className={'panorama-response '+(result.safety==='routine'?'':'panorama-safety')} tabIndex={-1} ref={response} aria-live="polite" aria-labelledby="response-heading">
    <span className="panorama-eyebrow">{result.safety==='routine'?'YOUR NEXT STEP':'SAFETY COMES FIRST'}</span><h3 id="response-heading">{result.heading}</h3>
    <p>{result.message}</p>
@@ -54,6 +60,6 @@ export default function PanoramaFirstContact(){
    </>}
    {notice&&<p role="alert">{notice}</p>}
   </div>}
-  <p className="panorama-safety-link"><button type="button" onClick={()=>route('I am unsure about medical symptoms')}>Need urgent help or unsure about safety?</button></p>
+  <p className="panorama-safety-link"><button type="button" disabled={!ready} onClick={()=>route('I am unsure about medical symptoms')}>Need urgent help or unsure about safety?</button></p>
  </section>;
 }
