@@ -249,6 +249,24 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(captured.length,3);
 
+  // A delayed refresh with the same confirmed recipients must not silently
+  // withdraw the user's choice. No external request may start before it settles.
+  await context.unroute("**/api/council");
+  let releaseUnchanged;
+  const unchangedRefresh=new Promise(resolve=>{releaseUnchanged=resolve});
+  await context.route("**/api/council",async route=>{await unchangedRefresh;return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(registry)})});
+  const pendingUnchanged=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/council");
+  await page.reload({waitUntil:"domcontentloaded"});await pendingUnchanged;
+  const sameConsent=section.getByRole("checkbox",{name:publicResearchConsentName,exact:true});
+  await sameConsent.check();
+  assert.equal(await sameConsent.isChecked(),true);
+  assert.equal(await button.isDisabled(),true,"external transfer waits for the recipient refresh");
+  releaseUnchanged();
+  await section.getByRole("status",{name:"Research permission status"}).waitFor({state:"hidden"});
+  assert.equal(await button.isDisabled(),false,"confirmed recipient refresh permits explicit submission");
+  assert.equal(await sameConsent.isChecked(),true,"same confirmed recipients retain the explicit choice");
+  assert.equal(captured.length,3,"refresh and consent never submit a question");
+
   // A delayed registry failure cannot retain consent entered against an older
   // server-rendered configuration while the public refresh was pending.
   await context.unroute("**/api/council");
@@ -259,9 +277,11 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.reload({waitUntil:"domcontentloaded"});await pendingRefresh;
   const externalConsent=section.getByRole("checkbox",{name:publicResearchConsentName,exact:true});
   await externalConsent.check();assert.equal(await externalConsent.isChecked(),true);
+  assert.equal(await button.isDisabled(),true,"a pending recipient refresh prevents external submission");
   releaseRefresh();
   await publicStatus.filter({hasText:"Provider configuration has not been confirmed."}).waitFor({state:"visible"});
   assert.equal(await externalConsent.isChecked(),false,"unconfirmed configuration cannot retain public transfer consent");
+  await section.getByRole("status",{name:"Research permission status"}).filter({hasText:"Your earlier permission was cleared"}).waitFor({state:"visible"});
   await section.getByRole("alert").filter({hasText:"Council registry unavailable"}).waitFor({state:"visible"});
   assert.equal(await button.isDisabled(),false,"public discovery remains usable after a registry failure");
   assert.equal(captured.length,3);
@@ -281,7 +301,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
    await answerPanel.getByRole('heading',{name:'Your question has not been answered'}).waitFor();
    await page.waitForFunction(()=>document.activeElement?.id==='council-answer');
    assert.equal(captured.length,previousRequests+1,'The test exercises one explicit request');
-   assert.equal(captured.at(-1).allowExternalResearch,true,'The malformed fixture reaches response validation after explicit consent');
+   assert.equal(captured.at(-1).allowExternalResearch,true,mode+': The malformed fixture reaches response validation after explicit consent');
    assert.equal(await submittedQuestion.textContent(),failureQuestion,'Every non-answer retains the exact submitted question');
    assert.equal(captured.at(-1).prompt,failureQuestion,'The submitted payload remains exact');
    if(mode.startsWith('malformed'))assert.match(await answerPanel.innerText(),/incomplete response/,'Malformed optional diagnostics fail at the response boundary');
