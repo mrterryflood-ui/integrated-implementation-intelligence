@@ -1,0 +1,256 @@
+{
+  "schema": "dis-recovery-checkpoint-v1",
+  "observedAt": "2026-12-08 16:12:29 UTC",
+  "destination": {
+    "projectId": "292b7f20-2c4a-46f3-923c-40d23f7842cc",
+    "environmentId": "1e06df28-8f40-42c8-a658-8fbf2c503324",
+    "service": {
+      "id": "9082e8c0-6d3c-454e-b346-401cc7f804dc",
+      "name": "Postgres",
+      "state": "live",
+      "source": {
+        "image": "ghcr.io/railwayapp-templates/postgres-ssl:18",
+        "repo": null,
+        "branch": null
+      },
+      "regions": [
+        "us-west2"
+      ],
+      "numReplicas": 1,
+      "cronSchedule": null,
+      "volumeMounts": [
+        {
+          "volumeId": "49e14757-6fb8-462b-8fb1-1302381b8a17",
+          "volumeName": "postgres-volume-Hdy9",
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      ],
+      "latestDeployment": {
+        "id": "ff8c0fe9-de9e-4674-97ab-5dfd359fe4f5",
+        "status": "SUCCESS",
+        "createdAt": "2026-12-08T14:33:45.412Z",
+        "url": null
+      },
+      "stagedChangeCount": 0
+    },
+    "volume": [
+      {
+        "id": "49e14757-6fb8-462b-8fb1-1302381b8a17",
+        "name": "postgres-volume-Hdy9",
+        "state": "live",
+        "region": "us-west2",
+        "sizeMB": 5000,
+        "mountedOn": {
+          "serviceId": "9082e8c0-6d3c-454e-b346-401cc7f804dc",
+          "serviceName": "Postgres",
+          "mountPath": "/var/lib/postgresql/data"
+        },
+        "stagedChangeCount": 0
+      }
+    ],
+    "engine": "postgres",
+    "topology": "standalone",
+    "resources": [
+      {
+        "serviceName": "Postgres",
+        "cpu": {
+          "now": 0.0004836666666666667,
+          "peak": 0.0021132666666666667,
+          "limit": 1
+        },
+        "memoryGB": {
+          "now": 0.05697536,
+          "peak": 0.0694784,
+          "limit": 0.99999744
+        },
+        "networkGB": {
+          "received": 0.00010982,
+          "sent": 5.5325e-05
+        }
+      }
+    ],
+    "serverVersionNum": 180007,
+    "userTableCount": 0,
+    "volumeUsedMB": 152.272896,
+    "volumeInstance": {
+      "volumeInstanceId": "70a6ccdd-9a64-4f38-b703-403fc04aad53",
+      "sizeMB": 5000,
+      "mountPath": "/var/lib/postgresql/data",
+      "backupSchedules": []
+    }
+  },
+  "staged": null,
+  "existingBucket": [
+    {
+      "id": "fb28df3b-a660-4373-b6d0-596f437980d8",
+      "name": "PrivateOriginals",
+      "state": "live",
+      "region": "sjc",
+      "stagedChangeCount": 0
+    }
+  ],
+  "originalSource": {
+    "projectId": "shy-term-41145132",
+    "branch": {
+      "id": "br-restless-fire-b8qxk6ah",
+      "name": "main",
+      "logicalSize": 34275328,
+      "currentState": "archived",
+      "stateChangedAt": "2026-11-30T00:33:04Z",
+      "updatedAt": "2026-12-02T00:18:46Z"
+    },
+    "endpoints": [
+      {
+        "id": "ep-frosty-pine-b8o4hy06",
+        "branchId": "br-round-meadow-b8fsyr1b",
+        "currentState": "idle",
+        "disabled": true,
+        "lastActive": "2026-10-29T12:58:57Z",
+        "updatedAt": "2026-12-02T00:18:40Z"
+      },
+      {
+        "id": "ep-falling-dawn-b83mwhkd",
+        "branchId": "br-proud-lake-b8cwo2ty",
+        "currentState": "idle",
+        "disabled": true,
+        "lastActive": "2026-10-29T09:13:30Z",
+        "updatedAt": "2026-12-02T00:18:42Z"
+      },
+      {
+        "id": "ep-billowing-truth-b8rtry3m",
+        "branchId": "br-proud-wave-b8y719is",
+        "currentState": "idle",
+        "disabled": true,
+        "lastActive": "2026-10-30T00:26:30Z",
+        "updatedAt": "2026-12-02T00:18:47Z"
+      },
+      {
+        "id": "ep-hidden-wildflower-b8a4pfbv",
+        "branchId": "br-raspy-feather-b8dx3fj6",
+        "currentState": "idle",
+        "disabled": true,
+        "lastActive": "2026-10-29T09:12:29Z",
+        "updatedAt": "2026-12-02T00:18:44Z"
+      },
+      {
+        "id": "ep-jolly-credit-b8ob5bob",
+        "branchId": "br-steep-rain-b8u6wvfb",
+        "currentState": "idle",
+        "disabled": true,
+        "lastActive": "2026-11-08T05:32:14Z",
+        "updatedAt": "2026-12-02T00:18:45Z"
+      },
+      {
+        "id": "ep-shiny-brook-b88jj8yn",
+        "branchId": "br-icy-term-b8y48ngf",
+        "currentState": "idle",
+        "disabled": true,
+        "lastActive": "2026-10-29T09:52:43Z",
+        "updatedAt": "2026-12-02T00:18:46Z"
+      },
+      {
+        "id": "ep-floral-cake-b86py2xn",
+        "branchId": "br-restless-fire-b8qxk6ah",
+        "currentState": "idle",
+        "disabled": true,
+        "lastActive": "2026-11-29T00:27:00Z",
+        "updatedAt": "2026-12-02T00:18:46Z"
+      }
+    ],
+    "allEndpointsDisabled": true
+  },
+  "keyCustody": {
+    "variableName": "DIS_RECOVERY_ARCHIVE_KEY_V1_20261208",
+    "version": "v1-20261208-r2",
+    "fingerprint": "3dbb6e4ba9f1aee59dbdbee45f4020210aafc7f3013dc090a8d925b8f2d80e06",
+    "independentReadbackMatchedBeforeSealing": true,
+    "sealAppliedWithReviewed43FieldPatch": true,
+    "applicationReferenceNamePresent": false,
+    "unusedKeyRotationContained": true,
+    "credentialValuesIncluded": false
+  },
+  "execution": {
+    "dashboardSignedIn": true,
+    "consoleConnection": "FAILED_AFTER_ONE_RECONNECT",
+    "browserIssueId": "dce49bbf-ba33-442c-98ac-c70330283795",
+    "localExistingCliSessionPresent": true,
+    "readonlyWhoamiExit": 124,
+    "readonlyWhoamiTimeoutSeconds": 15,
+    "initialCliSignInAutoReviewRejection": true,
+    "laterOwnerDeviceAuthorizationReportedByParent": true
+  },
+  "recovery": {
+    "sourceActivatedByThisWork": false,
+    "sourceExportExecuted": false,
+    "dataRestoreExecuted": false,
+    "applicationCutoverExecuted": false,
+    "temporaryWorkerCreated": false,
+    "temporaryCopyCreated": false,
+    "decision": "HOLD_SPECIFIC_OWNER_AMENDMENT"
+  },
+  "candidateVerification": {
+    "pythonSyntax": "PASS",
+    "cryptoTests": 4,
+    "cryptoTestsPassed": 4,
+    "remoteImageBuilt": false,
+    "remotePreflightExecuted": false
+  },
+  "preparationArtifact": {
+    "baseRevision": "7aabfac59fb43de2f97096ddd87466b16c64b87f",
+    "path": "tools/recovery/preparation/dis-current-data-20261208",
+    "scope": "Separate draft review artifact only; no application branch changes, merge, deployment, source activation, export, restore or cutover",
+    "reviewedWorkerSourceUnchanged": false,
+    "reviewedSyntheticTestsUnchanged": false,
+    "baseImagePin": {
+      "reference": "ghcr.io/railwayapp-templates/postgres-ssl:18@sha256:58db2cf85929b832458a19d6b6f2cde349726cc4bcddc04fcef529cca9de5d63",
+      "publisherMetadataUrl": "https://github.com/railwayapp-templates/postgres-ssl/pkgs/container/postgres-ssl/1713517076?tag=18",
+      "observedOn": "2026-12-08",
+      "tags": [
+        "18",
+        "18.7"
+      ],
+      "registryPullVerified": false,
+      "containerBuildVerified": false,
+      "remotePreflightVerified": false
+    },
+    "originalObservationTimestampPreserved": true,
+    "ownerScopeAmendmentPresent": false,
+    "credentialValuesIncluded": false,
+    "localVerification": {
+      "observedAt": "2026-12-08T16:28:09.392520+00:00",
+      "python": "3.12.16",
+      "cryptography": "50.0.0",
+      "syntaxCommand": "python -m py_compile worker.py test_crypto.py",
+      "syntaxExit": 0,
+      "testCommand": "python -m unittest -v test_crypto.py",
+      "syntheticCryptoTestsPassed": 4,
+      "boundedSecretPatternScan": "PASS; checked private-key headers, credential-bearing PostgreSQL URLs, AWS access-key literal pattern; not a complete security certification",
+      "unverified": [
+        "container build",
+        "container runtime dependencies",
+        "native PostgreSQL 18 in candidate image",
+        "private-network destination connection",
+        "remote object-storage canary",
+        "source export",
+        "restore",
+        "restricted-role reconciliation",
+        "application cutover"
+      ],
+      "syntheticSourceTlsTestsPassed": 4,
+      "totalSyntheticTestsPassed": 8,
+      "priorSourceByteEqualitySupersededByReviewedTlsCorrection": true
+    },
+    "engineeringPolicy": {
+      "id": "IRON-ENG-001",
+      "version": "1.0.0",
+      "sha256": "f4f6682764ddf7ef63494d72af732f83ce1fbdb32b358427a99760259fdf23e3"
+    },
+    "reviewCorrection": {
+      "finding": "Source verify-full omitted explicit libpq trust-root selection",
+      "reportedBy": "root repair agent independent source review",
+      "priorDraftHead": "d32ff59625e1c9375c5306795bb59ab534c9e36f",
+      "change": "Bind installed Debian CA bundle to source psycopg sslrootcert and native PGSSLROOTCERT; preflight fails before I/O if unavailable; preserve verify-full and destination configuration",
+      "liveConnectionAttempted": false
+    }
+  }
+}

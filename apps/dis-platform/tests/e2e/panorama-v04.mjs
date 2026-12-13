@@ -12,6 +12,7 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {chromium,webkit,devices} from 'playwright';
 import {installBrowserFaultObserver,finalizeBrowserFaultObservation} from './browser-fault-observer.mjs';
+import {verifyCandidateRscFaultObservation} from './candidate-rsc-fault-contract.mjs';
 import {routeAccessibilitySources,verifyPanoramaRouteAccessibility} from './panorama-route-accessibility.mjs';
 
 const base=(process.env.DIS_E2E_BASE_URL||'http://127.0.0.1:3000').replace(/\/$/,'');
@@ -69,12 +70,13 @@ async function verifyEvidence(page){
  assert.match(await footer.innerText(),/Technical tests, actual service delivery and recipient-confirmed benefit are separate/);
 }
 
-const sourceFiles=['app/panorama-first-contact.tsx','app/panorama-session.tsx','app/marketplace/marketplace.tsx','app/privacy/privacy-choices.tsx','lib/panorama-first-contact.ts','lib/ecosystem/core5-discovery-response.ts',...routeAccessibilitySources];
+const sourceFiles=['app/panorama-first-contact.tsx','app/panorama-session.tsx','app/marketplace/marketplace.tsx','app/privacy/privacy-choices.tsx','lib/panorama-first-contact.ts','lib/ecosystem/core5-discovery-response.ts','app/persistent-search.tsx','app/page.tsx','app/rosetta/page.tsx','app/journey-navigation.tsx','app/panorama-evidence-footer.tsx','tests/e2e/browser-fault-observer.mjs','tests/e2e/candidate-rsc-fault-contract.mjs',...routeAccessibilitySources];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const sourceDigests=()=>Object.fromEntries(sourceFiles.map(file=>[file,digest(readFileSync(new URL('../../'+file,import.meta.url)))]));
 const sourceBefore=sourceDigests();
 let gitHead=null;try{gitHead=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()}catch{}
 const receipts=[];
+const verifiedObserverEngines=new Map();
 const profiles=[
  ['desktop-chromium',chromium,{viewport:{width:1365,height:950}}],
  ['mobile-chromium',chromium,{viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true}],
@@ -88,10 +90,22 @@ for(const [label,engine,profile] of profiles){
  const requests=[];
  async function run(name,work){try{await work();receipt.cases.push({name,status:'PASSED'})}catch(error){receipt.cases.push({name,status:'FAILED',message:error.message});throw error}}
  try{
+  // Exercise the existing independent positive/negative controls once per engine.
+  // No new diagnostic allowlist: ordinary page errors, stationary denials and
+  // errors without complete replacement/network evidence must still fail.
+  if(!verifiedObserverEngines.has(engine.name())){
+   const controls=await verifyCandidateRscFaultObservation(engine);
+   writeFileSync(join(out,'panorama-v04-observer-controls-'+engine.name()+'.json'),JSON.stringify(controls,null,2));
+   verifiedObserverEngines.set(engine.name(),controls);
+  }
+  const controls=verifiedObserverEngines.get(engine.name());
+  assert.equal(controls.failure,null,'Existing native diagnostic observation controls must pass');
+  receipt.observerControls=engine.name();
   browser=await engine.launch({headless:true});receipt.browserVersion=browser.version();
   context=await browser.newContext({...profile,serviceWorkers:'block'});
   page=await context.newPage();page.setDefaultTimeout(15000);
-  faults=await installBrowserFaultObserver(context,page,{engine:engine.name()});
+  const origin=new URL(base).origin;
+  faults=await installBrowserFaultObserver(context,page,{engine:engine.name(),candidateRscOrigin:origin});
   page.on('request',request=>{
    const url=new URL(request.url());
    if(request.url().includes(marker))requests.push({kind:'QUESTION_IN_URL',path:url.pathname});
@@ -329,8 +343,8 @@ for(const [label,engine,profile] of profiles){
   if(context&&faults){
    const report=await finalizeBrowserFaultObservation(context,faults);
    writeFileSync(join(out,'panorama-v04-'+label+'-browser-faults.json'),JSON.stringify(report,null,2));
-   receipt.browserFaults={pageErrors:report.pageErrors.length,domFaults:report.domFaults.length,fatalErrors:report.fatalErrors.length};
-   if(report.fatalErrors.length&&!receipt.failure)receipt.failure={name:'BrowserFault',message:'Unexpected browser faults; see complete retained observer report.'};
+   receipt.browserFaults={pageErrors:report.pageErrors.length,domFaults:report.domFaults.length,diagnosticCount:report.diagnosticCount,fatalErrors:report.fatalErrors.length};
+   if(report.fatalErrors.length&&!receipt.failure){receipt.failure={name:'BrowserFault',message:'Unexpected browser faults; see complete retained observer report.'};console.error('FAIL browser faults '+label+': '+JSON.stringify(report.fatalErrors.map(f=>({name:f.name,message:f.message,classification:f.classification})).slice(0,12)));}
   }else await context?.close();
   await browser?.close();receipt.completedAt=new Date().toISOString();receipts.push(receipt);
   writeFileSync(join(out,'panorama-v04-'+label+'-receipt.json'),JSON.stringify(receipt,null,2));
