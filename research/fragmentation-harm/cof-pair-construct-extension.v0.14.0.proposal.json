@@ -1,0 +1,48 @@
+{
+  "authorship": "AI review, authored by the DIS-RPLICE campaign loop (sprint S1716, ledger item BB05). Not qualified human scientific acceptance, not clinical acceptance, no patient benefit claimed or implied. No human has adopted this revision. A proposal only: the loop may propose a diff and may not merge its own acceptance.",
+  "proposal_id": "v0.14.0-pair-construct-extension",
+  "status": "proposal_additive",
+  "applies_to_clause": "v0.13-cof-clause revision 0.13.1 (research/fragmentation-harm/cof-measure-clause.v0.13.json, git blob a6af69328f1bac0ddc437d44ea435809ea2dadce, 54,940 bytes, read at S1716)",
+  "applies_to_gate_line": "research/fragmentation-harm/validate_cof_fields_v013.cjs (git blob 708a2f338d478e19d0f6a060b41e8d4d844fd940, 46,021 bytes, read at S1716; contains checkPair 0 times, R26 0 times and the token 'pair' 0 times, so the supplement line has no pair entry point)",
+  "what_it_adds": {
+    "R51": "construct_relation must be present on both records of a pair, must be one of vocabularies.construct_relations exactly (case-sensitive), and must be equal. A pair mixing national_measure with retrospective_analogue or bespoke_cascade is refused.",
+    "R52": "measure_year_first_specified must be an integer on both records; a national_measure record's year must be one of the values declared in vocabularies.measure_year_first_specified. Unequal years are admitted only when both records are national_measure, both years are declared national measure years, and the pair declares measure_year_relation = 'different_measure_year' with an integer vintage_sensitivity_days >= 0. Every other unequal-year pair is refused."
+  },
+  "r26_extension_text": "Two county records may be compared only when they agree on period, age_band, index_test, index_event_anchor and follow_up_window_days, carry different declared county_fips, and ALSO agree on construct_relation, where both values are declared in vocabularies.construct_relations and are equal, or R51 fires; and on the measure-year relation, where equal declared measure years are admissible, unequal years are admissible only between two national_measure records on two declared national measure years whose pair declares measure_year_relation 'different_measure_year' with vintage_sensitivity_days >= 0, and every other unequal-year pair is refused at R52.",
+  "pair_envelope_schema": {
+    "note": "This envelope is this proposal's own object and is not declared by the clause (residual K1). An owner adopting the proposal must declare it.",
+    "required": [
+      "records[2]",
+      "records[0].county_fips != records[1].county_fips"
+    ],
+    "optional": [
+      "measure_year_relation: 'same_measure_year' | 'different_measure_year'",
+      "vintage_sensitivity_days: integer >= 0, required when measure_year_relation is 'different_measure_year'"
+    ]
+  },
+  "defect_this_closes": "The pair invariant compares seven things across a county pair and the construct is not one of them: a record carrying construct_relation national_measure can be paired with a record carrying retrospective_analogue and the pair is admitted, so a construct difference is reportable as a place difference in completed follow-up. Measured at S1716 on the clause's own vocabularies: the base R26 reimplementation admits 36 of 36 construct x year cells; the extension admits 5 of 36 and refuses the mixed pair at R51 (controls C08, C11).",
+  "smallest_test": {
+    "command": "node research/fragmentation-harm/validate_cof_pair_construct_v014.cjs research/fragmentation-harm/cof-measure-clause.v0.13.json",
+    "expected": "exit 0, 24 controls, 0 failures, one declared null mutant surviving, REACH cells=36 base_admitted=36 extension_admitted=5",
+    "observed_at_S1716": "exit 0, 24 controls, 0 failures, 5 of 5 non-null mutants refused at the control that owns each limb, one declared null mutant (M2 constructCompareByIndex) surviving by construction, stdout byte-identical at md5 f1606fa66fd14e8cfdcd8751a72618a2 across two runs and across TZ=UTC, America/Chicago and Asia/Tokyo, empty stderr"
+  },
+  "what_would_need_to_run_to_accept": [
+    "A maintainer applies the R26 extension sentence to the clause and registers R51/R52 in the refusal table, in the same revision as any other pending clause amendment, so two competing revisions do not overwrite each other.",
+    "The pair entry point is wired into the shipped line (either as a checkPair export on validate_cof_fields_v013.cjs or as this separate file invoked by the same CI job), and the CI leg runs it on the pinned clause blob.",
+    "The owner rules on the pair envelope schema, because a rule that reads a field the clause does not declare cannot be enforced by a conformance gate.",
+    "A qualified human reads the rule against the licensed measure text; this loop has not, and the licensed MY 2027 Volume 2 remains unread (residual unchanged since S1675)."
+  ],
+  "falsification_condition": "A pair checker elsewhere in the repository that already compares construct_relation across records; or a licensed MY 2027 Volume 2 that fixes a national population other than 45-75, omits the prior-year colonoscopy exclusion, or places the inpatient/ED/observation exclusion inside the numerator; or a clause revision that declares construct_relation admissible to vary within a pair.",
+  "harms": "Over-strictness is the live risk: a rule demanding year identity would refuse a legitimate national-versus-national pair across two measurement years. That is why the year limb is a declared permitted relation with a declared sensitivity, not equality, and why controls C14-C17 exercise the unequal-year path on a synthetic two-year vocabulary rather than only the single-year shipped one.",
+  "equity": "A construct-blind pair is the mechanism by which a county with a retrospective registry feed is scored against a county with a prospective system feed and the construct difference is printed as a place difference in completed follow-up. Refusing that pair protects the smaller county from being scored against a construct it did not use. No ancestry-linked or biomarker variable enters this rule; race is not a variable, a denominator, a coefficient or a contrast, and where a county label appears it proxies delivery system and registry programme.",
+  "mechanism_family": "measurement_artefact",
+  "resources": "One maintainer, minutes to apply, no data, no licence for this limb.",
+  "authority": "The clause and the gate are the owner's. This loop may propose a diff and may not merge its own acceptance.",
+  "sustainment": "The rule must live in the clause and in the shipped line, not in a sprint artifact, or the next clause revision drops it silently.",
+  "residuals_not_fixed": {
+    "K1": "the pair envelope is this proposal's schema, not a clause-declared object",
+    "K2": "R51 and R52 are proposed codes; the clause refusal table currently stops at R50",
+    "K3": "no rule bounds vintage_sensitivity_days against any measured shift; the value is declared, not validated"
+  },
+  "unrun": "Both repository test suites, every lint, typecheck, build and CI leg, any clone, the licensed Volume 2, any county extract, any deployment, any live database read. The file was executed only against the pinned clause blob in this loop's sandbox."
+}
