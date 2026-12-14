@@ -23,3 +23,5 @@ jobs:
         run: python3 -m py_compile scripts/engineering_receipt_gate.py
       - name: Exercise fail-closed policy fixtures, not application acceptance
         run: python3 -m unittest discover -s tests -p test_engineering_receipt_gate.py -v
+      - name: Execute G04 identity and vintage self-tests on the exact candidate
+        run: python3 scripts/check_gate_identity.py --selftest

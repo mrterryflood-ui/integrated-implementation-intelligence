@@ -3,12 +3,24 @@ no patient benefit claimed or measured.
 
 Identity, provenance and vintage pre-gate for IRON-ENG-001 receipts. Rule I1-I5.
 
-This file is a line-by-line port of the executed reference implementation
+v1 was a line-by-line port of the executed reference implementation
 2026-12-08_S1406_G04_check_gate_identity_v1.cjs, which passed 9 of 9 self-tests
 (one clean control and eight mutants each refused at its own code) under node
-v22.23.2 on 2026-12-08. THIS PYTHON FILE WAS NOT EXECUTED: the authoring sandbox
-has no python interpreter. Run "python3 scripts/check_gate_identity.py --selftest"
-before relying on it; until that run is recorded, treat the port as unverified.
+v22.23.2 on 2026-12-08.
+
+v2 (sprint S1662, ledger G04) applies the five corrections proposed at S1606
+(C-S1606-2 to C-S1606-5): a normalised vintage-window comparison; vintage and
+county configuration that fail closed instead of failing open; VINTAGE_UNVERIFIED
+for a pre-boundary receipt relabelled to the correct window without a reDerivedAt
+at or after the boundary; a comment-insensitive body comparison for pointers and
+third copies; and total top-level coverage instead of the declared scanRoots only.
+Its decision logic was executed as a Node reference implementation over 30 probes
+(22 adversarial, 8 legitimate controls): 13 adversarial probes were accepted at
+v1 head, 0 at v2, with 0 false refusals.
+
+THIS PYTHON FILE WAS STILL NOT EXECUTED: the authoring sandbox has no python
+interpreter. Run "python3 scripts/check_gate_identity.py --selftest" before
+relying on it; until that run is recorded, treat the port as unverified.
 
 Dependency-free. Deterministic: no network, no clock, no randomness.
 Exit: 0 pass, 1 refusals, 3 selftest failure, 2 usage or IO error.
@@ -42,6 +54,11 @@ VINTAGE_UNRELABELLED = 'CODE_VINTAGE_UNRELABELLED'
 UNSAFE_PATH = 'CODE_UNSAFE_PATH'
 IDENTITY_UNREADABLE = 'CODE_IDENTITY_UNREADABLE'
 MANIFEST_UNREADABLE = 'CODE_MANIFEST_UNREADABLE'
+VINTAGE_UNVERIFIED = 'CODE_VINTAGE_UNVERIFIED'
+VINTAGE_UNKNOWN_WINDOW = 'CODE_VINTAGE_UNKNOWN_WINDOW'
+VINTAGE_CONFIG_MISSING = 'CODE_VINTAGE_CONFIG_MISSING'
+COUNTY_SET_EMPTY = 'CODE_COUNTY_SET_EMPTY'
+SCAN_ROOT_INVALID = 'CODE_SCAN_ROOT_INVALID'
 
 TS = re.compile(
     r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$'
@@ -70,6 +87,30 @@ def parse_timestamp(value) -> datetime | None:
     except ValueError:
         return None
     return parsed.astimezone(timezone.utc) if parsed.tzinfo else None
+
+
+def norm_window(value) -> str | None:
+    """Fold a vintage-window label to a comparable form: an en dash, an em dash,
+    a 'to' and stray spaces denote the same window as the hyphenated spelling."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip().lower()
+    if not text:
+        return None
+    for dash in ('\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2212'):
+        text = text.replace(dash, '-')
+    text = re.sub(r'\s+to\s+', '-', text)
+    text = re.sub(r'\s*-\s*', '-', text)
+    text = re.sub(r'\s+', '', text)
+    return text or None
+
+
+def strip_comments(data: bytes) -> str:
+    """Source body with comments removed, so an appended comment cannot turn a
+    copy into something that is not a copy."""
+    text = data.decode('utf-8', 'replace')
+    lines = [re.sub(r'(^|\s)#.*$', r'\1', line) for line in text.split('\n')]
+    return re.sub(r'\s+', ' ', '\n'.join(lines)).strip()
 
 
 def inside_root(root: Path, relative) -> Path | None:
@@ -115,6 +156,7 @@ def check_identity(identity, root: Path, manifest=None) -> list[dict]:
     canonical_bytes = canonical_abs.read_bytes()
     canonical_blob = git_blob_sha1(canonical_bytes)
     canonical_digest = sha256_bytes(canonical_bytes)
+    canonical_body = strip_comments(canonical_bytes)
     if canonical.get('blobSha1') != canonical_blob:
         push(CANONICAL_DRIFT, 'canonical blob %s != pinned %s' % (canonical_blob, canonical.get('blobSha1')))
 
@@ -134,24 +176,40 @@ def check_identity(identity, root: Path, manifest=None) -> list[dict]:
         text = data.decode('utf-8', 'replace')
         if str(canonical.get('path')) not in text or str(canonical.get('blobSha1')) not in text:
             push(POINTER_UNBOUND, str(path_value) + ' does not record canonical path and pinned blob sha1')
-        if sha256_bytes(data) == canonical_digest:
-            push(POINTER_IS_COPY, str(path_value) + ' is a byte copy of the canonical gate')
+        if sha256_bytes(data) == canonical_digest or strip_comments(data) == canonical_body:
+            push(POINTER_IS_COPY, str(path_value) + ' carries the canonical gate body (comment-insensitive)')
 
     for scan_root in identity.get('scanRoots') or []:
-        scan_abs = inside_root(root, scan_root)
-        if scan_abs is None or not scan_abs.is_dir():
-            continue
-        for file in walk(scan_abs):
+        first = str(scan_root).replace('\\', '/').split('/')[0]
+        if first and first != '.git' and not (root / first).is_dir():
+            push(SCAN_ROOT_INVALID, 'declared scanRoot not a top-level directory: ' + str(scan_root))
+    for top in sorted(p for p in root.iterdir() if p.is_dir() and p.name != '.git'):
+        for file in walk(top):
             relative = str(file.relative_to(root.resolve()))
             if relative in allowed:
                 continue
-            if sha256_bytes(file.read_bytes()) == canonical_digest:
-                push(GATE_THIRD_COPY, relative + ' carries the canonical gate bytes')
+            data = file.read_bytes()
+            if sha256_bytes(data) == canonical_digest or strip_comments(data) == canonical_body:
+                push(GATE_THIRD_COPY, relative + ' carries the canonical gate body (comment-insensitive)')
 
     if manifest is not None:
-        known = {str(c) for c in (identity.get('knownCounties') or [])}
-        vintage = identity.get('vintageBoundary') or {}
-        boundary = parse_timestamp(str(vintage.get('date', '')) + 'T00:00:00Z')
+        known_raw = identity.get('knownCounties')
+        known = {str(c) for c in (known_raw or [])}
+        if not isinstance(known_raw, list) or not known:
+            push(COUNTY_SET_EMPTY, 'knownCounties must declare at least one county')
+        vintage = identity.get('vintageBoundary')
+        boundary = None
+        mislabelled_norm = None
+        correct_norm = None
+        if not isinstance(vintage, dict):
+            push(VINTAGE_CONFIG_MISSING, 'vintageBoundary object required')
+            vintage = {}
+        else:
+            boundary = parse_timestamp(str(vintage.get('date', '')) + 'T00:00:00Z')
+            mislabelled_norm = norm_window(vintage.get('mislabelledWindow'))
+            correct_norm = norm_window(vintage.get('correctWindow'))
+            if boundary is None or mislabelled_norm is None or correct_norm is None:
+                push(VINTAGE_CONFIG_MISSING, 'vintageBoundary requires date, mislabelledWindow and correctWindow')
         receipts = manifest.get('receipts') if isinstance(manifest, dict) else None
         if not isinstance(receipts, list):
             push(MANIFEST_UNREADABLE, 'receipts array required')
@@ -188,8 +246,17 @@ def check_identity(identity, root: Path, manifest=None) -> list[dict]:
                 if not str(receipt.get('sourceVintageWindow') or '').strip():
                     push(PROVENANCE_MISSING, county + ' sourceVintageWindow missing')
                 if retrieved is not None and boundary is not None and retrieved < boundary:
-                    if vintage.get('mislabelledWindow') and receipt.get('sourceVintageWindow') == vintage.get('mislabelledWindow'):
+                    window = norm_window(receipt.get('sourceVintageWindow'))
+                    if window is None:
+                        push(VINTAGE_UNKNOWN_WINDOW, county + ' pre-boundary retrieval carries no readable window')
+                    elif window == mislabelled_norm:
                         push(VINTAGE_UNRELABELLED, county + ' retrieved before ' + str(vintage.get('date')) + ' but labelled ' + str(receipt.get('sourceVintageWindow')) + ' (re-derive, do not relabel)')
+                    elif window == correct_norm:
+                        re_derived = parse_timestamp(receipt.get('reDerivedAt'))
+                        if re_derived is None or re_derived < boundary:
+                            push(VINTAGE_UNVERIFIED, county + ' pre-boundary retrieval claims ' + str(receipt.get('sourceVintageWindow')) + ' with no reDerivedAt at or after ' + str(vintage.get('date')))
+                    else:
+                        push(VINTAGE_UNKNOWN_WINDOW, county + ' pre-boundary retrieval carries unrecognised window ' + str(receipt.get('sourceVintageWindow')))
     return refusals
 
 
@@ -270,11 +337,52 @@ def selftest() -> int:
     def pointer_unbound(root, identity, manifest):
         (root / 'tools/iss-ebeas/iron_gate.py').write_text('# pointer without pin\n')
 
+    def pre_boundary_relabelled_correct(root, identity, manifest):
+        manifest['receipts'][0]['retrievedAt'] = '2026-08-15T09:00:00Z'
+        manifest['receipts'][0]['sourceVintageWindow'] = '2018-2022'
+
+    def pre_boundary_trailing_space(root, identity, manifest):
+        manifest['receipts'][0]['retrievedAt'] = '2026-08-15T09:00:00Z'
+        manifest['receipts'][0]['sourceVintageWindow'] = '2019-2023 '
+
+    def pre_boundary_en_dash(root, identity, manifest):
+        manifest['receipts'][0]['retrievedAt'] = '2026-08-15T09:00:00Z'
+        manifest['receipts'][0]['sourceVintageWindow'] = '2019\u20132023'
+
+    def vintage_config_missing(root, identity, manifest):
+        identity['vintageBoundary'].pop('date', None)
+        manifest['receipts'][0]['retrievedAt'] = '2026-08-15T09:00:00Z'
+
+    def pointer_body_with_comment(root, identity, manifest):
+        canonical = (root / 'scripts/engineering_receipt_gate.py').read_bytes()
+        pin = identity['canonical']['blobSha1']
+        header = '# POINTER ONLY. canonical: scripts/engineering_receipt_gate.py\n# pinned git blob sha1: ' + pin + '\n'
+        (root / 'tools/iss-ebeas/iron_gate.py').write_bytes(header.encode() + canonical + b'# appended note\n')
+
+    def copy_outside_scan_roots(root, identity, manifest):
+        (root / 'vendor').mkdir(parents=True, exist_ok=True)
+        (root / 'vendor/iron_gate.py').write_bytes((root / 'scripts/engineering_receipt_gate.py').read_bytes())
+
+    def county_set_empty(root, identity, manifest):
+        identity['knownCounties'] = []
+
+    def post_boundary_rederived(root, identity, manifest):
+        manifest['receipts'][0]['sourceVintageWindow'] = '2018-2022'
+        manifest['receipts'][0]['reDerivedAt'] = '2026-12-01T10:00:00Z'
+
     for mutate, expected in (
         (clean, None), (transposed, COUNTY_TRANSPOSED), (missing_retrieved, PROVENANCE_MISSING),
         (pre_boundary, VINTAGE_UNRELABELLED), (third_copy, GATE_THIRD_COPY),
         (pointer_is_copy, POINTER_IS_COPY), (canonical_drift, CANONICAL_DRIFT),
         (county_outside_set, COUNTY_UNRESOLVED), (pointer_unbound, POINTER_UNBOUND),
+        (pre_boundary_relabelled_correct, VINTAGE_UNVERIFIED),
+        (pre_boundary_trailing_space, VINTAGE_UNRELABELLED),
+        (pre_boundary_en_dash, VINTAGE_UNRELABELLED),
+        (vintage_config_missing, VINTAGE_CONFIG_MISSING),
+        (pointer_body_with_comment, POINTER_IS_COPY),
+        (copy_outside_scan_roots, GATE_THIRD_COPY),
+        (county_set_empty, COUNTY_SET_EMPTY),
+        (post_boundary_rederived, None),
     ):
         results.append(_run_case(base, mutate, expected))
 
