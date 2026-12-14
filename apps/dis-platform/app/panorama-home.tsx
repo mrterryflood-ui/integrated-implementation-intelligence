@@ -5,6 +5,7 @@ import CommunityVoicesPanel from './community-voices-panel';
 import PanoramaStoryExplorer from './panorama-story-explorer';
 import MunicipalReference from './municipal-reference';
 import PanoramaFirstContact from './panorama-first-contact';
+import PanoramaImplementationStory from './panorama-implementation-story';
 import {perspectiveDetail,findCouncilStakeholder,findCouncilJourney,type CouncilStakeholderId,type CouncilJourneyId} from '../lib/council-stakeholder-journeys';
 import {CHANNELS,CHANNELS_ES,HERO_PHOTO,ROLES,ROLES_ES,STATUS_LABEL,STORY,STORY_ES,UI,type Channel,type Lang,type RoleId} from '../lib/panorama-channels';
 
@@ -94,11 +95,12 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     <div className="pw-roles" role="group" aria-label={u.hereAs}>
      <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id,perspective:null,additionalPerspectives:[]}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
     </div>
-    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#panorama-stories">{lang==='es'?'Historias y perspectivas':'Follow the stories'}</a></div>
+    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#panorama-stories">{lang==='es'?'Historias y perspectivas':'Follow the stories'}</a><a className="pw-ghost" href="#implementation-purpose">{lang==='es'?'Por qué cambiar':'Why change?'}</a></div>
    </div>
   </section>
 
   <div className="pw-row-wrap"><PanoramaFirstContact/></div>
+  <PanoramaImplementationStory lang={lang}/>
   <MunicipalReference lang={lang}/>
 
   <PanoramaStoryExplorer lang={lang} perspective={perspective} additionalPerspectives={prefs.additionalPerspectives} storyId={prefs.storyId} onStory={id=>setPrefs(p=>({...p,storyId:id}))} onPerspective={id=>setPrefs(p=>({...p,perspective:id,role:perspectiveDetail(id).homeRole,additionalPerspectives:p.additionalPerspectives.filter(other=>other!==id)}))} onAdditional={ids=>setPrefs(p=>({...p,perspective,role:perspectiveDetail(perspective).homeRole,additionalPerspectives:ids}))}/>

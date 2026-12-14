@@ -36,6 +36,36 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
    await picture.evaluate(image=>image.decode());
    assert.equal(await picture.evaluate(image=>image.naturalWidth),1000,'approved local image must load');
   }
+  stage='implementation purpose and contextual meanings';
+  const purpose=page.getByTestId('implementation-purpose');
+  await purpose.getByRole('heading',{name:'Change the conditions. Change what may happen next.',exact:true}).waitFor();
+  const reasons=purpose.locator('[data-reason]');
+  assert.equal(await reasons.count(),8);
+  assert.deepEqual(await reasons.evaluateAll(items=>items.map(i=>i.getAttribute('data-reason'))),['institutional-fragmentation','wrong-pocket-economics','static-implementation','short-funding-horizons','measurement-fragmentation','unresolved-barriers','limited-individual-adaptation','weak-research-to-action-continuity']);
+  for(let index=0;index<8;index++){
+   const reason=reasons.nth(index);
+   assert.equal(await reason.locator('h4').count(),1);
+   assert.deepEqual(await reason.locator('dt').allTextContents(),['What can go wrong','What we are striving to change','How we would know']);
+   assert.equal(await reason.locator('dd').count(),3);
+  }
+  await purpose.getByRole('heading',{name:'Changing the counterfactual',exact:true}).waitFor();
+  await purpose.getByText(/This is an illustrative design hypothesis, not a forecast/).waitFor();
+  assert.equal(await purpose.getByRole('link',{name:'Explore the connected and usual-practice stories',exact:true}).getAttribute('href'),'/showcase/connected-wraparound');
+  const meaningLink=purpose.getByRole('link',{name:'Explore contextual meanings in Rosetta',exact:true});
+  assert.equal(await meaningLink.getAttribute('href'),'/rosetta#context-meanings');
+  const rosPage=await context.newPage();
+  try{
+   assert.equal((await rosPage.goto(base+'/rosetta#context-meanings'))?.status(),200);
+   const meanings=rosPage.locator('#context-meanings');
+   await meanings.getByRole('heading',{name:'The same word can mean different things.',exact:true}).waitFor();
+   await meanings.getByText('Rosetta: meanings and boundaries',{exact:true}).click();
+   await meanings.getByRole('heading',{name:'Completion, delivery and resolution',exact:true}).waitFor();
+   await meanings.getByRole('heading',{name:'Value, avoided cost and return',exact:true}).waitFor();
+   assert.ok((await rosPage.evaluate(()=>document.documentElement.scrollWidth))<=await rosPage.evaluate(()=>innerWidth)+1,'Rosetta glossary fits the viewport');
+  }finally{await rosPage.close();}
+  await purpose.evaluate(node=>node.scrollIntoView({block:'start',behavior:'instant'}));
+  await page.screenshot({path:out+'/implementation-purpose-'+label+'.png',fullPage:false});
+  assert.ok((await page.evaluate(()=>document.documentElement.scrollWidth))<=await page.evaluate(()=>innerWidth)+1,'implementation purpose fits the viewport');
   stage='nationwide municipal navigation';
   const municipal=page.locator('#municipal-reference');
   await municipal.getByLabel('City',{exact:true}).fill('Columbus');
@@ -119,7 +149,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   stage='no-dispatch and page-error checks';
   assert.deepEqual(posts,[],'discovery, reload and question preparation never dispatch research or inference');
   assert.deepEqual(errors,[]);
-  receipts.push({engine:label,state:'PASS',storyPerspectiveCases:84,imagery:'LOADED',multiplePerspectives:'PASSED',publicContextAndDepthHandoff:'PASSED',priorWorkPreserved:true,consentReset:true,preferenceRecovery:'PASSED',noDispatch:true,overflow:false,evidenceClass:'SYNTHETIC_BROWSER_NOT_HUMAN_OR_MODEL_ACCEPTANCE'});
+  receipts.push({engine:label,state:'PASS',storyPerspectiveCases:84,implementationPurpose:'PASSED',contextualMeanings:'PASSED',imagery:'LOADED',multiplePerspectives:'PASSED',publicContextAndDepthHandoff:'PASSED',priorWorkPreserved:true,consentReset:true,preferenceRecovery:'PASSED',noDispatch:true,overflow:false,evidenceClass:'SYNTHETIC_BROWSER_NOT_HUMAN_OR_MODEL_ACCEPTANCE'});
  }catch(error){
   const screenshot='panorama-stories-failed-'+label+'.png';let screenshotSaved=false;
   try{await (popup&&!popup.isClosed()?popup:page).screenshot({path:out+'/'+screenshot,fullPage:false,timeout:4000});screenshotSaved=true;}catch{}
