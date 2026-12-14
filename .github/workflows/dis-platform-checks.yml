@@ -130,13 +130,13 @@ jobs:
             if curl -fsS http://127.0.0.1:3000/ > /dev/null; then break; fi
             sleep 1
           done
+          node tests/e2e/austin-community.mjs
           node tests/e2e/panorama-v04.mjs
           DIS_E2E_PUBLIC_BASE_URL=http://127.0.0.1:3000 node --import tsx tests/e2e/connected-workstreams.mjs
           node tests/e2e/public-site.mjs
           node --import tsx tests/e2e/public-inquiry-ui.mjs
           node --import tsx tests/e2e/council-stakeholder-journey.mjs
           node tests/e2e/panorama-home-journey.mjs
-          node tests/e2e/austin-community.mjs
           node tests/e2e/audience-home.mjs
           node tests/e2e/perspective-studio.mjs
           node tests/e2e/rosetta-public.mjs
