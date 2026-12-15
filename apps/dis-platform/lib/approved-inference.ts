@@ -76,7 +76,7 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
         plugins:[{id:"web",enabled:false}],usage:{include:true}}),
     });
   }catch{throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
-  if(!response.ok){await response.body?.cancel();throw new ApprovedInferenceError("PROVIDER_HTTP_"+response.status,[400,401,402,403,404,413,422,429].includes(response.status)?"REJECTED":"UNCONFIRMED","The provider rejected or could not confirm this request.");}
+  if(!response.ok){await response.body?.cancel();throw new ApprovedInferenceError("PROVIDER_HTTP_"+response.status,[400,401,402,403,404,413,422,429].includes(response.status)?"REJECTED":"UNCONFIRMED",`The provider rejected or could not confirm this request. Provider status: HTTP ${response.status}.`);}
   let data:any;
   try{
     if(response.redirected||(response.url&&new URL(response.url).origin!==APPROVED_AI_ORIGIN)||!response.headers.get("content-type")?.includes("application/json"))throw Error("Invalid response origin or type");
