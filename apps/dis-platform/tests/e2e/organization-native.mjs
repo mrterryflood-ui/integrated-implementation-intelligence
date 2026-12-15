@@ -34,7 +34,7 @@ const sourceFiles=[
   'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','db/009_federation_retention.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts',
   'lib/organizations/service.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
   'lib/organizations/knowledge-passages.ts','lib/organizations/knowledge-provider.ts','lib/organizations/presentation.ts',
-  'lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
+  'lib/austin-plan-handoff.ts','lib/austin-resource-pathways.ts','lib/planning-navigation.ts','lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
   'tests/e2e/organization-native.mjs',
 ];
 const inputs=Object.fromEntries(sourceFiles.map(path=>[path,sha256(readFileSync(join(appRoot,path)))]));
@@ -393,6 +393,26 @@ try{
       dimensions.push(await overflow(page,label+' knowledge'));checks.push('gpt_and_gemini_source_preview_uses_real_authorized_retrieval','provenance_only_sections_do_not_displace_substantive_implementation_passages','unconfigured_provider_remains_disabled_after_consent');
       await page.getByRole('heading',{name:'Source passages found',exact:true}).scrollIntoViewIfNeeded();
       const knowledgeImage='native-'+label+'-knowledge.png';await page.screenshot({path:join(out,knowledgeImage),fullPage:false});screenshots.push(knowledgeImage);
+      // Same explicit tab preparation as the public Austin page. Real organization
+      // save, reload and owner-versus-member visibility, with synthetic identities.
+      const austinNonce='6fbb0b34-45ab-49de-a89f-a09531db7e44';
+      await page.evaluate(nonce=>{const now=Date.now();sessionStorage.setItem('panorama.austin-plan.'+nonce,JSON.stringify({schemaVersion:'panorama.austin-plan.v1',createdAt:now,expiresAt:now+1200000,choices:[{priority:'Transportation',status:'barrier'},{priority:'Childcare and education',status:'waiting'}]}));},austinNonce);
+      await page.goto(base+'/planning?view=plans&organizationId='+fixture.org.id+'&austinDraft='+austinNonce);
+      const preparation=page.getByRole('region',{name:'Review your Austin plan'});
+      await preparation.getByText('Encountered a barrier',{exact:false}).waitFor();
+      await preparation.getByRole('button',{name:'Review as a new private draft'}).click();
+      await page.getByRole('textbox',{name:'Report title'}).waitFor();
+      assert.equal(await page.getByRole('textbox',{name:'Report title'}).inputValue(),'My Austin resource and follow-through plan');
+      const austinSaved=await organizationAction(page,'save-draft',200,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
+      assert.equal(austinSaved.visibility,'private');assert.match(austinSaved.body.report.sections.gaps,/Transportation — Encountered a barrier/);
+      assert.match(austinSaved.body.report.sections.gaps,/Childcare and education — Waiting for a response/);
+      await page.reload();await page.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).click();
+      await page.getByRole('heading',{name:'My Austin resource and follow-through plan',exact:true}).waitFor();
+      await voterPage.goto(base+'/planning?view=plans&organizationId='+fixture.org.id);
+      await voterPage.getByRole('heading',{name:'Permitted records',exact:true}).waitFor();
+      await voterPage.getByRole('button',{name:submission.title,exact:true}).waitFor();
+      assert.equal(await voterPage.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).count(),0);
+      checks.push('austin_choices_enter_existing_private_versioned_plan_and_resume_after_reload','other_member_cannot_view_private_austin_plan');
       assert.deepEqual(clientErrors,[]);assert.deepEqual(serverErrors,[]);assert.deepEqual(outsideRequests,[]);assert.deepEqual(unexpected,[]);
       receipts.push({label,state:'PASSED',authBoundary,engine:'chromium',device:label==='mobile'?'Pixel 7 emulation':'desktop',checks,dimensions,screenshots,proposal:{id:edited.id,version:edited.version,digest:edited.digest},baseline:{id:baseline.id,version:baseline.version,digest:baseline.digest},clientErrors});
       console.log('PASS native '+label+': '+checks.length+' journey assertions');
