@@ -22,6 +22,25 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.getByRole('heading',{name:/See Austin through the eyes/}).waitFor();
   await page.getByRole('button',{name:/Community advocate or CHW/}).click();
   await page.getByRole('checkbox',{name:'Housing stability'}).check();
+  const resourcePlan=page.getByRole('region',{name:'Your resource and follow-through plan'});
+  await resourcePlan.getByRole('link',{name:/Austin Housing eviction prevention/}).waitFor();
+  const searchRequests=[];
+  await page.route('**/api/community/austin/resources',async route=>{
+    searchRequests.push(route.request().postDataJSON());
+    await route.fulfill({status:200,json:{state:'SOURCE_LEADS',leads:[{title:'Synthetic city resource',url:'https://www.austintexas.gov/housing/rental-assistance',snippet:'Synthetic source lead only'}],retrievedAt:'2026-12-14T12:00:00Z',limitations:[]}});
+  });
+  await resourcePlan.getByLabel('Choose one generic search topic').selectOption('Housing stability');
+  const searchButton=resourcePlan.getByRole('button',{name:'Search public resources'});
+  assert.equal(await searchButton.isDisabled(),true);
+  await resourcePlan.getByRole('checkbox',{name:/I choose to search public sources/}).check();
+  await searchButton.click();
+  await resourcePlan.getByRole('link',{name:'Synthetic city resource'}).waitFor();
+  assert.deepEqual(searchRequests,[{priority:'Housing stability',externalConsent:true}]);
+  await resourcePlan.getByRole('checkbox',{name:/I choose to search public sources/}).uncheck();
+  assert.equal(await resourcePlan.getByRole('link',{name:'Synthetic city resource'}).count(),0);
+  await resourcePlan.getByLabel('My follow-through for Housing stability').selectOption('barrier');
+  assert.equal(await resourcePlan.getByLabel('My follow-through for Housing stability').inputValue(),'barrier');
+
   await page.getByRole('button',{name:'Load official community data'}).click();
   await page.getByRole('status').filter({hasText:'2 published tract records returned'}).waitFor();
   const primary=page.getByLabel('Community census tract',{exact:true});

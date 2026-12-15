@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import JourneyNavigation from '../journey-navigation';
+import AustinResourcePathways from './resource-pathways';
 import {AUSTIN_MEASURES,AUSTIN_CHOICES,AUSTIN_PRIORITIES,AUSTIN_DATASET,AUSTIN_RELEASE,austinInquiry,type Tract} from '../../lib/austin-community';
 import {AUSTIN_LEVERS,AUSTIN_SOURCES} from '../../lib/municipal-reference';
 import {publicPanoramaHandoff} from '../../lib/public-inquiry';
@@ -28,5 +29,5 @@ export default function Austin(){
  <section className="journey-card"><h2>3. Choose the next step</h2><p>{choice.question}</p><p>{priorities.length?'Your chosen priorities: '+priorities.join(' · '):'Select priorities above to prepare an evidence inquiry.'}</p><div style={grid}>{choice.paths.map(([label,href])=><Link className="journey-button" prefetch={false} key={href} href={href}>{label}</Link>)}<Link className="journey-button" prefetch={false} href="/integrations">Review platform connections and permissions</Link></div>
  {inquiry&&<><details><summary>Review proposed research question before transferring</summary><p>{inquiry}</p></details>{handoff?.ok&&<p><a className="journey-button" href={handoff.href}>Continue to Panorama research inquiry</a></p>}</>}
  <p>These are navigation and research handoffs, not accepted referrals or automated cross-platform exchanges. No personal choices are saved or sent automatically.</p></section>
- <section className="journey-card"><h2>4. Follow through and learn</h2><p>What should happen? What actually happens? What did people experience? Compare the three before deciding what changes.</p><p>Use the implementation workspace to define a responsible owner, delivery measure, outcome, feedback mechanism and sustainment plan. Private work may require verified sign-in.</p><Link className="journey-button" prefetch={false} href="/planning?view=implementation">Explore implementation planning</Link></section></main></>;
+ <AustinResourcePathways priorities={priorities}/><section className="journey-card"><h2>4. Follow through and learn</h2><p>What should happen? What actually happens? What did people experience? Compare the three before deciding what changes.</p><p>Use the implementation workspace to define a responsible owner, delivery measure, outcome, feedback mechanism and sustainment plan. Private work may require verified sign-in.</p><Link className="journey-button" prefetch={false} href="/planning?view=implementation">Explore implementation planning</Link></section></main></>;
 }
