@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {CONTACT_LIMIT,SELF_DESCRIBED_ROLES,routeFirstContact,type ContactDepth,type ContactIntent,type ContactRoute} from '../lib/panorama-first-contact';
 import {publicQuestion} from '../lib/public-inquiry';
 import {usePanoramaSession} from './panorama-session';
@@ -25,7 +25,9 @@ export default function PanoramaFirstContact(){
  useEffect(()=>{setReady(true)},[]);
  // One memory-only question state. A delayed session effect must never overwrite a newer mobile edit.
  useEffect(()=>{setEntry(null);setNotice('');},[session.resetVersion]);
- function route(value:string,intent?:ContactIntent,associatedQuestion=value){setClarity('');setNotice('');setEntry({question:associatedQuestion,route:routeFirstContact(value,intent)});requestAnimationFrame(()=>response.current?.focus());}
+ function route(value:string,intent?:ContactIntent,associatedQuestion=value){setClarity('');setNotice('');setEntry({question:associatedQuestion,route:routeFirstContact(value,intent)});}
+ // Focus when the result commits. A delayed frame can steal focus during the next mobile edit.
+ useLayoutEffect(()=>{if(entry&&result)response.current?.focus();},[entry,result]);
  // Read the actual form value at the deliberate interaction boundary. Do not
  // route a stale render's question if a mobile input event is still settling.
  function submitCurrent(intent?:ContactIntent){if(!ready)return;const value=input.current?.value??question;setQuestion(value);route(value,intent);}
@@ -58,6 +60,8 @@ export default function PanoramaFirstContact(){
     <div className="panorama-response-controls"><label>Explanation depth <select value={depth} onChange={e=>setDepth(e.target.value as ContactDepth)}><option value="simple">Simple</option><option value="guided">Guided</option><option value="professional">Professional</option></select></label><button type="button" onClick={()=>{setEntry(null);input.current?.focus();}}>Change my starting point</button></div>
     <details open={depth==='professional'}><summary>Why these paths? What is working underneath?</summary><p>{result.reason}</p><p>DIS keeps the person’s stated goal in view. MAGNET connects relevant existing capabilities. Rosetta supports clearer explanation. MAP–GAP separates intended, actual and experienced service. This first step uses local rules; it has not run an AI analysis, checked eligibility or sent a referral.</p><p>{result.limits}</p></details>
     <details><summary>Your roles are yours to define</summary>{result.mentionedRoles.length>0&&<p>You mentioned {result.mentionedRoles.join(', ')}. These have not been added automatically. Select only what you want carried in this open tab.</p>}<fieldset className="panorama-role-options"><legend>Optional, self-described roles</legend>{SELF_DESCRIBED_ROLES.map(role=><label key={role}><input type="checkbox" checked={session.roles.includes(role)} onChange={e=>session.setRoles(e.target.checked?[...session.roles,role]:session.roles.filter(r=>r!==role))}/>{role}</label>)}</fieldset><p>No role establishes income, disability, credentials or program eligibility. You can hold several roles at once.</p></details>
+    {result.primary&&['childcare','community','assistance','veteran','coverage'].includes(result.primary.id)&&
+     <p>Would help with timing, cost or getting there make this easier? <Link prefetch={false} href="/austin#austin-choices">Talk through connected needs and services in Austin</Link>. You choose what to share. No referral is sent.</p>}
     <fieldset className="panorama-clarity"><legend>How clear was our response?</legend>{['Clear as mud','Clear as tea','Clear as water'].map(choice=><button key={choice} type="button" aria-pressed={clarity===choice} onClick={()=>{setClarity(choice);if(choice==='Clear as mud')setDepth('simple');}}>{choice}</button>)}</fieldset>
     {clarity==='Clear as mud'&&<p className="panorama-clarified">Let’s make this simpler: {result.primary?(result.primary.id==='prevention'?'open the prevention investigation, review its evidence plan, and decide which questions to investigate.':`open ${result.primary.title.toLowerCase()}, compare the options, and ask the provider about schedule, cost and availability.`):'choose one of the four directions above.'} You do not need to make an account or share your personal story to explore. No connection has been sent.</p>}
     {clarity&&<p className="panorama-small">This changes the explanation locally. It is not submitted as feedback or used to train a model.</p>}
