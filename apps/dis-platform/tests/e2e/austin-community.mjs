@@ -23,6 +23,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   const photo=page.locator('.austin-hero-photo img');
   await photo.waitFor({state:'visible'});
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-hero-photo img');return img?.complete&&img?.naturalWidth>0;});
+  await page.screenshot({path:out+'/austin-hero-'+label+'.png'});
   await page.getByRole('button',{name:/Follow Maya.s story/}).click();
   await page.getByRole('heading',{name:'Maya’s journey'}).waitFor();
   assert.equal(await page.getByRole('checkbox',{name:/Childcare and education/}).isChecked(),true);
@@ -31,6 +32,8 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.getByRole('button',{name:/Next: Bring help together/}).click();
   await page.getByRole('heading',{name:'Build one plan around the day Maya actually lives.'}).waitFor();
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-chapter-photo img');return img?.complete&&img?.naturalWidth>0;});
+  await page.locator('.austin-chapter-photo img').scrollIntoViewIfNeeded();
+  await page.screenshot({path:out+'/austin-coordination-'+label+'.png'});
   await page.getByRole('button',{name:/Next: Follow the outcome/}).click();
   await page.getByRole('heading',{name:'A referral is not the finish line.'}).waitFor();
   await page.getByLabel("View Maya's journey as").selectOption('community');
@@ -64,6 +67,8 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   assert.match(planText,/Housing stability/);assert.match(planText,/Encountered a barrier/);assert.match(planText,/austintexas.gov\/housing\/rental-assistance/);assert.match(planText,/no referral, booking, eligibility or service availability is confirmed/);
   assert.equal(await resourcePlan.getByLabel('My follow-through for Housing stability').inputValue(),'barrier');
 
+  await resourcePlan.getByRole('button',{name:'Download my resource plan'}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:out+'/austin-plan-'+label+'.png'});
   await page.getByText('Explore Austin’s neighborhoods and economic mobility measures',{exact:true}).click();
   await page.getByRole('button',{name:'Load official community data'}).click();
   await page.getByRole('status').filter({hasText:'2 published tract records returned'}).waitFor();
@@ -88,7 +93,9 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   assert.match(packet.question,/Clinician or care team/);
   assert.match(packet.question,/Housing stability/);
   assert.match(packet.question,/48453000102/);
-  await page.screenshot({path:out+'/austin-'+label+'.png',fullPage:true});
+  // The expanded research table on high-DPI mobile can exceed the browser's 32767-pixel full-page screenshot limit. Retain viewport evidence at each journey stage instead; no interaction or data assertion is skipped.
+  await page.getByRole('link',{name:'Continue to Panorama research inquiry',exact:true}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:out+'/austin-community-handoff-'+label+'.png'});
   fail=true;
   await page.getByRole('button',{name:'Load official community data'}).click();
   await page.getByRole('status').filter({hasText:'Official data unavailable'}).waitFor();
