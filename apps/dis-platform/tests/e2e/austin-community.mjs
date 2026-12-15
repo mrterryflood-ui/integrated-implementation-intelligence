@@ -119,6 +119,8 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.getByRole('status').filter({hasText:'Official data unavailable'}).waitFor();
   assert.equal(await page.getByRole('table').count(),0);
   // Explicit handoff: only the nonce enters the URL, choices and progress stay in this tab.
+  await resourcePlan.getByText(/Before saving, the preparation stays in this tab for up to 20 minutes/).waitFor();
+  await resourcePlan.getByText(/external-source search permission is not carried or reused/).waitFor();
   await resourcePlan.getByRole('button',{name:'Continue in my private workspace'}).click();
   await page.waitForURL(/\/planning\?view=plans&austinDraft=/);
   const preparedUrl=new URL(page.url()),nonce=preparedUrl.searchParams.get('austinDraft');
@@ -126,6 +128,13 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   const stored=await page.evaluate(nonce=>JSON.parse(sessionStorage.getItem('panorama.austin-plan.'+nonce)),nonce);
   assert.deepEqual(stored.choices,[{priority:'Housing stability',status:'barrier',check:{timing:'This week',barrier:'No reply yet',hasNextStep:true}}]);
   await page.getByRole('heading',{name:'Account configuration required'}).waitFor();
+  assert.equal(Object.hasOwn(stored,'externalConsent'),false);
+  const separateTab=await context.newPage();
+  try{
+   await separateTab.goto(preparedUrl.href);
+   assert.equal(await separateTab.evaluate(nonce=>sessionStorage.getItem('panorama.austin-plan.'+nonce),nonce),null);
+   assert.notEqual(await page.evaluate(nonce=>sessionStorage.getItem('panorama.austin-plan.'+nonce),nonce),null);
+  }finally{await separateTab.close();}
   assert.deepEqual(posts,[]);
   assert.deepEqual(errors,[]);
   receipts.push({profile:label,pass:true,scope:'Photo-led household journey, connected plan, role changes, consented resource search, synthetic tract fixtures, 18 measures, handoff and failure without automatic model call'});
