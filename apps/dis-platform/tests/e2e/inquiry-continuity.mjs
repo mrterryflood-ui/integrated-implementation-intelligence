@@ -85,6 +85,7 @@ async function fixture(path='/planning?view=plans',viewport={width:1280,height:9
    const artifacts=preserveDraftExportArtifacts(inquiryExampleConsultation(INQUIRY_EXAMPLES[0]).pkg,input.artifacts).documents;
    state.saved={...state.saved,...input,artifacts,review_status:input.reviewStatus,version:input.version+1};return json({session:{id:ids.session,version:state.saved.version,review_status:state.saved.review_status}});
   }
+  if(url.pathname==='/api/organizations/follow-ups'&&req.method()==='GET'&&[ids.orgA,ids.orgB,'20000000-0000-4000-8000-000000000003'].includes(url.searchParams.get('organizationId')))return json({followUps:[]});
   if(url.pathname==='/api/organizations'&&req.method()==='GET'){
    state.gets.push(url.search);
    const org=url.searchParams.get('organizationId');

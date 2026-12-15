@@ -109,9 +109,9 @@ function EvidenceActionEditor({caseId}:{caseId:string}){
       setReceiptResult(reviewCorrectionReceipt(selected,data));
     }catch(e){setReceiptError(e instanceof Error?e.message:"Invalid receipt JSON.");}
   }
-  if(caseId&&!savedCase)return <main className="rp-root"><Link href="/workspace">My workspaces</Link><h1>Resume research investigation</h1><p role="status">{loadError||"Loading your saved evidence and working inputs…"}</p></main>;
+  if(caseId&&!savedCase)return <main className="rp-root"><Link prefetch={false} href="/workspace">My workspaces</Link><h1>Resume research investigation</h1><p role="status">{loadError||"Loading your saved evidence and working inputs…"}</p></main>;
   return <main className="rp-root">
-    <nav aria-label="Research navigation" className="rp-back"><Link href="/research-program">Research Studio</Link> · <Link href="/research-program/method-validation">Methods validation</Link> · <Link href="/">DIS home</Link></nav>
+    <nav aria-label="Research navigation" className="rp-back"><Link prefetch={false} href="/research-program">Research Studio</Link> · <Link prefetch={false} href="/research-program/method-validation">Methods validation</Link> · <Link prefetch={false} href="/">DIS home</Link></nav>
     <header className="rp-head">
       <p className="rp-kicker">DIS × RPLICE · Research-to-action connection</p>
       <h1>What is being missed, and what would improve the outcome?</h1>
@@ -281,7 +281,7 @@ function EvidenceActionEditor({caseId}:{caseId:string}){
         </tr>)}</tbody>
       </table></div>
       <p><strong>Next governed connection:</strong> follow the existing STELLAR 1 and implementation phases; human-select an appropriate RPLICE method and separately authorize any partner transfer. No specialist RPC is executed on this page.</p>
-      <div className="rp-buttons"><Link href="/research-program">Return to full 20-phase research/implementation journey</Link><Link href="/research-program/method-validation">Compare established methods and ChainWeb</Link></div>
+      <div className="rp-buttons"><Link prefetch={false} href="/research-program">Return to full 20-phase research/implementation journey</Link><Link prefetch={false} href="/research-program/method-validation">Compare established methods and ChainWeb</Link></div>
     </section>
     <PrivateCaseHandoff program={program} bridge={bridge} workflow={workflow} onChange={update} savedCase={savedCase} onSaved={recorded}/>
     <footer className="rp-footer"><p>Save records the current project foundation, framework choices, source leads, study inputs, counterfactual, correction receipt and supplement together. Checks can be rerun after reopening. Enter public aggregate or explicitly synthetic information only. Saved declarations do not establish independent scientific validation, clinical authorization or a verified beneficiary outcome.</p></footer>

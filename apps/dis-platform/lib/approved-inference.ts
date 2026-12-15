@@ -35,6 +35,15 @@ export function approvedModel(env:Environment=process.env, override?:string):App
   if(approvedInferenceConfigurationIssues(env,override).length)return null;
   return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:env.OPENROUTER_API_KEY!};
 }
+/** Only a server-configured alternative. Catalog and pricing checks still apply at dispatch. */
+export function alternatePublicModel(env:Environment=process.env):string|undefined {
+  const primary=approvedModel(env);
+  if(!primary)return;
+  for(const key of configuredModelKeys){
+    const candidate=approvedModel(env,env[key]);
+    if(candidate&&candidate.model!==primary.model)return candidate.model;
+  }
+}
 function zero(value:unknown):boolean {
   return (typeof value==="number"&&Number.isFinite(value)&&value===0)||
     (typeof value==="string"&&/^0(?:\.0+)?$/.test(value));
