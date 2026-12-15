@@ -59,6 +59,11 @@ export function publicInquiryIntent(question:string):PublicInquiryIntent{
  if(/\b(?:plan|planning|coordinate|coordination|implement|implementation|evaluate|evaluation|decision|pilot|compare|feasible|improve)\b/i.test(question))return "DECISION_PLANNING";
  return "GENERAL_EXPLANATION";
 }
+/** Public navigation is not geographic inference, booking or eligibility. */
+export function publicTransitGuidance(question:string):"AUSTIN_TEXAS"|"LOCAL_UNCONFIRMED"|null{
+ if(publicInquiryIntent(question)!=="SERVICE_DISCOVERY"||!/\b(?:transportation|transport|transit|bus|train|commuting|ride)\b/i.test(question))return null;
+ return /\baustin(?:\s*,\s*|\s+)(?:texas|tx)\b|\bcapmetro\b/i.test(question)?"AUSTIN_TEXAS":"LOCAL_UNCONFIRMED";
+}
 function scholarlySourceScopeFailure(question:string):string|null{
  const kind=officialSourceCategory(question);
  if(kind==="OFFICIAL_FUNDING")return "This public research route reads scholarly abstracts and cannot verify current funding opportunities or an applicant's eligibility. Check the relevant funder's official notice and application instructions, including the legal entity and jurisdiction. You can ask a general grant-process question or a research question about grant strategy. No external search or AI request was made.";

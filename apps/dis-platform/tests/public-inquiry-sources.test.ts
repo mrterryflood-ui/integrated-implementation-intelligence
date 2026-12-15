@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {publicSourcePlan,admitPublicSources,retrievePublicSources,scholarlyCandidates,type PublicSourceCandidate} from '../lib/public-inquiry-sources';
+import {publicTransitGuidance} from '../lib/public-inquiry';
 import {searchGrantOpportunities} from '../lib/consultation-research';
 import {VETERAN_RESOURCE_SERVICE} from '../lib/ecosystem/public-resource-adapters';
 
@@ -135,4 +136,11 @@ test('transportation navigation bypasses scholarly search while research remains
  for(const question of ['What does research say about transportation options for night workers?', 'Review studies of public transit options and employment.', 'What is public transportation?', 'Evaluate transportation options in a research pilot.']){
   assert.equal(publicSourcePlan(question).route,'SCHOLARLY',question);
  }
+});
+
+test('public transit guidance respects explicit geographic scope without claiming a provider match',()=>{
+ assert.equal(publicTransitGuidance('What are my transportation options in Austin, TX?'),'AUSTIN_TEXAS');
+ assert.equal(publicTransitGuidance('Show transit options in Austin Texas.'),'AUSTIN_TEXAS');
+ for(const question of ['What are my transportation options in Austin?','What are my transit options in Austin, Minnesota?','I need a ride to work tomorrow.','What are the bus options in Boston, MA?'])assert.equal(publicTransitGuidance(question),'LOCAL_UNCONFIRMED',question);
+ assert.equal(publicTransitGuidance('Review studies of public transit options and employment.'),null);
 });
