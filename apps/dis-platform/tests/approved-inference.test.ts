@@ -115,3 +115,22 @@ test('OpenRouter organization answers preserve exact quotes, completeness and no
   await assert.rejects(askKnowledgeProvider(provider,'x'.repeat(40001),passages,configured,boundary),/transfer boundary/);assert.equal(calls,0);
  }
 });
+
+
+test('provider rejection receipts reveal only the bounded HTTP status, never upstream body or credentials',async()=>{
+ const preflight=await preflightApprovedModel(env,undefined,(async()=>wire(catalog())) as typeof fetch);assert.ok(preflight.ok);
+ let calls=0;
+ for(const status of [400,401,402,403,404,413,422,429,503]){
+  const upstream='private provider detail '+env.OPENROUTER_API_KEY;
+  await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'Synthetic public question'}],1000,(async()=>{calls++;return wire({error:upstream},status);}) as typeof fetch),error=>{
+   assert.ok(error instanceof ApprovedInferenceError);
+   assert.equal(error.code,'PROVIDER_HTTP_'+status);
+   assert.equal(error.disposition,status===503?'UNCONFIRMED':'REJECTED');
+   assert.match(error.message,new RegExp('HTTP '+status+'\\.'));
+   assert.ok(!error.message.includes(upstream));
+   assert.ok(!error.message.includes(env.OPENROUTER_API_KEY));
+   return true;
+  });
+ }
+ assert.equal(calls,9,'one deliberate dispatch per test case and no automatic retries');
+});
