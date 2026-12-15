@@ -45,7 +45,10 @@ export async function POST(req:Request){
  let council;
  try{council=publicCouncilSelection(question,data);}catch(error){return reply({error:error instanceof Error?error.message:"Invalid Council selection"},400);}
  const {report:base,framing}=council;
- const alternate=data.tryAlternate===true?alternatePublicModel():undefined;
+ const modelIndex=data.tryAlternate===true?0:data.tryAlternate;
+ const alternate=Number.isSafeInteger(modelIndex)&&modelIndex>=0?alternatePublicModel(process.env,modelIndex):undefined;
+ const nextChoice=alternate?modelIndex+1:0;
+ const canOfferNext=()=>!data.backupProvider&&!data.reviewProvider&&Boolean(alternatePublicModel(process.env,nextChoice));
  if(data.tryAlternate!==undefined&&(!alternate||data.reviewProvider!==undefined||data.backupProvider!==undefined||data.fallbackProvider!==undefined||data.allowRpliceReview===true))
   return reply({error:"Choose a configured alternative without a separate peer review."},400);
  const guidance=data?.reviewProvider===undefined&&data?.backupProvider===undefined&&data?.fallbackProvider===undefined&&data?.allowRpliceReview!==true?publicGrantGuidance(checked.question):null;
@@ -118,7 +121,7 @@ export async function POST(req:Request){
   if(!eligibility.ok){
    usePeer=Boolean(backup)&&peerReviewPermitted(data.allowRpliceReview,eligibility.reason,process.env.DIS_PUBLIC_RESEARCH_TOKEN,backup);
    if(usePeer)primaryBlock=eligibility.reason;
-   else return reply({...shared,state:eligibility.reason==="NOT_CONFIGURED"?"MODEL_NOT_CONFIGURED":"MODEL_UNAVAILABLE",notice:"The explicitly configured AI route is unavailable ("+eligibility.reason+"). The retrieved references remain available. No model was called."});
+   else return reply({...shared,...(canOfferNext()&&['model_unavailable','ZERO_PRICE_NOT_VERIFIED','CONTEXT_LIMIT_UNVERIFIED'].includes(eligibility.reason)?{alternateAvailable:true,nextChoice}:{}),state:eligibility.reason==="NOT_CONFIGURED"?"MODEL_NOT_CONFIGURED":"MODEL_UNAVAILABLE",notice:"The explicitly configured AI route is unavailable ("+eligibility.reason+"). The retrieved references remain available. No model was called."});
   }
  }
  if(usePeer&&candidates.some(source=>source.kind!=='SCHOLARLY_ABSTRACT'))return reply({...shared,state:"PEER_SOURCE_SCOPE_UNAVAILABLE",notice:"The configured primary is unavailable and the selected backup's reviewed RPLICE contract accepts scholarly abstracts only. Official records and directory leads were not transferred; no model request or quota reservation was made."},422);
@@ -164,8 +167,8 @@ export async function POST(req:Request){
   const failure=error instanceof ApprovedInferenceError?error:new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed.");
   const outcome:QuotaOutcome={state:failure.disposition==="UNCONFIRMED"?"UNCONFIRMED":"RELEASED",code:failure.code,reportedCostUsd:failure.reportedCostUsd,confirmedRejection:failure.disposition!=="UNCONFIRMED"};
   const accounting=await settle(outcome);
-  const alternateAvailable=failure.code==="PROVIDER_HTTP_429"&&accounting==="RECORDED"&&!alternate&&!backup&&Boolean(alternatePublicModel());
-  return reply({...shared,state:"MODEL_UNAVAILABLE",alternateAvailable,quota:{...quota,state:outcome.state,accounting},notice:failure.message+" Retrieved references remain visible. No automatic retry was made."});
+  const alternateAvailable=["PROVIDER_HTTP_429","PROVIDER_HTTP_404"].includes(failure.code)&&accounting==="RECORDED"&&canOfferNext();
+  return reply({...shared,state:"MODEL_UNAVAILABLE",alternateAvailable,...(alternateAvailable?{nextChoice}:{}),quota:{...quota,state:outcome.state,accounting},notice:failure.message+" Retrieved references remain visible. No automatic retry was made."});
  }
  const accounting=await settle({state:"COMPLETED",reportedCostUsd:result.cost.reportedUsd});
  const receipt={quota:{...quota,state:"COMPLETED",accounting},cost:result.cost,modelProvenance:{models:[result.modelIdentity],verifiedProviderCount:1,independentSystemsVerified:false}};
