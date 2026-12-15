@@ -64,7 +64,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   const download=await downloaded;
   assert.equal(download.suggestedFilename(),'Panorama-Austin-Resource-Plan.txt');
   const planText=readFileSync(await download.path(),'utf8');
-  assert.match(planText,/Housing stability/);assert.match(planText,/Encountered a barrier/);assert.match(planText,/austintexas.gov\/housing\/rental-assistance/);assert.match(planText,/no referral, booking, eligibility or service availability is confirmed/);
+  assert.match(planText,/Housing stability/);assert.match(planText,/Encountered a barrier/);assert.ok(planText.split('\n').includes('Austin Housing eviction prevention: https://www.austintexas.gov/housing/rental-assistance'));assert.match(planText,/no referral, booking, eligibility or service availability is confirmed/);
   assert.equal(await resourcePlan.getByLabel('My follow-through for Housing stability').inputValue(),'barrier');
 
   await resourcePlan.getByRole('button',{name:'Download my resource plan'}).scrollIntoViewIfNeeded();
