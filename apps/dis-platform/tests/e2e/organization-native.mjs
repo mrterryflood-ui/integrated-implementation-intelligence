@@ -408,10 +408,18 @@ try{
       assert.match(austinSaved.body.report.sections.gaps,/Childcare and education — Waiting for a response/);
       await page.reload();await page.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).click();
       await page.getByRole('heading',{name:'My Austin resource and follow-through plan',exact:true}).waitFor();
-      await voterPage.goto(base+'/planning?view=plans&organizationId='+fixture.org.id);
-      await voterPage.getByRole('heading',{name:'Permitted records',exact:true}).waitFor();
-      await voterPage.getByRole('button',{name:submission.title,exact:true}).waitFor();
-      assert.equal(await voterPage.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).count(),0);
+      // The first voter context was intentionally closed before the disk restart.
+      // A fresh authenticated fixture context proves visibility after reopening.
+      const resumedVoterContext=await contextFor(fixture,'voter',options);
+      try{
+        const resumedVoterPage=await resumedVoterContext.newPage();
+        resumedVoterPage.setDefaultTimeout(15000);
+        resumedVoterPage.on('pageerror',e=>clientErrors.push(e.message));
+        await resumedVoterPage.goto(base+'/planning?view=plans&organizationId='+fixture.org.id);
+        await resumedVoterPage.getByRole('heading',{name:'Permitted records',exact:true}).waitFor();
+        await resumedVoterPage.getByRole('button',{name:submission.title,exact:true}).waitFor();
+        assert.equal(await resumedVoterPage.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).count(),0);
+      }finally{await resumedVoterContext.close();}
       checks.push('austin_choices_enter_existing_private_versioned_plan_and_resume_after_reload','other_member_cannot_view_private_austin_plan');
       assert.deepEqual(clientErrors,[]);assert.deepEqual(serverErrors,[]);assert.deepEqual(outsideRequests,[]);assert.deepEqual(unexpected,[]);
       receipts.push({label,state:'PASSED',authBoundary,engine:'chromium',device:label==='mobile'?'Pixel 7 emulation':'desktop',checks,dimensions,screenshots,proposal:{id:edited.id,version:edited.version,digest:edited.digest},baseline:{id:baseline.id,version:baseline.version,digest:baseline.digest},clientErrors});
