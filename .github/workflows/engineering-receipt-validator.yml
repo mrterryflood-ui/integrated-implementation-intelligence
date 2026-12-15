@@ -25,3 +25,5 @@ jobs:
         run: python3 -m unittest discover -s tests -p test_engineering_receipt_gate.py -v
       - name: Execute G04 identity and vintage self-tests on the exact candidate
         run: python3 scripts/check_gate_identity.py --selftest
+      - name: Execute the G04 thirty-probe adversarial and control suite on the exact candidate
+        run: python3 -m unittest discover -s tests -p test_gate_identity_probes.py -v
