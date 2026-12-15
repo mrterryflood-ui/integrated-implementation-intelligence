@@ -64,7 +64,7 @@ test('moving carries historical status and optional check-in through private han
  assert.match(report.sections.gaps,/Transportation — Reassess in Pflugerville, TX\nPrior Austin update: Self-reported addressed/);
  assert.match(report.sections.gaps,/Housing stability — Reassess in Pflugerville, TX\nPrior Austin update: Waiting for a response/);
  assert.match(report.sections.gaps,/Prior Check-in at preparation/);
- assert.match(report.sections.assets,/211\.org/);
+ assert.ok(report.sections.assets.split("\n").includes("Find nearby services through 211: https://211.org/about-us/your-local-211 — Local resource navigation; confirm provider eligibility and availability"));
  assert.doesNotMatch(report.sections.assets,/capmetro|austintexas/);
  assert.match(report.sections.questions,/What changed after the move/);
  assert.equal(readAustinPlan(store,nonce,1000+AUSTIN_PLAN_TTL),null);
