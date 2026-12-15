@@ -31,3 +31,22 @@ test('sign-in return preserves only an opaque Austin reference and no private ch
  assert.equal(planningReturnPath({view:'plans',austinDraft:'https://example.com/redirect'}),'/planning?view=plans');
  assert.equal(planningReturnPath({view:'connections',austinDraft:nonce}),'/planning?view=connections');
 });
+
+test('check-ins are optional per need, bounded and separate from completion',()=>{
+ const check={timing:'This week',barrier:'No reply yet',hasNextStep:true} as const;
+ const store=storage();
+ const choices=austinHandoffChoices(['Transportation','Housing stability'],{Transportation:'waiting'},{Transportation:check,'Financial security':check});
+ writeAustinPlan(store,nonce,choices,1000);
+ const saved=readAustinPlan(store,nonce,2000)!;
+ assert.deepEqual(saved.choices,[{priority:'Transportation',status:'waiting',check},{priority:'Housing stability',status:'exploring'}]);
+ const report=austinPlanReport(saved.choices);
+ assert.match(report.sections.gaps,/This week · No reply yet · I have a next step/);
+ assert.match(report.sections.questions,/Is this timing still right/);
+ assert.doesNotMatch(report.sections.gaps,/Self-reported addressed/);
+ const key=AUSTIN_PLAN_PREFIX+nonce;
+ for(const invalid of [{...check,timing:'home address'},{...check,barrier:'custom'},{...check,hasNextStep:'yes'},{...check,note:'private'},null]){
+  store.setItem(key,JSON.stringify({...saved,choices:[{...choices[0],check:invalid}]}));
+  assert.equal(readAustinPlan(store,nonce,2000),null);
+  assert.equal(store.length,0);
+ }
+});

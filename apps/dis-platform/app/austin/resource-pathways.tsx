@@ -3,17 +3,24 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import CheckIn from './check-in';
 import {AUSTIN_RESOURCE_PATHWAYS,isAustinPriority,type AustinPriority,type AustinLead} from '../../lib/austin-resource-pathways';
-import {austinHandoffChoices,writeAustinPlan} from '../../lib/austin-plan-handoff';
+import {austinHandoffChoices,writeAustinPlan,describeCheck,type AustinCheck} from '../../lib/austin-plan-handoff';
 type SearchResult={state:string;leads:AustinLead[];retrievedAt:string|null;limitations:string[]};
 export default function AustinResourcePathways({priorities}:{priorities:readonly string[]}){
  const selected=priorities.filter(isAustinPriority);
  const [topic,setTopic]=useState<AustinPriority|null>(null),[result,setResult]=useState<SearchResult|null>(null),[busy,setBusy]=useState(false),[consent,setConsent]=useState(false);
  const [progress,setProgress]=useState<Record<string,string>>({});
+ const [checks,setChecks]=useState<Partial<Record<AustinPriority,AustinCheck>>>({});
+ function includeCheck(need:AustinPriority,check?:AustinCheck){
+  setChecks(previous=>{const next={...previous};if(check)next[need]=check;else delete next[need];return next;});
+ }
  const [handoffError,setHandoffError]=useState('');
- function continuePrivately(){setHandoffError('');try{const nonce=crypto.randomUUID();writeAustinPlan(window.sessionStorage,nonce,austinHandoffChoices(selected,progress));window.location.assign('/planning?view=plans&austinDraft='+encodeURIComponent(nonce));}catch{setHandoffError('This browser could not prepare the private handoff. Download your plan to keep a copy.');}}
+ function continuePrivately(){setHandoffError('');try{const nonce=crypto.randomUUID();writeAustinPlan(window.sessionStorage,nonce,austinHandoffChoices(selected,progress,checks));window.location.assign('/planning?view=plans&austinDraft='+encodeURIComponent(nonce));}catch{setHandoffError('This browser could not prepare the private handoff. Download your plan to keep a copy.');}}
  const epoch=useRef(0),controller=useRef<AbortController|null>(null);
  const active=topic&&selected.includes(topic)?topic:null;
  const signature=selected.join('|');
+ useEffect(()=>{
+  setChecks(previous=>Object.fromEntries(Object.entries(previous).filter(([key])=>signature.split('|').includes(key))));
+ },[signature]);
  useEffect(()=>{epoch.current++;controller.current?.abort();setConsent(false);setResult(null);setBusy(false);},[signature,topic]);
  useEffect(()=>()=>controller.current?.abort(),[]);
  async function search(){
@@ -34,8 +41,8 @@ export default function AustinResourcePathways({priorities}:{priorities:readonly
   const url=URL.createObjectURL(new Blob([parts.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Panorama-Austin-Resource-Plan.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  const addressed=selected.filter(p=>progress[p]==='self-confirmed').length;const barriers=selected.filter(p=>progress[p]==='barrier').length;
- return <section className="journey-card" aria-labelledby="austin-resource-plan"><h2 id="austin-resource-plan">Your resource and follow-through plan</h2><p>Find a practical first step, then connect it with the rest of your day. These public resources work without an account or AI.</p>{selected.length>0&&<div className="austin-plan-summary" aria-live="polite"><strong>{addressed} of {selected.length} needs reported addressed · {barriers} barrier{barriers===1?'':'s'} to revisit</strong><p>Update each need below as you make contact. Nothing is marked complete on your behalf.</p><button type="button" className="austin-quiet" onClick={downloadPlan}>Download my resource plan</button><button type="button" className="journey-button" onClick={continuePrivately}>Continue in my private workspace</button><p>Review these choices before saving them to your signed-in account. They remain only in this tab for up to 20 minutes until you choose to save. No referral is sent.</p>{handoffError&&<p role="alert">{handoffError}</p>}</div>}
- {selected.length>0&&<CheckIn key={JSON.stringify(selected.map(n=>[n,progress[n]]))} needs={selected} progress={progress} search={chooseSearch}/>}
+ return <section className="journey-card" aria-labelledby="austin-resource-plan"><h2 id="austin-resource-plan">Your resource and follow-through plan</h2><p>Find a practical first step, then connect it with the rest of your day. These public resources work without an account or AI.</p>{selected.length>0&&<div className="austin-plan-summary" aria-live="polite"><strong>{addressed} of {selected.length} needs reported addressed · {barriers} barrier{barriers===1?'':'s'} to revisit</strong><p>Update each need below as you make contact. Nothing is marked complete on your behalf.</p><button type="button" className="austin-quiet" onClick={downloadPlan}>Download my resource plan</button>{selected.map(n=>checks[n]&&<p key={n}>{n} · {describeCheck(checks[n]!)} <button type="button" className="austin-quiet" onClick={()=>includeCheck(n)}>Remove {n.toLowerCase()} check-in from private plan</button></p>)}<button type="button" className="journey-button" onClick={continuePrivately}>Continue in my private workspace</button><p>Review these choices before saving them to your signed-in account. They remain only in this tab for up to 20 minutes until you choose to save. No referral is sent.</p>{handoffError&&<p role="alert">{handoffError}</p>}</div>}
+ {selected.length>0&&<CheckIn key={JSON.stringify(selected.map(n=>[n,progress[n]]))} needs={selected} progress={progress} search={chooseSearch} include={includeCheck} checks={checks}/>}
  {selected.length===0?<p>Pick one or more needs above to see your next steps.</p>:<div className="austin-resource-grid">{selected.map(p=><article className="austin-resource-card" key={p}><h4>{p}</h4><ul>{AUSTIN_RESOURCE_PATHWAYS[p].links.map(([label,href])=><li key={href}>{href.startsWith('/')?<Link href={href}>{label}</Link>:<a href={href} target="_blank" rel="noopener noreferrer">{label} (opens in new tab)</a>}</li>)}</ul><p><strong>Next step:</strong> {AUSTIN_RESOURCE_PATHWAYS[p].next}</p><button className="austin-quiet" type="button" onClick={()=>chooseSearch(p)}>Find more {p.toLowerCase()} options</button><label htmlFor={'austin-progress-'+Object.keys(AUSTIN_RESOURCE_PATHWAYS).indexOf(p)}>My follow-through for {p}</label><select id={'austin-progress-'+Object.keys(AUSTIN_RESOURCE_PATHWAYS).indexOf(p)} value={progress[p]||'exploring'} onChange={e=>setProgress(prev=>({...prev,[p]:e.target.value}))}><option value="exploring">Exploring options</option><option value="contact">I plan to contact a source</option><option value="waiting">I am waiting for a response</option><option value="barrier">I encountered a barrier</option><option value="self-confirmed">I report my need was addressed</option></select></article>)}</div>}
  {selected.length>0&&<div className="austin-search-box" id="austin-live-search"><h4>Find more local options</h4><label htmlFor="austin-live-topic">Choose one generic search topic</label><select id="austin-live-topic" value={active||''} onChange={e=>{setTopic(isAustinPriority(e.target.value)?e.target.value:null);setConsent(false);setResult(null);}}><option value="">Choose topic</option>{selected.map(p=><option key={p}>{p}</option>)}</select>
  <p>Search uses TinyFish to find public links for the selected topic. Your role, address and story are not sent.</p>
