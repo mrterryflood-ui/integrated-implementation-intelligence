@@ -35,6 +35,17 @@ export function approvedModel(env:Environment=process.env, override?:string):App
   if(approvedInferenceConfigurationIssues(env,override).length)return null;
   return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:env.OPENROUTER_API_KEY!};
 }
+/** Only a server-configured alternative. Catalog and pricing checks still apply at dispatch. */
+export function alternatePublicModel(env:Environment=process.env,index=0):string|undefined {
+  const primary=approvedModel(env);
+  if(!primary)return;
+  const choices=new Set<string>();
+  for(const key of configuredModelKeys){
+    const candidate=approvedModel(env,env[key]);
+    if(candidate&&candidate.model!==primary.model)choices.add(candidate.model);
+  }
+  return Array.from(choices)[index];
+}
 function zero(value:unknown):boolean {
   return (typeof value==="number"&&Number.isFinite(value)&&value===0)||
     (typeof value==="string"&&/^0(?:\.0+)?$/.test(value));
@@ -76,7 +87,7 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
         plugins:[{id:"web",enabled:false}],usage:{include:true}}),
     });
   }catch{throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
-  if(!response.ok){await response.body?.cancel();throw new ApprovedInferenceError("PROVIDER_HTTP_"+response.status,[400,401,402,403,404,413,422,429].includes(response.status)?"REJECTED":"UNCONFIRMED","The provider rejected or could not confirm this request.");}
+  if(!response.ok){await response.body?.cancel();throw new ApprovedInferenceError("PROVIDER_HTTP_"+response.status,[400,401,402,403,404,413,422,429].includes(response.status)?"REJECTED":"UNCONFIRMED",`The provider rejected or could not confirm this request. Provider status: HTTP ${response.status}.`);}
   let data:any;
   try{
     if(response.redirected||(response.url&&new URL(response.url).origin!==APPROVED_AI_ORIGIN)||!response.headers.get("content-type")?.includes("application/json"))throw Error("Invalid response origin or type");

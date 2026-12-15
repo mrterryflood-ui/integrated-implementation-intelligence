@@ -42,7 +42,8 @@ function officialSourceCategory(question:string):PublicInquiryIntent|null{
  const serviceRequest=discoveryRequest(/\b(?:find|locate|list|recommend)\s+(?:me\s+)?(?:(?:an?|the|free|nearby|local|affordable|available|medical|dental|transportation|transport|health|housing)\s+){0,5}(?:services?|clinics?|dentists?|doctors?|providers?|food banks?|shelters?|appointments?)\b/)||/\b(?:services?|clinics?|dentists?|doctors?|providers?|food banks?|shelters?|appointments?)\b[^.!?;\n]{0,65}\b(?:near me|nearest|open now|opening hours|hours today|available today|currently available|accepting (?:new )?(?:patients|clients)|phone number|contact details)\b|\b(?:opening hours|phone number|contact details)\s+(?:of|for)\s+[^.!?;\n]{0,45}\b(?:services?|clinics?|dentists?|doctors?|providers?|food banks?|shelters?)\b/.test(q);
  const serviceAcceptance=discoveryRequest(/\b(?:which|what|where)\b[^.!?;\n]{0,55}\b(?:clinics?|dentists?|doctors?|providers?|services?)\b[^.!?;\n]{0,55}\b(?:accept|accepts|take|takes|cover|covers)\b[^.!?;\n]{0,35}\b(?:medicaid|medicare|insurance|patients|clients|referrals)\b/);
  const directoryRequest=discoveryRequest(/\b(?:find|locate|list|browse|show|search|read)\s+(?:(?:an?|the|public|unfiltered|national|nationwide|local|nearby|available|mental|mental-health|health|veteran|veterans|childcare|childcore|child|care)\s+){0,6}(?:directories|directory|resources?|providers?)\b/);
- if(serviceRequest||serviceAcceptance||directoryRequest)return "SERVICE_DISCOVERY";
+ const travelRequest=discoveryRequest(/\b(?:what|which|find|show|recommend|list)\b[^.!?;\n]{0,65}\b(?:transportation|transit|bus|commuting|ride)\s+(?:navigation\s+)?(?:options?|routes?|services?)\b|\b(?:i|we)\s+need\s+(?:a\s+)?(?:ride|transportation|transit)\s+(?:to|from|for)\b|\bhow\s+(?:can|do|could)\s+(?:i|we)\s+get\s+(?:to|from)\b[^.!?;\n]{0,60}\b(?:bus|train|transit|transportation)\b/);
+ if(serviceRequest||serviceAcceptance||directoryRequest||travelRequest)return "SERVICE_DISCOVERY";
  const rulesRequest=/\b(?:what|which)\s+(?:(?:are|is)\s+)?(?:the\s+)?(?:current|latest|applicable|governing)\s+(?:[\w'-]+\s+){0,2}(?:laws?|regulations?|rules|statutes?|ordinances?|legal requirements|licensing requirements)\b|\b(?:what|which)\s+(?:[\w'-]+\s+){0,3}(?:laws?|regulations?|rules|statutes?|ordinances?|legal requirements|licensing requirements)\s+(?:(?:currently|now|must)\s+)?(?:apply|applies|govern|governs|require|requires|be followed)\b/.test(q);
  const namedRuleSearch=/\b(?:search|browse|find|list|identify)\b[^!?;\n]{0,70}\bfederal register\b/.test(q);
  if(rulesRequest||namedRuleSearch)return "OFFICIAL_RULES";
@@ -57,6 +58,11 @@ export function publicInquiryIntent(question:string):PublicInquiryIntent{
  if(/^\s*(?:what is|what are|define|explain the meaning of)\b/i.test(question)&&!/[;\n]|\b(?:best|should|choose|decide|then|also)\b/i.test(question))return "GENERAL_EXPLANATION";
  if(/\b(?:plan|planning|coordinate|coordination|implement|implementation|evaluate|evaluation|decision|pilot|compare|feasible|improve)\b/i.test(question))return "DECISION_PLANNING";
  return "GENERAL_EXPLANATION";
+}
+/** Public navigation is not geographic inference, booking or eligibility. */
+export function publicTransitGuidance(question:string):"AUSTIN_TEXAS"|"LOCAL_UNCONFIRMED"|null{
+ if(publicInquiryIntent(question)!=="SERVICE_DISCOVERY"||!/\b(?:transportation|transport|transit|bus|train|commuting|ride)\b/i.test(question))return null;
+ return /\baustin(?:\s*,\s*|\s+)(?:texas|tx)\b|\bcapmetro\b/i.test(question)?"AUSTIN_TEXAS":"LOCAL_UNCONFIRMED";
 }
 function scholarlySourceScopeFailure(question:string):string|null{
  const kind=officialSourceCategory(question);

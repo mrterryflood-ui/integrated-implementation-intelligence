@@ -109,6 +109,17 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await page.waitForFunction((expected)=>document.getElementById("mission")?.value===expected,sharedQuestion,{timeout:10000});
   assert.equal(await questionInput.inputValue(),sharedQuestion,"the editable question crosses the civilian handoff");
   assert.equal(captured.length,0,"importing a question must not start research or inference");
+  await questionInput.fill("What are my transportation options in Austin, TX?");
+  const transitPanel=section.getByRole("region",{name:"Transportation options"});
+  await transitPanel.getByRole("heading",{name:"Planning a trip in Austin, Texas?"}).waitFor();
+  assert.equal(await transitPanel.getByRole("link",{name:"CapMetro schedules and maps"}).getAttribute("href"),"https://www.capmetro.org/using-schedmap");
+  assert.equal(await transitPanel.getByRole("link",{name:"CapMetro Pickup"}).getAttribute("href"),"https://www.capmetro.org/pickup/");
+  await questionInput.fill("What are my transit options in Austin, Minnesota?");
+  await transitPanel.getByRole("heading",{name:"Find transportation that fits your location"}).waitFor();
+  assert.equal(await transitPanel.getByRole("link",{name:/CapMetro/}).count(),0);
+  await questionInput.fill(sharedQuestion);
+  await transitPanel.waitFor({state:"hidden"});
+  assert.equal(captured.length,0,"local source guidance must not start research or inference");
   assert.equal(await section.getByRole("checkbox",{name:publicResearchConsentName,exact:true}).isChecked(),false);
   assert.equal(await button.isDisabled(),false,"a guest must be able to start the inquiry");
   const reviewTip=section.getByText(/Consider a second provider/);

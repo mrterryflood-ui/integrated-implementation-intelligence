@@ -16,6 +16,7 @@ import {build} from 'esbuild';
 import {chromium,devices} from 'playwright';
 import {PGlite} from '@electric-sql/pglite';
 import JSZip from 'jszip';
+import {pendingFollowUps} from '../../lib/organizations/follow-ups.ts';
 import {actOnOrganization,getRecord,listOrganizations,membership,organizationSnapshot,recordHistory,OrganizationError,taskEvidenceStatus} from '../../lib/organizations/service.ts';
 import {prepareOrganizationAsk} from '../../lib/organizations/knowledge.ts';
 import {knowledgeProviderStatus} from '../../lib/organizations/knowledge-provider.ts';
@@ -32,9 +33,9 @@ const sha256=value=>createHash('sha256').update(value).digest('hex');
 const sourceFiles=[
   'app/planning/terminal.tsx','app/planning/meeting-workspace.tsx','app/planning/implementation-editor.tsx',
   'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','db/009_federation_retention.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts',
-  'lib/organizations/service.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
+  'lib/organizations/service.ts','lib/organizations/follow-ups.ts','app/api/organizations/follow-ups/route.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
   'lib/organizations/knowledge-passages.ts','lib/organizations/knowledge-provider.ts','lib/organizations/presentation.ts',
-  'lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
+  'lib/austin-plan-handoff.ts','lib/austin-resource-pathways.ts','lib/planning-navigation.ts','lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
   'tests/e2e/organization-native.mjs',
 ];
 const inputs=Object.fromEntries(sourceFiles.map(path=>[path,sha256(readFileSync(join(appRoot,path)))]));
@@ -101,7 +102,13 @@ const server=createServer(async(req,res)=>{
     let input;
     if(req.method==='POST'){let body='';for await(const chunk of req){body+=chunk;if(body.length>1048576)throw new OrganizationError('Fixture request too large',413);}input=JSON.parse(body);}
     const org=url.searchParams.get('organizationId');
-    if(url.pathname==='/api/organizations'){
+    if(url.pathname==='/api/organizations/follow-ups'&&req.method==='GET'){
+    return send(await as(actor,async d=>{
+      await membership(d,org,actor);
+      return {followUps:await pendingFollowUps(d,org)};
+    }));
+  }
+  if(url.pathname==='/api/organizations'){
       if(req.method==='GET')return send(await as(actor,async d=>{
         if(!org)return{organizations:await listOrganizations(d)};
         await membership(d,org,actor);
@@ -368,6 +375,11 @@ try{
       assert.equal(deliveredWork.body.accountability.delivery.evidence[0].digest,baseline.digest);assert.equal(deliveredWork.body.accountability.outcomeReview,null);
       await accountability.getByText('Not independently reviewed',{exact:true}).waitFor();
       dimensions.push(await overflow(page,label+' accountable delivery'));
+      await page.getByRole('navigation',{name:'Organization views'}).getByRole('button',{name:'My workspace',exact:true}).click();
+      const followUp=page.getByRole('region',{name:'Follow-up needed'});
+      await followUp.getByText('Request independent outcome review',{exact:true}).waitFor();
+      await followUp.getByRole('button',{name:'Inspect '+deliveredWork.title,exact:true}).waitFor();
+      checks.push('delivery_surfaces_for_independent_review_in_workspace');
       checks.push('assigned_member_explicitly_accepts_complete_saved_agreement','delivery_binds_exact_evidence_without_fabricating_independent_outcome');
       await page.getByRole('navigation',{name:'Organization views'}).getByRole('button',{name:'Ask our knowledge',exact:true}).click();
       await page.getByRole('combobox',{name:/^Shared plan or decision/}).selectOption(baseline.id);
@@ -393,6 +405,36 @@ try{
       dimensions.push(await overflow(page,label+' knowledge'));checks.push('gpt_and_gemini_source_preview_uses_real_authorized_retrieval','provenance_only_sections_do_not_displace_substantive_implementation_passages','unconfigured_provider_remains_disabled_after_consent');
       await page.getByRole('heading',{name:'Source passages found',exact:true}).scrollIntoViewIfNeeded();
       const knowledgeImage='native-'+label+'-knowledge.png';await page.screenshot({path:join(out,knowledgeImage),fullPage:false});screenshots.push(knowledgeImage);
+      // Same explicit tab preparation as the public Austin page. Real organization
+      // save, reload and owner-versus-member visibility, with synthetic identities.
+      const austinNonce='6fbb0b34-45ab-49de-a89f-a09531db7e44';
+      await page.evaluate(nonce=>{const now=Date.now();sessionStorage.setItem('panorama.austin-plan.'+nonce,JSON.stringify({schemaVersion:'panorama.austin-plan.v1',createdAt:now,expiresAt:now+1200000,choices:[{priority:'Transportation',status:'barrier',check:{timing:'This week',barrier:'No reply yet',hasNextStep:true}},{priority:'Childcare and education',status:'waiting'}]}));},austinNonce);
+      await page.goto(base+'/planning?view=plans&organizationId='+fixture.org.id+'&austinDraft='+austinNonce);
+      const preparation=page.getByRole('region',{name:'Review your Austin plan'});
+      await preparation.getByText('Encountered a barrier',{exact:false}).waitFor();
+      await preparation.getByText(/This week · No reply yet · I have a next step/).waitFor();
+      await preparation.getByRole('button',{name:'Review as a new private draft'}).click();
+      await page.getByRole('textbox',{name:'Report title'}).waitFor();
+      assert.equal(await page.getByRole('textbox',{name:'Report title'}).inputValue(),'My Austin resource and follow-through plan');
+      const austinSaved=await organizationAction(page,'save-draft',200,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
+      assert.equal(austinSaved.visibility,'private');assert.match(austinSaved.body.report.sections.gaps,/Transportation — Encountered a barrier/);
+      assert.match(austinSaved.body.report.sections.gaps,/This week · No reply yet · I have a next step/);
+      assert.match(austinSaved.body.report.sections.gaps,/Childcare and education — Waiting for a response/);
+      await page.reload();await page.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).click();
+      await page.getByRole('heading',{name:'My Austin resource and follow-through plan',exact:true}).waitFor();
+      // The first voter context was intentionally closed before the disk restart.
+      // A fresh authenticated fixture context proves visibility after reopening.
+      const resumedVoterContext=await contextFor(fixture,'voter',options);
+      try{
+        const resumedVoterPage=await resumedVoterContext.newPage();
+        resumedVoterPage.setDefaultTimeout(15000);
+        resumedVoterPage.on('pageerror',e=>clientErrors.push(e.message));
+        await resumedVoterPage.goto(base+'/planning?view=plans&organizationId='+fixture.org.id);
+        await resumedVoterPage.getByRole('heading',{name:'Permitted records',exact:true}).waitFor();
+        await resumedVoterPage.getByRole('button',{name:submission.title,exact:true}).waitFor();
+        assert.equal(await resumedVoterPage.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).count(),0);
+      }finally{await resumedVoterContext.close();}
+      checks.push('austin_choices_enter_existing_private_versioned_plan_and_resume_after_reload','other_member_cannot_view_private_austin_plan');
       assert.deepEqual(clientErrors,[]);assert.deepEqual(serverErrors,[]);assert.deepEqual(outsideRequests,[]);assert.deepEqual(unexpected,[]);
       receipts.push({label,state:'PASSED',authBoundary,engine:'chromium',device:label==='mobile'?'Pixel 7 emulation':'desktop',checks,dimensions,screenshots,proposal:{id:edited.id,version:edited.version,digest:edited.digest},baseline:{id:baseline.id,version:baseline.version,digest:baseline.digest},clientErrors});
       console.log('PASS native '+label+': '+checks.length+' journey assertions');
