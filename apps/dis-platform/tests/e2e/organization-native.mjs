@@ -408,15 +408,17 @@ try{
       // Same explicit tab preparation as the public Austin page. Real organization
       // save, reload and owner-versus-member visibility, with synthetic identities.
       const austinNonce='6fbb0b34-45ab-49de-a89f-a09531db7e44';
-      await page.evaluate(nonce=>{const now=Date.now();sessionStorage.setItem('panorama.austin-plan.'+nonce,JSON.stringify({schemaVersion:'panorama.austin-plan.v1',createdAt:now,expiresAt:now+1200000,choices:[{priority:'Transportation',status:'barrier'},{priority:'Childcare and education',status:'waiting'}]}));},austinNonce);
+      await page.evaluate(nonce=>{const now=Date.now();sessionStorage.setItem('panorama.austin-plan.'+nonce,JSON.stringify({schemaVersion:'panorama.austin-plan.v1',createdAt:now,expiresAt:now+1200000,choices:[{priority:'Transportation',status:'barrier',check:{timing:'This week',barrier:'No reply yet',hasNextStep:true}},{priority:'Childcare and education',status:'waiting'}]}));},austinNonce);
       await page.goto(base+'/planning?view=plans&organizationId='+fixture.org.id+'&austinDraft='+austinNonce);
       const preparation=page.getByRole('region',{name:'Review your Austin plan'});
       await preparation.getByText('Encountered a barrier',{exact:false}).waitFor();
+      await preparation.getByText(/This week · No reply yet · I have a next step/).waitFor();
       await preparation.getByRole('button',{name:'Review as a new private draft'}).click();
       await page.getByRole('textbox',{name:'Report title'}).waitFor();
       assert.equal(await page.getByRole('textbox',{name:'Report title'}).inputValue(),'My Austin resource and follow-through plan');
       const austinSaved=await organizationAction(page,'save-draft',200,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
       assert.equal(austinSaved.visibility,'private');assert.match(austinSaved.body.report.sections.gaps,/Transportation — Encountered a barrier/);
+      assert.match(austinSaved.body.report.sections.gaps,/This week · No reply yet · I have a next step/);
       assert.match(austinSaved.body.report.sections.gaps,/Childcare and education — Waiting for a response/);
       await page.reload();await page.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).click();
       await page.getByRole('heading',{name:'My Austin resource and follow-through plan',exact:true}).waitFor();

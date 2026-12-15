@@ -57,6 +57,12 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await checkIn.getByRole('button',{name:'No reply yet'}).click();
   await checkIn.getByRole('button',{name:'Yes, show my options'}).click();
   await checkIn.getByText(/Who can check on my earlier request/).waitFor();
+  const includeCheck=checkIn.getByLabel('Include this check-in in my private plan');
+  assert.equal(await includeCheck.isChecked(),false);
+  await includeCheck.check();
+  await resourcePlan.getByRole('button',{name:'Remove housing stability check-in from private plan'}).click();
+  assert.equal(await includeCheck.isChecked(),false);
+  await includeCheck.check();
   await checkIn.getByRole('button',{name:'I have a next step'}).click();
   await checkIn.getByText(/Nothing was marked complete/).waitFor();
   await checkIn.getByRole('button',{name:'Help me find more services'}).click();
@@ -76,7 +82,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   const download=await downloaded;
   assert.equal(download.suggestedFilename(),'Panorama-Austin-Resource-Plan.txt');
   const planText=readFileSync(await download.path(),'utf8');
-  assert.match(planText,/Housing stability/);assert.match(planText,/Encountered a barrier/);assert.ok(planText.split('\n').includes('Austin Housing eviction prevention: https://www.austintexas.gov/housing/rental-assistance'));assert.match(planText,/no referral, booking, eligibility or service availability is confirmed/);
+  assert.doesNotMatch(planText,/No reply yet/);assert.match(planText,/Housing stability/);assert.match(planText,/Encountered a barrier/);assert.ok(planText.split('\n').includes('Austin Housing eviction prevention: https://www.austintexas.gov/housing/rental-assistance'));assert.match(planText,/no referral, booking, eligibility or service availability is confirmed/);
   assert.equal(await resourcePlan.getByLabel('My follow-through for Housing stability').inputValue(),'barrier');
 
   await resourcePlan.getByRole('button',{name:'Download my resource plan'}).scrollIntoViewIfNeeded();
@@ -118,7 +124,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   const preparedUrl=new URL(page.url()),nonce=preparedUrl.searchParams.get('austinDraft');
   assert.ok(nonce);assert.equal(preparedUrl.searchParams.has('priorities'),false);
   const stored=await page.evaluate(nonce=>JSON.parse(sessionStorage.getItem('panorama.austin-plan.'+nonce)),nonce);
-  assert.deepEqual(stored.choices,[{priority:'Housing stability',status:'barrier'}]);
+  assert.deepEqual(stored.choices,[{priority:'Housing stability',status:'barrier',check:{timing:'This week',barrier:'No reply yet',hasNextStep:true}}]);
   await page.getByRole('heading',{name:'Account configuration required'}).waitFor();
   assert.deepEqual(posts,[]);
   assert.deepEqual(errors,[]);

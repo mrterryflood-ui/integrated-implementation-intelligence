@@ -22,3 +22,11 @@ Acceptance pending: exact-head CI; browser test desktop/mobile keyboard and scre
 ### Live acceptance after #239
 
 Railway 19ac76ea-185d-403e-bcb7-0f071ac436e1 served c7d096db24d5e496452774438b49bee9ae68d407. Candidate run 49502466676 passed 1,680 tests with zero failures or skips plus CodeQL and browser journeys. In production, childcare and transportation led to a transportation timing question, a no-reply recap, a call script, CapMetro and a check for missing needs. No referral was sent. A general transportation question failed retrieval. A diabetes transportation question retrieved evidence but received HTTP 429 and then HTTP 404 on the first alternate. Extend the explicit retry through distinct approved choices and keep local navigation available when evidence or inference fails. No change to spending, privacy or evidence rules. ThriveUp #80 remains subject to its existing independent review and live pairing requirements.
+
+### December 15 — Austin private check-in continuity
+
+At dc7d3f38df8c522804100eb9ba37b246bb80733a the check-in disappeared at sign-in. This candidate lets a person include confirmed timing, obstacle and next-step readiness per need in the existing 20-minute preparation. Inclusion defaults off. The private preview and versioned draft retain these details. They stay out of the URL, public directory request and download. A next step is not evidence of service. Recheck timing on return.
+
+Engineering verified four focused tests and isolated Austin TypeScript checks with a stand-in for Next Link. Run the full platform checks and browser journeys on the candidate. Witness a private save and reopen before production acceptance. Revert the candidate if consent, expiry or continuity fails. Existing saved draft text remains intact.
+
+Integration owner must verify reciprocal registration with ThriveUp and Civic Signal before any live exchange. No partner configuration, external contact, additional AI spending or production data changes in this patch. Operations must witness a consented receipt, returned status, unresolved-case reassessment, delivery evidence and separate outcome review. Independent architecture review remains unverified. Review at the next release check.
