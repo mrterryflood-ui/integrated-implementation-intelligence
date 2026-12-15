@@ -36,13 +36,15 @@ export function approvedModel(env:Environment=process.env, override?:string):App
   return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:env.OPENROUTER_API_KEY!};
 }
 /** Only a server-configured alternative. Catalog and pricing checks still apply at dispatch. */
-export function alternatePublicModel(env:Environment=process.env):string|undefined {
+export function alternatePublicModel(env:Environment=process.env,index=0):string|undefined {
   const primary=approvedModel(env);
   if(!primary)return;
+  const choices=new Set<string>();
   for(const key of configuredModelKeys){
     const candidate=approvedModel(env,env[key]);
-    if(candidate&&candidate.model!==primary.model)return candidate.model;
+    if(candidate&&candidate.model!==primary.model)choices.add(candidate.model);
   }
+  return Array.from(choices)[index];
 }
 function zero(value:unknown):boolean {
   return (typeof value==="number"&&Number.isFinite(value)&&value===0)||
