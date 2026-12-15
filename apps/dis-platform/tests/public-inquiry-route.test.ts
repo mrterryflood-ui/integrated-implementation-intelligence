@@ -65,7 +65,7 @@ test('registered public inference separates callers, preserves depth and refuses
    assert.equal(body.model,mode==="alternate"?env.AI_GATEWAY_PRIMARY_B_MODEL:env.AI_GATEWAY_MODEL);assert.equal(body.provider.allow_fallbacks,false);assert.equal(body.provider.max_price.prompt,0);assert.equal(body.provider.data_collection,'deny');
    if(mode==='reject')return Response.json({error:'synthetic refusal'},{status:429});
    if(mode==='disconnect')throw Error('synthetic uncertain dispatch');
-   assert.match(body.messages[0].content,/Return only one JSON object/);assert.match(body.messages[1].content,/Original public question:/);
+   assert.match(body.messages[0].content,/ask whether you understood/);assert.match(body.messages[0].content,/ask permission before any connection/);assert.match(body.messages[0].content,/Return only one JSON object/);assert.match(body.messages[1].content,/Original public question:/);
    const passage=String(body.messages[1].content).match(/\[(S\d+)\][^\n]*\n([^\n]+)/)!;
    const blocks=[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:mode==='bad-citation'?'S999':passage[1],quote:mode==='unsupported-claim'?'A fabricated decisive passage not present in the source.':passage[2]}]}];
    if(mode==='uncited-addition')blocks.push({kind:'answer',text:'Unsupported decisive claim must disappear.',citations:[]});
