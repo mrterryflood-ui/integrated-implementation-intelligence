@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
 import type {Queryable} from '../lib/organizations/database';
-import {pendingFollowUps,actOnOrganization,digest,getRecord,recordHistory,storeEvidence,taskEvidenceStatus} from '../lib/organizations/service';
+import {pendingFollowUps} from '../lib/organizations/follow-ups';
+import {actOnOrganization,digest,getRecord,recordHistory,storeEvidence,taskEvidenceStatus} from '../lib/organizations/service';
 
 /** Executes the actual service and PostgreSQL policies/triggers. All people,
  * delegations, work and outcomes below are synthetic test fixtures. */

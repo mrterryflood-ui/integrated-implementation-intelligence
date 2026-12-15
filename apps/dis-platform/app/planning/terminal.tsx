@@ -62,7 +62,11 @@ export default function OrganizationTerminal({subject,displayName}:{subject:stri
  const refresh=async(after?:string)=>{
   if(!organizationId)return;
   const id=organizationId,requestedSubject=subject,sequence=++refreshSequence.current;
-  const data=await request('/api/organizations?'+new URLSearchParams({organizationId:id,kind,q:search,...(after?{after}:{})}));
+  const [snapshotData,followUpData]=await Promise.all([
+   request('/api/organizations?'+new URLSearchParams({organizationId:id,kind,q:search,...(after?{after}:{})})),
+   request('/api/organizations/follow-ups?'+new URLSearchParams({organizationId:id})).catch(()=>({followUpUnavailable:true}))
+  ]);
+  const data={...snapshotData,...followUpData};
   if(current.current!==id||currentSubject.current!==requestedSubject||sequence!==refreshSequence.current)return;
   setSnapshot((old:any)=>after?{...data,records:[...(old?.records||[]),...data.records]}:data);
   if(restoredPreferences.current!==id){
@@ -149,6 +153,7 @@ export default function OrganizationTerminal({subject,displayName}:{subject:stri
  {!['coverage','contributions'].includes(view)&&<section className="org-filterbar"><label>Search permitted records<input value={search} onChange={e=>{clearProfessionalInquiry();setSearch(e.target.value);}} maxLength={200} placeholder="Plans, evidence, capabilities…"/></label><label>Line of effort<input value={loe} onChange={e=>setLoe(e.target.value)} placeholder="Filter this page"/></label><label>Line of operation<input value={loo} onChange={e=>setLoo(e.target.value)} placeholder="Filter this page"/></label><button disabled={busy} onClick={()=>execute(async()=>{await action({action:'save-preferences',views:[view],loe,loo,search});setNotice('Terminal preferences saved privately. Filters do not change anyone’s access.');})}>Save my view</button></section>}
  {view==='contributions'&&organizationId&&<ContributionsWorkspace key={organizationId+':'+subject} organizationId={organizationId} subject={subject} members={snapshot?.members||[]} onChanged={()=>{void refresh();}} onDirtyChange={setDirty}/>}
  {view==='coverage'&&organizationId&&<CoverageWorkspace key={organizationId+':'+subject} organizationId={organizationId} readOnly={snapshot?.me?.role==='viewer'} onDirtyChange={setDirty}/>}
+ {view==='overview'&&snapshot?.organization?.id===organizationId&&snapshot?.followUpUnavailable&&<p role="status">Follow-up checks are unavailable. Review your tasks in permitted records.</p>}
  {view==='overview'&&snapshot?.organization?.id===organizationId&&snapshot?.followUps?.length>0&&
  <section className="org-card" aria-label="Follow-up needed">
  <h3>Follow-up needed</h3>
