@@ -305,3 +305,33 @@ html[data-calm="on"] *{animation:none!important;transition:none!important;scroll
 html[data-spacing="on"] body{letter-spacing:.04em;word-spacing:.12em;line-height:1.75}
 @media(max-width:560px){.pw-dock{right:10px;bottom:10px}.pw-dock-bar button{padding:0 10px;font-size:13px}}
 @media print{.pw-dock,.pw-skip{display:none}}
+
+/* Public implementation story: use the existing Panorama palette and native semantic controls. */
+.pw-implementation{scroll-margin-top:100px}
+.pw-implementation-head{max-width:920px;margin-bottom:24px}
+.pw-implementation-head h2{font-size:clamp(28px,4vw,46px);line-height:1.12;margin:8px 0 14px;letter-spacing:-.02em}
+.pw-implementation-head p,.pw-implementation-compare p,.pw-implementation-rosetta p,.pw-implementation-sources p{font-size:16px;line-height:1.65;color:#D7DEEA;margin:10px 0}
+.pw-implementation-subhead,.pw-implementation-compare h3,.pw-implementation-rosetta h3{font-size:clamp(21px,2.5vw,28px);line-height:1.25;margin:0 0 14px}
+.pw-implementation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;list-style:none;counter-reset:implementation-reason;padding:0;margin:0 0 24px}
+.pw-implementation-grid>li,.pw-implementation-compare,.pw-implementation-rosetta,.pw-implementation-sources{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,24px);overflow-wrap:anywhere}
+.pw-implementation-grid>li{counter-increment:implementation-reason;border-top:3px solid var(--teal)}
+.pw-implementation-grid h4,.pw-implementation-pair h4{font-size:18px;margin:0 0 12px;line-height:1.35}
+.pw-implementation-grid h4::before{content:counter(implementation-reason,decimal-leading-zero) " · ";color:var(--teal)}
+.pw-implementation-grid dl{margin:0}
+.pw-implementation-grid dt{font-size:13px;font-weight:750;color:#F7F6EF;margin:12px 0 3px}
+.pw-implementation-grid dd{font-size:15px;line-height:1.55;margin:0;color:#D7DEEA}
+.pw-implementation-compare,.pw-implementation-rosetta,.pw-implementation-sources{margin:12px 0}
+.pw-implementation-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.pw-implementation-pair article{min-width:0;border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:10px;padding:16px}
+.pw-implementation-pair article+article{border-left-color:var(--teal)}
+.pw-implementation-limit{padding:12px 14px;border-left:3px solid var(--amber);background:rgba(255,255,255,.035)}
+.pw-implementation-actions{display:flex;flex-wrap:wrap;gap:10px}
+.pw-implementation .pw-ghost{max-width:100%;box-sizing:border-box;white-space:normal;line-height:1.4;padding-top:9px;padding-bottom:9px;overflow-wrap:anywhere}
+.pw-implementation-sources summary{cursor:pointer;font-weight:700;min-height:32px}
+.pw-implementation-sources ul{padding-left:20px;line-height:1.65}
+.pw-implementation-sources a{color:var(--sky);text-decoration:underline;text-underline-offset:3px}
+.pw-implementation :focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+@media(max-width:720px){.pw-implementation-grid,.pw-implementation-pair{grid-template-columns:1fr}.pw-implementation-actions{display:grid}}
+@media(forced-colors:active){.pw-implementation-grid>li,.pw-implementation-compare,.pw-implementation-rosetta,.pw-implementation-sources,.pw-implementation-pair article{border:1px solid CanvasText}}
+html[data-contrast="high"] .pw-implementation-grid>li,html[data-contrast="high"] .pw-implementation-compare,html[data-contrast="high"] .pw-implementation-rosetta,html[data-contrast="high"] .pw-implementation-sources{background:#000!important;border-color:#fff!important}
+html[data-contrast="high"] .pw-implementation p,html[data-contrast="high"] .pw-implementation dd,html[data-contrast="high"] .pw-implementation dt,html[data-contrast="high"] .pw-implementation a{color:#fff!important}

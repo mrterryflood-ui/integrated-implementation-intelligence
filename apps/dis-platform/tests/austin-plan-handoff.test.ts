@@ -50,3 +50,16 @@ test('check-ins are optional per need, bounded and separate from completion',()=
   assert.equal(store.length,0);
  }
 });
+
+test('a separate tab does not retrieve prepared choices and a download is not a transfer consent',()=>{
+ const original=storage(),separate=storage();
+ const choices=austinHandoffChoices(['Transportation'],{Transportation:'waiting'});
+ writeAustinPlan(original,nonce,choices,1000);
+ assert.equal(readAustinPlan(separate,nonce,2000),null);
+ const saved=readAustinPlan(original,nonce,2000);
+ assert.ok(saved);
+ assert.equal(Object.hasOwn(saved,'externalConsent'),false);
+ assert.equal(Object.hasOwn(saved,'transferConsent'),false);
+ assert.deepEqual(saved.choices,choices);
+ assert.equal(readAustinPlan(original,nonce,1000+AUSTIN_PLAN_TTL),null);
+});
