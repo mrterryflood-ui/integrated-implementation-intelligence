@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PGlite} from '@electric-sql/pglite';
 import type {Queryable} from '../lib/organizations/database';
-import {actOnOrganization,digest,getRecord,recordHistory,storeEvidence,taskEvidenceStatus} from '../lib/organizations/service';
+import {pendingFollowUps,actOnOrganization,digest,getRecord,recordHistory,storeEvidence,taskEvidenceStatus} from '../lib/organizations/service';
 
 /** Executes the actual service and PostgreSQL policies/triggers. All people,
  * delegations, work and outcomes below are synthetic test fixtures. */
@@ -42,6 +42,12 @@ test('accountable tasks bind accepted work, current evidence, independent review
   const transition=(actor:string,row:any,action:string,extra:any={})=>act(actor,{action,organizationId:org.id,id:row.id,version:row.version,...extra});
   let task:any=await act('owner',agreement());
 
+  const queue=()=>as('worker',q=>pendingFollowUps(q,org.id));
+  assert.equal((await queue())[0].reason,'Confirm acceptance');
+  assert.deepEqual(await as('outsider',q=>pendingFollowUps(q,org.id)),[]);
+  const blocked:any=await act('owner',agreement({status:'blocked',dueDate:'2000-01-01'}));
+  assert.equal((await queue())[0].id,blocked.id);
+  assert.equal((await queue())[0].reason,'Resolve the reported barrier');
   await t.test('assignment is not acceptance; forged client receipts cannot grant status',async()=>{
    assert.equal(task.body.accountability.acceptance,null);
    await assert.rejects(transition('owner',task,'accept-task'),/assigned member/);
@@ -72,6 +78,7 @@ test('accountable tasks bind accepted work, current evidence, independent review
    await assert.rejects(transition('worker',task,'report-task-delivery',{statement:'Synthetic completion',evidence:[reference(privateRecord)]}),/unavailable/);
    assert.equal((await as('worker',q=>getRecord(q,org.id,task.id))).version,before);
    task=await transition('worker',task,'report-task-delivery',{statement:'Synthetic fixture reports completed reconciliation; no observed beneficiary effect.',evidence:[reference(deliveredSource)]});
+   assert.equal((await queue()).find(r=>r.id===task.id)?.reason,'Request independent outcome review');
    assert.equal(task.body.status,'complete');
    assert.equal(task.body.accountability.delivery.actor,'worker');
    assert.deepEqual(task.body.accountability.delivery.evidence,[reference(deliveredSource)]);

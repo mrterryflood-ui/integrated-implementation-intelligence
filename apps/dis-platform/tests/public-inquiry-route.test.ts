@@ -13,7 +13,7 @@ import type {Queryable} from '../lib/organizations/database';
 import {PUBLIC_CLAIM_CHECK_LABEL} from '../lib/public-inquiry-claim-audit';
 
 test('registered public inference separates callers, preserves depth and refuses unsafe/repeated dispatch',async t=>{
- const env:Record<string,string|undefined>={NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
+ const env:Record<string,string|undefined>={NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_PRIMARY_B_MODEL:'fixture/alternative:free',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
  const saved=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]])),originalFetch=globalThis.fetch;
  const globals=globalThis as any;let db=new PGlite();await db.waitReady;
  mkdirSync('test-results',{recursive:true});const directory=mkdtempSync(join(process.cwd(),'test-results/public-route-'));
@@ -58,18 +58,18 @@ test('registered public inference separates callers, preserves depth and refuses
    }
    assert.equal(target.origin,'https://openrouter.ai');
    if(target.pathname==='/api/v1/models'){
-    catalogs++;return Response.json({data:[{id:env.AI_GATEWAY_MODEL,context_length:131072,pricing:{prompt:mode==='paid'?'0.01':'0',completion:'0'}}]});
+    catalogs++;return Response.json({data:[{id:env.AI_GATEWAY_PRIMARY_B_MODEL,context_length:131072,pricing:{prompt:mode==="paid"?"1":"0",completion:"0"}},{id:env.AI_GATEWAY_MODEL,context_length:131072,pricing:{prompt:mode==='paid'?'0.01':'0',completion:'0'}}]});
    }
    assert.equal(target.pathname,'/api/v1/chat/completions');posts++;
    const body=JSON.parse(String(init?.body));lastOutputLimit=body.max_tokens;
-   assert.equal(body.model,env.AI_GATEWAY_MODEL);assert.equal(body.provider.allow_fallbacks,false);assert.equal(body.provider.max_price.prompt,0);assert.equal(body.provider.data_collection,'deny');
+   assert.equal(body.model,mode==="alternate"?env.AI_GATEWAY_PRIMARY_B_MODEL:env.AI_GATEWAY_MODEL);assert.equal(body.provider.allow_fallbacks,false);assert.equal(body.provider.max_price.prompt,0);assert.equal(body.provider.data_collection,'deny');
    if(mode==='reject')return Response.json({error:'synthetic refusal'},{status:429});
    if(mode==='disconnect')throw Error('synthetic uncertain dispatch');
    assert.match(body.messages[0].content,/Return only one JSON object/);assert.match(body.messages[1].content,/Original public question:/);
    const passage=String(body.messages[1].content).match(/\[(S\d+)\][^\n]*\n([^\n]+)/)!;
    const blocks=[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:mode==='bad-citation'?'S999':passage[1],quote:mode==='unsupported-claim'?'A fabricated decisive passage not present in the source.':passage[2]}]}];
    if(mode==='uncited-addition')blocks.push({kind:'answer',text:'Unsupported decisive claim must disappear.',citations:[]});
-   return Response.json({id:'synthetic-response-'+posts,model:'openai/synthetic',usage:mode==='unknown-cost'?{}:{cost:0},choices:[{finish_reason:mode==='partial'?'length':'stop',message:{content:mode==='plain-answer'?'A plain old-format answer with a known source [S1].':JSON.stringify({blocks})}}]});
+   return Response.json({id:'synthetic-response-'+posts,model:mode==='alternate'?body.model:'openai/synthetic',usage:mode==='unknown-cost'?{}:{cost:0},choices:[{finish_reason:mode==='partial'?'length':'stop',message:{content:mode==='plain-answer'?'A plain old-format answer with a known source [S1].':JSON.stringify({blocks})}}]});
   }) as typeof fetch;
   await t.test('origin, identifier, request ID and consent failures happen before scholarly or provider egress',async()=>{
    for(const [patch,status] of [[{allowExternalResearch:false},403],[{prompt:'Patient MRN: A219303 treatment question'},400],[{requestId:'invalid'},400],[{depth:'Quick',prompt:'a'.repeat(1001)},400]] as Array<[Record<string,unknown>,number]>)assert.equal((await post(patch)).status,status);
@@ -128,6 +128,21 @@ test('registered public inference separates callers, preserves depth and refuses
   await t.test('retired and paid providers make no model request or quota reservation',async()=>{
    const before=posts;process.env.DIS_AI_TRANSPORT='neon';const disabled=await (await post()).json();assert.equal(disabled.state,'MODEL_NOT_CONFIGURED');assert.equal(disabled.sources.length,6);
    process.env.DIS_AI_TRANSPORT='openrouter';mode='paid';const paid=await (await post()).json();assert.equal(paid.state,'MODEL_UNAVAILABLE');assert.match(paid.notice,/ZERO_PRICE_NOT_VERIFIED/);assert.equal(posts,before);mode='answer';
+  });
+  await t.test('429 offers a separate deliberate zero-price request only after settlement',async()=>{
+   const cookie=newCookie(),before=posts;
+   mode='reject';
+   const rejected=await (await post({},cookie)).json();
+   assert.equal(rejected.alternateAvailable,true);
+   assert.equal(posts,before+1);
+   mode='paid';
+   assert.match((await (await post({tryAlternate:true},cookie)).json()).notice,/ZERO_PRICE_NOT_VERIFIED/);
+   assert.equal(posts,before+1);
+   mode='alternate';
+   const answer=await (await post({tryAlternate:true},cookie)).json();
+   assert.equal(answer.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');
+   assert.equal(posts,before+2);
+   mode='answer';
   });
   await t.test('rejection releases the allowance, timeout retains it, neither automatically retries',async()=>{
    const cookie=newCookie(),before=posts;mode='reject';const rejected=await (await post({},cookie)).json();assert.equal(rejected.quota.state,'RELEASED');

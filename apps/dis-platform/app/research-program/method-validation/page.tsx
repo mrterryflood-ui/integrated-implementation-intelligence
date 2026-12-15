@@ -9,7 +9,7 @@ export const metadata={
 export default function MethodValidationPage(){
  const audit=evidencePreflight(),study=constructEqualEvidenceComparison();
  return <main style={{maxWidth:1080,margin:"0 auto",padding:"28px 18px",fontFamily:"system-ui,sans-serif",lineHeight:1.55}}>
-  <nav aria-label="Study navigation"><Link href="/research-program">Research Studio</Link> · <Link href="/">DIS home</Link></nav>
+  <nav aria-label="Study navigation"><Link prefetch={false} href="/research-program">Research Studio</Link> · <Link prefetch={false} href="/">DIS home</Link></nav>
   <p style={{letterSpacing:1.6,fontSize:12,textTransform:"uppercase",marginTop:26}}>DIS × RPLICE · Methods Validation</p>
   <h1>Does ChainWeb improve implementation decisions?</h1>
   <p>We are evaluating whether a source-linked, whole-system decision and sustainment chain adds measurable value <strong>beyond competent established methods</strong>. We are not testing a new cancer treatment, and we have not established that ChainWeb improves clinical or implementation outcomes.</p>

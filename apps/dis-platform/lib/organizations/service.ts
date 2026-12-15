@@ -69,6 +69,25 @@ export async function createOrganization(db:Queryable,actor:string,name:unknown,
  await db.query("INSERT INTO dis_organization_channels(organization_id,name,created_by) VALUES($1,'General discussion',$2)",[org.id,actor]);
  return {...org,role:'admin',decisionAuthority:'NOT_GRANTED'};
 }
+// Separate from the search page so an older blocked task cannot disappear behind a filter.
+// Read only the current organization's permitted records under the caller's RLS policy.
+export async function pendingFollowUps(db:Queryable,orgId:string){
+ return (await db.query(`WITH work AS (
+   SELECT id,title,body->>'assignee' AS assignee,body->>'dueDate' AS due,
+     CASE
+       WHEN body->>'status'='blocked' THEN 'Resolve the reported barrier'
+       WHEN body#>>'{accountability,outcomeReview,classification}'='SUPPORTED' THEN NULL
+       WHEN body#>>'{accountability,outcomeReview,classification}' IS NOT NULL THEN 'Revisit the outcome and corrective action'
+       WHEN body#>>'{accountability,delivery,actor}' IS NOT NULL THEN 'Request independent outcome review'
+       WHEN coalesce(body->>'assignee','')='' THEN 'Assign responsibility'
+       WHEN body#>>'{accountability,acceptance,actor}' IS NULL THEN 'Confirm acceptance'
+       WHEN coalesce(body->>'dueDate','')='' THEN 'Set a review date'
+       WHEN body->>'dueDate' <= to_char(now() AT TIME ZONE 'America/Chicago','YYYY-MM-DD') THEN 'Check progress and delivery evidence'
+     END AS reason
+   FROM dis_organization_records WHERE organization_id=$1 AND kind='task'
+ ) SELECT * FROM work WHERE reason IS NOT NULL
+ ORDER BY (reason='Resolve the reported barrier') DESC, nullif(due,''),id LIMIT 21`,[orgId])).rows;
+}
 export async function organizationSnapshot(db:Queryable,orgId:string,actor:string,params:{kind?:string;q?:string;after?:string}={}){
  const me=await membership(db,orgId,actor);
  const kinds=['draft','submission','proposal','baseline','evidence','task','capability','council','governance','decision','preference'];
@@ -87,7 +106,7 @@ export async function organizationSnapshot(db:Queryable,orgId:string,actor:strin
  const authority=(await db.query('SELECT subject_id,scope,authority_reference,verified_at,expires_at FROM dis_organization_authority WHERE organization_id=$1 AND (expires_at IS NULL OR expires_at>now())',[orgId])).rows;
  const channels=(await db.query('SELECT id,name,audience,created_by FROM dis_organization_channels WHERE organization_id=$1 ORDER BY created_at LIMIT 101',[orgId])).rows;
  const requests=me.role==='admin'?(await db.query("SELECT subject_id,display_name,note,created_at FROM dis_organization_requests WHERE organization_id=$1 AND state='pending' ORDER BY created_at LIMIT 100",[orgId])).rows:[];
- return {organization:org,me,records:visible,nextCursor:rows.length>50?rows[49].id:null,members:members.slice(0,500),membersTruncated:members.length>500,authority,channels:channels.slice(0,100),channelsTruncated:channels.length>100,requests,baselineId:await baselineId(db,orgId),notice:'Only permitted records are listed. Private drafts and chats are never automatic Council inputs.'};
+ return {organization:org,me,followUps:await pendingFollowUps(db,orgId),records:visible,nextCursor:rows.length>50?rows[49].id:null,members:members.slice(0,500),membersTruncated:members.length>500,authority,channels:channels.slice(0,100),channelsTruncated:channels.length>100,requests,baselineId:await baselineId(db,orgId),notice:'Only permitted records are listed. Private drafts and chats are never automatic Council inputs.'};
 }
 export async function recordHistory(db:Queryable,orgId:string,id:string,version?:number){
  const current=await getRecord(db,orgId,id);
