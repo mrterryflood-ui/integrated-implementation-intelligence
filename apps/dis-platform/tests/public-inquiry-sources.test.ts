@@ -118,3 +118,21 @@ test('new public official reads enforce exact origins, no redirects, omitted cre
  const empty=await retrievePublicSources(question,publicSourcePlan(question),'Standard',(async()=>Response.json({results:[]})) as typeof fetch);
  assert.equal(empty.retrieval,'NO_RESULTS');assert.equal(empty.sourceAudit.searchedScopes[0].status,'NO_RESULTS');
 });
+
+test('transportation navigation bypasses scholarly search while research remains available',()=>{
+ for(const question of [
+  'Synthetic acceptance test: What are two practical public transportation navigation options for a fictional Austin resident who needs to get to work? Distinguish guidance from confirmed availability.',
+  'What are my transportation options in Austin?',
+  'I need a ride to work tomorrow.',
+  'How can I get to work by bus?',
+  'Find nearby transportation services.',
+ ]){
+  const plan=publicSourcePlan(question);
+  assert.equal(plan.audit.intent,'SERVICE_DISCOVERY',question);
+  assert.equal(plan.route,'BLOCKED',question);
+  assert.deepEqual(plan.audit.searchedScopes,[]);
+ }
+ for(const question of ['What does research say about transportation options for night workers?', 'Review studies of public transit options and employment.', 'What is public transportation?', 'Evaluate transportation options in a research pilot.']){
+  assert.equal(publicSourcePlan(question).route,'SCHOLARLY',question);
+ }
+});
