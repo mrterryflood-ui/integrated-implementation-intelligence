@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import CheckIn from './check-in';
 import {AUSTIN_RESOURCE_PATHWAYS,isAustinPriority,type AustinPriority,type AustinLead} from '../../lib/austin-resource-pathways';
-import {austinHandoffChoices,writeAustinPlan,describeCheck,type AustinCheck} from '../../lib/austin-plan-handoff';
+import {austinHandoffChoices,writeAustinPlan,describeCheck,austinRelocation,relocationPlace,relocationResources,AUSTIN_PLAN_STATUSES,validAustinPlanStatus,type AustinCheck,type AustinRelocation} from '../../lib/austin-plan-handoff';
 type SearchResult={state:string;leads:AustinLead[];retrievedAt:string|null;limitations:string[]};
 export default function AustinResourcePathways({priorities}:{priorities:readonly string[]}){
  const selected=priorities.filter(isAustinPriority);
@@ -14,9 +14,24 @@ export default function AustinResourcePathways({priorities}:{priorities:readonly
   setChecks(previous=>{const next={...previous};if(check)next[need]=check;else delete next[need];return next;});
  }
  const [handoffError,setHandoffError]=useState('');
- function continuePrivately(){setHandoffError('');try{const nonce=crypto.randomUUID();writeAustinPlan(window.sessionStorage,nonce,austinHandoffChoices(selected,progress,checks));window.location.assign('/planning?view=plans&austinDraft='+encodeURIComponent(nonce));}catch{setHandoffError('This browser could not prepare the private handoff. Download your plan to keep a copy.');}}
+ const [move,setMove]=useState<AustinRelocation|null>(null);
+ const [city,setCity]=useState(''),[state,setState]=useState(''),[moveError,setMoveError]=useState('');
+ function applyMove(){
+  const next=austinRelocation({city,state});if(!next){setMoveError('Enter a city name and a two-letter US state abbreviation. Do not enter a street address.');return;}
+  epoch.current++;controller.current?.abort();setTopic(null);setResult(null);setBusy(false);setConsent(false);setMoveError('');setMove(next);
+ }
+ function returnToAustin(){setMove(null);setCity('');setState('');setMoveError('');}
+ const relocationPicker= <details className="austin-search-box" open={move?true:undefined}><summary>Moving or changing location?</summary>
+  <p>Keep your needs and earlier updates. Recheck local services when you move; no location is detected automatically.</p>
+  <label>New city<input value={city} maxLength={80} autoComplete="off" onChange={e=>setCity(e.target.value)} placeholder="Pflugerville"/></label>
+  <label>New state (two-letter abbreviation)<input value={state} maxLength={2} autoComplete="off" onChange={e=>setState(e.target.value)} placeholder="TX"/></label>
+  <button type="button" className="journey-button" onClick={applyMove}>Reassess my needs in this location</button>{moveError&&<p role="alert">{moveError}</p>}
+  {move&&<button type="button" className="austin-quiet" onClick={returnToAustin}>Return to my earlier Austin plan</button>}
+ </details>;
+
+ function continuePrivately(){setHandoffError('');try{const nonce=crypto.randomUUID();writeAustinPlan(window.sessionStorage,nonce,austinHandoffChoices(selected,progress,checks),Date.now(),move??undefined);window.location.assign('/planning?view=plans&austinDraft='+encodeURIComponent(nonce));}catch{setHandoffError('This browser could not prepare the private handoff. Download your plan to keep a copy.');}}
  const epoch=useRef(0),controller=useRef<AbortController|null>(null);
- const active=topic&&selected.includes(topic)?topic:null;
+ const active=!move&&topic&&selected.includes(topic)?topic:null;
  const signature=selected.join('|');
  useEffect(()=>{
   setChecks(previous=>Object.fromEntries(Object.entries(previous).filter(([key])=>signature.split('|').includes(key))));
@@ -24,7 +39,7 @@ export default function AustinResourcePathways({priorities}:{priorities:readonly
  useEffect(()=>{epoch.current++;controller.current?.abort();setConsent(false);setResult(null);setBusy(false);},[signature,topic]);
  useEffect(()=>()=>controller.current?.abort(),[]);
  async function search(){
-  if(!active||!consent||busy)return;
+  if(move||!active||!consent||busy)return;
   controller.current?.abort();const current=new AbortController();controller.current=current;const token=++epoch.current;setResult(null);setBusy(true);
   try{const res=await fetch('/api/community/austin/resources',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({priority:active,externalConsent:true}),signal:current.signal});const data=await res.json();
    if(token===epoch.current&&res.ok&&typeof data.state==='string'&&Array.isArray(data.leads))setResult(data);
@@ -33,6 +48,16 @@ export default function AustinResourcePathways({priorities}:{priorities:readonly
   finally{if(token===epoch.current)setBusy(false);}
  }
  function chooseSearch(p:AustinPriority){epoch.current++;controller.current?.abort();setBusy(false);setTopic(p);setConsent(false);setResult(null);document.getElementById('austin-live-search')?.scrollIntoView({behavior:'auto',block:'start'});}
+ function downloadMovedPlan(){
+  if(!move)return;
+  const parts=['PANORAMA — MY RESOURCE CONTINUITY PLAN','New user-declared locality: '+relocationPlace(move),'All selected needs require reassessment. Earlier Austin updates are history, not verified new local services.',''];
+  for(const p of selected){const status=progress[p];parts.push(p,'Current: Needs reassessment','Prior Austin update: '+AUSTIN_PLAN_STATUSES[validAustinPlanStatus(status)?status:'exploring'],'Next step: '+AUSTIN_RESOURCE_PATHWAYS[p].next,'');}
+  const national=relocationResources(move);
+  if(national)parts.push(...national.map(s=>s.label+': '+s.href));
+  else for(const p of selected)parts.push(...AUSTIN_RESOURCE_PATHWAYS[p].links.map(([label,href])=>label+': '+(href.startsWith('/')?window.location.origin+href:href)));
+  parts.push('Confirm jurisdiction, access, availability and any continuing provider arrangements. No referral, service or eligibility was confirmed.');
+  const url=URL.createObjectURL(new Blob([parts.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Panorama-Resource-Continuity-Plan.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
  function downloadPlan(){
   const statuses:Record<string,string>={exploring:'Exploring options',contact:'Plan to contact a source',waiting:'Waiting for a response',barrier:'Encountered a barrier','self-confirmed':'Self-reported addressed'};
   const parts=['PANORAMA AUSTIN — MY RESOURCE PLAN','Public resource leads; no referral, booking, eligibility or service availability is confirmed.',''];
@@ -40,8 +65,21 @@ export default function AustinResourcePathways({priorities}:{priorities:readonly
   parts.push('Check the schedule, cost, childcare, accessibility and transportation together. Confirm each provider response and change the plan if a barrier remains.','For public resource navigation, call 2-1-1.');
   const url=URL.createObjectURL(new Blob([parts.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Panorama-Austin-Resource-Plan.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
+ if(move){
+  const national=relocationResources(move);
+  return <section className="journey-card" aria-labelledby="austin-resource-plan"><h2 id="austin-resource-plan">Your resource and follow-through plan</h2>{relocationPicker}
+   <div className="austin-plan-summary" aria-live="polite"><h3>Reassess support in {relocationPlace(move)}</h3><p>{selected.length} selected {selected.length===1?'need requires':'needs require'} reassessment after the move. Previous arrangements may continue, but none are confirmed for the new locality.</p></div>
+   {selected.length===0?<p>Choose the needs you want to carry forward above.</p>:<>
+    <div className="austin-resource-grid">{selected.map(p=>{const status=progress[p];return <article className="austin-resource-card" key={p}><h4>{p}</h4><p><strong>Current:</strong> Needs reassessment</p><p>Prior Austin update: {AUSTIN_PLAN_STATUSES[validAustinPlanStatus(status)?status:'exploring']}</p>{checks[p]&&<p>Prior {describeCheck(checks[p]!)}</p>}<p>{AUSTIN_RESOURCE_PATHWAYS[p].next} Check whether your previous arrangement can continue or you need a different provider.</p>{!national&&<ul>{AUSTIN_RESOURCE_PATHWAYS[p].links.map(([label,href])=><li key={href}>{href.startsWith('/')?<Link href={href}>{label}</Link>:<a href={href} target="_blank" rel="noopener noreferrer">{label} (opens in new tab)</a>}</li>)}</ul>}</article>;})}</div>
+    {national&&<div className="austin-search-box"><h4>Find resources in your new community</h4><p>These official national directories can help you find the appropriate local office or provider. Austin-specific providers and search are not used for this new locality.</p><ul>{national.map(s=><li key={s.href}><a href={s.href} target="_blank" rel="noopener noreferrer">{s.label} (opens in new tab)</a> — {s.purpose}</li>)}</ul></div>}
+    <p>Reconfirm timing, cost, transportation, eligibility and care arrangements together. Your chosen city and state and historical updates stay in this tab unless you explicitly download or continue in your private workspace. No partner is contacted.</p>
+    <button type="button" className="austin-quiet" onClick={downloadMovedPlan}>Download my continuity plan</button>{' '}<button type="button" className="journey-button" onClick={continuePrivately}>Continue in my private workspace</button>
+    {handoffError&&<p role="alert">{handoffError}</p>}
+   </>}
+  </section>;
+ }
  const addressed=selected.filter(p=>progress[p]==='self-confirmed').length;const barriers=selected.filter(p=>progress[p]==='barrier').length;
- return <section className="journey-card" aria-labelledby="austin-resource-plan"><h2 id="austin-resource-plan">Your resource and follow-through plan</h2><p>Find a practical first step, then connect it with the rest of your day. These public resources work without an account or AI.</p>{selected.length>0&&<div className="austin-plan-summary" aria-live="polite"><strong>{addressed} of {selected.length} needs reported addressed · {barriers} barrier{barriers===1?'':'s'} to revisit</strong><p>Update each need below as you make contact. Nothing is marked complete on your behalf.</p><button type="button" className="austin-quiet" onClick={downloadPlan}>Download my resource plan</button>{selected.map(n=>checks[n]&&<p key={n}>{n} · {describeCheck(checks[n]!)} <button type="button" className="austin-quiet" onClick={()=>includeCheck(n)}>Remove {n.toLowerCase()} check-in from private plan</button></p>)}<button type="button" className="journey-button" onClick={continuePrivately}>Continue in my private workspace</button><p>Review these choices before saving them to your signed-in account. They remain only in this tab for up to 20 minutes until you choose to save. No referral is sent.</p>{handoffError&&<p role="alert">{handoffError}</p>}</div>}
+ return <section className="journey-card" aria-labelledby="austin-resource-plan"><h2 id="austin-resource-plan">Your resource and follow-through plan</h2><p>Find a practical first step, then connect it with the rest of your day. These public resources work without an account or AI.</p>{relocationPicker}{selected.length>0&&<div className="austin-plan-summary" aria-live="polite"><strong>{addressed} of {selected.length} needs reported addressed · {barriers} barrier{barriers===1?'':'s'} to revisit</strong><p>Update each need below as you make contact. Nothing is marked complete on your behalf.</p><button type="button" className="austin-quiet" onClick={downloadPlan}>Download my resource plan</button>{selected.map(n=>checks[n]&&<p key={n}>{n} · {describeCheck(checks[n]!)} <button type="button" className="austin-quiet" onClick={()=>includeCheck(n)}>Remove {n.toLowerCase()} check-in from private plan</button></p>)}<button type="button" className="journey-button" onClick={continuePrivately}>Continue in my private workspace</button><p>Review these choices before saving them to your signed-in account. They remain only in this tab for up to 20 minutes until you choose to save. No referral is sent.</p>{handoffError&&<p role="alert">{handoffError}</p>}</div>}
  {selected.length>0&&<CheckIn key={JSON.stringify(selected.map(n=>[n,progress[n]]))} needs={selected} progress={progress} search={chooseSearch} include={includeCheck} checks={checks}/>}
  {selected.length===0?<p>Pick one or more needs above to see your next steps.</p>:<div className="austin-resource-grid">{selected.map(p=><article className="austin-resource-card" key={p}><h4>{p}</h4><ul>{AUSTIN_RESOURCE_PATHWAYS[p].links.map(([label,href])=><li key={href}>{href.startsWith('/')?<Link href={href}>{label}</Link>:<a href={href} target="_blank" rel="noopener noreferrer">{label} (opens in new tab)</a>}</li>)}</ul><p><strong>Next step:</strong> {AUSTIN_RESOURCE_PATHWAYS[p].next}</p><button className="austin-quiet" type="button" onClick={()=>chooseSearch(p)}>Find more {p.toLowerCase()} options</button><label htmlFor={'austin-progress-'+Object.keys(AUSTIN_RESOURCE_PATHWAYS).indexOf(p)}>My follow-through for {p}</label><select id={'austin-progress-'+Object.keys(AUSTIN_RESOURCE_PATHWAYS).indexOf(p)} value={progress[p]||'exploring'} onChange={e=>setProgress(prev=>({...prev,[p]:e.target.value}))}><option value="exploring">Exploring options</option><option value="contact">I plan to contact a source</option><option value="waiting">I am waiting for a response</option><option value="barrier">I encountered a barrier</option><option value="self-confirmed">I report my need was addressed</option></select></article>)}</div>}
  {selected.length>0&&<div className="austin-search-box" id="austin-live-search"><h4>Find more local options</h4><label htmlFor="austin-live-topic">Choose one generic search topic</label><select id="austin-live-topic" value={active||''} onChange={e=>{setTopic(isAustinPriority(e.target.value)?e.target.value:null);setConsent(false);setResult(null);}}><option value="">Choose topic</option>{selected.map(p=><option key={p}>{p}</option>)}</select>
