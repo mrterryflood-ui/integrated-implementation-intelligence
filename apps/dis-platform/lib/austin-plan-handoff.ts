@@ -1,4 +1,5 @@
 import {AUSTIN_RESOURCE_PATHWAYS,isAustinPriority,type AustinPriority} from './austin-resource-pathways';
+import {NATIONAL_SOURCES,isAustin} from './municipal-reference';
 import {PLANNING_SCHEMA,PLANNING_SECTIONS,type PlanningReport,type SectionId} from './planning-fields';
 export const AUSTIN_PLAN_TTL=20*60*1000;
 export const AUSTIN_PLAN_PREFIX='panorama.austin-plan.';
@@ -16,7 +17,20 @@ function validateCheck(value:unknown):AustinCheck{
  return {timing:value.timing as AustinCheck['timing'],barrier:value.barrier as AustinCheck['barrier'],hasNextStep:value.hasNextStep};
 }
 type SessionStore=Pick<Storage,'getItem'|'setItem'|'removeItem'|'key'|'length'>;
-type Preparation={schemaVersion:'panorama.austin-plan.v1';createdAt:number;expiresAt:number;choices:AustinPlanChoice[]};
+export type AustinRelocation={city:string;state:string};
+const US_STATES=new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '));
+export function austinRelocation(value:unknown):AustinRelocation|null{
+ if(!plain(value)||Object.keys(value).length!==2||typeof value.city!=='string'||typeof value.state!=='string')return null;
+ const city=value.city.trim(),state=value.state.trim().toUpperCase();
+ if(!city||city.length>80||!/^\p{L}[\p{L} .,'’\-]*$/u.test(city)||!US_STATES.has(state))return null;
+ return {city,state};
+}
+export function relocationPlace(value:AustinRelocation){return value.city+', '+value.state;}
+export function relocationResources(value:AustinRelocation){
+ // An explicitly declared Austin move can reuse Austin leads; no inference of jurisdiction from a ZIP.
+ return isAustin({...value,center:'Community-wide'})?null:NATIONAL_SOURCES.slice(0,2);
+}
+type Preparation={schemaVersion:'panorama.austin-plan.v1'|'panorama.austin-plan.v2';createdAt:number;expiresAt:number;choices:AustinPlanChoice[];relocation?:AustinRelocation};
 export const austinPlanNonce=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
 export function validAustinPlanStatus(value:unknown):value is AustinPlanStatus{return typeof value==='string'&&Object.hasOwn(AUSTIN_PLAN_STATUSES,value);}
 function plain(value:unknown):value is Record<string,unknown>{return value!==null&&typeof value==='object'&&!Array.isArray(value);}
@@ -31,9 +45,11 @@ function validateChoices(value:unknown):AustinPlanChoice[]{
 export function austinHandoffChoices(priorities:readonly string[],progress:Record<string,string>,checks:Partial<Record<AustinPriority,AustinCheck>>={}):AustinPlanChoice[]{
  return validateChoices(priorities.map(priority=>({priority,status:progress[priority]??'exploring',...(isAustinPriority(priority)&&checks[priority]?{check:checks[priority]}:{})})));
 }
-export function writeAustinPlan(storage:SessionStore,nonce:string,choices:AustinPlanChoice[],now=Date.now()){
+export function writeAustinPlan(storage:SessionStore,nonce:string,choices:AustinPlanChoice[],now=Date.now(),move?:AustinRelocation){
  if(!austinPlanNonce(nonce))throw Error('Invalid preparation reference.');
- const preparation:Preparation={schemaVersion:'panorama.austin-plan.v1',createdAt:now,expiresAt:now+AUSTIN_PLAN_TTL,choices:validateChoices(choices)};
+ const relocation=move===undefined?undefined:austinRelocation(move);
+ if(move!==undefined&&!relocation)throw Error('Invalid relocation.');
+ const preparation:Preparation={schemaVersion:relocation?'panorama.austin-plan.v2':'panorama.austin-plan.v1',createdAt:now,expiresAt:now+AUSTIN_PLAN_TTL,choices:validateChoices(choices),...(relocation?{relocation}:{})};
  const old:string[]=[];for(let i=0;i<storage.length;i++){const key=storage.key(i);if(key?.startsWith(AUSTIN_PLAN_PREFIX))old.push(key);}
  for(const key of old)storage.removeItem(key);
  storage.setItem(AUSTIN_PLAN_PREFIX+nonce,JSON.stringify(preparation));
@@ -45,12 +61,14 @@ export function readAustinPlan(storage:SessionStore,nonce:string,now=Date.now())
  try{
   if(value.length>4096)throw Error('Invalid preparation');
   const data:unknown=JSON.parse(value);
-  if(!plain(data)||Object.keys(data).length!==4||data.schemaVersion!=='panorama.austin-plan.v1'||typeof data.createdAt!=='number'||typeof data.expiresAt!=='number'||!Number.isSafeInteger(data.createdAt)||!Number.isSafeInteger(data.expiresAt)||data.createdAt>now+60000||data.expiresAt-data.createdAt!==AUSTIN_PLAN_TTL||data.expiresAt<=now)throw Error('Expired or invalid preparation');
-  return {schemaVersion:'panorama.austin-plan.v1',createdAt:data.createdAt,expiresAt:data.expiresAt,choices:validateChoices(data.choices)};
+  if(!plain(data)||(data.schemaVersion!=='panorama.austin-plan.v1'&&data.schemaVersion!=='panorama.austin-plan.v2')||Object.keys(data).length!==(data.schemaVersion==='panorama.austin-plan.v2'?5:4)||Object.hasOwn(data,'relocation')!==(data.schemaVersion==='panorama.austin-plan.v2')||typeof data.createdAt!=='number'||typeof data.expiresAt!=='number'||!Number.isSafeInteger(data.createdAt)||!Number.isSafeInteger(data.expiresAt)||data.createdAt>now+60000||data.expiresAt-data.createdAt!==AUSTIN_PLAN_TTL||data.expiresAt<=now)throw Error('Expired or invalid preparation');
+  const relocation=data.schemaVersion==='panorama.austin-plan.v2'?austinRelocation(data.relocation):null;
+  if(data.schemaVersion==='panorama.austin-plan.v2'&&!relocation)throw Error('Invalid relocation.');
+  return {schemaVersion:data.schemaVersion as Preparation['schemaVersion'],createdAt:data.createdAt,expiresAt:data.expiresAt,choices:validateChoices(data.choices),...(relocation?{relocation}:{})};
  }catch{storage.removeItem(key);return null;}
 }
 /** Transform only enumerated choices into the existing versioned private draft format. No provider or partner call. */
-export function austinPlanReport(input:AustinPlanChoice[]):PlanningReport{
+export function austinPlanReport(input:AustinPlanChoice[],move?:AustinRelocation):PlanningReport{
  const choices=validateChoices(input),sections=Object.fromEntries(PLANNING_SECTIONS.map(([id])=>[id,''])) as Record<SectionId,string>;
  sections.question='How can I coordinate these needs and follow through on the support I choose?';
  sections.scope='Austin, Texas. Account-holder selected needs and statuses, not verified eligibility or service delivery.';
@@ -60,5 +78,16 @@ export function austinPlanReport(input:AustinPlanChoice[]):PlanningReport{
  sections.measures='Track referral acknowledgment, accepted responsibility, actual service delivery, self-reported experience and independently reviewed benefit separately. Revisit any unresolved barrier.';
  sections.risks='Check scheduling, cost, accessibility, childcare and transportation together. Do not assume the causes, provider participation, eligibility or availability.';
  sections.questions=choices.filter(c=>c.status==='barrier'||c.status==='waiting'||c.check).map(c=>c.priority+(c.check?' — Is this timing still right? What has changed, and would you like help contacting a service or finding another option?':' — What is blocking progress, who can help, and what is the next follow-up?')).join('\n');
+ if(move!==undefined){
+  const location=austinRelocation(move);if(!location)throw Error('Invalid relocation.');
+  const place=relocationPlace(location),national=relocationResources(location);
+  sections.question='How can I continue my support after moving to '+place+'?';
+  sections.scope='New user-declared locality: '+place+'. Prior Austin progress is historical; no new local eligibility, service delivery or provider availability has been verified.';
+  sections.gaps=choices.map(c=>c.priority+' — Reassess in '+place+'\nPrior Austin update: '+AUSTIN_PLAN_STATUSES[c.status]+(c.check?'\nPrior '+describeCheck(c.check):'')).join('\n');
+  sections.assets=national?national.map(s=>s.label+': '+s.href+' — '+s.purpose).join('\n'):sections.assets;
+  sections.implementation=choices.map(c=>c.priority+' — '+AUSTIN_RESOURCE_PATHWAYS[c.priority].next+' Check whether the prior arrangement can continue or needs a new local provider; identify who can help and when to follow up.').join('\n');
+  sections.questions=choices.map(c=>c.priority+' — Is this need still relevant? What changed after the move? Confirm current timing, accessibility, cost, jurisdiction and provider response.').join('\n');
+  return {schemaVersion:PLANNING_SCHEMA,title:'My resource continuity plan after moving',sections};
+ }
  return {schemaVersion:PLANNING_SCHEMA,title:'My Austin resource and follow-through plan',sections};
 }
