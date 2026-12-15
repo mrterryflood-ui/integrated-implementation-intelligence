@@ -100,6 +100,14 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.getByRole('button',{name:'Load official community data'}).click();
   await page.getByRole('status').filter({hasText:'Official data unavailable'}).waitFor();
   assert.equal(await page.getByRole('table').count(),0);
+  // Explicit handoff: only the nonce enters the URL, choices and progress stay in this tab.
+  await resourcePlan.getByRole('button',{name:'Continue in my private workspace'}).click();
+  await page.waitForURL(/\/planning\?view=plans&austinDraft=/);
+  const preparedUrl=new URL(page.url()),nonce=preparedUrl.searchParams.get('austinDraft');
+  assert.ok(nonce);assert.equal(preparedUrl.searchParams.has('priorities'),false);
+  const stored=await page.evaluate(nonce=>JSON.parse(sessionStorage.getItem('panorama.austin-plan.'+nonce)),nonce);
+  assert.deepEqual(stored.choices,[{priority:'Housing stability',status:'barrier'}]);
+  await page.getByRole('heading',{name:'Account configuration required'}).waitFor();
   assert.deepEqual(posts,[]);
   assert.deepEqual(errors,[]);
   receipts.push({profile:label,pass:true,scope:'Photo-led household journey, connected plan, role changes, consented resource search, synthetic tract fixtures, 18 measures, handoff and failure without automatic model call'});
