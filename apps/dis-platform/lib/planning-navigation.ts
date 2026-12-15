@@ -11,5 +11,6 @@ export function planningReturnPath(params:Record<string,string|string[]|undefine
   if(typeof params.year==='string'&&/^20\d{2}$/.test(params.year))query.set('year',params.year);
   if(typeof params.coverageDraft==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(params.coverageDraft))query.set('coverageDraft',params.coverageDraft);
  }
+ if(params.view==='plans'&&typeof params.austinDraft==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(params.austinDraft))query.set('austinDraft',params.austinDraft);
  return '/planning'+(query.size?'?'+query.toString():'');
 }
