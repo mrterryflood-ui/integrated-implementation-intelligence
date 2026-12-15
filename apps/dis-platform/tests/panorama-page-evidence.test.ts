@@ -55,10 +55,26 @@ test("public design evidence separates supported rationale, source limits and ca
 });
 
 test("each current public page and Core-5 entry has an explicit mapping", () => {
-  for (const path of ["/", "/marketplace", "/privacy", "/tour", "/workspace", "/workspace/case", "/voices/review", "/council", "/rosetta", "/planning", "/integrations", "/coverage", "/collaborate", "/research-program", "/research-program/method-validation", "/research-program/evidence-action", "/decision-lab", "/showcase/connected-wraparound", "/showcase/wichita-wraparound", "/realty-atlas"]) {
+  for (const path of ["/", "/austin", "/marketplace", "/privacy", "/tour", "/workspace", "/workspace/case", "/voices/review", "/council", "/rosetta", "/planning", "/integrations", "/coverage", "/collaborate", "/research-program", "/research-program/method-validation", "/research-program/evidence-action", "/decision-lab", "/showcase/connected-wraparound", "/showcase/wichita-wraparound", "/realty-atlas"]) {
     assert.equal(getPageEvidence(path).pathPrefix, path, `Missing deliberate mapping: ${path}`);
   }
   const uncited = getPageEvidence("/decision-lab");
   assert.equal(uncited.sources.length, 0);
   assert.match(uncited.limitations.join(" "), /No external validation/);
+});
+
+
+test("Austin source guide connects the real city measures, resources and story without asserting referrals", () => {
+  const page = getPageEvidence("/austin");
+  assert.equal(page.pathPrefix, "/austin");
+  assert.equal(page.guideUpdatedOn, "2026-12-14");
+  assert.ok(page.sources.includes(PANORAMA_EVIDENCE_SOURCES.austinMobilityData));
+  assert.ok(page.sources.includes(PANORAMA_EVIDENCE_SOURCES.austinMobility));
+  assert.ok(page.sources.includes(PANORAMA_EVIDENCE_SOURCES.childcareAvailability));
+  assert.ok(page.sources.includes(PANORAMA_EVIDENCE_SOURCES.texas211));
+  assert.equal(page.sources.length, 9);
+  assert.match(page.limitations.join(" "), /fictional/);
+  assert.match(page.limitations.join(" "), /direct confirmation/);
+  assert.match(page.limitations.join(" "), /not an accepted referral/);
+  assert.equal(getPageEvidence("/austin-extra"), FALLBACK_PAGE_EVIDENCE);
 });

@@ -13,11 +13,12 @@ export type PageEvidenceSource = {
   url: string;
   supports: string;
   limits: string;
-  kind: "research" | "evaluation" | "standard" | "official-guidance" | "service-guidance";
+  kind: "research" | "evaluation" | "standard" | "official-guidance" | "service-guidance" | "official-data";
 };
 
 export type PageEvidence = {
   pathPrefix: string;
+  guideUpdatedOn?: string;
   title: string;
   summary: string;
   designRationale: string;
@@ -29,6 +30,26 @@ export type PageEvidence = {
 
 /** One record per original source; repeated use is not independent evidence. */
 export const PANORAMA_EVIDENCE_SOURCES = {
+  austinMobility: {
+    id: "austin-lemi-framework",
+    title: "Austin's Levers of Economic Mobility framework",
+    publisher: "City of Austin · Equity and Inclusion",
+    year: null,
+    url: "https://www.austintexas.gov/equity-inclusion/economic-mobility",
+    supports: "The city uses 18 levers to describe health, livelihood, and access-related structural conditions at census-tract scale. It recommends interpreting the index alongside local knowledge and community engagement.",
+    limits: "The index describes relative structural conditions, not individual outcomes, an eligibility determination or a funding formula. This link does not imply an official Panorama partnership.",
+    kind: "official-guidance",
+  },
+  austinMobilityData: {
+    id: "austin-lemi-2026-release",
+    title: "Levers of Economic Mobility Index — 2026 release data",
+    publisher: "City of Austin Open Data · Data.gov",
+    year: 2026,
+    url: "https://catalog.data.gov/dataset/levers-of-economic-mobility-index-lemi-2026-release-data",
+    supports: "The official underlying dataset, last updated August 3, 2026, supports descriptive tract-level comparison of the published measures. The source notes explain definitions and data vintages.",
+    limits: "Published estimates are not a live measure of a household or current service capacity. Compare compatible geographies and retain uncertainty and source notes.",
+    kind: "official-data",
+  },
   referralReview: {
     id: "drewry-2023-referral-systems",
     title: "A Systematic Review of Electronic Community Resource Referral Systems",
@@ -254,6 +275,17 @@ export const PANORAMA_PAGE_EVIDENCE: PageEvidence[] = [
     drivers: ["MAGNET · connect the question to a pathway", "Rosetta · adjust explanation depth", "DIS and MAP–GAP · make uncertainty visible"],
     sources: [s.clearContent, s.accessibility, s.referralReview, s.hematuria, s.emergencyGuidance, s.maternalWarningSigns, s.safeguarding],
     limitations: ["No clinical safety classifier is established as validated by these references. An unrecognized phrase must not be interpreted as reassurance.", "The number and order of starting pathways are design choices awaiting user evaluation.", previewLimit, methodLimit],
+    status: "public-preview",
+  },
+  {
+    pathPrefix: "/austin",
+    guideUpdatedOn: "2026-12-14",
+    title: "Austin: one household, connected needs and practical steps",
+    summary: "Explore the original city data, the sources behind the practical pathways, and the reasons for showing one connected plan.",
+    designRationale: "Product decision: follow a fictional household, let visitors select priorities and change stakeholder perspective, then connect each selected need to local public resources and follow-through. Show neighborhood measures separately from an individual's circumstances.",
+    drivers: ["Person-led narrative and accessible choices", "Community resource navigation and explicit consent", "City of Austin published census-tract measures", "DIS and MAP–GAP · distinguish intended, delivered and experienced outcomes"],
+    sources: [s.austinMobility, s.austinMobilityData, s.texasChildcare, s.childcareAvailability, s.travisChildcare, s.texas211, s.referralReview, s.clearContent, s.accessibility],
+    limitations: ["Maya and Lucy and their illustrations are fictional, not actual clients or outcome evidence.", "The city dataset and resource leads are public sources; eligibility, availability, partner acknowledgment and completed services require direct confirmation.", "The self-reported follow-through plan is not an accepted referral or a shared case record.", previewLimit],
     status: "public-preview",
   },
   {
