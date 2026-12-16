@@ -27,6 +27,7 @@ import {
   SYNTHETIC_EQUITY_EXERCISE,
 } from "../lib/outcome-equity-assurance";
 import { useOptionalPanoramaSession } from "./panorama-session";
+import JourneyVisual from "./journey-visual";
 import "./panorama-impact.css";
 
 const steps = ["Goal", "People", "Barriers", "Options", "Value", "Review"];
@@ -333,6 +334,24 @@ function ImpactPlan({
           ][step]
         }
       </h2>
+      {setting === "austin" && plan.goal === settings.austin.goal && (step === 0 || step === 3) && (
+        <figure className="pi-journey-photo">
+          <img
+            src={step === 0 ? "/austin/media/family" : "/austin/media/coordination"}
+            alt={step === 0
+              ? "A mother and daughter prepare for the day at their kitchen table."
+              : "A neighborhood navigator reviews a plan with a mother and daughter."}
+            width={1200}
+            height={675}
+            loading="lazy"
+          />
+          <figcaption>
+            Fictional illustration · {step === 0
+              ? "Maya needs a plan that works for both her shift and Lucy’s pickup."
+              : "Who will check back with Maya if the first arrangement falls through?"}
+          </figcaption>
+        </figure>
+      )}
       {step > 0 && (
         <p className="pi-goal">
           {plan.goal || "No goal entered yet. Return to Goal."}
@@ -752,6 +771,15 @@ function ImpactPlan({
           <button type="button" disabled={!consent} onClick={download}>
             Download decision worksheet
           </button>
+          <JourneyVisual
+            goal={plan.goal}
+            steps={history.map((k) => actions[k])}
+            values={summary
+              ? rows.map((r, i) => ({ label: alternatives[i], count: Number(r.count) }))
+              : []}
+            eligible={Number(eligible)}
+            exportAllowed={consent && !restricted}
+          />
         </>
       )}
       <div className="pi-controls">
