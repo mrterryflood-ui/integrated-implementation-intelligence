@@ -208,6 +208,10 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     await worksheet.getByText(/ROI 50.0%/).waitFor();
     await button('Continue to Review');
     const record=await worksheet.locator('.pi-record').innerText();
+    const managerText=await worksheet.getByRole('region',{name:'Manager briefing'}).innerText();
+    for (const fact of ['Need persists','Keep the unmet goal visible','one designated day','30 days']) {
+      assert(managerText.includes(fact) && record.includes(fact), 'Both views must preserve '+fact);
+    }
     assert(record.includes('Maya')&&record.includes('Need persists')&&record.includes('ROI 50.0%'));
     assert(await worksheet.getByRole('button',{name:'Download decision worksheet'}).isDisabled());
     await worksheet.getByRole('slider').fill('75');
