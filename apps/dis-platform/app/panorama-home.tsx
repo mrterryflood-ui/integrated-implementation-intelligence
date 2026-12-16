@@ -1,4 +1,5 @@
 'use client';
+import PanoramaImpact from './panorama-impact';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useUser} from '@clerk/nextjs';
 import CommunityVoicesPanel from './community-voices-panel';
@@ -95,11 +96,12 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     <div className="pw-roles" role="group" aria-label={u.hereAs}>
      <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id,perspective:null,additionalPerspectives:[]}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
     </div>
-    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#panorama-stories">{lang==='es'?'Historias y perspectivas':'Follow the stories'}</a><a className="pw-ghost" href="#implementation-purpose">{lang==='es'?'Por qué cambiar':'Why change?'}</a></div>
+    <div className="pw-cta"><a className="pw-primary" href="#council">{u.askCta}</a><button type="button" className="pw-tour-btn" onClick={()=>setTour(true)}>{u.tour}</button><a className="pw-ghost" href="#panorama-stories">{lang==='es'?'Historias y perspectivas':'Follow the stories'}</a><a className="pw-ghost" href="#compare-support" onClick={()=>document.getElementById("compare-support")?.setAttribute("open","")}>{lang==="es"?"Comparar opciones (en inglés)":"Compare options"}</a><a className="pw-ghost" href="#implementation-purpose">{lang==='es'?'Por qué cambiar':'Why change?'}</a></div>
    </div>
   </section>
 
   <div className="pw-row-wrap"><PanoramaFirstContact/></div>
+  <div className="pw-row-wrap"><PanoramaImpact role={perspective} others={prefs.additionalPerspectives} story={prefs.storyId}/></div>
   <PanoramaImplementationStory lang={lang}/>
   <MunicipalReference lang={lang}/>
 

@@ -156,6 +156,47 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
    assert.equal(await separateTab.evaluate(nonce=>sessionStorage.getItem('panorama.austin-plan.'+nonce),nonce),null);
    assert.notEqual(await page.evaluate(nonce=>sessionStorage.getItem('panorama.austin-plan.'+nonce),nonce),null);
   }finally{await separateTab.close();}
+  const decisionPage=await context.newPage();
+  try{
+    decisionPage.setDefaultTimeout(16000);
+    decisionPage.on('pageerror',e=>errors.push(e.message));
+    await decisionPage.goto(base+'/austin');
+    await decisionPage.waitForLoadState('load');
+    const worksheet=decisionPage.locator('#compare-support');
+    await worksheet.locator('summary').click();
+    const button=name=>worksheet.getByRole('button',{name,exact:true}).click();
+    await worksheet.getByLabel(/Whose goal/).waitFor();
+    await button('Continue to People');
+    await worksheet.getByLabel('View the same goal as').selectOption('funder');
+    await button('Continue to Barriers');
+    await worksheet.getByText(/Verify both times together/).waitFor();
+    await button('Continue to Options');
+    await button('Model a request');await button('No reply or no capacity');
+    await worksheet.getByText(/original owner checks/).waitFor();
+    await button('Model a request');await button('Receiver accepts');await button('Service delivered');
+    await button('Need persists');await button('Continue to Value');
+    await worksheet.getByLabel('Eligible people').fill('100');
+    for(const [i,n] of [40,60,70,90].entries()){
+      await worksheet.getByLabel('Total cost (USD)').nth(i).fill(String((i+1)*100));
+      await worksheet.getByLabel('People achieving outcome').nth(i).fill(String(n));
+    }
+    await worksheet.getByLabel(/Optional monetary/).fill('15');
+    await worksheet.getByText(/ROI 50.0%/).waitFor();
+    await button('Continue to Review');
+    const record=await worksheet.locator('.pi-record').innerText();
+    assert(record.includes('Maya')&&record.includes('Need persists')&&record.includes('ROI 50.0%'));
+    assert(await worksheet.getByRole('button',{name:'Download decision worksheet'}).isDisabled());
+    await button('1. Goal');
+    await worksheet.getByLabel('Choose a starting point').selectOption('custom');
+    await button('Load selected example');
+    await worksheet.getByLabel(/Whose goal/).fill('Our museum has a waiting list and no internet');
+    await button('Suggest barriers from my goal');await button('3. Barriers');
+    assert.equal(await worksheet.locator('input:checked').count(),2);
+    await button('6. Review');
+    assert(!(await worksheet.locator('.pi-record').innerText()).includes('ROI 50.0%'));
+    await decisionPage.setViewportSize({width:320,height:720});
+    assert(await worksheet.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  }finally{await decisionPage.close();}
   assert.deepEqual(posts,[]);
   assert.deepEqual(errors,[]);
   receipts.push({profile:label,pass:true,scope:'Photo-led household journey, connected plan, role changes, consented resource search, synthetic tract fixtures, 18 measures, handoff and failure without automatic model call'});

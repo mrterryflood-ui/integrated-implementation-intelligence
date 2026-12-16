@@ -1,0 +1,761 @@
+"use client";
+import { useRef, useState } from "react";
+import {
+  PANORAMA_STAKEHOLDERS,
+  COUNCIL_JOURNEYS,
+  type CouncilStakeholderId,
+} from "../lib/council-stakeholder-journeys";
+import {
+  actions,
+  advance,
+  alternatives,
+  barriers,
+  compare,
+  interactions,
+  rehearsal,
+  selectSupport,
+  settings,
+  storyGoal,
+  suggest,
+  type Barrier,
+  type Setting,
+  type Stage,
+} from "../lib/panorama-impact";
+import {
+  reviewOutcomeEquity,
+  SYNTHETIC_EQUITY_EXERCISE,
+} from "../lib/outcome-equity-assurance";
+import { useOptionalPanoramaSession } from "./panorama-session";
+import "./panorama-impact.css";
+
+const steps = ["Goal", "People", "Barriers", "Options", "Value", "Review"];
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 2,
+});
+const blank = () => alternatives.map(() => ({ cost: "", count: "" }));
+const labels = {
+  goal: "Whose goal is at stake and what should change?",
+  asset: "What already works and must stay?",
+  usual: "What happens today?",
+  staff: "What could staff improve using current tools?",
+  added: "What would Panorama add?",
+  measure: "What counts as success, for whom and by when?",
+};
+const keys = Object.keys(labels) as (keyof typeof labels)[];
+const fromSetting = (
+  id: Setting,
+  story: string,
+): Record<keyof typeof labels, string> & {
+  label: string;
+  source: string;
+  evidence: string;
+  decision: string;
+  tool: string;
+  link: string;
+} => ({
+  ...settings[id],
+  goal: id === "story" ? storyGoal(story) : settings[id].goal,
+});
+type Props = {
+  role: CouncilStakeholderId;
+  others?: CouncilStakeholderId[];
+  story?: string;
+  austin?: boolean;
+  priorities?: string[];
+  tract?: string;
+};
+const equity = reviewOutcomeEquity(SYNTHETIC_EQUITY_EXERCISE);
+export default function PanoramaImpact({
+  role,
+  others = [],
+  story = "marcus",
+  austin = false,
+  priorities = [],
+  tract,
+}: Props) {
+  const session = useOptionalPanoramaSession();
+  const [reset, resetKey] = useState(0),
+    [started, start] = useState(false);
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open) start(true);
+      }}
+      lang="en"
+      className="pi"
+      id="compare-support"
+    >
+      <summary>Compare options for one goal</summary>
+      {started && (
+        <ImpactPlan
+          key={reset}
+          role={role}
+          others={others}
+          story={story}
+          austin={austin}
+          priorities={priorities}
+          tract={tract}
+          question={session?.question || ""}
+          clear={() => resetKey(reset + 1)}
+        />
+      )}
+    </details>
+  );
+}
+function ImpactPlan({
+  role,
+  others = [],
+  story = "marcus",
+  austin,
+  priorities = [],
+  tract,
+  question,
+  clear,
+}: Props & { question: string; clear: () => void }) {
+  const [step, setStep] = useState(0),
+    heading = useRef<HTMLHeadingElement>(null);
+  const [setting, setSetting] = useState<Setting>(austin ? "austin" : "story");
+  const [house, setHouse] = useState(story);
+  const [plan, setPlan] = useState(() => fromSetting(setting, story));
+  const [roles, setRoles] = useState<CouncilStakeholderId[]>(() =>
+    Array.from(new Set([role, ...others])),
+  );
+  const [lead, setLead] = useState(role);
+  const [risks, setRisks] = useState<Barrier[]>([...settings[setting].risks]);
+  const [owner, setOwner] = useState(""),
+    [due, setDue] = useState(""),
+    [history, setHistory] = useState<Stage[]>(["start"]);
+  const [evidence, setEvidence] = useState(""),
+    [experience, setExperience] = useState(""),
+    [concern, setConcern] = useState("");
+  const [rows, setRows] = useState(blank),
+    [eligible, setEligible] = useState(""),
+    [value, setValue] = useState(""),
+    [basis, setBasis] = useState("");
+  const [notice, setNotice] = useState(""),
+    [reviewed, setReviewed] = useState("");
+  const setConsent = (yes: boolean) => setReviewed(yes ? lines.join("\n") : "");
+  const [source, setSource] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [choice, setChoice] = useState<Setting>(setting),
+    [selectedStory, chooseStory] = useState(story);
+  const [notes, setNotes] = useState("");
+  const jump = (i: number) => {
+    setStep(i);
+    setNotice("");
+    setConsent(false);
+    requestAnimationFrame(() => heading.current?.focus());
+  };
+  function change(id: Setting, s: string, q = "") {
+    const p = fromSetting(id, s);
+    setSetting(id);
+    setHouse(s);
+    setChoice(id);
+    chooseStory(s);
+    setPlan({ ...p, goal: q || p.goal });
+    setRisks(q ? suggest(q).risks : [...settings[id].risks]);
+    setHistory(["start"]);
+    setDue("");
+    setOwner("");
+    setRows(blank());
+    setEligible("");
+    setValue("");
+    setBasis("");
+    setExperience("");
+    setEvidence("");
+    setConcern("");
+    setSource("");
+    setNotes("");
+    setConsent(false);
+    setNotice("New example loaded. Review each assumption.");
+    setConfirm(false);
+  }
+  const status = history[history.length - 1];
+  const linked = interactions(risks);
+  const summary = compare(rows, eligible, value);
+  const costLines = summary?.map(
+    (x) =>
+      "Compared with " +
+      x.against.toLowerCase() +
+      ", Panorama plus staff changes the modeled outcome count by " +
+      x.extra +
+      " (" +
+      x.points.toFixed(1) +
+      " percentage points). Incremental cost " +
+      usd.format(x.cost) +
+      ". " +
+      (x.per === null
+        ? "No additional outcomes."
+        : "Cost per additional outcome " + usd.format(x.per) + ".") +
+      (x.net === null
+        ? " No monetary benefit entered."
+        : " Net value " + usd.format(x.net) + ".") +
+      (x.roi === null
+        ? " ROI unavailable."
+        : " ROI " + x.roi.toFixed(1) + "%."),
+  ) ?? [
+    "Comparison unavailable. Supply a positive eligible count and four nonnegative costs and whole outcome counts within that population. Leave monetary benefit blank if unknown.",
+  ];
+  const active = selectSupport(lead);
+  const human = COUNCIL_JOURNEYS.find((j) => j.id === house);
+  const connection =
+    setting === "austin" && austin
+      ? [...priorities, tract ? "Tract context only · " + tract : ""]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+  const guidance =
+    plan.goal.trim() && plan.goal !== fromSetting(setting, house).goal
+      ? suggest(plan.goal)
+      : null;
+  const restricted = guidance && guidance.route.safety !== "routine";
+  const contextChanged =
+    !roles.includes(role) || others.some((r) => !roles.includes(r));
+  const lines = [
+    "PANORAMA • DECISION WORKSHEET",
+    "Planning assumptions and fictional events only. No referral sent, permission granted, award, clinical action or measured effect.",
+    plan.label,
+    connection,
+    ...keys.map((k) => labels[k] + " " + (plan[k] || "Open question")),
+    "Reported experience to check · " + (experience || "Unknown"),
+    "Source to verify · " +
+      ((source || "Unknown") + " • Context only · " + (plan.source || "None")),
+    "Local evidence and limits · " + (evidence || "Unknown"),
+    "Perspectives",
+    ...roles.map((id) => {
+      const { role: r, detail: d } = selectSupport(id);
+      return [r.label, r.authority, r.contribution, d.measure].join(" — ");
+    }),
+    "Possible chains, not predictions",
+    ...risks.map((k) => barriers[k].join(" → ")),
+    ...linked,
+    "Other dependency · " + (concern || "Unknown"),
+    "Proposed owner · " +
+      (owner || "Unassigned") +
+      " • Review by " +
+      (due || "Unscheduled"),
+    "Rehearsal · " + history.map((k) => actions[k]).join(" → "),
+    rehearsal[status].text,
+    "Model only · eligible " +
+      (eligible || "unknown") +
+      " • value per outcome in USD " +
+      (value || "unknown") +
+      " • assumptions " +
+      (basis || "unknown"),
+    ...rows.map(
+      (r, i) =>
+        alternatives[i] +
+        " · USD " +
+        (r.cost || "unknown") +
+        " · outcomes " +
+        (r.count || "unknown"),
+    ),
+    ...costLines,
+    "Decision to discuss · " + plan.decision,
+    "Next test and stopping rule · " + (notes || "Unspecified"),
+    "Review access, subgroup effects, staff burden and sustainability before expansion.",
+  ];
+  const consent = reviewed === lines.join("\n");
+  function download() {
+    if (!consent || restricted) return;
+    const url = URL.createObjectURL(
+      new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Panorama-decision.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  const field = (label: string, v: string, set: (s: string) => void) => (
+    <label key={label}>
+      {label}
+      <textarea
+        rows={2}
+        maxLength={2400}
+        value={v}
+        onChange={(e) => {
+          set(e.target.value);
+          setConsent(false);
+        }}
+      />
+    </label>
+  );
+  return (
+    <div className="pi-body">
+      <p>
+        Use a fictional or public example. Leave out names, private records and
+        contact details. Changes stay in this page until you reset, reload or
+        leave. Nothing is submitted.
+      </p>
+      <div
+        className="pi-nav"
+        role="group"
+        aria-label="Decision worksheet steps"
+      >
+        {steps.map((s, i) => (
+          <button
+            type="button"
+            key={s}
+            aria-current={step === i ? "step" : undefined}
+            disabled={Boolean(restricted) && i !== 0}
+            onClick={() => jump(i)}
+          >
+            {i + 1}. {s}
+          </button>
+        ))}
+      </div>
+      <h2 tabIndex={-1} ref={heading}>
+        {
+          [
+            "What should change?",
+            "Who needs to act?",
+            "What else could change?",
+            "What happens when help falls through?",
+            "What difference could this make?",
+            "What can colleagues verify?",
+          ][step]
+        }
+      </h2>
+      {step > 0 && (
+        <p className="pi-goal">
+          {plan.goal || "No goal entered yet. Return to Goal."}
+        </p>
+      )}
+      {connection && (
+        <p>
+          {connection} · Geographic context cannot establish individual need.
+        </p>
+      )}
+      {contextChanged && (
+        <p>
+          The worksheet keeps its original selection.{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setLead(role);
+              setRoles(Array.from(new Set([role, ...others, ...roles])));
+              setNotice(
+                "Perspective added. Change the household under Goal if needed.",
+              );
+            }}
+          >
+            Include current perspective
+          </button>
+        </p>
+      )}
+      <p role="status">{notice}</p>
+      {step === 0 && (
+        <>
+          {story !== house && !austin && (
+            <p>
+              The household above has changed. To keep your work, leave this
+              worksheet as it is, or select the new household and reload the
+              example.
+            </p>
+          )}
+          <div className="pi-grid">
+            <label>
+              Choose a starting point
+              <select
+                value={choice}
+                onChange={(e) => setChoice(e.target.value as Setting)}
+              >
+                {(Object.keys(settings) as Setting[]).map((k) => (
+                  <option key={k} value={k}>
+                    {settings[k].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {choice === "story" && (
+              <label>
+                Fictional household
+                <select
+                  value={selectedStory}
+                  onChange={(e) => chooseStory(e.target.value)}
+                >
+                  {COUNCIL_JOURNEYS.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <p>Loading a different example replaces this worksheet’s entries.</p>
+          <button type="button" onClick={() => change(choice, selectedStory)}>
+            Load selected example
+          </button>
+          {question.trim() && (
+            <button
+              type="button"
+              onClick={() => change("custom", story, question)}
+            >
+              Replace with my public question
+            </button>
+          )}
+          <h3>{plan.label}</h3>
+          {field(labels.goal, plan.goal, (v) => setPlan({ ...plan, goal: v }))}
+          {restricted ? (
+            <p role="alert">
+              {guidance.route.message} Use the public help path for immediate
+              concerns. This worksheet cannot provide care.
+            </p>
+          ) : (
+            <>
+              {guidance && (
+                <div>
+                  <p>{guidance.route.reason}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRisks(
+                        Array.from(new Set([...risks, ...guidance.risks])),
+                      );
+                      setNotice(
+                        guidance.risks.length
+                          ? "Suggested barriers added for review."
+                          : "No specific pattern found. Choose barriers manually.",
+                      );
+                    }}
+                  >
+                    Suggest barriers from my goal
+                  </button>
+                </div>
+              )}
+              {field(labels.asset, plan.asset, (v) =>
+                setPlan({ ...plan, asset: v }),
+              )}
+              {field(
+                "What does the person actually experience? Mark assumptions.",
+                experience,
+                setExperience,
+              )}
+              <p>{plan.decision}</p>
+              {plan.source && (
+                <a href={plan.source} target="_blank" rel="noreferrer">
+                  {plan.evidence} (new tab)
+                </a>
+              )}
+              {field("Local source, date and scope", source, setSource)}
+              {field(
+                "What does the evidence support? What is still unknown?",
+                evidence,
+                setEvidence,
+              )}
+            </>
+          )}
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <label>
+            View the same goal as
+            <select
+              value={lead}
+              onChange={(e) => {
+                const v = e.target.value as CouncilStakeholderId;
+                setLead(v);
+                setRoles(Array.from(new Set([...roles, v])));
+              }}
+            >
+              {PANORAMA_STAKEHOLDERS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p aria-live="polite">
+            {setting === "story" && human
+              ? active.role.questions[human.id]
+              : active.role.decision}
+          </p>
+          <p>{active.role.contribution}</p>
+          <p>
+            <strong>Decision boundary</strong> — {active.role.authority}
+          </p>
+          <p>
+            <strong>Existing systems</strong> — {active.role.systems}
+          </p>
+          <p>
+            <strong>Check progress</strong> — {active.detail.measure}
+          </p>
+          <h3>People in this comparison</h3>
+          {roles.map((id) => {
+            const r = selectSupport(id).role;
+            return (
+              <p key={id}>
+                <strong>{r.label}</strong> — {r.usefulOutput}{" "}
+                {id !== lead && (
+                  <button
+                    type="button"
+                    onClick={() => setRoles(roles.filter((v) => v !== id))}
+                  >
+                    Remove {r.label}
+                  </button>
+                )}
+              </p>
+            );
+          })}
+          <p>
+            These are perspectives, not permissions. No information is sent to
+            these tools. Links open in a new tab.
+          </p>
+          <ul>
+            {active.tools.map((c) => (
+              <li key={c.id}>
+                <a href={c.href} target="_blank" rel="noreferrer">
+                  {c.title}
+                </a>{" "}
+                · {c.status === "pending" ? "Sign-in required" : c.status} ·{" "}
+                {c.blurb}
+              </li>
+            ))}
+          </ul>
+          <a href={plan.tool} target="_blank" rel="noreferrer">
+            {plan.link} (new tab)
+          </a>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <fieldset>
+            <legend>Select overlapping barriers to investigate</legend>
+            {(Object.keys(barriers) as Barrier[]).map((k) => (
+              <label key={k}>
+                <input
+                  type="checkbox"
+                  checked={risks.includes(k)}
+                  onChange={() =>
+                    setRisks(
+                      risks.includes(k)
+                        ? risks.filter((r) => r !== k)
+                        : [...risks, k],
+                    )
+                  }
+                />{" "}
+                {barriers[k][0]}
+              </label>
+            ))}
+          </fieldset>
+          <p role="status">
+            {risks.length} selected · {linked.length} possible interactions.
+            These are hypotheses.
+          </p>
+          {linked.map((x) => (
+            <p className="pi-goal" key={x}>
+              {x}
+            </p>
+          ))}
+          {risks.map((k) => {
+            const [name, first, second, third, watch, act] = barriers[k];
+            return (
+              <article key={k}>
+                <h3>{name}</h3>
+                <ol>
+                  {[first, second, third].map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ol>
+                <p>
+                  <strong>Watch for</strong> — {watch}
+                </p>
+                <p>{act}</p>
+              </article>
+            );
+          })}
+          {field(
+            "Other cause, downstream effect, warning sign and response",
+            concern,
+            setConcern,
+          )}
+        </>
+      )}
+      {step === 3 && (
+        <>
+          {(["usual", "staff", "added"] as const).map((k) =>
+            field(labels[k], plan[k], (v) => setPlan({ ...plan, [k]: v })),
+          )}
+          <div className="pi-grid">
+            <label>
+              Proposed responsible role
+              <input
+                value={owner}
+                maxLength={100}
+                onChange={(e) => setOwner(e.target.value)}
+              />
+            </label>
+            <label>
+              Review date (no automatic reminder)
+              <input
+                type="date"
+                value={due}
+                onChange={(e) => setDue(e.target.value)}
+              />
+            </label>
+          </div>
+          <h3>Rehearse a handoff</h3>
+          <p>Fictional sequence. No partner is contacted or monitored.</p>
+          <p>{history.map((k) => actions[k]).join(" → ")}</p>
+          <p className="pi-goal" role="status">
+            {rehearsal[status].text}
+          </p>
+          {rehearsal[status].next.map((v) => (
+            <button
+              type="button"
+              key={v}
+              onClick={() => setHistory((h) => advance(h, v))}
+            >
+              {actions[v]}
+            </button>
+          ))}
+          <button type="button" onClick={() => setHistory(["start"])}>
+            Restart rehearsal
+          </button>
+        </>
+      )}
+      {step === 4 && (
+        <>
+          {field(labels.measure, plan.measure, (v) =>
+            setPlan({ ...plan, measure: v }),
+          )}
+          <p>
+            Use the same eligible group, time window and outcome for every row.
+            Count at most one outcome per person. Include setup, staff, support
+            and technology costs. Empty means unknown.
+          </p>
+          <label>
+            Eligible people
+            <input
+              inputMode="numeric"
+              value={eligible}
+              onChange={(e) => setEligible(e.target.value)}
+            />
+          </label>
+          {rows.map((r, i) => (
+            <fieldset key={i}>
+              <legend>{alternatives[i]}</legend>
+              <div className="pi-grid">
+                {(["cost", "count"] as const).map((k) => (
+                  <label key={k}>
+                    {k === "cost"
+                      ? "Total cost (USD)"
+                      : "People achieving outcome"}
+                    <input
+                      inputMode={k === "cost" ? "decimal" : "numeric"}
+                      value={r[k]}
+                      onChange={(e) =>
+                        setRows(
+                          rows.map((v, j) =>
+                            i === j ? { ...v, [k]: e.target.value } : v,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <label>
+            Optional monetary value per additional outcome (USD)
+            <input
+              inputMode="decimal"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
+          </label>
+          {field(
+            "Assumptions, including who realizes the benefit and why",
+            basis,
+            setBasis,
+          )}
+          <h3>Model only · no measured return</h3>
+          {costLines.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+          <p>
+            Net value equals added outcomes times unit value less incremental
+            cost. ROI uses positive incremental cost as denominator. Exclude
+            double counting. Time freed is not necessarily cash saved.
+          </p>
+          <details>
+            <summary>Could the average hide harm?</summary>
+            <p>
+              Synthetic groups of 100 start at 50% each. One reaches 80% and one
+              falls to 40%. Overall change is {equity.overallChange} percentage
+              points. {equity.issues[0]}
+            </p>
+          </details>
+          <a
+            href="/research-program/evidence-action"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Check comparison design with the research tools (new tab)
+          </a>
+        </>
+      )}
+      {step === 5 && (
+        <>
+          <p>{plan.decision}</p>
+          {field(
+            "What will you test, when will you stop and who can challenge the result?",
+            notes,
+            setNotes,
+          )}
+          <p>
+            Check the exact text before downloading. Remove sensitive or
+            identifying material. No file is shared automatically.
+          </p>
+          <div className="pi-record">
+            {lines.filter(Boolean).map((l, i) => (
+              <p key={i}>{l}</p>
+            ))}
+          </div>
+          <label>
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />{" "}
+            I reviewed this text for local download.
+          </label>
+          <button type="button" disabled={!consent} onClick={download}>
+            Download decision worksheet
+          </button>
+        </>
+      )}
+      <div className="pi-controls">
+        {step > 0 && (
+          <button type="button" onClick={() => jump(step - 1)}>
+            Previous step
+          </button>
+        )}
+        {step < 5 && (
+          <button
+            type="button"
+            className="pi-next"
+            disabled={Boolean(restricted)}
+            onClick={() => jump(step + 1)}
+          >
+            Continue to {steps[step + 1]}
+          </button>
+        )}
+        <button type="button" onClick={() => setConfirm(!confirm)}>
+          Reset worksheet
+        </button>
+        {confirm && (
+          <button type="button" onClick={clear}>
+            Discard worksheet entries
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
