@@ -28,7 +28,7 @@ export default function EvidenceDesk({
   prepare: (q: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [topic, setTopic] = useState(initial),
+  const [topic, updateTopic] = useState(initial),
     [publicTerm, setPublicTerm] = useState(""),
     [allowed, setAllowed] = useState(false);
   const [chosen, pick] = useState(""),
@@ -39,6 +39,12 @@ export default function EvidenceDesk({
     [message, announce] = useState(""),
     [check, setCheck] = useState("");
   const [selected, select] = useState<string[]>([]);
+  function setTopic(next:string){
+    setAllowed(false);
+    setPublicTerm("");
+    announce("");
+    updateTopic(next);
+  }
   const safe = topic.trim() ? routeFirstContact(topic) : null;
   const blocked = !!safe && safe.safety !== "routine";
   const clue = blocked ? null : communityClues(topic);
@@ -91,7 +97,7 @@ export default function EvidenceDesk({
     chosen,
     ...selected,
     selected.length
-      ? "Verify the dates of included publications before use."
+      ? "Retrieved " + feed?.checkedAt + ". Verify publication dates before use."
       : "",
     note ? "Working interpretation and next check · " + note : "",
   ]
@@ -102,6 +108,7 @@ export default function EvidenceDesk({
     setLoading(true);
     setCheck("Checking public sources…");
     setFeed(null);
+    select([]);
     setRelease("");
     try {
       const r = await fetch("/api/current-evidence", {
@@ -219,7 +226,7 @@ export default function EvidenceDesk({
       ) : (
         <>
           {clue && (
-            <section aria-label="Connections to verify">
+            <section aria-label="Connections to verify" lang={clue.question.startsWith("¿")?"es":"en"}>
               <h3>{clue.title}</h3>
               <p>{clue.explanation}</p>
               <strong>{clue.conflict}</strong>
@@ -244,7 +251,7 @@ export default function EvidenceDesk({
                       pick("");
                       setNote("");
                       select([]);
-                    } else pick(p.next);
+                    } else {pick(p.next);setAllowed(false);setPublicTerm("");setNote("");select([]);}
                     setRelease("");
                   }}
                 >

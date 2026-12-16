@@ -38,7 +38,7 @@ test("Spanish preserves the uncertainty, public references and choices", () => {
 });
 
 test("partial, contradictory and rejected matches withhold operator and actions", () => {
-  for (const q of ["yellow bus", "pink cancer bus", "mobile mammograms", "El Buen and Lone Star", "Yellow breast cancer bus in Dallas at El Buen", "not the Big Pink Bus at El Buen", "mammogram bus at El Buen, not Austin", "Big Pink Bus Austin MN", "No era el Big Pink Bus", "otro autobús de mamografías en El Buen"]) {
+  for (const q of ["I do not mean the Big Pink Bus at El Buen", "Big Pink Bus in Portland, Oregon", "The Big Pink Bus in Boise", "yellow bus", "pink cancer bus", "mobile mammograms", "El Buen and Lone Star", "Yellow breast cancer bus in Dallas at El Buen", "not the Big Pink Bus at El Buen", "mammogram bus at El Buen, not Austin", "Big Pink Bus Austin MN", "No era el Big Pink Bus", "otro autobús de mamografías en El Buen"]) {
     const result = communityClues(q);
     assert.ok(result, q);
     assert.equal(result.sources.length, 0, q);
@@ -48,7 +48,7 @@ test("partial, contradictory and rejected matches withhold operator and actions"
 });
 
 test("unrelated, safety-priority and oversized inputs leave first contact in control", () => {
-  for (const q of ["", "El Buen food pantry", "Austin yellow school bus", "bus route to Lone Star", "El Buen mammogram bus chest pain", "Big Pink Bus dolor de pecho", "Big Pink Bus " + "a".repeat(2400)]) {
+  for (const q of ["", "I need a bus to El Buen for groceries", "Blue mobile phone", "El Buen food pantry", "Austin yellow school bus", "bus route to Lone Star", "El Buen mammogram bus chest pain", "Big Pink Bus dolor de pecho", "Big Pink Bus " + "a".repeat(2400)]) {
     assert.equal(communityClues(q), null, q.slice(0, 40));
   }
   assert.doesNotMatch(JSON.stringify(communityClues("Big Pink Bus user@example.org")), /user@example/);

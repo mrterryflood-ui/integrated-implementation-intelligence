@@ -81,7 +81,7 @@ export function communityClues(input: string): CommunityClue | null {
   )
     return null;
   if (
-    !(vehicle && (service || pink || otherColor || site || operator)) &&
+    !(vehicle && (service || pink || (otherColor && /\b(?:bus|autobus|van|cancer)\b/.test(q)) || ((site || operator) && /\b(?:cancer|mamaria|screening)\b/.test(q)))) &&
     !(service && (operator || site)) &&
     !(site && operator)
   )
@@ -89,17 +89,18 @@ export function communityClues(input: string): CommunityClue | null {
 
   // Declined matches take precedence over a high number of positive clues.
   const declined =
-    /\b(?:not|isnt|wasnt|arent|dont mean|no|no es|no era|no fue|no quiero|no me refiero a|except|excluding|not looking for|not referring to) (?:the |in |at |de |en |el |la |a ){0,3}(?:austin|big pink|pink bus|el ?buen|buen samaritano|lone ?star|lscc|that (?:bus|one)|ese|esa)\b/.test(
+    /\b(?:not|do not mean|not referring to|isnt|wasnt|arent|dont mean|no|no es|no era|no fue|no quiero|no me refiero a|except|excluding|not looking for|not referring to) (?:the |in |at |de |en |el |la |a ){0,3}(?:austin|big pink|pink bus|el ?buen|buen samaritano|lone ?star|lscc|that (?:bus|one)|ese|esa)\b/.test(
       q,
     ) ||
     /\b(?:wrong (?:match|bus|city)|different (?:bus|city|vehicle)|another (?:bus|city)|otro (?:autobus|bus|lugar)|otra ciudad)\b/.test(
       q,
     );
   const elsewhere =
-    /\b(?:houston|dallas|san antonio|fort worth|el paso|laredo|mcallen|chicago|new york|california|florida|massachusetts|minnesota|austin (?:mn|ma|nv|pa|indiana|nevada|pennsylvania))\b/.test(
+    /\b(?:portland|oregon|houston|dallas|san antonio|fort worth|el paso|laredo|mcallen|chicago|new york|california|florida|massachusetts|minnesota|austin (?:mn|ma|nv|pa|indiana|nevada|pennsylvania))\b/.test(
       q,
     );
-  if (declined || elsewhere) return clarify(es, true);
+  const unknownLocation = /\b(?:in|located in|en) (?!austin\b|texas\b|central texas\b|el buen\b|el centro de texas\b|the austin\b|mi idioma\b|my language\b)[a-z]{3,}/.test(q);
+  if (declined || elsewhere || unknownLocation) return clarify(es, true);
   const anchored = site || operator || local;
   if (
     !named &&

@@ -321,15 +321,7 @@ export default function AccessDock() {
     e.preventDefault();
     const question = q.trim();
     if (!question) return;
-    try {
-      sessionStorage.setItem("dis:public-question", question);
-    } catch {}
-    if (location.pathname === "/") {
-      window.dispatchEvent(
-        new CustomEvent("dis:public-question", { detail: question }),
-      );
-      location.hash = "council";
-    } else location.assign("/#council");
+    window.dispatchEvent(new CustomEvent("panorama:ask-from-dock", {detail:question}));
     setPanel("none");
     setQ("");
   };

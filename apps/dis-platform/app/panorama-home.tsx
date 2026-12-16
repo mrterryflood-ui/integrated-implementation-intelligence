@@ -42,13 +42,41 @@ function Tile({c:base,pinned,onPin,lang}:{c:Channel,pinned:boolean,onPin:(id:str
 /** Signed-in visitors: the board follows their account across devices
  * (Clerk user metadata the person controls). Mounted only when Clerk is live. */
 function BoardSync({prefs,setPrefs,onState}:{prefs:Prefs,setPrefs:(p:Prefs)=>void,onState:(s:string)=>void}){
- const {isLoaded,isSignedIn,user}=useUser();const pulled=useRef(false);
- useEffect(()=>{if(!isLoaded||!isSignedIn||!user||pulled.current)return;pulled.current=true;
-  const saved=(user.unsafeMetadata as {panoramaHome?:Prefs})?.panoramaHome;
-  if(saved&&Array.isArray(saved.board))setPrefs(portable(saved));
-  onState('Synced to your account');},[isLoaded,isSignedIn,user,setPrefs,onState]);
- useEffect(()=>{if(!isSignedIn||!user||!pulled.current)return;const t=setTimeout(()=>{user.update({unsafeMetadata:{...user.unsafeMetadata,panoramaHome:portable(prefs)}}).then(()=>onState('Synced to your account')).catch(()=>onState('Could not sync to your account'));},800);return()=>clearTimeout(t);},[prefs,isSignedIn,user,onState]);
- return null;
+ const {isLoaded,isSignedIn,user}=useUser();
+ const subject=isLoaded&&isSignedIn?user?.id:null;
+ const [busy,setBusy]=useState(false);
+ const generation=useRef(0);
+ const previous=useRef<string|null>(null);
+ useEffect(()=>{
+   if(!isLoaded)return;
+   if(previous.current&&previous.current!==subject)setPrefs(EMPTY);
+   previous.current=subject??null;
+ },[isLoaded,subject,setPrefs]);
+ useEffect(()=>{
+   generation.current++;setBusy(false);onState('');
+   return ()=>{generation.current++;};
+ },[subject,onState]);
+ if(!subject||!user)return null;
+ const current=user;
+ function restore(){
+   const saved=(current.unsafeMetadata as {panoramaHome?:Prefs})?.panoramaHome;
+   if(!saved||!Array.isArray(saved.board)){onState('No saved board found on this account.');return;}
+   setPrefs({...portable(saved),place:prefs.place});
+   onState('Loaded this account’s board. Changes stay here until you save again.');
+ }
+ async function write(){
+   if(busy||current.id!==subject)return;
+   const id=++generation.current;
+   setBusy(true);onState('Saving the board to this account…');
+   try{
+     const result=await current.update({unsafeMetadata:{...current.unsafeMetadata,panoramaHome:portable(prefs)}});
+     if(id===generation.current&&result.id===subject)onState('Board saved to this account.');
+   }catch{if(id===generation.current)onState('Could not save the board. Your local changes remain.');}
+   finally{if(id===generation.current)setBusy(false);}
+ }
+ return <div key={subject}><p>Loading replaces this board. Saving replaces the account copy with the roles, example and board you see here. Review them first, especially on a shared device.</p>
+ <button type="button" disabled={busy} onClick={restore}>Load my account board</button>
+ <button type="button" disabled={busy} onClick={write}>Save this board to my account</button></div>;
 }
 
 const DEFAULT_PERSPECTIVE:Record<RoleId,CouncilStakeholderId>={family:'family',veteran:'veterans',care:'care',community:'community',government:'policy',research:'research',employer:'employer'};
@@ -74,7 +102,7 @@ function Tour({onClose}:{onClose:()=>void}){
 export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=false}:{privateReady:boolean,syncEnabled?:boolean,signedIn?:boolean}){
  const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState(''),[lang,setLang]=useState<Lang>('en');
  useEffect(()=>{const read=()=>setLang(document.documentElement.lang==='es'?'es':'en');read();const on=(e:Event)=>setLang((e as CustomEvent).detail==='es'?'es':'en');addEventListener('panorama:lang',on);return()=>removeEventListener('panorama:lang',on);},[]);
- const [remember,setRemember]=useState(false),[account,setAccount]=useState(false),[saveMessage,setSaveMessage]=useState('');
+ const [remember,setRemember]=useState(false),[saveMessage,setSaveMessage]=useState('');
  const selectedPerspective=prefs.perspective;
  const u=UI[lang],story=lang==='es'?STORY_ES:STORY;
  useEffect(()=>{setPrefs(load());try{setRemember(localStorage.getItem(REMEMBER)==='yes')}catch{}setReady(true);},[]);
@@ -97,7 +125,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
  const counts=CHANNELS.reduce((a,c)=>(a[c.status]=(a[c.status]||0)+1,a),{} as Record<string,number>);
 
  return <div className="pw" data-panorama-hydrated={ready?'true':'false'}>
-  {syncEnabled&&account&&signedIn&&ready&&<BoardSync prefs={prefs} setPrefs={setPrefs} onState={setSyncState}/>}
+
   {tour&&<Tour onClose={()=>setTour(false)}/>}
   <section className="pw-hero" aria-labelledby="pw-hero-title">
    <img className="pw-hero-bg" src={HERO_PHOTO.src} alt={HERO_PHOTO.alt} width={1800} height={1000}/>
@@ -136,8 +164,8 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
      <legend>What should follow you?</legend>
      <p>This tab keeps your board, roles and example during this visit. Your place and written question are excluded from this profile. Other tabs or people on a shared device may see saved preferences.</p>
      <label><input type="checkbox" checked={remember} onChange={e=>saveHere(e.target.checked)}/> Remember board and perspectives on this browser</label>
-     {syncEnabled&&signedIn&&<p><label><input type="checkbox" checked={account} onChange={e=>{setAccount(e.target.checked);setSyncState(e.target.checked?'Connecting to your saved board…':'Sync paused. Previously saved account data remains.')}}/> Load my account board and sync changes during this visit</label></p>}
-     <p><button type="button" onClick={()=>{setAccount(false);setSyncState('');saveHere(false);setPrefs(EMPTY);}}>Clear board and browser profile</button> Account copies and separate accessibility or update settings are unaffected.</p>
+     {syncEnabled&&ready&&<BoardSync prefs={prefs} setPrefs={setPrefs} onState={setSyncState}/>}
+     <p><button type="button" onClick={()=>{setSyncState('');saveHere(false);setPrefs(EMPTY);}}>Clear board and browser profile</button> Account copies and separate accessibility or update settings are unaffected.</p>
     </fieldset>
     <label className="pw-place">{u.place} <input value={prefs.place} maxLength={60} placeholder={u.placePh} onChange={e=>setPrefs(p=>({...p,place:e.target.value}))}/></label>
     {board.length===0?<p className="pw-empty">{u.empty}</p>:
