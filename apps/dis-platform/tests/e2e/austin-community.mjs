@@ -186,6 +186,9 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     const record=await worksheet.locator('.pi-record').innerText();
     assert(record.includes('Maya')&&record.includes('Need persists')&&record.includes('ROI 50.0%'));
     assert(await worksheet.getByRole('button',{name:'Download decision worksheet'}).isDisabled());
+    await worksheet.getByRole('slider').fill('75');
+    await worksheet.getByText(/1 of 4 options reach 75/).waitFor();
+    assert(await worksheet.getByRole('button',{name:'Print journey poster'}).isDisabled());
     await button('1. Goal');
     await worksheet.getByLabel('Choose a starting point').selectOption('custom');
     await button('Load selected example');
@@ -196,6 +199,36 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     assert(!(await worksheet.locator('.pi-record').innerText()).includes('ROI 50.0%'));
     await decisionPage.setViewportSize({width:320,height:720});
     assert(await worksheet.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+    let checks=0;
+    await decisionPage.route('**/api/current-evidence*',route=>{
+      checks++;
+      assert.equal(new URL(route.request().url()).search,'');
+      return route.fulfill({status:200,json:{items:[{title:'Synthetic rural research study',href:'https://www.nih.gov/test',date:'2026-12-11',source:'NIH News Releases'}],checkedAt:'2026-12-16T12:00:00Z',unavailable:['FDA MedWatch']}});
+    });
+    const bar=decisionPage.locator('#persistent-dis-question');
+    await bar.fill('Yellow breast cancer bus at El Buen in Austin');
+    await bar.press('Enter');
+    const desk=decisionPage.locator('dialog.edesk');
+    await desk.getByRole('region',{name:'Connections to verify'}).getByText(/color conflicts/).waitFor();
+    await desk.getByRole('button',{name:'Explore a partnership'}).click();
+    await desk.getByText(/proposing a collaboration/).first().waitFor();
+    assert.equal(checks,0);
+    await desk.getByRole('button',{name:'Check recent updates'}).click();
+    await desk.getByText(/Unavailable · FDA MedWatch/).waitFor();
+    assert.equal(checks,1);
+    await desk.getByLabel('Include in notes').check();
+    assert(await desk.getByRole('button',{name:'Download notes'}).isDisabled());
+    await desk.getByLabel(/I reviewed this text/).check();
+    const researchDownload=decisionPage.waitForEvent('download');
+    await desk.getByRole('button',{name:'Download notes'}).click();
+    const notes=readFileSync(await (await researchDownload).path(),'utf8');
+    assert(notes.includes('Synthetic rural research study')&&!notes.includes('Yellow breast cancer bus'));
+    await desk.getByRole('button',{name:'Wrong match'}).click();
+    assert.equal(await desk.getByText(/Big Pink Bus/).count(),0);
+    assert(await desk.getByRole('button',{name:'Download notes'}).isDisabled());
+    assert(await desk.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+    await desk.getByRole('button',{name:'Close',exact:true}).click();
+    await desk.waitFor({state:'detached'});
   }finally{await decisionPage.close();}
   assert.deepEqual(posts,[]);
   assert.deepEqual(errors,[]);

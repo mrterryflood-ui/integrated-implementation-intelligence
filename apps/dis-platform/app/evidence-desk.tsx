@@ -1,0 +1,459 @@
+"use client";
+import EvidenceWatch from "./evidence-watch";
+import { useRef, useState } from "react";
+import { communityClues } from "../lib/community-clues";
+import { evidenceQueries } from "../lib/evidence-queries";
+import { CHANNELS, STATUS_LABEL } from "../lib/panorama-channels";
+import { publicPanoramaHandoff } from "../lib/public-inquiry";
+import { routeFirstContact } from "../lib/panorama-first-contact";
+import "./evidence-desk.css";
+
+type Story = { title: string; href: string; date: string; source: string };
+type Feed = { items: Story[]; checkedAt: string; unavailable: string[] };
+const external = {
+  target: "_blank",
+  rel: "noopener noreferrer",
+  referrerPolicy: "no-referrer",
+} as const;
+function newsLink(s: Story) {
+  return s.source + " · " + s.date + " · " + s.title + "\n" + s.href;
+}
+export default function EvidenceDesk({
+  initial,
+  close,
+  prepare,
+}: {
+  initial: string;
+  close: () => void;
+  prepare: (q: string) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [topic, updateTopic] = useState(initial),
+    [publicTerm, setPublicTerm] = useState(""),
+    [allowed, setAllowed] = useState(false);
+  const [chosen, pick] = useState(""),
+    [note, setNote] = useState(""),
+    [release, setRelease] = useState("");
+  const [feed, setFeed] = useState<Feed | null>(null),
+    [loading, setLoading] = useState(false),
+    [message, announce] = useState(""),
+    [check, setCheck] = useState("");
+  const [selected, select] = useState<string[]>([]);
+  function setTopic(next:string){
+    setAllowed(false);
+    setPublicTerm("");
+    announce("");
+    updateTopic(next);
+  }
+  const safe = topic.trim() ? routeFirstContact(topic) : null;
+  const blocked = !!safe && safe.safety !== "routine";
+  const clue = blocked ? null : communityClues(topic);
+  const words =
+    topic
+      .toLowerCase()
+      .match(/[\p{L}]{4,}/gu)
+      ?.filter(
+        (x) =>
+          ![
+            "that",
+            "this",
+            "what",
+            "need",
+            "with",
+            "could",
+            "find",
+            "would",
+            "about",
+            "want",
+            "have",
+            "from",
+            "help",
+            "where",
+            "when",
+          ].includes(x),
+      ) || [];
+  const matches = CHANNELS.map((c) => ({
+    c,
+    terms: [
+      ...new Set(
+        words.filter((w) =>
+          (c.title + " " + c.blurb).toLowerCase().includes(w),
+        ),
+      ),
+    ],
+  }))
+    .filter((m) => m.terms.length)
+    .sort((a, b) => b.terms.length - a.terms.length)
+    .slice(0, 4);
+  const links = allowed ? evidenceQueries(publicTerm) : [];
+  const brief = [
+    "Panorama | Research notes for review",
+    "Public leads only. Check source dates and original guidance. No service, agreement or clinical action is confirmed.",
+    clue?.title,
+    clue?.explanation,
+    clue?.conflict,
+    clue?.question,
+    ...(clue?.sources || []).map((s) => s.label + " — " + s.href),
+    chosen,
+    ...selected,
+    selected.length
+      ? "Retrieved " + feed?.checkedAt + ". Verify publication dates before use."
+      : "",
+    note ? "Working interpretation and next check · " + note : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const ok = release === brief;
+  async function refresh() {
+    setLoading(true);
+    setCheck("Checking public sources…");
+    setFeed(null);
+    select([]);
+    setRelease("");
+    try {
+      const r = await fetch("/api/current-evidence", {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(16000),
+      });
+      if (!r.ok) throw Error();
+      const d: Feed = await r.json();
+      if (!d.items.length) throw Error();
+      setFeed(d);
+      setCheck(
+        "Checked " +
+          d.checkedAt +
+          " · " +
+          d.items.length +
+          " published items. " +
+          (d.unavailable.length
+            ? "Unavailable · " + d.unavailable.join(", ")
+            : ""),
+      );
+    } catch {
+      setCheck(
+        "Cannot retrieve updates now. Use the direct publisher links below. Missing updates do not mean nothing changed.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+  function download() {
+    if (!ok) return;
+    const url = URL.createObjectURL(
+      new Blob([brief], { type: "text/plain;charset=utf-8" }),
+    );
+    const a = document.createElement("a");
+    a.download = "Panorama-research.txt";
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  async function share() {
+    if (!ok) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "Panorama research notes",
+          text: brief,
+        });
+        announce("Share dialog closed. Delivery is not verified.");
+      } else {
+        await navigator.clipboard.writeText(brief);
+        announce("Copied for you to share.");
+      }
+    } catch {
+      announce(
+        "Sharing was canceled or unavailable. You can download the text.",
+      );
+    }
+  }
+  const query = chosen || topic.trim();
+  const handoff = publicPanoramaHandoff(query, "Research");
+  return (
+    <dialog
+      className="edesk"
+      lang="en"
+      aria-labelledby="edesk-heading"
+      ref={(e) => {
+        ref.current = e;
+        if (e?.isConnected && !e.open) e.showModal();
+      }}
+      onClose={close}
+    >
+      <div className="edesk-top">
+        <strong>Panorama · Research</strong>
+        <button type="button" onClick={() => ref.current?.close()}>
+          Close
+        </button>
+      </div>
+      <h2 id="edesk-heading">What do you remember?</h2>
+      <p>
+        Try a place, a problem or a few clues. Omit personal details. Matching
+        here uses local rules and a limited catalog. No AI request is sent on
+        entry.
+      </p>
+      <label>
+        Question or clues
+        <textarea
+          maxLength={1200}
+          rows={3}
+          value={topic}
+          onChange={(e) => {
+            setTopic(e.target.value);
+            pick("");
+            setRelease("");
+            setNote("");
+            select([]);
+            announce("");
+          }}
+        />
+      </label>
+      <button
+        type="button"
+        onClick={() => {
+          setTopic("Yellow breast cancer bus at El Buen in Austin");
+          pick("");
+          setNote("");
+          select([]);
+          setRelease("");
+        }}
+      >
+        Try the Austin bus example
+      </button>
+      {blocked ? (
+        <p role="alert">{safe?.message}</p>
+      ) : (
+        <>
+          {clue && (
+            <section aria-label="Connections to verify" lang={clue.question.startsWith("¿")?"es":"en"}>
+              <h3>{clue.title}</h3>
+              <p>{clue.explanation}</p>
+              <strong>{clue.conflict}</strong>
+              <p>{clue.question}</p>
+              {clue.sources.map((s) => (
+                <p key={s.href}>
+                  <a {...external} href={s.href}>
+                    {s.label}
+                  </a>
+                </p>
+              ))}
+              {clue.pathways.map((p) => (
+                <button
+                  key={p.label}
+                  aria-pressed={chosen === p.next}
+                  onClick={() => {
+                    if (
+                      p.label === "Wrong match" ||
+                      p.label === "Es otro vehículo"
+                    ) {
+                      setTopic(p.next);
+                      pick("");
+                      setNote("");
+                      select([]);
+                    } else {pick(p.next);setAllowed(false);setPublicTerm("");setNote("");select([]);}
+                    setRelease("");
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </section>
+          )}
+          {!clue && topic.trim() && (
+            <section>
+              <h3>Where to start</h3>
+              <p>{safe?.reason}</p>
+              {matches.length ? (
+                matches.map(({ c, terms }) => (
+                  <p key={c.id}>
+                    <a
+                      {...external}
+                      href={c.href.startsWith("#") ? "/" + c.href : c.href}
+                    >
+                      {c.title}
+                    </a>{" "}
+                    · {STATUS_LABEL[c.status]} · Matched {terms.join(", ")}.{" "}
+                    {c.note}
+                  </p>
+                ))
+              ) : (
+                <p>
+                  No specific catalog match. Add a location, activity or
+                  organization, or investigate the question below.
+                </p>
+              )}
+            </section>
+          )}
+          {query && (
+            <>
+              <p>
+                <strong>Question to review</strong> · {query}
+              </p>
+              <button onClick={() => prepare(query)}>
+                Return to the public search bar
+              </button>
+              {handoff.ok ? (
+                <>
+                  <p>
+                    Only use public text. This opens a research draft in a new
+                    tab. The question appears in browser history. Review the
+                    sources and choose whether to authorize external research
+                    and AI there.
+                  </p>
+                  <a {...external} href={handoff.href}>
+                    Prepare deep public research
+                  </a>
+                </>
+              ) : (
+                <p>{handoff.message}</p>
+              )}
+            </>
+          )}
+          <h3>Medical and public health updates</h3>
+          <p>
+            Check dated agency releases. Your question is not sent. Compare the
+            original source with local policy before changing practice.
+          </p>
+          <button disabled={loading} onClick={refresh}>
+            Check recent updates
+          </button>
+          <p role="status">{check}</p>
+          <EvidenceWatch
+            items={feed?.items ?? []}
+            checkedAt={feed?.checkedAt ?? ""}
+            refresh={refresh}
+            loading={loading}
+          />
+          {feed?.items.map((s) => (
+            <article key={s.href}>
+              <a href={s.href} {...external}>
+                {s.title}
+              </a>
+              <p>
+                {s.source} · {s.date}
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(newsLink(s))}
+                  onChange={(e) => {
+                    select(
+                      e.target.checked
+                        ? [...selected, newsLink(s)]
+                        : selected.filter((v) => v !== newsLink(s)),
+                    );
+                    setRelease("");
+                  }}
+                />{" "}
+                Include in notes
+              </label>
+            </article>
+          ))}
+          <p>
+            <a {...external} href="https://www.cdc.gov/media/releases/">
+              CDC releases
+            </a>{" "}
+            ·{" "}
+            <a
+              {...external}
+              href="https://www.fda.gov/news-events/fda-newsroom/press-announcements"
+            >
+              FDA announcements
+            </a>
+          </p>
+          <details>
+            <summary>Search current literature and trials</summary>
+            <label>
+              Public topic only, without names or case information
+              <input
+                maxLength={180}
+                value={publicTerm}
+                onChange={(e) => {
+                  setPublicTerm(e.target.value);
+                  setAllowed(false);
+                }}
+              />
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={allowed}
+                onChange={(e) => setAllowed(e.target.checked)}
+              />{" "}
+              I reviewed the public topic. Opening a search link shares it with
+              that publisher.
+            </label>
+            {allowed && !links.length && (
+              <p>Use a short, general topic without identifiers or links.</p>
+            )}
+            {links.slice(0, 3).map((l) => (
+              <p key={l.href}>
+                <a {...external} href={l.href}>
+                  {l.label}
+                </a>{" "}
+                · {l.note}
+              </p>
+            ))}
+          </details>
+          <p>
+            <a href="/workspace" {...external}>
+              Private document search (sign-in required)
+            </a>{" "}
+            ·{" "}
+            <a href="/research-program" {...external}>
+              Research to practice
+            </a>
+          </p>
+          <h3>What changes for the people involved?</h3>
+          {selected.length > 0 && (
+            <button
+              onClick={() => {
+                select([]);
+                setRelease("");
+              }}
+            >
+              Clear selected publications
+            </button>
+          )}
+          <label>
+            What changed, which decision could be affected, who should review it
+            and when?
+            <textarea
+              rows={3}
+              maxLength={2400}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setRelease("");
+              }}
+            />
+          </label>
+          <p>
+            The original question, public search term and private documents are
+            excluded. Inspect this exact text before sharing.
+          </p>
+          <pre>{brief}</pre>
+          <label>
+            <input
+              type="checkbox"
+              checked={ok}
+              onChange={(e) => setRelease(e.target.checked ? brief : "")}
+            />{" "}
+            I reviewed this text for download or sharing.
+          </label>
+          <button disabled={!ok} onClick={download}>
+            Download notes
+          </button>
+          <button disabled={!ok} onClick={share}>
+            Share or copy notes
+          </button>
+          <p role="status">{message}</p>
+        </>
+      )}
+      <button onClick={() => ref.current?.close()}>
+        Close research and clear notes
+      </button>
+    </dialog>
+  );
+}

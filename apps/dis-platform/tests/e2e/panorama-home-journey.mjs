@@ -134,6 +134,11 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
   assert.ok(width.document<=width.viewport+1,'no horizontal page overflow');
   stage='preference persistence and context reset';
+  const remember=page.getByLabel('Remember board and perspectives on this browser');
+  assert.equal(await remember.isChecked(),false);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('panorama:home:v1')),null);
+  await remember.check();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('panorama:home:v1')).place),'');
   await page.reload();await page.locator('[data-panorama-hydrated="true"]').waitFor();
   assert.equal(await picker.inputValue(),'dentist');
   assert.equal(await home.getByTestId('story-marcus').getAttribute('aria-pressed'),'true');
@@ -146,6 +151,8 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.goto(base+'/#panorama-inquiry=%');await page.reload();await page.locator('[data-panorama-hydrated="true"]').waitFor();
   assert.equal(await picker.inputValue(),'care','invalid preference falls back to a valid broad role');
   await page.getByText('The shared public question or level could not be read. Enter your question below.',{exact:true}).waitFor();
+  await remember.uncheck();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('panorama:home:v1')),null);
   stage='no-dispatch and page-error checks';
   assert.deepEqual(posts,[],'discovery, reload and question preparation never dispatch research or inference');
   assert.deepEqual(errors,[]);
@@ -158,3 +165,4 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
  }finally{writeFileSync(out+'/panorama-home-journey.json',JSON.stringify(receipts,null,2));await browser.close();}
 }
 console.log(JSON.stringify(receipts));
+

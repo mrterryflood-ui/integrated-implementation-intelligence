@@ -23,7 +23,10 @@ function normalizePrefs(value:unknown):Prefs{
  const additionalPerspectives=Array.isArray(p.additionalPerspectives)?[...new Set(p.additionalPerspectives.filter((id:unknown):id is CouncilStakeholderId=>typeof id==='string'&&id!==perspective&&Boolean(findCouncilStakeholder(id))))].slice(0,2):[];
  return{role:ROLES.some(r=>r.id===p.role)?p.role as RoleId:null,place:typeof p.place==='string'?p.place.slice(0,60):'',board:Array.isArray(p.board)?[...new Set(p.board.filter((id:unknown):id is string=>typeof id==='string'&&CHANNELS.some(c=>c.id===id)))].slice(0,8):EMPTY.board,perspective,additionalPerspectives:perspective?additionalPerspectives:[],storyId:typeof p.storyId==='string'?findCouncilJourney(p.storyId)?.id??'marcus':'marcus'};
 }
-function load():Prefs{try{const raw=localStorage.getItem(KEY);return raw?normalizePrefs(JSON.parse(raw)):EMPTY;}catch{return EMPTY;}}
+const REMEMBER='panorama:home:remember:v1';
+const TEMP='panorama:home:tab:v1';
+function portable(p:Prefs):Prefs{return {...normalizePrefs(p),place:''};}
+function load():Prefs{try{const raw=localStorage.getItem(REMEMBER)==='yes'?localStorage.getItem(KEY):sessionStorage.getItem(TEMP);return raw?portable(JSON.parse(raw)):EMPTY;}catch{return EMPTY;}}
 
 function Tile({c:base,pinned,onPin,lang}:{c:Channel,pinned:boolean,onPin:(id:string)=>void,lang:Lang}){
  const c=lang==='es'?{...base,...CHANNELS_ES[base.id]}:base;const u=UI[lang];
@@ -39,13 +42,41 @@ function Tile({c:base,pinned,onPin,lang}:{c:Channel,pinned:boolean,onPin:(id:str
 /** Signed-in visitors: the board follows their account across devices
  * (Clerk user metadata the person controls). Mounted only when Clerk is live. */
 function BoardSync({prefs,setPrefs,onState}:{prefs:Prefs,setPrefs:(p:Prefs)=>void,onState:(s:string)=>void}){
- const {isLoaded,isSignedIn,user}=useUser();const pulled=useRef(false);
- useEffect(()=>{if(!isLoaded||!isSignedIn||!user||pulled.current)return;pulled.current=true;
-  const saved=(user.unsafeMetadata as {panoramaHome?:Prefs})?.panoramaHome;
-  if(saved&&Array.isArray(saved.board))setPrefs(normalizePrefs(saved));
-  onState('Synced to your account');},[isLoaded,isSignedIn,user,setPrefs,onState]);
- useEffect(()=>{if(!isSignedIn||!user||!pulled.current)return;const t=setTimeout(()=>{user.update({unsafeMetadata:{...user.unsafeMetadata,panoramaHome:prefs}}).then(()=>onState('Synced to your account')).catch(()=>onState('Could not sync — saved in this browser'));},800);return()=>clearTimeout(t);},[prefs,isSignedIn,user,onState]);
- return null;
+ const {isLoaded,isSignedIn,user}=useUser();
+ const subject=isLoaded&&isSignedIn?user?.id:null;
+ const [busy,setBusy]=useState(false);
+ const generation=useRef(0);
+ const previous=useRef<string|null>(null);
+ useEffect(()=>{
+   if(!isLoaded)return;
+   if(previous.current&&previous.current!==subject)setPrefs(EMPTY);
+   previous.current=subject??null;
+ },[isLoaded,subject,setPrefs]);
+ useEffect(()=>{
+   generation.current++;setBusy(false);onState('');
+   return ()=>{generation.current++;};
+ },[subject,onState]);
+ if(!subject||!user)return null;
+ const current=user;
+ function restore(){
+   const saved=(current.unsafeMetadata as {panoramaHome?:Prefs})?.panoramaHome;
+   if(!saved||!Array.isArray(saved.board)){onState('No saved board found on this account.');return;}
+   setPrefs({...portable(saved),place:prefs.place});
+   onState('Loaded this account’s board. Changes stay here until you save again.');
+ }
+ async function write(){
+   if(busy||current.id!==subject)return;
+   const id=++generation.current;
+   setBusy(true);onState('Saving the board to this account…');
+   try{
+     const result=await current.update({unsafeMetadata:{...current.unsafeMetadata,panoramaHome:portable(prefs)}});
+     if(id===generation.current&&result.id===subject)onState('Board saved to this account.');
+   }catch{if(id===generation.current)onState('Could not save the board. Your local changes remain.');}
+   finally{if(id===generation.current)setBusy(false);}
+ }
+ return <div key={subject}><p>Loading replaces this board. Saving replaces the account copy with the roles, example and board you see here. Review them first, especially on a shared device.</p>
+ <button type="button" disabled={busy} onClick={restore}>Load my account board</button>
+ <button type="button" disabled={busy} onClick={write}>Save this board to my account</button></div>;
 }
 
 const DEFAULT_PERSPECTIVE:Record<RoleId,CouncilStakeholderId>={family:'family',veteran:'veterans',care:'care',community:'community',government:'policy',research:'research',employer:'employer'};
@@ -71,10 +102,20 @@ function Tour({onClose}:{onClose:()=>void}){
 export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=false}:{privateReady:boolean,syncEnabled?:boolean,signedIn?:boolean}){
  const [prefs,setPrefs]=useState<Prefs>(EMPTY),[ready,setReady]=useState(false),[tour,setTour]=useState(false),[syncState,setSyncState]=useState(''),[lang,setLang]=useState<Lang>('en');
  useEffect(()=>{const read=()=>setLang(document.documentElement.lang==='es'?'es':'en');read();const on=(e:Event)=>setLang((e as CustomEvent).detail==='es'?'es':'en');addEventListener('panorama:lang',on);return()=>removeEventListener('panorama:lang',on);},[]);
+ const [remember,setRemember]=useState(false),[saveMessage,setSaveMessage]=useState('');
  const selectedPerspective=prefs.perspective;
  const u=UI[lang],story=lang==='es'?STORY_ES:STORY;
- useEffect(()=>{setPrefs(load());setReady(true);},[]);
- useEffect(()=>{if(ready)try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}},[prefs,ready]);
+ useEffect(()=>{setPrefs(load());try{setRemember(localStorage.getItem(REMEMBER)==='yes')}catch{}setReady(true);},[]);
+ useEffect(()=>{if(!ready)return;
+ try{const data=JSON.stringify(portable(prefs));sessionStorage.setItem(TEMP,data);
+ if(remember&&localStorage.getItem(REMEMBER)==='yes')localStorage.setItem(KEY,data);
+ }catch{setSaveMessage('Storage unavailable. Preferences may not follow you.');}
+ },[prefs,ready,remember]);
+ function saveHere(on:boolean){try{
+ if(on){localStorage.setItem(KEY,JSON.stringify(portable(prefs)));localStorage.setItem(REMEMBER,'yes');}
+ else{localStorage.removeItem(REMEMBER);localStorage.removeItem(KEY);}
+ setRemember(on);setSaveMessage(on?'Saved on this browser.':'Browser profile removed. This tab remains active.');
+ }catch{setSaveMessage('Could not change storage. Check this browser’s site settings.');}}
  const role=ROLES.find(r=>r.id===prefs.role)||null;
  const perspective=selectedPerspective??(role?DEFAULT_PERSPECTIVE[role.id]:'family');
  const forYou=useMemo(()=>selectedPerspective?[...new Set([selectedPerspective,...prefs.additionalPerspectives].flatMap(id=>[...perspectiveDetail(id).channels]))].map(id=>CHANNELS.find(c=>c.id===id)).filter((c):c is Channel=>Boolean(c)):role?CHANNELS.filter(c=>c.roles.includes(role.id)):CHANNELS.slice(0,7),[role,selectedPerspective,prefs.additionalPerspectives]);
@@ -84,7 +125,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
  const counts=CHANNELS.reduce((a,c)=>(a[c.status]=(a[c.status]||0)+1,a),{} as Record<string,number>);
 
  return <div className="pw" data-panorama-hydrated={ready?'true':'false'}>
-  {syncEnabled&&ready&&<BoardSync prefs={prefs} setPrefs={setPrefs} onState={setSyncState}/>}
+
   {tour&&<Tour onClose={()=>setTour(false)}/>}
   <section className="pw-hero" aria-labelledby="pw-hero-title">
    <img className="pw-hero-bg" src={HERO_PHOTO.src} alt={HERO_PHOTO.alt} width={1800} height={1000}/>
@@ -118,12 +159,19 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
 
   <section className="pw-board" aria-labelledby="pw-board-title">
    <div className="pw-board-main">
-    <div className="pw-row-head"><h2 id="pw-board-title">{u.board}</h2><span className={syncState?'pw-sync':undefined}>{syncState||(syncEnabled?'Arrange it your way. Syncing to your account…':'Arrange it your way. Saved in this browser — sign in to keep it on every device.')}</span></div>
+    <div className="pw-row-head"><h2 id="pw-board-title">{u.board}</h2><span role="status">{syncState||saveMessage}</span></div>
+    <fieldset lang="en" style={{minWidth:0,border:'1px solid #839899',borderRadius:'0.8rem',padding:'1rem'}}>
+     <legend>What should follow you?</legend>
+     <p>This tab keeps your board, roles and example during this visit. Your place and written question are excluded from this profile. Other tabs or people on a shared device may see saved preferences.</p>
+     <label><input type="checkbox" checked={remember} onChange={e=>saveHere(e.target.checked)}/> Remember board and perspectives on this browser</label>
+     {syncEnabled&&ready&&<BoardSync prefs={prefs} setPrefs={setPrefs} onState={setSyncState}/>}
+     <p><button type="button" onClick={()=>{setSyncState('');saveHere(false);setPrefs(EMPTY);}}>Clear board and browser profile</button> Account copies and separate accessibility or update settings are unaffected.</p>
+    </fieldset>
     <label className="pw-place">{u.place} <input value={prefs.place} maxLength={60} placeholder={u.placePh} onChange={e=>setPrefs(p=>({...p,place:e.target.value}))}/></label>
     {board.length===0?<p className="pw-empty">{u.empty}</p>:
     <ol className="pw-board-list">{board.map((c,i)=><li key={c.id}><a href={c.href} {...(c.external?{target:'_blank',rel:'noopener'}:{})}><img src={c.photo} alt="" width={96} height={64}/><span><strong>{lang==='es'?CHANNELS_ES[c.id]?.title||c.title:c.title}</strong><small>{lang==='es'?CHANNELS_ES[c.id]?.blurb||c.blurb:c.blurb}</small></span><em className={`pw-badge pw-${c.status}`}>{u.status[c.status]}</em></a>
      <div className="pw-board-ctl"><button type="button" aria-label={`Move ${c.title} up`} disabled={i===0} onClick={()=>move(c.id,-1)}>↑</button><button type="button" aria-label={`Move ${c.title} down`} disabled={i===board.length-1} onClick={()=>move(c.id,1)}>↓</button><button type="button" aria-label={`Remove ${c.title}`} onClick={()=>pin(c.id)}>✕</button></div></li>)}</ol>}
-    {prefs.place&&<p className="pw-note">Saved place: “{prefs.place}”. Channel links do not carry your place to destination sites; a channel may ask you to enter it again. Confirm eligibility and availability with the provider.</p>}
+    {prefs.place&&<p className="pw-note">Place for this page: “{prefs.place}”. Channel links do not carry your place to destination sites; a channel may ask you to enter it again. Confirm eligibility and availability with the provider.</p>}
    </div>
    <aside className="pw-rail" aria-label="What works today">
     <h3>{u.works}</h3>

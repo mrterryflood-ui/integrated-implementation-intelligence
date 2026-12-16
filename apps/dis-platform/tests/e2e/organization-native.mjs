@@ -211,7 +211,7 @@ try{
       const quickQuestion='Synthetic '+label+' workspace lookup';
       const beforeSearch={writes:requests.length,unexpected:unexpected.length,outside:outsideRequests.length};
       await questionMode.selectOption('quick');await questionInput.fill(quickQuestion);
-      await persistent.getByRole('button').click();
+      await persistent.getByRole('button',{name:'Search workspace',exact:true}).click();
       await page.waitForFunction(expected=>document.querySelector('.org-filterbar input')?.value===expected,quickQuestion);
       assert.equal(await permittedSearch.inputValue(),quickQuestion);
       assert.equal(new URL(page.url()).pathname,'/planning','workspace search must not send the user back to public discovery');
@@ -224,7 +224,7 @@ try{
       await researchConsent.check();await platformConsent.check();
       const deepQuestion='How could the synthetic '+label+' team improve digital skills adoption?';
       await questionMode.selectOption('deep');await questionInput.fill(deepQuestion);
-      await persistent.getByRole('button').click();
+      await persistent.getByRole('button',{name:'Prepare research',exact:true}).click();
       await page.waitForFunction(expected=>document.querySelector('.org-card textarea[maxlength="1200"]')?.value===expected,deepQuestion);
       const preparedQuestion=page.locator('.org-card').filter({has:page.getByRole('heading',{name:'Investigate without leaving the plan',exact:true})}).locator('textarea[maxlength="1200"]');
       // getByLabel's text matcher includes a controlled textarea's serialized

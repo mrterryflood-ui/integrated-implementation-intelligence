@@ -1,0 +1,132 @@
+.journey-visual {
+  color: #132e42;
+  background: white;
+  margin: 1rem 0;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+.journey-visual .jv-poster {
+  border: 1px solid #537581;
+  border-top: 0.4rem solid #005758;
+  border-radius: 0.7rem;
+  padding: clamp(0.6rem, 3vw, 1.4rem);
+}
+.journey-visual .jv-kicker {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.journey-visual .jv-goal {
+  font-size: 1.125rem;
+}
+.journey-visual .jv-flow {
+  margin: 0;
+  padding-inline-start: 1.7rem;
+}
+.journey-visual .jv-flow li {
+  background: #e8f5f3;
+  border-inline-start: 0.22rem solid #006467;
+  padding: 0.55rem;
+  margin-block: 0.4rem;
+  break-inside: avoid;
+}
+.journey-visual .jv-flow li span {
+  display: block;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.journey-visual figure {
+  margin: 1.3rem 0 0;
+}
+.journey-visual figcaption {
+  font-weight: 700;
+}
+.journey-visual .jv-row {
+  margin-block: 0.9rem;
+  break-inside: avoid;
+}
+.journey-visual meter {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 1.5rem;
+}
+.journey-visual :is(label, summary) {
+  display: block;
+  font-weight: 650;
+  margin-block: 0.7rem;
+}
+.journey-visual summary {
+  display: list-item;
+  cursor: pointer;
+}
+.journey-visual :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  box-sizing: border-box;
+}
+.journey-visual input {
+  min-height: 44px;
+  accent-color: #005758;
+}
+.journey-visual button {
+  border: 1px solid #005758;
+  border-radius: 0.55rem;
+  color: #005758;
+  background: white;
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.6rem;
+  white-space: normal;
+  cursor: pointer;
+}
+.journey-visual button:disabled {
+  color: #4b535a;
+  background: #e5ebed;
+  cursor: default;
+}
+.journey-visual :focus-visible {
+  outline: 3px solid #933408;
+  outline-offset: 3px;
+}
+.journey-visual.jv-print {
+  display: none;
+}
+@media print {
+  body.jv-printing > :not(.jv-print) {
+    display: none !important;
+  }
+  .journey-visual.jv-print {
+    display: block !important;
+    margin: 0;
+    font-size: 10pt;
+  }
+  .journey-visual.jv-print .jv-poster {
+    padding: 0.6rem;
+  }
+  .journey-visual.jv-print :is(h3, h4, p, .jv-row) {
+    margin-block: 0.3rem;
+  }
+}
+.pi .pi-journey-photo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.pi .pi-journey-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.7rem;
+}
+.pi .pi-journey-photo figcaption {
+  color: #132e42;
+  line-height: 1.5;
+}
