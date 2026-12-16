@@ -41,7 +41,7 @@ const managerCases = {
   austin: {
     mission: "Help Austin families use work and childcare opportunities on the same day.",
     why: "The bus can run on time and still leave Maya 15 minutes late for pickup. A missed shift can cost her wages.",
-    response: "A navigator checks the whole trip and cost with Maya. If her employer cannot move the shift, agree on a backup and check back before the next shift.",
+    response: "A navigator checks the whole trip and cost with Maya. If her employer cannot move the shift, the navigator calls Maya before the next shift and alerts the service lead if the backup fails.",
     gain: "Maya protects working hours. Austin can investigate recurring service gaps without identifying families. Track fees and staff time separately from City savings.",
     decision: "Invite one resident advisor and a City service lead to rehearse the missed pickup. Identify a return call that can replace a duplicate intake.",
     budget: "A City program owner could price coordination against a schedule or capacity change. No funds requested for this rehearsal.",
@@ -50,7 +50,7 @@ const managerCases = {
   learning: {
     mission: "Help Frost and its community partners learn whether financial education changes decisions in time.",
     why: "Payroll comes five days before Elena’s customer pays. A missed coaching call leaves less time to act.",
-    response: "With permission, the coach calls again. Elena uses her forecast and requests earlier payment. The customer declines. Keep payroll open even when the course objective is met.",
+    response: "With permission, the coach calls again. Elena uses her forecast and requests earlier payment. The customer declines. By day 90 the coach verifies forecast use with Elena. Payroll remains unresolved. The fictional comparison cannot justify a separate $5,000 per seat proposal.",
     gain: "The owner gets another chance to act. The sponsor sees verified skill use and unresolved needs in approved group totals, without account balances.",
     decision: "Ask the seminar lead and a coach to rehearse one missed call and define acceptable evidence of action by day 90.",
     budget: "Frost could consider a 12-month, $500,000 program after design review. This illustration tests only the extra support. It cannot establish a return on the full proposal.",
@@ -59,7 +59,7 @@ const managerCases = {
   care: {
     mission: "Help a practice translate a research finding into follow-up a parent can complete.",
     why: "Danielle’s ride arrives when her visit starts. A later slot leaves her without a way home.",
-    response: "Her Health helps Danielle prepare. Ask the existing scheduling team to check both trips, confirm who calls back and ask Danielle what is still hard. Clinical decisions stay with the treating practice.",
+    response: "Her Health helps Danielle prepare. Ask the existing scheduling team to check both trips, confirm who calls back and ask Danielle what is still hard. If either trip fails, the navigator alerts the practice before its deadline. The practice owns clinical decisions and confirms attendance in its record. No chart exchange occurs here.",
     gain: "The patient repeats less history if the handoff works. Test whether the practice gains timely follow-up without another inbox. Track staff minutes and understanding.",
     decision: "Ask Dartmouth mentors for introductions to a patient advisor, a practice lead and a budget owner. Rehearse one missed visit using fictional data.",
     budget: "A practice quality team could price a pilot after workflow and privacy review. No participating site, clinical integration or funding is assumed.",
@@ -716,7 +716,7 @@ function ImpactPlan({
           </div>
           {audience && (
             <figure style={{margin:"1rem 0"}}>
-              <img src={"/panorama/decisions/" + setting + ".svg"} alt={audience.why + " " + audience.response}
+              <img src={setting === "care" ? "/panorama/decisions/care.svg" : setting === "learning" ? "/panorama/decisions/learning.svg" : "/panorama/decisions/austin.svg"} alt={audience.why + " " + audience.response}
                 style={{display:"block",width:"100%",maxWidth:"29rem",height:"auto",margin:"auto"}} />
               <figcaption>One possible path. {audience.response}</figcaption>
             </figure>
