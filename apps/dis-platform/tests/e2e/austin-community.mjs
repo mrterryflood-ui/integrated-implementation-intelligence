@@ -209,7 +209,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     await bar.fill('Yellow breast cancer bus at El Buen in Austin');
     await bar.press('Enter');
     const desk=decisionPage.locator('dialog.edesk');
-    await desk.getByText(/color conflicts/).waitFor();
+    await desk.getByRole('region',{name:'Connections to verify'}).getByText(/color conflicts/).waitFor();
     await desk.getByRole('button',{name:'Explore a partnership'}).click();
     await desk.getByText(/proposing a collaboration/).first().waitFor();
     assert.equal(checks,0);
