@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   PANORAMA_STAKEHOLDERS,
   COUNCIL_JOURNEYS,
@@ -7,6 +7,7 @@ import {
 } from "../lib/council-stakeholder-journeys";
 import {
   decisionPrompt,
+  followupWarning,
   actions,
   advance,
   alternatives,
@@ -36,6 +37,14 @@ const usd = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 2,
 });
+const illustrations = {
+  austin: { people: "100", costs: [100,200,300,400], counts: [40,60,70,90], unit: "15",
+    note: "Each person counts once for working the planned shift and making pickup on one designated day. Track the 30-day pattern separately." },
+  learning: { people: "25", costs: [1000,2000,3000,4000], counts: [5,10,15,20], unit: "250",
+    note: "Separate hypothetical groups of 25 owners. A verified action can leave payroll unresolved. These costs are independent of the proposed pilot budget." },
+  care: { people: "100", costs: [2000,2500,3000,3500], counts: [60,70,75,85], unit: "120",
+    note: "One episode per person. The practice sets the window. The assumed value per additional follow-up is not an observed saving." },
+};
 const blank = () => alternatives.map(() => ({ cost: "", count: "" }));
 const labels = {
   goal: "Whose goal is at stake and what should change?",
@@ -144,11 +153,19 @@ function ImpactPlan({
   const [choice, setChoice] = useState<Setting>(setting),
     [selectedStory, chooseStory] = useState(story);
   const [notes, setNotes] = useState("");
+  // Focus the new heading at commit. A deferred frame can steal focus
+  // from someone who has already moved to the first field.
+  const previousStep = useRef(step);
+  useLayoutEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    heading.current?.focus();
+  }, [step]);
   const jump = (i: number) => {
     setStep(i);
     setNotice("");
     setConsent(false);
-    requestAnimationFrame(() => heading.current?.focus());
+    if (i === step) heading.current?.focus();
   };
   function change(id: Setting, s: string, q = "") {
     const p = fromSetting(id, s);
@@ -177,6 +194,9 @@ function ImpactPlan({
   }
   const status = history[history.length - 1];
   const linked = interactions(risks);
+  const illustration =
+    (setting === "austin" || setting === "learning" || setting === "care") &&
+    keys.every(k => plan[k] === settings[setting][k]) ? illustrations[setting] : null;
   const summary = compare(rows, eligible, value);
   const costLines = summary?.map(
     (x) =>
@@ -228,6 +248,7 @@ function ImpactPlan({
   const restricted = guidance && guidance.route.safety !== "routine";
   const contextChanged =
     !roles.includes(role) || others.some((r) => !roles.includes(r));
+  const warning = followupWarning(owner, due);
   const lines = [
     "PANORAMA • DECISION WORKSHEET",
     "Planning assumptions and fictional events only. No referral sent, permission granted, award, clinical action or measured effect.",
@@ -247,8 +268,9 @@ function ImpactPlan({
     ...risks.map((k) => barriers[k].join(" → ")),
     ...linked,
     "Other dependency · " + (concern || "Unknown"),
+    warning,
     "Proposed owner · " +
-      (owner || "Unassigned") +
+      (owner.trim() || "Unassigned") +
       " • Review by " +
       (due || "Unscheduled"),
     "Rehearsal · " + history.map((k) => actions[k]).join(" → "),
@@ -636,6 +658,9 @@ function ImpactPlan({
               />
             </label>
           </div>
+          <div role="status">
+            {warning && <p className="pi-goal"><strong>{warning}</strong></p>}
+          </div>
           <h3>Rehearse a handoff</h3>
           <p>Fictional sequence. No partner is contacted or monitored.</p>
           <p>{history.map((k) => actions[k]).join(" → ")}</p>
@@ -671,6 +696,23 @@ function ImpactPlan({
             Count at most one outcome per person. Include setup, staff, support
             and technology costs. Empty means unknown.
           </p>
+          {illustration && (
+            <div>
+              <p>Fictional comparison. {illustration.note} Compare the same staff with and without Panorama.</p>
+              <button type="button"
+                disabled={Boolean(eligible || value || basis || rows.some(r => r.count || r.cost))}
+                onClick={() => {
+                  setEligible(illustration.people);
+                  setRows(illustration.costs.map((cost, i) => ({
+                    cost: String(cost), count: String(illustration.counts[i]),
+                  })));
+                  setValue(illustration.unit);
+                  setBasis("Fictional inputs only. " + illustration.note);
+                  setConsent(false);
+                }}>Load fictional costs and outcomes</button>
+              <p>Use an empty comparison to load the example. Change the assumed value or clear it to see what the numbers support.</p>
+            </div>
+          )}
           <label>
             Eligible people
             <input
@@ -746,6 +788,7 @@ function ImpactPlan({
       {step === 5 && (
         <>
           <p>{plan.decision}</p>
+          {warning && <p className="pi-goal"><strong>{warning}</strong></p>}
           {field(
             "What will you test, when will you stop and who can challenge the result?",
             notes,

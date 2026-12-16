@@ -54,7 +54,7 @@ export function writeAustinPlan(storage:SessionStore,nonce:string,choices:Austin
  for(const key of old)storage.removeItem(key);
  storage.setItem(AUSTIN_PLAN_PREFIX+nonce,JSON.stringify(preparation));
 }
-export function discardAustinPlan(storage:SessionStore,nonce:string){if(austinPlanNonce(nonce))storage.removeItem(AUSTIN_PLAN_PREFIX+nonce);}
+export function discardAustinPlan(storage:SessionStore,nonce:string){if(austinPlanNonce(nonce)){storage.removeItem(AUSTIN_PLAN_PREFIX+nonce);storage.removeItem(AUSTIN_PLAN_PREFIX+nonce+'.owner');}}
 export function readAustinPlan(storage:SessionStore,nonce:string,now=Date.now()):Preparation|null{
  if(!austinPlanNonce(nonce))return null;
  const key=AUSTIN_PLAN_PREFIX+nonce;const value=storage.getItem(key);if(!value)return null;
@@ -65,7 +65,7 @@ export function readAustinPlan(storage:SessionStore,nonce:string,now=Date.now())
   const relocation=data.schemaVersion==='panorama.austin-plan.v2'?austinRelocation(data.relocation):null;
   if(data.schemaVersion==='panorama.austin-plan.v2'&&!relocation)throw Error('Invalid relocation.');
   return {schemaVersion:data.schemaVersion as Preparation['schemaVersion'],createdAt:data.createdAt,expiresAt:data.expiresAt,choices:validateChoices(data.choices),...(relocation?{relocation}:{})};
- }catch{storage.removeItem(key);return null;}
+ }catch{discardAustinPlan(storage,nonce);return null;}
 }
 /** Transform only enumerated choices into the existing versioned private draft format. No provider or partner call. */
 export function austinPlanReport(input:AustinPlanChoice[],move?:AustinRelocation):PlanningReport{
@@ -90,4 +90,27 @@ export function austinPlanReport(input:AustinPlanChoice[],move?:AustinRelocation
   return {schemaVersion:PLANNING_SCHEMA,title:'My resource continuity plan after moving',sections};
  }
  return {schemaVersion:PLANNING_SCHEMA,title:'My Austin resource and follow-through plan',sections};
+}
+
+// A tab preparation is public until first opened by a signed-in person. This
+// guard prevents accidental reuse after an account switch, not hostile access
+// to browser storage. Never copy the person's edits into session storage.
+export async function claimAustinPreparation(storage:SessionStore,nonce:string,subject:string){
+ if(!subject||!austinPlanNonce(nonce))return null;
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([nonce,subject])));
+ const owner=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+ const key=AUSTIN_PLAN_PREFIX+nonce+'.owner';
+ const existing=storage.getItem(key);
+ if(existing!==null&&existing!==owner)return null;
+ const prepared=readAustinPlan(storage,nonce);
+ if(!prepared)return null;
+ if(existing===null)storage.setItem(key,owner);
+ return {...prepared,owner};
+}
+
+export function isAustinPrivateReceipt(row:unknown,subject:string,organizationId:string){
+ return plain(row)&&row.kind==='draft'&&row.visibility==='private'&&
+  row.owner_subject===subject&&row.organization_id===organizationId&&
+  typeof row.id==='string'&&row.id.length>0&&typeof row.version==='number'&&
+  Number.isSafeInteger(row.version)&&row.version>0;
 }

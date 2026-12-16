@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {austinHandoffChoices,austinPlanReport,readAustinPlan,writeAustinPlan,discardAustinPlan,AUSTIN_PLAN_PREFIX,AUSTIN_PLAN_TTL} from '../lib/austin-plan-handoff';
+import {claimAustinPreparation,isAustinPrivateReceipt,austinHandoffChoices,austinPlanReport,readAustinPlan,writeAustinPlan,discardAustinPlan,AUSTIN_PLAN_PREFIX,AUSTIN_PLAN_TTL} from '../lib/austin-plan-handoff';
 import {planningReturnPath} from '../lib/planning-navigation';
 const nonce='6fbb0b34-45ab-49de-a89f-a09531db7e44';
 function storage(){const data=new Map<string,string>();return {get length(){return data.size;},key:(i:number)=>[...data.keys()][i]??null,getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);},removeItem:(k:string)=>{data.delete(k);}}}
@@ -62,4 +62,28 @@ test('a separate tab does not retrieve prepared choices and a download is not a 
  assert.equal(Object.hasOwn(saved,'transferConsent'),false);
  assert.deepEqual(saved.choices,choices);
  assert.equal(readAustinPlan(original,nonce,1000+AUSTIN_PLAN_TTL),null);
+});
+
+test('a failed or interrupted Austin save preserves the original tab preparation only for its first signed-in account',async()=>{
+ const store=storage(),now=Date.now();
+ const choices=austinHandoffChoices(['Transportation'],{Transportation:'barrier'});
+ writeAustinPlan(store,nonce,choices,now);
+ const first=await claimAustinPreparation(store,nonce,'owner-one');
+ assert.deepEqual(first?.choices,choices);
+ assert.equal(first?.expiresAt,now+AUSTIN_PLAN_TTL);
+ assert.equal(await claimAustinPreparation(store,nonce,'other-person'),null);
+ assert.equal(await claimAustinPreparation(store,nonce,''),null);
+ assert.deepEqual(await claimAustinPreparation(store,nonce,'owner-one'),first);
+ assert.equal(store.getItem(AUSTIN_PLAN_PREFIX+nonce+'.owner')?.includes('owner-one'),false);
+ assert.equal(readAustinPlan(store,nonce,now+AUSTIN_PLAN_TTL),null);
+ assert.equal(store.length,0);
+});
+test('only this person’s acknowledged private draft in this workspace can release the recovery copy',()=>{
+ const receipt={id:'draft-id',version:1,owner_subject:'user',organization_id:'org',visibility:'private',kind:'draft'};
+ const accepted=(row:unknown)=>isAustinPrivateReceipt(row,'user','org');
+ assert.equal(accepted(receipt),true);
+ for(const patch of [{id:''},{version:0},{owner_subject:'other'},{organization_id:'wrong'},{visibility:'organization'},{kind:'proposal'}]){
+  assert.equal(accepted({...receipt,...patch}),false);
+ }
+ for(const missing of [null,undefined,{},'OK'])assert.equal(accepted(missing),false);
 });

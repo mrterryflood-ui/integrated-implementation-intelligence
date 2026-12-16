@@ -8,19 +8,29 @@ import {
 import { CHANNELS } from "./panorama-channels";
 import { routeFirstContact } from "./panorama-first-contact";
 
+export function followupWarning(owner: string, due: string) {
+  const missing = [
+    !owner.trim() && "a proposed responsible role",
+    !due.trim() && "a review date",
+  ].filter(Boolean);
+  return missing.length
+    ? "Follow-up incomplete. Add " + missing.join(" and ") + " in Options. You can still explore this plan."
+    : "";
+}
+
 export const settings = {
   austin: {
     label: "Austin · getting to work",
-    goal: "Maya wants to keep her shift and collect Lucy on time.",
+    goal: "Maya wants to work her shift and collect Lucy on time. In this example her shift ends at 5:00 pm. A 45-minute trip puts her there at 5:45 pm, a 15-minute gap after the 5:30 pm pickup deadline.",
     asset:
-      "Keep the City’s mobility index, existing childcare providers and CapMetro trip planning. Tract estimates cannot establish Maya’s circumstances.",
-    usual: "Use the existing childcare and travel referrals.",
-    staff: "A navigator checks shift, pickup and return times together.",
-    added: "Keep one plan with a named fallback if the connection fails.",
+      "City Workforce Development and Childcare, Workforce Solutions Capital Area, Texas Child Care Connection and CapMetro are independent resources. Keep existing intake. No partnership is implied. The Austin Levers of Economic Mobility Index (LEMI) describes neighborhoods, not Maya’s circumstances.",
+    usual: "Maya gets childcare and transit referrals. Who checks whether the times fit?",
+    staff: "Using existing tools, a navigator checks both schedules with Maya, agrees on a callback and checks a backup pickup option if the trip fails.",
+    added: "With the same staff and checks, compare one Panorama plan showing the owner, agreed callback and fallback. Can Maya flag a missed callback without repeating her story?",
     measure:
-      "Shifts reached among planned shifts over 30 days, by voluntary report. Also count repeat contacts and staff minutes.",
+      "Over 30 days, count days with both a completed shift and on-time pickup out of all planned shift days. Track missing reports, repeat contacts and staff minutes separately. For the people comparison, agree on a target share of days first. Count each person meeting it once.",
     decision:
-      "Which schedule or service gap should the City and a resident advisor examine together?",
+      "Which anonymous recurring patterns should residents and the City use to decide whether to adjust service hours?",
     source: "https://www.austintexas.gov/equity-inclusion/economic-mobility",
     evidence: "City of Austin · economic mobility framework",
     tool: "/austin#austin-choices",
@@ -29,17 +39,13 @@ export const settings = {
   },
   learning: {
     label: "Community investment · applying a skill",
-    goal: "A learner wants to use a new skill after the seminar without disclosing account balances.",
-    asset:
-      "Retain the seminar, coaches, community organizations and existing financial education. Keep individual records separate from sponsor reporting.",
-    usual: "Continue the current seminar and its existing follow-up.",
-    staff: "Offer a coach check-in at a time the learner chooses.",
-    added:
-      "Track a chosen action and a missed check-in with permission. Share only approved aggregate results.",
-    measure:
-      "One verified action by day 90 per enrolled participant. Separate household, business and nonprofit cohorts. Also count opt-outs and staff hours.",
-    decision:
-      "Would the sponsor fund continued coaching, a different process or both? Confirm eligible activity and geography with the bank.",
+    goal: "Elena runs a catering business in Austin. Payroll is due Friday, five days before her largest invoice pays. Can she use her cash flow forecast without sharing balances?",
+    asset: "Frost’s financial education and community relationships give Elena a starting point. Keep trusted coaches and separate business records from sponsor reporting. This fictional exercise implies no partnership.",
+    usual: "A shift change costs Elena her Tuesday coaching appointment. Who knows whether she used the forecast?",
+    staff: "With permission, the coach reschedules for Wednesday. Elena asks for early payment. The customer declines. She used the skill and payroll remains unresolved.",
+    added: "With the same coach, test a shared reminder to review the unresolved gap. Agree on who checks back. Share approved group totals only.",
+    measure: "Count each enrolled owner with one verified use of the skill by day 90. Report missed follow-up, opt-outs, staff time and unresolved payroll separately. Keep business, household and nonprofit cohorts separate.",
+    decision: "Does added support improve skill use enough to justify the cost over coaching alone? Ask Frost what evidence and reporting protections it would need.",
     source: "https://www.frostbank.com/corporate-citizenship/Community-Service",
     evidence: "Frost · existing community programs",
     tool: "/planning?view=implementation",
@@ -48,18 +54,13 @@ export const settings = {
   },
   care: {
     label: "Primary care · follow-up",
-    goal: "A parent wants to complete a clinic-requested follow-up without repeating their story.",
-    asset:
-      "Keep clinical decisions, escalation and documentation with the treating practice. Use Her Health for preparation. Research participation requires separate approval.",
-    usual: "Use the clinic’s existing outreach and scheduling process.",
-    staff:
-      "A navigator checks barriers and confirms who is responsible for the next contact.",
-    added:
-      "Test whether returning a minimal service status to the existing queue saves re-entry and identifies unresolved needs.",
-    measure:
-      "Follow-up documented within the clinic-defined window over all eligible episodes. Measure staff minutes and patient understanding independently.",
-    decision:
-      "Can a practice improve follow-through without adding another inbox? Agree on the outcome with patients and staff.",
+    goal: "Danielle’s ride arrives at 9 a.m., when her follow-up visit starts. A later visit leaves her without a ride home. Who can call back before the ride leaves?",
+    asset: "Keep scheduling, clinical decisions and escalation with the practice. Her Health helps Danielle prepare questions. This fictional exercise has no chart connection or participating clinic.",
+    usual: "After a pregnancy affected by hypertension, Danielle asks to reschedule. A reading or a booking alone cannot confirm follow-up.",
+    staff: "With permission, a navigator checks both trips and agrees with the practice on who calls Danielle back. The treating team sets the follow-up window.",
+    added: "Test whether the existing team could see a missed callback in its usual queue and act sooner. Rehearse a minimal status return without adding a second inbox.",
+    measure: "Count documented follow-up within the practice-defined window for one eligible episode per person. Include every eligible person. Record unknowns, patient understanding, repeat calls and staff minutes separately.",
+    decision: "Would Danielle and the practice keep this step? What would a second site need to adapt? Research use and clinical deployment require separate approvals.",
     source: "https://magnuson.dartmouth.edu/diadh",
     evidence: "Dartmouth · digital health accelerator goals",
     tool: "https://herhealthmatters2.com",

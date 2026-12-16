@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { publicPanoramaHandoff } from "../lib/public-inquiry";
 
@@ -86,7 +86,7 @@ function selectedPassage() {
  *    public Council (no sign-in) and is honest about whether a model is on.
  *  - Listen: reads the page (or selected text) aloud with the device's voice.
  *  - Text size, high contrast, calmer motion and reading-friendly spacing.
- *  - Language: English / Español for Panorama, plus device translation.
+ *  - Language: English / Español for help controls and PanoramaHome.
  * Settings stay in this browser only. */
 type Prefs = {
   size: number;
@@ -166,8 +166,19 @@ export default function AccessDock() {
   const generation = useRef(0),
     reading = useRef(false),
     toggle = useRef<HTMLButtonElement>(null),
+    askButton = useRef<HTMLButtonElement>(null),
+    moreButton = useRef<HTMLButtonElement>(null),
+    optionsPanel = useRef<HTMLDivElement>(null),
     readerTitle = useRef<HTMLHeadingElement>(null);
   const publicPage = ["/", "/austin", "/council"].includes(pathname || "");
+  // Only PanoramaHome listens for panorama:lang and translates the main content.
+  const contentLang = pathname === "/" ? p.lang : "en";
+  const closePanel = useCallback(() => {
+    if (panel === "none") return;
+    const trigger = panel === "reader" ? toggle : panel === "ask" ? askButton : moreButton;
+    setPanel("none");
+    trigger.current?.focus();
+  }, [panel]);
   const r = readerCopy[p.lang];
   const prompt = r.instruction + "\n\n“" + passage.trim() + "”";
   function cancel() {
@@ -222,25 +233,24 @@ export default function AccessDock() {
     } catch {}
     const h = document.documentElement;
     h.style.fontSize = p.size + "%";
-    h.lang = p.lang;
+    h.lang = contentLang;
     h.dataset.contrast = p.contrast ? "high" : "";
     h.dataset.calm = p.calm ? "on" : "";
     h.dataset.spacing = p.spacing ? "on" : "";
     window.dispatchEvent(new CustomEvent("panorama:lang", { detail: p.lang }));
-  }, [p, ready]);
+  }, [p, ready, pathname, contentLang]);
   useEffect(() => {
-    if (panel === "ask") setTimeout(() => inputRef.current?.focus(), 50);
+    if (panel === "none") return;
+    if (panel === "ask") inputRef.current?.focus();
+    if (panel === "access") optionsPanel.current?.focus();
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setPanel("none");
-        if (panel === "reader") toggle.current?.focus();
-      }
+      if (e.key === "Escape" && !e.defaultPrevented && e.target instanceof Element && e.target.closest(".pw-dock")) closePanel();
     };
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
-  }, [panel]);
+  }, [panel, closePanel]);
   const t = T[p.lang];
-  const listen = (raw: string) => {
+  const listen = (raw: string, language = p.lang) => {
     stop();
     setMessage("");
     const text = raw.replace(/\s+/gu, " ").trim();
@@ -253,7 +263,7 @@ export default function AccessDock() {
       ?.getVoices?.()
       .find(
         (v) =>
-          v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === p.lang,
+          v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === language,
       );
     if (!voice || typeof SpeechSynthesisUtterance === "undefined") {
       setMessage(r.unavailable);
@@ -328,13 +338,13 @@ export default function AccessDock() {
   return (
     <>
       {!hasJourneySkip && (
-        <a className="pw-skip" href="#main-content">
+        <a lang={p.lang} className="pw-skip" href="#main-content">
           {p.lang === "es"
             ? "Saltar al contenido principal"
             : "Skip to main content"}
         </a>
       )}
-      <div className="pw-dock" role="region" aria-label={t.dock}>
+      <div lang={p.lang} className="pw-dock" role="region" aria-label={t.dock}>
         {panel === "ask" && (
           <form
             className="pw-dock-panel"
@@ -352,7 +362,7 @@ export default function AccessDock() {
               aria-label={t.askTitle}
             />
             <div className="pw-dock-row">
-              <button type="button" onClick={() => setPanel("none")}>
+              <button type="button" onClick={closePanel}>
                 {t.close}
               </button>
               <button type="submit" className="pw-next">
@@ -362,7 +372,7 @@ export default function AccessDock() {
           </form>
         )}
         {panel === "access" && (
-          <div className="pw-dock-panel" role="group" aria-label={t.more}>
+          <div className="pw-dock-panel" role="group" ref={optionsPanel} tabIndex={-1} aria-label={t.more}>
             <div className="pw-dock-row">
               <span>{t.text}</span>
               <button
@@ -411,15 +421,18 @@ export default function AccessDock() {
                   setP((x) => ({ ...x, lang: e.target.value as Prefs["lang"] }))
                 }
               >
-                <option value="en">English</option>
-                <option value="es">Español</option>
+                <option lang="en" value="en">English</option>
+                <option lang="es" value="es">Español</option>
               </select>
             </label>
+            {p.lang !== contentLang && (
+              <p role="status">Los controles están en español. El contenido principal y su lectura siguen en inglés.</p>
+            )}
             <div className="pw-dock-row">
               <button type="button" onClick={() => setP(DEFAULT)}>
                 {t.reset}
               </button>
-              <button type="button" onClick={() => setPanel("none")}>
+              <button type="button" onClick={closePanel}>
                 {t.close}
               </button>
             </div>
@@ -463,13 +476,13 @@ export default function AccessDock() {
                   <button
                     type="button"
                     onClick={() =>
-                      listen(document.querySelector("main")?.innerText || "")
+                      listen(document.querySelector("main")?.innerText || "", contentLang)
                     }
                   >
                     {r.read}
                   </button>
                   {passage.trim() && (
-                    <button type="button" onClick={() => listen(passage)}>
+                    <button type="button" onClick={() => listen(passage, contentLang)}>
                       {r.selection}
                     </button>
                   )}
@@ -477,10 +490,7 @@ export default function AccessDock() {
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setPanel("none");
-                  toggle.current?.focus();
-                }}
+                onClick={closePanel}
               >
                 {t.close}
               </button>
@@ -540,6 +550,7 @@ export default function AccessDock() {
           <button
             type="button"
             className="pw-dock-ai"
+            ref={askButton}
             aria-expanded={panel === "ask"}
             onClick={() => setPanel(panel === "ask" ? "none" : "ask")}
           >
@@ -550,12 +561,13 @@ export default function AccessDock() {
             ref={toggle}
             aria-expanded={panel === "reader"}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setPanel(panel === "reader" ? "none" : "reader")}
+            onClick={() => panel === "reader" ? closePanel() : setPanel("reader")}
           >
             🔊 {t.listen}
           </button>
           <button
             type="button"
+            ref={moreButton}
             aria-expanded={panel === "access"}
             aria-label={t.more}
             onClick={() => setPanel(panel === "access" ? "none" : "access")}
