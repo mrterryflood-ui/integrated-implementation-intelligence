@@ -28,7 +28,7 @@ export const settings = {
     staff: "Using existing tools, a navigator checks both schedules with Maya, agrees on a callback and checks a backup pickup option if the trip fails.",
     added: "With the same staff and checks, compare one Panorama plan showing the owner, agreed callback and fallback. Can Maya flag a missed callback without repeating her story?",
     measure:
-      "Over 30 days, count days with both a completed shift and on-time pickup out of all planned shift days. Track missing reports, repeat contacts and staff minutes separately. For the people comparison, agree on a target share of days first. Count each person meeting it once.",
+      "For the comparison, count each person once if they work the planned shift and make pickup on one designated day. Separately, over 30 days, count days with both a completed shift and on-time pickup out of all planned shift days. Track missing reports, repeat contacts and staff minutes separately.",
     decision:
       "Which anonymous recurring patterns should residents and the City use to decide whether to adjust service hours?",
     source: "https://www.austintexas.gov/equity-inclusion/economic-mobility",

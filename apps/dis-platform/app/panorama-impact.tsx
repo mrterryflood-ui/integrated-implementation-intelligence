@@ -50,7 +50,7 @@ const managerCases = {
   learning: {
     mission: "Help Frost and its community partners learn whether financial education changes decisions in time.",
     why: "Payroll comes five days before Elena’s customer pays. A missed coaching call leaves less time to act.",
-    response: "With permission, the coach calls again. Elena uses her forecast and requests earlier payment. The customer declines. By day 90 the coach verifies forecast use with Elena. Payroll remains unresolved. The fictional comparison cannot justify a separate $5,000 per seat proposal.",
+    response: "With permission, the coach calls again. Elena uses her forecast and requests earlier payment. The customer declines. By day 90 the coach verifies forecast use with Elena. Payroll remains unresolved. The full $500,000 proposal averages $5,000 per seat across 100 seats. The fictional comparison cannot justify that budget.",
     gain: "The owner gets another chance to act. The sponsor sees verified skill use and unresolved needs in approved group totals, without account balances.",
     decision: "Ask the seminar lead and a coach to rehearse one missed call and define acceptable evidence of action by day 90.",
     budget: "Frost could consider a 12-month, $500,000 program after design review. This illustration tests only the extra support. It cannot establish a return on the full proposal.",
@@ -287,6 +287,9 @@ function ImpactPlan({
       [plan.goal, plan.added, plan.decision, "Name a budget owner and verify the cost of continuing the current process."]),
     "Rehearsal only. No funding, delivery or endorsement is confirmed.",
     "Proposed lead: " + (owner.trim() || "unassigned") + ". Review: " + (due || "unscheduled") + ".",
+    "Rehearsal · " + history.map((k) => actions[k]).join(" → "),
+    rehearsal[status].text,
+    "Outcome definition · " + (plan.measure.trim() || "Agree on a measure before using these figures."),
     "Illustration only. Compare the same staff with and without Panorama.",
     ...(increment ? [
       "Of " + eligible + " people per option, " + rows[1].count + " with staff alone and " + rows[2].count + " with Panorama meet the goal" +
