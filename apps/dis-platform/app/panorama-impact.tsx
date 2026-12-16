@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   PANORAMA_STAKEHOLDERS,
   COUNCIL_JOURNEYS,
@@ -145,11 +145,19 @@ function ImpactPlan({
   const [choice, setChoice] = useState<Setting>(setting),
     [selectedStory, chooseStory] = useState(story);
   const [notes, setNotes] = useState("");
+  // Focus the new heading at commit. A deferred frame can steal focus
+  // from someone who has already moved to the first field.
+  const previousStep = useRef(step);
+  useLayoutEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    heading.current?.focus();
+  }, [step]);
   const jump = (i: number) => {
     setStep(i);
     setNotice("");
     setConsent(false);
-    requestAnimationFrame(() => heading.current?.focus());
+    if (i === step) heading.current?.focus();
   };
   function change(id: Setting, s: string, q = "") {
     const p = fromSetting(id, s);

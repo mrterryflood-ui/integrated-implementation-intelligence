@@ -189,6 +189,19 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     await worksheet.getByRole('slider').fill('75');
     await worksheet.getByText(/1 of 4 options reach 75/).waitFor();
     assert(await worksheet.getByRole('button',{name:'Print journey poster'}).isDisabled());
+    // A fast keyboard user can reach the first field before the next paint.
+    // React commits the step change in a microtask after this discrete event.
+    const focusKept=await worksheet.getByRole('button',{name:'5. Value',exact:true}).evaluate(async button=>{
+      const root=button.closest('#compare-support');
+      button.click();
+      await Promise.resolve();
+      const input=root.querySelector('input[inputmode="numeric"]');
+      if(!input||document.activeElement!==root.querySelector('h2'))return false;
+      input.focus();
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      return document.activeElement===input&&input.value==='100';
+    });
+    assert(focusKept,'Value heading should announce the step without taking focus back from the first field');
     await button('1. Goal');
     await worksheet.getByLabel('Choose a starting point').selectOption('custom');
     await button('Load selected example');
