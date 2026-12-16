@@ -39,7 +39,7 @@ export default function EvidenceDesk({
     [message, announce] = useState(""),
     [check, setCheck] = useState("");
   const [selected, select] = useState<string[]>([]);
-  function setTopic(next:string){
+  function setTopic(next: string) {
     setAllowed(false);
     setPublicTerm("");
     announce("");
@@ -97,7 +97,9 @@ export default function EvidenceDesk({
     chosen,
     ...selected,
     selected.length
-      ? "Retrieved " + feed?.checkedAt + ". Verify publication dates before use."
+      ? "Retrieved " +
+        feed?.checkedAt +
+        ". Verify publication dates before use."
       : "",
     note ? "Working interpretation and next check · " + note : "",
   ]
@@ -226,7 +228,10 @@ export default function EvidenceDesk({
       ) : (
         <>
           {clue && (
-            <section aria-label="Connections to verify" lang={clue.question.startsWith("¿")?"es":"en"}>
+            <section
+              aria-label="Connections to verify"
+              lang={clue.question.startsWith("¿") ? "es" : "en"}
+            >
               <h3>{clue.title}</h3>
               <p>{clue.explanation}</p>
               <strong>{clue.conflict}</strong>
@@ -251,7 +256,13 @@ export default function EvidenceDesk({
                       pick("");
                       setNote("");
                       select([]);
-                    } else {pick(p.next);setAllowed(false);setPublicTerm("");setNote("");select([]);}
+                    } else {
+                      pick(p.next);
+                      setAllowed(false);
+                      setPublicTerm("");
+                      setNote("");
+                      select([]);
+                    }
                     setRelease("");
                   }}
                 >
@@ -351,6 +362,13 @@ export default function EvidenceDesk({
             </article>
           ))}
           <p>
+            <a
+              {...external}
+              href="https://www.nih.gov/news-events/news-releases"
+            >
+              NIH news releases
+            </a>
+            {" · "}
             <a {...external} href="https://www.cdc.gov/media/releases/">
               CDC releases
             </a>{" "}
