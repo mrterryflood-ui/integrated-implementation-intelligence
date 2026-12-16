@@ -6,6 +6,7 @@ import {
   type CouncilStakeholderId,
 } from "../lib/council-stakeholder-journeys";
 import {
+  decisionPrompt,
   actions,
   advance,
   alternatives,
@@ -154,6 +155,7 @@ function ImpactPlan({
     setHouse(s);
     setChoice(id);
     chooseStory(s);
+    setAnswers({});
     setPlan({ ...p, goal: q || p.goal });
     setRisks(q ? suggest(q).risks : [...settings[id].risks]);
     setHistory(["start"]);
@@ -199,7 +201,19 @@ function ImpactPlan({
     "Comparison unavailable. Supply a positive eligible count and four nonnegative costs and whole outcome counts within that population. Leave monetary benefit blank if unknown.",
   ];
   const active = selectSupport(lead);
-  const human = COUNCIL_JOURNEYS.find((j) => j.id === house);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  function invalidate() {
+    setHistory(["start"]);
+    setAnswers({});
+    setOwner("");
+    setDue("");
+    setRows(blank());
+    setValue("");
+    setEligible("");
+    setBasis("");
+    setNotes("");
+    setNotice("Changed goal or outcome. Recheck assumptions, people, barriers and costs. Previous responses and rehearsal cleared.");
+  }
   const connection =
     setting === "austin" && austin
       ? [...priorities, tract ? "Tract context only · " + tract : ""]
@@ -226,7 +240,7 @@ function ImpactPlan({
     "Perspectives",
     ...roles.map((id) => {
       const { role: r, detail: d } = selectSupport(id);
-      return [r.label, r.authority, r.contribution, d.measure].join(" — ");
+      return [r.label, decisionPrompt(setting, id, house), answers[id] || "Role and action unconfirmed", r.authority, r.contribution, d.measure].join(" — ");
     }),
     "Possible chains, not predictions",
     ...risks.map((k) => barriers[k].join(" → ")),
@@ -399,7 +413,8 @@ function ImpactPlan({
             </button>
           )}
           <h3>{plan.label}</h3>
-          {field(labels.goal, plan.goal, (v) => setPlan({ ...plan, goal: v }))}
+          <p>Editing the goal clears role responses, owner, rehearsal and cost estimates.</p>
+          {field(labels.goal, plan.goal, (v) => { invalidate(); setPlan({ ...plan, goal: v }); })}
           {restricted ? (
             <p role="alert">
               {guidance.route.message} Use the public help path for immediate
@@ -471,10 +486,10 @@ function ImpactPlan({
             </select>
           </label>
           <p aria-live="polite">
-            {setting === "story" && human
-              ? active.role.questions[human.id]
-              : active.role.decision}
+            {decisionPrompt(setting, lead, house)}
           </p>
+          <p>Include this role only if relevant and wanted. You can record why a role should stay out.</p>
+          {field("What does this person or team need, what can they do, and how will they know it helped?", answers[lead] || "", (v) => setAnswers({ ...answers, [lead]: v }))}
           <p>{active.role.contribution}</p>
           <p>
             <strong>Decision boundary</strong> — {active.role.authority}
@@ -494,7 +509,10 @@ function ImpactPlan({
                 {id !== lead && (
                   <button
                     type="button"
-                    onClick={() => setRoles(roles.filter((v) => v !== id))}
+                    onClick={() => {
+                      setRoles(roles.filter((v) => v !== id));
+                      setAnswers({ ...answers, [id]: "" });
+                    }}
                   >
                     Remove {r.label}
                   </button>
@@ -621,9 +639,14 @@ function ImpactPlan({
       )}
       {step === 4 && (
         <>
-          {field(labels.measure, plan.measure, (v) =>
-            setPlan({ ...plan, measure: v }),
-          )}
+          <p>Changing the outcome clears the cost comparison.</p>
+          {field(labels.measure, plan.measure, (v) => {
+            setRows(blank());
+            setValue("");
+            setEligible("");
+            setBasis("");
+            setPlan({ ...plan, measure: v });
+          })}
           <p>
             Use the same eligible group, time window and outcome for every row.
             Count at most one outcome per person. Include setup, staff, support

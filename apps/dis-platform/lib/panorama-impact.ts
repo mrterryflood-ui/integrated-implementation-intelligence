@@ -275,3 +275,41 @@ export function compare(inputs: Estimate[], eligible: string, value: string) {
     };
   });
 }
+
+// Involvement is conditional. A perspective never implies a referral or access.
+const decisions: Record<CouncilStakeholderId, [string, string, string]> = {
+  family: ["Which shift and pickup times must both work for you?", "What one practical change would you choose after class?", "How would you like the practice to reach you if the visit falls through?"],
+  care: ["If a visit conflicts with pickup, which alternative can the team offer?", "If requested, can care scheduling protect time for learning?", "Who checks that the parent received and understood the next step?"],
+  research: ["Could a timetable change explain higher shift attendance?", "How will we separate coaching effects from software effects?", "How will we distinguish an undocumented visit from a missed one?"],
+  implementation: ["Which dispatch or pickup check can replace a repeat call?", "Who owns the check-in after the facilitator leaves?", "Which existing queue can receive status without double entry?"],
+  hospital: ["Could a discharge schedule strand a caregiver after pickup closes?", "Can existing community education support a voluntary class?", "Which team owns an unanswered transfer back to primary care?"],
+  community: ["Can a provider hold a place until the return ride is confirmed?", "How many learners can coaches call back in their preferred language?", "Can the partner return a minimal status before the practice deadline?"],
+  payer: ["Is a proposed ride actually covered for this purpose?", "Is an education benefit relevant and confirmed before suggesting it?", "Which follow-up costs remain with the family after coverage?"],
+  policy: ["Which service hours repeatedly conflict with shift work?", "Does a documentation rule prevent participation without a bank account?", "Which rule creates repeat intake between settings?"],
+  funder: ["Would funding extended pickup hours solve more missed shifts?", "How many additional actions justify renewal beyond coaching alone?", "Can the practice sustain follow-up after pilot support ends?"],
+  "school-employer": ["Could flexible start times make the return trip feasible?", "Can a learner attend without losing wages or coursework?", "Can the parent protect time for a visit without sharing a diagnosis?"],
+  veterans: ["If requested, can an eligible veteran use a local mobility service?", "Which voluntary transition benefit fits the learner’s chosen skill?", "Who confirms a requested transfer between veteran and community care?"],
+  chw: ["Can you verify both legs of the trip before Maya leaves?", "What would make the first action possible without a smartphone?", "Who will try the agreed alternate channel after a missed call?"],
+  "primary-care": ["If relevant, can a visit move without disrupting work or pickup?", "Would the learner welcome an education resource outside the visit?", "Who reviews an unresolved follow-up within the clinic’s window?"],
+  specialist: ["If needed, can specialty scheduling accommodate travel time?", "Is there any requested specialty role in this class at all?", "How does the referring team learn whether the consult occurred?"],
+  nursing: ["If care is involved, is the return schedule understood?", "If invited, can teaching use the learner’s preferred format?", "How will the parent explain the plan back in their own words?"],
+  dentist: ["If dental care is requested, is the last trip home feasible?", "Did the learner request help understanding a dental estimate?", "If a dental concern was raised, who confirms connection?"],
+  vision: ["Can Maya read the route and pickup details in her chosen format?", "Can the workbook be used at high magnification?", "Can the parent access the follow-up instructions in a usable format?"],
+  pharmacist: ["If requested, can collection fit around the final bus?", "Is help understanding a medicine expense actually wanted?", "Who receives an unresolved access question from the pharmacy?"],
+  rehab: ["If relevant, can the full trip accommodate mobility needs?", "Does the class format support requested participation breaks?", "If therapy is indicated, who checks that the site is accessible?"],
+  "home-health": ["If already arranged, does the home visit fit the work schedule?", "Is a home-based learning accommodation wanted without involving care staff?", "Can the agency accept a requested visit within the agreed window?"],
+  behavioral: ["Would Maya like support with stress from repeated missed connections?", "Does the learner want a private alternative to discussing finances in class?", "If support is requested, who checks that contact was welcome?"],
+  "social-worker": ["Which childcare backup is both affordable and acceptable?", "Would benefits navigation help the chosen action without sharing balances?", "Who can resolve a requested childcare barrier before the visit?"],
+  transport: ["Can the return route reach pickup even with a missed transfer?", "Will the last bus run after the seminar ends?", "Who confirms the ride home if the appointment runs late?"],
+  school: ["Can the authorized pickup arrangement work after a delay?", "Can a learner complete the activity without internet at home?", "How can a child’s routine continue during the parent’s visit?"],
+  employer: ["Would a different shift start remove the conflict?", "Can paid learning time be offered without collecting financial details?", "Can requested leave be arranged with minimum disclosure?"],
+  technology: ["How will a stale route update be detected before departure?", "Can a sponsor see aggregate results without seeing learner records?", "How will duplicate or late status messages be reconciled?"],
+  "public-health": ["Do repeated travel barriers cluster without identifying households?", "Which language group is missing from the follow-up denominator?", "Whose follow-up worsened despite better overall completion?"],
+  other: ["What local authority can resolve the timing conflict?", "What responsibility do you have after the seminar?", "Which part of continuity can you verify with permission?"],
+};
+export function decisionPrompt(setting: Setting, id: CouncilStakeholderId, house: string) {
+  const role = selectSupport(id).role;
+  if (setting === "story") return role.questions[(findCouncilJourney(house) ?? COUNCIL_JOURNEYS[0]).id];
+  if (setting === "custom") return role.decision;
+  return decisions[id][setting === "austin" ? 0 : setting === "learning" ? 1 : 2];
+}

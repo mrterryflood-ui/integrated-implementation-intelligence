@@ -6,6 +6,7 @@ import {
 } from "../lib/council-stakeholder-journeys";
 import {
   advance,
+  decisionPrompt,
   compare,
   interactions,
   selectSupport,
@@ -76,4 +77,11 @@ test("staff comparator isolates technology and ignores the ideal for attribution
   assert.equal(compare(rows, "100", "10")![1].per, null);
   rows[2].count = "";
   assert.equal(compare(rows, "100", "10"), null);
+});
+test("each perspective faces a different local decision in each institution", () => {
+  const prompts = PANORAMA_STAKEHOLDERS.flatMap(({ id }) =>
+    (["austin", "learning", "care"] as const).map((s) => decisionPrompt(s, id, "marcus")),
+  );
+  assert.equal(new Set(prompts).size, 84);
+  assert.ok(prompts.every((p) => p.endsWith("?")));
 });
