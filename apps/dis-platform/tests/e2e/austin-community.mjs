@@ -20,6 +20,30 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   assert.equal((await page.goto(base+'/austin'))?.status(),200);
   assert.match(await page.title(),/Austin/i);
   await page.getByRole('heading',{name:'Every part of a life is connected.'}).waitFor();
+  // A translated dock is not a translation of Austin's English main text.
+  const dock=page.locator('.pw-dock');
+  const more=dock.getByRole('button',{name:'More options'});
+  const focused=locator=>locator.evaluate(el=>document.activeElement===el);
+  await more.press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.matches('.pw-dock [role=group]'));
+  await dock.getByRole('combobox',{name:'Language'}).selectOption('es');
+  await dock.getByText(/Los controles están en español/).waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert.equal(await dock.getAttribute('lang'),'es');
+  assert.equal(await page.getByRole('heading',{name:'Every part of a life is connected.'}).isVisible(),true);
+  await dock.getByRole('button',{name:'Cerrar'}).press('Enter');
+  const mas=dock.getByRole('button',{name:'Más opciones'});
+  assert.ok(await focused(mas));
+  await mas.press('Enter');
+  await dock.getByRole('combobox',{name:'Idioma'}).selectOption('en');
+  await dock.getByRole('button',{name:'Close'}).press('Escape');
+  assert.ok(await focused(more));
+  for(const name of [/Ask AI/,/Listen/]){
+   const trigger=dock.getByRole('button',{name});
+   await trigger.press('Enter');
+   await dock.getByRole('button',{name:'Close'}).press('Enter');
+   assert.ok(await focused(trigger));
+  }
   const photo=page.locator('.austin-hero-photo img');
   await photo.waitFor({state:'visible'});
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-hero-photo img');return img?.complete&&img?.naturalWidth>0;});
