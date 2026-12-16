@@ -8,19 +8,29 @@ import {
 import { CHANNELS } from "./panorama-channels";
 import { routeFirstContact } from "./panorama-first-contact";
 
+export function followupWarning(owner: string, due: string) {
+  const missing = [
+    !owner.trim() && "a proposed responsible role",
+    !due.trim() && "a review date",
+  ].filter(Boolean);
+  return missing.length
+    ? "Follow-up incomplete. Add " + missing.join(" and ") + " in Options. You can still explore this plan."
+    : "";
+}
+
 export const settings = {
   austin: {
     label: "Austin · getting to work",
-    goal: "Maya wants to keep her shift and collect Lucy on time.",
+    goal: "Maya wants to work her shift and collect Lucy on time. In this example her shift ends at 5:00 pm. A 45-minute trip puts her there at 5:45 pm, a 15-minute gap after the 5:30 pm pickup deadline.",
     asset:
-      "Keep the City’s mobility index, existing childcare providers and CapMetro trip planning. Tract estimates cannot establish Maya’s circumstances.",
-    usual: "Use the existing childcare and travel referrals.",
-    staff: "A navigator checks shift, pickup and return times together.",
-    added: "Keep one plan with a named fallback if the connection fails.",
+      "City Workforce Development and Childcare, Workforce Solutions Capital Area, Texas Child Care Connection and CapMetro are independent resources. Keep existing intake. No partnership is implied. The Austin Levers of Economic Mobility Index (LEMI) describes neighborhoods, not Maya’s circumstances.",
+    usual: "Maya gets childcare and transit referrals. Who checks whether the times fit?",
+    staff: "Using existing tools, a navigator checks both schedules with Maya, agrees on a callback and checks a backup pickup option if the trip fails.",
+    added: "With the same staff and checks, compare one Panorama plan showing the owner, agreed callback and fallback. Can Maya flag a missed callback without repeating her story?",
     measure:
-      "Shifts reached among planned shifts over 30 days, by voluntary report. Also count repeat contacts and staff minutes.",
+      "Over 30 days, count days with both a completed shift and on-time pickup out of all planned shift days. Track missing reports, repeat contacts and staff minutes separately. For the people comparison, agree on a target share of days first. Count each person meeting it once.",
     decision:
-      "Which schedule or service gap should the City and a resident advisor examine together?",
+      "Which anonymous recurring patterns should residents and the City use to decide whether to adjust service hours?",
     source: "https://www.austintexas.gov/equity-inclusion/economic-mobility",
     evidence: "City of Austin · economic mobility framework",
     tool: "/austin#austin-choices",

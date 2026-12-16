@@ -7,6 +7,7 @@ import {
 } from "../lib/council-stakeholder-journeys";
 import {
   decisionPrompt,
+  followupWarning,
   actions,
   advance,
   alternatives,
@@ -228,6 +229,7 @@ function ImpactPlan({
   const restricted = guidance && guidance.route.safety !== "routine";
   const contextChanged =
     !roles.includes(role) || others.some((r) => !roles.includes(r));
+  const warning = followupWarning(owner, due);
   const lines = [
     "PANORAMA • DECISION WORKSHEET",
     "Planning assumptions and fictional events only. No referral sent, permission granted, award, clinical action or measured effect.",
@@ -247,8 +249,9 @@ function ImpactPlan({
     ...risks.map((k) => barriers[k].join(" → ")),
     ...linked,
     "Other dependency · " + (concern || "Unknown"),
+    warning,
     "Proposed owner · " +
-      (owner || "Unassigned") +
+      (owner.trim() || "Unassigned") +
       " • Review by " +
       (due || "Unscheduled"),
     "Rehearsal · " + history.map((k) => actions[k]).join(" → "),
@@ -636,6 +639,9 @@ function ImpactPlan({
               />
             </label>
           </div>
+          <div role="status">
+            {warning && <p className="pi-goal"><strong>{warning}</strong></p>}
+          </div>
           <h3>Rehearse a handoff</h3>
           <p>Fictional sequence. No partner is contacted or monitored.</p>
           <p>{history.map((k) => actions[k]).join(" → ")}</p>
@@ -746,6 +752,7 @@ function ImpactPlan({
       {step === 5 && (
         <>
           <p>{plan.decision}</p>
+          {warning && <p className="pi-goal"><strong>{warning}</strong></p>}
           {field(
             "What will you test, when will you stop and who can challenge the result?",
             notes,
