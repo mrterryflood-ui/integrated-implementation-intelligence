@@ -152,3 +152,9 @@ export function readPublicPanoramaHandoff(fragment:string):{ok:true;question:str
   return checked.ok?{ok:true,question:checked.question,depth:COUNCIL_DEPTH_BY_LEVEL[input.level]}:{ok:false,message:checked.message};
  }catch{return invalid}
 }
+
+/** Offer a choice without assigning a location, sending a question or persisting consent. */
+export function offersAustinConfirmation(question:string):boolean{
+ return publicTransitGuidance(question)==="LOCAL_UNCONFIRMED" &&
+   /\baustin\b(?=\s*(?:[.?!]|$|today\b|tomorrow\b|tonight\b|to\b|for\b|on\b|at\b|by\b|this\b|next\b))/i.test(question);
+}

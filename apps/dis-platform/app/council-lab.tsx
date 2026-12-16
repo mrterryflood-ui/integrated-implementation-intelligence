@@ -1,5 +1,5 @@
 "use client";
-import {publicQuestion,publicInquiryCapacity,publicInquiryIntent,publicTransitGuidance,PANORAMA_INQUIRY_PREFIX,readPublicPanoramaHandoff} from "../lib/public-inquiry";
+import {offersAustinConfirmation,publicQuestion,publicInquiryCapacity,publicInquiryIntent,publicTransitGuidance,PANORAMA_INQUIRY_PREFIX,readPublicPanoramaHandoff} from "../lib/public-inquiry";
 import {readPublicInquiryConfiguration,type PublicInquiryConfiguration} from "../lib/public-review-providers";
 import {DISCIPLINE_ASSURANCE_PROFILES,buildDisciplineAssurancePlan} from "../lib/consultation-focus";
 import CouncilReadiness from './council-readiness';
@@ -258,15 +258,11 @@ export default function CouncilLab({privateReady=false,authenticated=false,publi
  const citedSources = result?.sources?.filter(source => citedIds.has(source.id)) || [];
  const otherSources = result?.sources?.filter(source => !citedIds.has(source.id)) || [];
  return <section id="council" className="lab-section"><div className="section-heading"><span className="eyebrow">PANORAMA · THE COUNCIL STUDIO</span><h2>One question. Many ways to see it.</h2><p>Start with the decision and the people affected. Public exploration offers sources and at most one model review. An authenticated multi-model Council adds separately executed analyses and challenge; its execution record shows what actually ran.</p></div><div className="lab-card"><details className="selection-help"><summary>Follow a household and see what the Council could do for your role</summary><CouncilStakeholderGuide currentQuestion={prompt} disabled={loading} onUseQuestion={question=>{setPrompt(question);setSavedCase("");setSaveMessage("");requestAnimationFrame(()=>{const field=document.getElementById("mission");field?.focus();field?.scrollIntoView({behavior:"instant",block:"center"});});}}/></details><div className="lab-top"><div><span className="step-label">01 / THE MISSION</span><label htmlFor="mission">What are you trying to understand, decide, or improve?</label></div><span className="lab-note">No question is too small.</span></div><textarea id="mission" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={capacity.questionCharacters} placeholder="Describe a question, problem, opportunity or goal…"/>{!usePrivate&&<p className="truth-note" data-testid="public-source-intent">Source focus for this question: {publicSourceFocus}. The search may need a jurisdiction or return a specific limit when a suitable source is unavailable.</p>}
- {!usePrivate&&publicTransitGuidance(prompt)==="AUSTIN_TEXAS"&&
- <section aria-label="Transportation options">
- <h3>Planning a trip in Austin, Texas?</h3>
- <ol><li>Check <a href="https://www.capmetro.org/using-schedmap" target="_blank" rel="noopener noreferrer">CapMetro schedules and maps</a> for a route that fits both your arrival and return times.</li>
- <li>For an on-demand ride, check whether <a href="https://www.capmetro.org/pickup/" target="_blank" rel="noopener noreferrer">CapMetro Pickup</a> covers both ends of your trip during the hours you need.</li></ol>
- <p>Confirm cost and accessibility with the operator. No ride has been booked or confirmed.</p>
- <p><a href="/austin#austin-choices">Talk through Austin options</a> or <a href="/marketplace?category=community">explore other community resources</a>.</p>
- </section>}
- {!usePrivate&&publicTransitGuidance(prompt)==="LOCAL_UNCONFIRMED"&&<section aria-label="Transportation options"><h3>Find transportation that fits your location</h3><p>Specify the city and state where you need the ride, then confirm both ends of the trip, operating hours, cost and accessibility. For a US community, <a href="https://211.org/about-us/your-local-211" target="_blank" rel="noopener noreferrer">find local 211 navigation</a>. No local provider or ride has been verified.</p></section>}
+ {!usePrivate&&publicTransitGuidance(prompt)==="AUSTIN_TEXAS"&&<AustinTripOptions />}
+ {!usePrivate&&offersAustinConfirmation(prompt)&&
+ <details key={prompt}><summary>Do you mean Austin, Texas? Show local transit options</summary>
+ <AustinTripOptions /></details>}
+ {!usePrivate&&publicTransitGuidance(prompt)==="LOCAL_UNCONFIRMED"&&<section aria-label="Transportation options"><h3>Find transportation that fits your location</h3><p>{offersAustinConfirmation(prompt) ? "For another Austin, add the state to your question. Confirm" : "Specify the city and state where you need the ride, then confirm"} both ends of the trip, operating hours, cost and accessibility. For a US community, <a href="https://211.org/about-us/your-local-211" target="_blank" rel="noopener noreferrer">find local 211 navigation</a>. No local provider or ride has been verified.</p></section>}
  <div className="selection-mode" role="group" aria-label="Council selection">
  <button type="button" aria-pressed={selectionMode==="auto"} onClick={()=>{setSelectionMode("auto");setSoloMode(false)}}>Automatic selection</button>
  <button type="button" aria-pressed={selectionMode==="custom"} onClick={()=>{setSelectionMode("custom");setManual(true);setSoloMode(false)}}>Choose my council (optional)</button>
@@ -328,4 +324,14 @@ export default function CouncilLab({privateReady=false,authenticated=false,publi
  {!workspaceId&&<><label htmlFor="new-workspace" style={{display:"block",marginTop:12}}>New workspace name</label><input id="new-workspace" value={workspaceName} maxLength={120} onChange={e=>setWorkspaceName(e.target.value)} placeholder="My decision workspace"/></>}
  <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",marginTop:14}}><button type="button" disabled={saving} onClick={saveCurrentCase}>{saving?"Saving…":"Save plan and checkpoints"}</button>{savedCase&&<a style={{color:"#145b88",textDecoration:"underline"}} href={"/workspace/case?id="+encodeURIComponent(savedCase)}>Open my action plan →</a>}</div><p role="status">{saveMessage}</p><small>If your sign-in or saved workspace is unavailable, DIS will report that rather than claim success.</small></div>}
  <p className="truth-note">{result.assurance}</p></div>}</div></section>
+}
+
+function AustinTripOptions(){
+ return (<section aria-label="Transportation options">
+ <h3>Planning a trip in Austin, Texas?</h3>
+ <ol><li>Check <a href="https://www.capmetro.org/using-schedmap" target="_blank" rel="noopener noreferrer">CapMetro schedules and maps</a> for a route that fits both your arrival and return times.</li>
+ <li>For an on-demand ride, check whether <a href="https://www.capmetro.org/pickup/" target="_blank" rel="noopener noreferrer">CapMetro Pickup</a> covers both ends of your trip during the hours you need.</li></ol>
+ <p>Confirm cost and accessibility with the operator. No ride has been booked or confirmed.</p>
+ <p><a href="/austin#austin-choices">Talk through Austin options</a> or <a href="/marketplace?category=community">explore other community resources</a>.</p>
+ </section>);
 }
