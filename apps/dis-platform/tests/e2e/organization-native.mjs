@@ -416,7 +416,50 @@ try{
       await preparation.getByRole('button',{name:'Review as a new private draft'}).click();
       await page.getByRole('textbox',{name:'Report title'}).waitFor();
       assert.equal(await page.getByRole('textbox',{name:'Report title'}).inputValue(),'My Austin resource and follow-through plan');
-      const austinSaved=await organizationAction(page,'save-draft',200,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
+      // One interrupted private save must not destroy the prepared choices.
+      const interrupted=async route=>{
+        if(route.request().method()==='POST'&&route.request().postDataJSON()?.action==='save-draft'){
+          return route.fulfill({status:503,json:{error:'Synthetic private save interruption'}});
+        }
+        return route.fallback();
+      };
+      await page.route('**/api/organizations',interrupted);
+      await organizationAction(page,'save-draft',503,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
+      await page.unroute('**/api/organizations',interrupted);
+      assert.equal(new URL(page.url()).searchParams.get('austinDraft'),austinNonce);
+      assert(await page.evaluate(nonce=>!!sessionStorage.getItem('panorama.austin-plan.'+nonce),austinNonce));
+      await page.reload();
+      await preparation.getByText(/This week · No reply yet · I have a next step/).waitFor();
+      await preparation.getByRole('button',{name:'Review as a new private draft'}).click();
+      // Let the real server commit, then drop the acknowledgment.
+      let committedId;
+      const loseReceipt=async route=>{
+        if(route.request().method()!=='POST'||route.request().postDataJSON()?.action!=='save-draft')return route.fallback();
+        const response=await route.fetch();
+        assert.equal(response.status(),200);
+        committedId=(await response.json()).result.id;
+        return route.fulfill({status:503,json:{error:'Synthetic lost acknowledgment'}});
+      };
+      page.once('dialog',dialog=>dialog.accept());
+      await page.route('**/api/organizations',loseReceipt);
+      await organizationAction(page,'save-draft',503,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
+      await page.unroute('**/api/organizations',loseReceipt);
+      assert.ok(committedId);
+      await page.reload();
+      await preparation.getByRole('button',{name:'Review as a new private draft'}).click();
+      const beforeReconcile=requests.length;
+      const [verified]=await Promise.all([
+        page.waitForResponse(r=>new URL(r.url()).searchParams.get('recordId')===committedId&&r.request().method()==='GET'),
+        page.getByRole('button',{name:'Save private draft',exact:true}).click()
+      ]);
+      const austinSaved=(await verified.json()).record;
+      await page.getByText(/Confirmed your earlier private save/).waitFor();
+      assert.equal(requests.length,beforeReconcile);
+      await page.waitForFunction(()=>!new URL(location.href).searchParams.has('austinDraft'));
+      assert.equal(await page.evaluate(nonce=>Object.keys(sessionStorage).some(key=>key.startsWith('panorama.austin-plan.'+nonce)),austinNonce),false);
+      assert.equal(austinSaved.id,committedId);
+      assert.equal(austinSaved.version,1);
+      checks.push('austin_lost_ack_retry_returns_original_private_version');
       assert.equal(austinSaved.visibility,'private');assert.match(austinSaved.body.report.sections.gaps,/Transportation — Encountered a barrier/);
       assert.match(austinSaved.body.report.sections.gaps,/This week · No reply yet · I have a next step/);
       assert.match(austinSaved.body.report.sections.gaps,/Childcare and education — Waiting for a response/);
@@ -434,7 +477,7 @@ try{
         await resumedVoterPage.getByRole('button',{name:submission.title,exact:true}).waitFor();
         assert.equal(await resumedVoterPage.getByRole('button',{name:'My Austin resource and follow-through plan',exact:true}).count(),0);
       }finally{await resumedVoterContext.close();}
-      checks.push('austin_choices_enter_existing_private_versioned_plan_and_resume_after_reload','other_member_cannot_view_private_austin_plan');
+      checks.push('austin_interrupted_save_recovers_until_private_ack','austin_choices_enter_existing_private_versioned_plan_and_resume_after_reload','other_member_cannot_view_private_austin_plan');
       assert.deepEqual(clientErrors,[]);assert.deepEqual(serverErrors,[]);assert.deepEqual(outsideRequests,[]);assert.deepEqual(unexpected,[]);
       receipts.push({label,state:'PASSED',authBoundary,engine:'chromium',device:label==='mobile'?'Pixel 7 emulation':'desktop',checks,dimensions,screenshots,proposal:{id:edited.id,version:edited.version,digest:edited.digest},baseline:{id:baseline.id,version:baseline.version,digest:baseline.digest},clientErrors});
       console.log('PASS native '+label+': '+checks.length+' journey assertions');

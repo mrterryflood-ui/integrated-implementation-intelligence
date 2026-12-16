@@ -6,6 +6,8 @@ import {
 } from "../lib/council-stakeholder-journeys";
 import {
   advance,
+  followupWarning,
+  settings,
   decisionPrompt,
   compare,
   interactions,
@@ -84,4 +86,28 @@ test("each perspective faces a different local decision in each institution", ()
   );
   assert.equal(new Set(prompts).size, 84);
   assert.ok(prompts.every((p) => p.endsWith("?")));
+});
+
+test("Austin checks both commitments and preserves existing intake", () => {
+  const a = settings.austin;
+  assert.match(a.goal, /5:00 pm.*45-minute.*5:45 pm.*15-minute.*5:30 pm/);
+  for (const name of [
+    "City Workforce Development and Childcare",
+    "Workforce Solutions Capital Area",
+    "Texas Child Care Connection",
+    "CapMetro",
+    "LEMI",
+  ]) assert.ok(a.asset.includes(name));
+  assert.match(a.asset, /Keep existing intake.*No partnership/);
+  assert.match(a.added, /same staff.*owner.*callback.*fallback/);
+  assert.match(a.measure, /30 days.*completed shift and on-time pickup.*planned shift days/);
+  assert.match(a.measure, /repeat contacts and staff minutes/);
+  assert.match(a.decision, /anonymous recurring patterns.*service hours/);
+});
+
+test("a proposed handoff identifies missing follow-up fields without inventing an owner", () => {
+  assert.match(followupWarning("   ", ""), /responsible role and a review date/);
+  assert.match(followupWarning("Navigator", ""), /Add a review date in Options/);
+  assert.match(followupWarning("", "2027-01-14"), /Add a proposed responsible role in Options/);
+  assert.equal(followupWarning("Navigator", "2027-01-14"), "");
 });

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   PANORAMA_STAKEHOLDERS,
   COUNCIL_JOURNEYS,
@@ -7,6 +7,7 @@ import {
 } from "../lib/council-stakeholder-journeys";
 import {
   decisionPrompt,
+  followupWarning,
   actions,
   advance,
   alternatives,
@@ -36,6 +37,43 @@ const usd = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 2,
 });
+const managerCases = {
+  austin: {
+    mission: "Help Austin families use work and childcare opportunities on the same day.",
+    why: "The bus can run on time and still leave Maya 15 minutes late for pickup. A missed shift can cost her wages.",
+    response: "A navigator checks the whole trip and cost with Maya. If her employer cannot move the shift, the navigator calls Maya before the next shift and alerts the service lead if the backup fails.",
+    gain: "Maya protects working hours. Austin can investigate recurring service gaps without identifying families. Track fees and staff time separately from City savings.",
+    decision: "Invite one resident advisor and a City service lead to rehearse the missed pickup. Identify a return call that can replace a duplicate intake.",
+    budget: "A City program owner could price coordination against a schedule or capacity change. No funds requested for this rehearsal.",
+    unit: "working the shift and making pickup on the designated day",
+  },
+  learning: {
+    mission: "Help Frost and its community partners learn whether financial education changes decisions in time.",
+    why: "Payroll comes five days before Elena’s customer pays. A missed coaching call leaves less time to act.",
+    response: "With permission, the coach calls again. Elena uses her forecast and requests earlier payment. The customer declines. By day 90 the coach verifies forecast use with Elena. Payroll remains unresolved. The fictional comparison cannot justify a separate $5,000 per seat proposal.",
+    gain: "The owner gets another chance to act. The sponsor sees verified skill use and unresolved needs in approved group totals, without account balances.",
+    decision: "Ask the seminar lead and a coach to rehearse one missed call and define acceptable evidence of action by day 90.",
+    budget: "Frost could consider a 12-month, $500,000 program after design review. This illustration tests only the extra support. It cannot establish a return on the full proposal.",
+    unit: "using a skill within 90 days",
+  },
+  care: {
+    mission: "Help a practice translate a research finding into follow-up a parent can complete.",
+    why: "Danielle’s ride arrives when her visit starts. A later slot leaves her without a way home.",
+    response: "Her Health helps Danielle prepare. Ask the existing scheduling team to check both trips, confirm who calls back and ask Danielle what is still hard. If either trip fails, the navigator alerts the practice before its deadline. The practice owns clinical decisions and confirms attendance in its record. No chart exchange occurs here.",
+    gain: "The patient repeats less history if the handoff works. Test whether the practice gains timely follow-up without another inbox. Track staff minutes and understanding.",
+    decision: "Ask Dartmouth mentors for introductions to a patient advisor, a practice lead and a budget owner. Rehearse one missed visit using fictional data.",
+    budget: "A practice quality team could price a pilot after workflow and privacy review. No participating site, clinical integration or funding is assumed.",
+    unit: "completing follow-up within the practice window",
+  },
+};
+const illustrations = {
+  austin: { people: "100", costs: [100,200,300,400], counts: [40,60,70,90], unit: "15",
+    note: "Each person counts once for working the planned shift and making pickup on one designated day. Track the 30-day pattern separately." },
+  learning: { people: "25", costs: [1000,2000,3000,4000], counts: [5,10,15,20], unit: "250",
+    note: "Separate hypothetical groups of 25 owners. A verified action can leave payroll unresolved. These costs are independent of the proposed pilot budget." },
+  care: { people: "100", costs: [2000,2500,3000,3500], counts: [60,70,75,85], unit: "120",
+    note: "One episode per person. The practice sets the window. The assumed value per additional follow-up is not an observed saving." },
+};
 const blank = () => alternatives.map(() => ({ cost: "", count: "" }));
 const labels = {
   goal: "Whose goal is at stake and what should change?",
@@ -138,17 +176,25 @@ function ImpactPlan({
     [basis, setBasis] = useState("");
   const [notice, setNotice] = useState(""),
     [reviewed, setReviewed] = useState("");
-  const setConsent = (yes: boolean) => setReviewed(yes ? lines.join("\n") : "");
+  const setConsent = (yes: boolean) => setReviewed(yes ? JSON.stringify([lines, manager]) : "");
   const [source, setSource] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [choice, setChoice] = useState<Setting>(setting),
     [selectedStory, chooseStory] = useState(story);
   const [notes, setNotes] = useState("");
+  // Focus the new heading at commit. A deferred frame can steal focus
+  // from someone who has already moved to the first field.
+  const previousStep = useRef(step);
+  useLayoutEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    heading.current?.focus();
+  }, [step]);
   const jump = (i: number) => {
     setStep(i);
     setNotice("");
     setConsent(false);
-    requestAnimationFrame(() => heading.current?.focus());
+    if (i === step) heading.current?.focus();
   };
   function change(id: Setting, s: string, q = "") {
     const p = fromSetting(id, s);
@@ -177,6 +223,9 @@ function ImpactPlan({
   }
   const status = history[history.length - 1];
   const linked = interactions(risks);
+  const illustration =
+    (setting === "austin" || setting === "learning" || setting === "care") &&
+    keys.every(k => plan[k] === settings[setting][k]) ? illustrations[setting] : null;
   const summary = compare(rows, eligible, value);
   const costLines = summary?.map(
     (x) =>
@@ -228,6 +277,31 @@ function ImpactPlan({
   const restricted = guidance && guidance.route.safety !== "routine";
   const contextChanged =
     !roles.includes(role) || others.some((r) => !roles.includes(r));
+  const warning = followupWarning(owner, due);
+  const audience = illustration && (setting === "austin" || setting === "learning" || setting === "care")
+    ? managerCases[setting] : null;
+  const increment = summary?.[1];
+  const manager = [
+    "Panorama is web software for testing a handoff before buying a new service. One plan records the goal, proposed callback and fallback. This fictional exercise sends no requests.",
+    ...(audience ? [audience.mission, audience.why, audience.response, audience.gain, audience.decision, audience.budget] :
+      [plan.goal, plan.added, plan.decision, "Name a budget owner and verify the cost of continuing the current process."]),
+    "Rehearsal only. No funding, delivery or endorsement is confirmed.",
+    "Proposed lead: " + (owner.trim() || "unassigned") + ". Review: " + (due || "unscheduled") + ".",
+    "Illustration only. Compare the same staff with and without Panorama.",
+    ...(increment ? [
+      "Of " + eligible + " people per option, " + rows[1].count + " with staff alone and " + rows[2].count + " with Panorama meet the goal" +
+      (audience ? " of " + audience.unit : "") + ".",
+      "Change in cost: " + usd.format(increment.cost) + ". " +
+      (increment.extra <= 0 ? "No extra successes. Investigate before expanding." :
+       increment.cost > 0 && increment.per !== null ? "Break-even value per additional success: " + usd.format(increment.per) + "." :
+       "No added cost in this model. Verify workload and service quality."),
+      increment.net === null ? "No monetary return estimated." : "Modeled net value: " + usd.format(increment.net) +
+        " at " + usd.format(Number(value)) + " per outcome." + (increment.roi === null ? "" : " Incremental ROI " + increment.roi.toFixed(1) + "%."),
+      basis || "Value and cost assumptions still need independent verification.",
+    ] : ["No complete cost comparison yet. Use Value to test a gain, a loss and an unknown value."]),
+    "The local failure rate is unknown. Before a pilot, have finance and frontline staff set cost and time limits. Stop if either is exceeded or access worsens. Keep staff alone if equally effective and cheaper.",
+    notes.trim() || "Before scaling, agree on an outcome, a workload limit and a second site that can repeat the test.",
+  ];
   const lines = [
     "PANORAMA • DECISION WORKSHEET",
     "Planning assumptions and fictional events only. No referral sent, permission granted, award, clinical action or measured effect.",
@@ -247,8 +321,9 @@ function ImpactPlan({
     ...risks.map((k) => barriers[k].join(" → ")),
     ...linked,
     "Other dependency · " + (concern || "Unknown"),
+    warning,
     "Proposed owner · " +
-      (owner || "Unassigned") +
+      (owner.trim() || "Unassigned") +
       " • Review by " +
       (due || "Unscheduled"),
     "Rehearsal · " + history.map((k) => actions[k]).join(" → "),
@@ -272,15 +347,15 @@ function ImpactPlan({
     "Next test and stopping rule · " + (notes || "Unspecified"),
     "Review access, subgroup effects, staff burden and sustainability before expansion.",
   ];
-  const consent = reviewed === lines.join("\n");
-  function download() {
+  const consent = reviewed === JSON.stringify([lines, manager]);
+  function download(short = false) {
     if (!consent || restricted) return;
     const url = URL.createObjectURL(
-      new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" }),
+      new Blob([(short ? manager : lines).join("\n\n")], { type: "text/plain;charset=utf-8" }),
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Panorama-decision.txt";
+    a.download = short ? "Panorama-manager.txt" : "Panorama-decision.txt";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
@@ -636,6 +711,16 @@ function ImpactPlan({
               />
             </label>
           </div>
+          <div role="status">
+            {warning && <p className="pi-goal"><strong>{warning}</strong></p>}
+          </div>
+          {audience && (
+            <figure style={{margin:"1rem 0"}}>
+              <img src={setting === "care" ? "/panorama/decisions/care.svg" : setting === "learning" ? "/panorama/decisions/learning.svg" : "/panorama/decisions/austin.svg"} alt={audience.why + " " + audience.response}
+                style={{display:"block",width:"100%",maxWidth:"29rem",height:"auto",margin:"auto"}} />
+              <figcaption>One possible path. {audience.response}</figcaption>
+            </figure>
+          )}
           <h3>Rehearse a handoff</h3>
           <p>Fictional sequence. No partner is contacted or monitored.</p>
           <p>{history.map((k) => actions[k]).join(" → ")}</p>
@@ -671,6 +756,23 @@ function ImpactPlan({
             Count at most one outcome per person. Include setup, staff, support
             and technology costs. Empty means unknown.
           </p>
+          {illustration && (
+            <div>
+              <p>Fictional comparison. {illustration.note} Compare the same staff with and without Panorama.</p>
+              <button type="button"
+                disabled={Boolean(eligible || value || basis || rows.some(r => r.count || r.cost))}
+                onClick={() => {
+                  setEligible(illustration.people);
+                  setRows(illustration.costs.map((cost, i) => ({
+                    cost: String(cost), count: String(illustration.counts[i]),
+                  })));
+                  setValue(illustration.unit);
+                  setBasis("Fictional inputs only. " + illustration.note);
+                  setConsent(false);
+                }}>Load fictional costs and outcomes</button>
+              <p>Use an empty comparison to load the example. Change the assumed value or clear it to see what the numbers support.</p>
+            </div>
+          )}
           <label>
             Eligible people
             <input
@@ -745,7 +847,12 @@ function ImpactPlan({
       )}
       {step === 5 && (
         <>
-          <p>{plan.decision}</p>
+          <section aria-label="Manager briefing">
+            <h3>What should we do differently?</h3>
+            {manager.map((line,i) => <p key={i}>{line}</p>)}
+            <p>Could a colleague explain the benefit, cost and reason to stop without you?</p>
+          </section>
+          {warning && <p className="pi-goal"><strong>{warning}</strong></p>}
           {field(
             "What will you test, when will you stop and who can challenge the result?",
             notes,
@@ -755,6 +862,7 @@ function ImpactPlan({
             Check the exact text before downloading. Remove sensitive or
             identifying material. No file is shared automatically.
           </p>
+          <h3>Full worksheet</h3>
           <div className="pi-record">
             {lines.filter(Boolean).map((l, i) => (
               <p key={i}>{l}</p>
@@ -768,8 +876,11 @@ function ImpactPlan({
             />{" "}
             I reviewed this text for local download.
           </label>
-          <button type="button" disabled={!consent} onClick={download}>
+          <button type="button" disabled={!consent} onClick={() => download()}>
             Download decision worksheet
+          </button>
+          <button type="button" disabled={!consent || Boolean(restricted)} onClick={() => download(true)}>
+            Download manager brief
           </button>
           <JourneyVisual
             goal={plan.goal}

@@ -20,6 +20,30 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   assert.equal((await page.goto(base+'/austin'))?.status(),200);
   assert.match(await page.title(),/Austin/i);
   await page.getByRole('heading',{name:'Every part of a life is connected.'}).waitFor();
+  // A translated dock is not a translation of Austin's English main text.
+  const dock=page.locator('.pw-dock');
+  const more=dock.getByRole('button',{name:'More options'});
+  const focused=locator=>locator.evaluate(el=>document.activeElement===el);
+  await more.press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.matches('.pw-dock [role=group]'));
+  await dock.getByRole('combobox',{name:'Language'}).selectOption('es');
+  await dock.getByText(/Los controles están en español/).waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert.equal(await dock.getAttribute('lang'),'es');
+  assert.equal(await page.getByRole('heading',{name:'Every part of a life is connected.'}).isVisible(),true);
+  await dock.getByRole('button',{name:'Cerrar'}).press('Enter');
+  const mas=dock.getByRole('button',{name:'Más opciones'});
+  assert.ok(await focused(mas));
+  await mas.press('Enter');
+  await dock.getByRole('combobox',{name:'Idioma'}).selectOption('en');
+  await dock.getByRole('button',{name:'Close'}).press('Escape');
+  assert.ok(await focused(more));
+  for(const name of [/Ask AI/,/Listen/]){
+   const trigger=dock.getByRole('button',{name});
+   await trigger.press('Enter');
+   await dock.getByRole('button',{name:'Close'}).press('Enter');
+   assert.ok(await focused(trigger));
+  }
   const photo=page.locator('.austin-hero-photo img');
   await photo.waitFor({state:'visible'});
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-hero-photo img');return img?.complete&&img?.naturalWidth>0;});
@@ -189,6 +213,19 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     await worksheet.getByRole('slider').fill('75');
     await worksheet.getByText(/1 of 4 options reach 75/).waitFor();
     assert(await worksheet.getByRole('button',{name:'Print journey poster'}).isDisabled());
+    // A fast keyboard user can reach the first field before the next paint.
+    // React commits the step change in a microtask after this discrete event.
+    const focusKept=await worksheet.getByRole('button',{name:'5. Value',exact:true}).evaluate(async button=>{
+      const root=button.closest('#compare-support');
+      button.click();
+      await Promise.resolve();
+      const input=root.querySelector('input[inputmode="numeric"]');
+      if(!input||document.activeElement!==root.querySelector('h2'))return false;
+      input.focus();
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      return document.activeElement===input&&input.value==='100';
+    });
+    assert(focusKept,'Value heading should announce the step without taking focus back from the first field');
     await button('1. Goal');
     await worksheet.getByLabel('Choose a starting point').selectOption('custom');
     await button('Load selected example');
@@ -199,6 +236,23 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     assert(!(await worksheet.locator('.pi-record').innerText()).includes('ROI 50.0%'));
     await decisionPage.setViewportSize({width:320,height:720});
     assert(await worksheet.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+    for(const [scenario,name,roi,lower,loss] of [['learning','Elena','25.0','100','-50.0'],['care','Danielle','20.0','80','-20.0']]){
+      await button('1. Goal');
+      await worksheet.getByLabel('Choose a starting point').selectOption(scenario);
+      await button('Load selected example');
+      assert((await worksheet.getByLabel(/Whose goal/).inputValue()).includes(name));
+      await button('5. Value');
+      await button('Load fictional costs and outcomes');
+      await worksheet.getByText('ROI '+roi+'%',{exact:false}).first().waitFor();
+      assert(await worksheet.getByRole('button',{name:'Load fictional costs and outcomes'}).isDisabled());
+      await worksheet.getByLabel(/Optional monetary/).fill(lower);
+      await worksheet.getByText('ROI '+loss+'%',{exact:false}).first().waitFor();
+      await worksheet.getByLabel(/Optional monetary/).fill('');
+      await worksheet.getByText(/No monetary benefit entered/).first().waitFor();
+      await button('6. Review');
+      assert((await worksheet.locator('.pi-record').innerText()).includes('Fictional inputs only.'));
+      assert(await worksheet.getByRole('button',{name:'Download decision worksheet'}).isDisabled());
+    }
     let checks=0;
     await decisionPage.route('**/api/current-evidence*',route=>{
       checks++;
