@@ -15,7 +15,7 @@ import ReferralEvidence from './referral-evidence';
 import ImplementationEditor from './implementation-editor';
 import {emptyImplementationScience} from '../../lib/implementation-science';
 import {PLANNING_SCHEMA,PLANNING_SECTIONS,type PlanningReport,type SectionId} from '../../lib/planning-fields';
-import {claimAustinPreparation,isAustinPrivateReceipt,readAustinPlan,discardAustinPlan,austinPlanReport,describeCheck,relocationPlace,AUSTIN_PLAN_STATUSES,type AustinPlanChoice,type AustinRelocation} from '../../lib/austin-plan-handoff';
+import {reconcileAustinSave,claimAustinPreparation,isAustinPrivateReceipt,readAustinPlan,discardAustinPlan,austinPlanReport,describeCheck,relocationPlace,AUSTIN_PLAN_STATUSES,type AustinPlanChoice,type AustinRelocation} from '../../lib/austin-plan-handoff';
 import {usePanoramaSession} from '../panorama-session';
 const blank=():PlanningReport=>({schemaVersion:PLANNING_SCHEMA,title:'My planning contribution',sections:Object.fromEntries(PLANNING_SECTIONS.map(([key])=>[key,''])) as Record<SectionId,string>});
 const VIEWS=[['overview','My workspace',''],['contributions','Contributions & review',''],['coverage','My coverage follow-up',''],['meetings','Meetings & decisions','draft,submission,proposal,baseline,council'],['implementation','Implementation','draft,submission,proposal,baseline'],['knowledge','Ask our knowledge','proposal,baseline,evidence,council'],['connections','Connections',''],['plans','Plans & perspectives','draft,submission,proposal,baseline,council'],['work','Operations & measures','task'],['evidence','Research & receipts','evidence'],['people','People & expertise','capability'],['chat','Conversations',''],['files','Original documents',''],['governance','Governance & access','governance,decision']] as const;
@@ -160,7 +160,9 @@ export default function OrganizationTerminal({subject,displayName}:{subject:stri
  // Persist first. A later list refresh failure must not turn a successful
  // private save into an invitation to create a duplicate record.
  if(austinNonce){
-  const {result:saved}=await request('/api/organizations',{...payload,organizationId,austinPreparationId:austinNonce});
+  const recovered=await reconcileAustinSave(window.sessionStorage,austinNonce,subject,organizationId,editor,request,()=>confirm('The previous save has no confirmed record yet. A delayed save could still arrive. Check your private drafts first. Retry now?'));
+  if(current.current!==organizationId||currentSubject.current!==subject)return;
+  const saved=recovered||(await request('/api/organizations',{...payload,organizationId})).result;
   if(current.current!==organizationId||currentSubject.current!==subject)return;
   if(!isAustinPrivateReceipt(saved,subject,organizationId))throw Error('Private save could not be confirmed. Check your saved records before retrying.');
   setEditMeta(saved);setDetail(saved);setDirty(false);
@@ -169,7 +171,7 @@ export default function OrganizationTerminal({subject,displayName}:{subject:stri
    try{discardAustinPlan(window.sessionStorage,austinNonce);clearAustinUrl(austinNonce);setAustinPreparationNotice('');}
    catch{setAustinPreparationNotice('Saved privately. The browser could not clear the temporary copy. Close this tab when finished.');}
   }
-  setNotice('Saved private version '+saved.version+'. No referral was sent.');
+  setNotice(recovered?'Confirmed your earlier private save. No additional draft was created.':'Saved private version '+saved.version+'. No referral was sent.');
   try{await refresh();}catch{setNotice('Saved privately. Reload to refresh the list of records.');}
   return;
  }

@@ -440,13 +440,21 @@ try{
         committedId=(await response.json()).result.id;
         return route.fulfill({status:503,json:{error:'Synthetic lost acknowledgment'}});
       };
+      page.once('dialog',dialog=>dialog.accept());
       await page.route('**/api/organizations',loseReceipt);
       await organizationAction(page,'save-draft',503,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
       await page.unroute('**/api/organizations',loseReceipt);
       assert.ok(committedId);
       await page.reload();
       await preparation.getByRole('button',{name:'Review as a new private draft'}).click();
-      const austinSaved=await organizationAction(page,'save-draft',200,()=>page.getByRole('button',{name:'Save private draft',exact:true}).click());
+      const beforeReconcile=requests.length;
+      const [verified]=await Promise.all([
+        page.waitForResponse(r=>new URL(r.url()).searchParams.get('recordId')===committedId&&r.request().method()==='GET'),
+        page.getByRole('button',{name:'Save private draft',exact:true}).click()
+      ]);
+      const austinSaved=(await verified.json()).record;
+      await page.getByText(/Confirmed your earlier private save/).waitFor();
+      assert.equal(requests.length,beforeReconcile);
       await page.waitForFunction(()=>!new URL(location.href).searchParams.has('austinDraft'));
       assert.equal(await page.evaluate(nonce=>Object.keys(sessionStorage).some(key=>key.startsWith('panorama.austin-plan.'+nonce)),austinNonce),false);
       assert.equal(austinSaved.id,committedId);

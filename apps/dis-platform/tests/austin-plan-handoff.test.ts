@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {claimAustinPreparation,isAustinPrivateReceipt,austinHandoffChoices,austinPlanReport,readAustinPlan,writeAustinPlan,discardAustinPlan,AUSTIN_PLAN_PREFIX,AUSTIN_PLAN_TTL} from '../lib/austin-plan-handoff';
+import {reconcileAustinSave,claimAustinPreparation,isAustinPrivateReceipt,austinHandoffChoices,austinPlanReport,readAustinPlan,writeAustinPlan,discardAustinPlan,AUSTIN_PLAN_PREFIX,AUSTIN_PLAN_TTL} from '../lib/austin-plan-handoff';
 import {planningReturnPath} from '../lib/planning-navigation';
 const nonce='6fbb0b34-45ab-49de-a89f-a09531db7e44';
 function storage(){const data=new Map<string,string>();return {get length(){return data.size;},key:(i:number)=>[...data.keys()][i]??null,getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);},removeItem:(k:string)=>{data.delete(k);}}}
@@ -86,4 +86,25 @@ test('only this person’s acknowledged private draft in this workspace can rele
   assert.equal(accepted({...receipt,...patch}),false);
  }
  for(const missing of [null,undefined,{},'OK'])assert.equal(accepted(missing),false);
+});
+
+test('Austin interrupted save reconciles an exact new private draft and rejects ambiguous or mismatched records',async()=>{
+ const store=storage(),subject='owner',org='workspace',report=austinPlanReport(austinHandoffChoices(['Transportation'],{}));
+ const row={kind:'draft',visibility:'private',owner_subject:subject,title:report.title,id:'87ca45aa-32a4-42ed-928d-33ac69a83dd0',version:1,digest:'digest'};
+ const saved={...row,organization_id:org,body:{report,baseBaselineId:null,baseReference:null,originalUploadId:null}};
+ const records:typeof row[]=[];let role='contributor',record=saved;
+ const read=async(url:string)=>url.includes('recordId=')?{record}:{organization:{id:org},me:{subject_id:subject,role},records,nextCursor:null};
+ const check=(approve=false)=>reconcileAustinSave(store,nonce,subject,org,report,read,()=>approve);
+ assert.equal(await check(),null);
+ assert.ok(!store.getItem(AUSTIN_PLAN_PREFIX+nonce+'.pending')!.includes(report.title));
+ await assert.rejects(check(),/Unable to reconcile/);
+ assert.equal(await check(true),null);
+ records.push(row);
+ assert.equal(await check(),saved);
+ role='viewer';await assert.rejects(check());role='contributor';
+ record={...saved,owner_subject:'another'};await assert.rejects(check());
+ record={...saved,body:{...saved.body,report:{...report,title:'Other'}}};await assert.rejects(check());
+ record=saved;records.push({...row,id:'42ec45aa-32a4-42ed-928d-33ac69a83dd1'});await assert.rejects(check());
+ await assert.rejects(reconcileAustinSave(store,nonce,subject,'other-org',report,read,()=>true));
+ discardAustinPlan(store,nonce);assert.equal(store.length,0);
 });

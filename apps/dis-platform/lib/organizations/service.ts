@@ -174,19 +174,6 @@ export async function actOnOrganization(db:Queryable,actor:string,input:any){
  if(input.action==='save-draft'){
   const report=normalizeReport(input.report);await checkedImplementationReferences(db,orgId,report);let originalUploadId:string|null=null;
   if(input.originalUploadId){originalUploadId=uuid(input.originalUploadId);const upload=(await db.query("SELECT id FROM dis_organization_uploads WHERE id=$1 AND organization_id=$2 AND owner_subject=$3 AND status='ARCHIVED'",[originalUploadId,orgId,actor])).rows[0];if(!upload)throw new OrganizationError('Original upload is not available',404);}
-  // The existing organization transaction lock serializes first-save retries.
-  // Store an owner-scoped digest, never the browser's preparation nonce.
-  if(input.austinPreparationId!==undefined){
-   if(input.id||input.baseBaselineId||input.baseReference)throw new OrganizationError('An Austin preparation can only create a new private draft.');
-   const austinPreparationDigest=digest(['austin-preparation-v1',orgId.toLowerCase(),actor,uuid(input.austinPreparationId).toLowerCase()]);
-   const body={report,baseBaselineId:null,baseReference:null,originalUploadId,austinPreparationDigest};
-   const prior=(await db.query("SELECT * FROM dis_organization_records WHERE organization_id=$1 AND owner_subject=$2 AND kind='draft' AND visibility='private' AND body->>'austinPreparationDigest'=$3 LIMIT 2",[orgId,actor,austinPreparationDigest])).rows;
-   if(prior.length){
-    if(prior.length!==1||prior[0].version!==1||prior[0].digest!==digest(body))throw new OrganizationError('This Austin plan was already saved with different content or edited later. Open your saved draft to compare. No changes were made.',409);
-    return prior[0];
-   }
-   return insertRecord(db,orgId,actor,'draft',report.title,body);
-  }
   if(!input.id){const base=input.baseBaselineId?uuid(input.baseBaselineId):null;if(base&&(await getRecord(db,orgId,base)).kind!=='baseline')throw new OrganizationError('Common baseline required');let baseReference=null;if(input.baseReference){const r=await getRecord(db,orgId,uuid(input.baseReference.id));if(!['baseline','proposal','submission'].includes(r.kind)||r.visibility!=='organization'||r.version!==input.baseReference.version||r.digest!==input.baseReference.digest)throw new OrganizationError('The selected common starting version changed; inspect it again',409);baseReference={id:r.id,version:r.version,digest:r.digest,kind:r.kind};}return insertRecord(db,orgId,actor,'draft',report.title,{report,baseBaselineId:base,baseReference,originalUploadId});}
   const row=await getRecord(db,orgId,uuid(input.id));if(row.kind!=='draft'||row.owner_subject!==actor)throw new OrganizationError('Only the author may edit this draft',403);expectVersion(row,input.version);
   return replaceRecord(db,row,actor,{...row.body,report,originalUploadId:originalUploadId||row.body.originalUploadId},report.title,'private');

@@ -54,7 +54,7 @@ export function writeAustinPlan(storage:SessionStore,nonce:string,choices:Austin
  for(const key of old)storage.removeItem(key);
  storage.setItem(AUSTIN_PLAN_PREFIX+nonce,JSON.stringify(preparation));
 }
-export function discardAustinPlan(storage:SessionStore,nonce:string){if(austinPlanNonce(nonce)){storage.removeItem(AUSTIN_PLAN_PREFIX+nonce);storage.removeItem(AUSTIN_PLAN_PREFIX+nonce+'.owner');}}
+export function discardAustinPlan(storage:SessionStore,nonce:string){if(austinPlanNonce(nonce)){storage.removeItem(AUSTIN_PLAN_PREFIX+nonce);storage.removeItem(AUSTIN_PLAN_PREFIX+nonce+'.owner');storage.removeItem(AUSTIN_PLAN_PREFIX+nonce+'.pending');}}
 export function readAustinPlan(storage:SessionStore,nonce:string,now=Date.now()):Preparation|null{
  if(!austinPlanNonce(nonce))return null;
  const key=AUSTIN_PLAN_PREFIX+nonce;const value=storage.getItem(key);if(!value)return null;
@@ -113,4 +113,53 @@ export function isAustinPrivateReceipt(row:unknown,subject:string,organizationId
   row.owner_subject===subject&&row.organization_id===organizationId&&
   typeof row.id==='string'&&row.id.length>0&&typeof row.version==='number'&&
   Number.isSafeInteger(row.version)&&row.version>0;
+}
+
+// Recovery after an ambiguous save. Only a digest of the attempted content,
+// owner, workspace and pre-save ID set is retained in the current tab.
+export async function reconcileAustinSave(
+ storage:SessionStore,nonce:string,subject:string,org:string,report:PlanningReport,
+ read:(url:string)=>Promise<any>,approveRetry:()=>boolean
+){
+ const stop=()=>Error('Unable to reconcile this Austin save. Check your private drafts before proceeding. No new save was sent.');
+ if(!austinPlanNonce(nonce)||!subject||!org)throw stop();
+ const key=AUSTIN_PLAN_PREFIX+nonce+'.pending';
+ const hash=async(value:unknown)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)))),v=>v.toString(16).padStart(2,'0')).join('');
+ const stable=(value:any):any=>Array.isArray(value)?value.map(stable):plain(value)?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])])):value;
+ const fingerprint=await hash([nonce,subject,org,stable(report)]);
+ const marker=storage.getItem(key);
+ if(marker&&!marker.startsWith(fingerprint+'.'))throw stop();
+ const records:any[]=[];
+ let after='';
+ for(let i=0;i<20;i++){
+  const page=await read('/api/organizations?'+new URLSearchParams({organizationId:org,kind:'draft',...(after?{after}:{})}));
+  if(page?.organization?.id!==org||page.me?.subject_id!==subject||!['admin','facilitator','contributor'].includes(page.me.role)||!Array.isArray(page.records))throw stop();
+  for(const r of page.records){
+   if(!isAustinPrivateReceipt({...r,organization_id:org},subject,org)||!austinPlanNonce(r.id))throw stop();
+   records.push(r);
+  }
+  if(page.nextCursor===null){after='';break;}
+  if(!austinPlanNonce(page.nextCursor)||page.nextCursor===after)throw stop();
+  after=page.nextCursor;
+ }
+ if(after)throw stop();
+ const ids=records.map(r=>r.id).sort();
+ const snapshot=async(values:string[])=>fingerprint+'.'+await hash([nonce,values]);
+ const before=await snapshot(ids);
+ if(storage.getItem(key)!==marker)throw stop();
+ if(marker===null){storage.setItem(key,before);return null;}
+ if(marker===before){
+  if(!approveRetry())throw stop();
+  return null;
+ }
+ const matches=records.filter(r=>r.title===report.title.trim()&&r.version===1);
+ for(const candidate of matches){
+  if(await snapshot(ids.filter(id=>id!==candidate.id))!==marker)continue;
+  const {record}=await read('/api/organizations?'+new URLSearchParams({organizationId:org,recordId:candidate.id}));
+  if(!isAustinPrivateReceipt(record,subject,org)||record.id!==candidate.id||record.version!==1||record.digest!==candidate.digest||
+    record.body?.baseBaselineId!==null||record.body?.baseReference!==null||record.body?.originalUploadId!==null||
+    JSON.stringify(stable(record.body?.report))!==JSON.stringify(stable(report)))throw stop();
+  return record;
+ }
+ throw stop();
 }
