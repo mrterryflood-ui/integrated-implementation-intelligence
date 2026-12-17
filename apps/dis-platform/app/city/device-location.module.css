@@ -1,0 +1,16 @@
+.control { margin: .65rem 0; }
+.control p { margin: .3rem 0; font-size: .86rem; }
+.marker {
+  position: absolute;
+  z-index: 650;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #1268ba;
+  box-shadow: 0 0 0 2px #073568;
+  transform: translate(-50%, -50%);
+  user-select: none;
+}
+@media print { .marker, .control { display: none; } }

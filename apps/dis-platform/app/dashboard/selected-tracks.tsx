@@ -4,6 +4,7 @@ import CivicBrief from '../city/civic-brief';
 import CityComparison from '../city/city-comparison';
 import {useEffect,useState} from 'react';
 import {DASHBOARD_TRACKS,toggleTrack} from '../../lib/dashboard-tracks';
+import {cityProfiles} from '../../lib/city-service-profiles';
 import {load,portable,KEY,TEMP,REMEMBER,type Prefs} from '../../lib/board-preferences';
 import {usePanoramaSession} from '../panorama-session';
 
@@ -22,6 +23,8 @@ export default function SelectedTracks(){
    } catch {setError('This browser cannot remember your track selections when you leave this page.');}
  }
  function follow(id:string){
+   if(id==='sa-community')session.setCommunityCity('sa');
+   if(id==='mobility-index'||id==='civic-requests')session.setCommunityCity('austin');
    const need=id==='workforce-help'?'work-income':id==='education-help'?'childcare-education':null;
    if(need&&!session.navigationChoices.includes(need))session.setNavigationChoices([...session.navigationChoices,need]);
  }
@@ -40,6 +43,13 @@ export default function SelectedTracks(){
      const href=t.href;
      return <li key={t.id}><h3>{t.title}</h3><small>{t.scope}</small>
        {id==='civic-requests'&&<CivicBrief/>}
+       {id==='sa-community'&&<>
+         <p><Link href="/city?community=sa" prefetch={false} onClick={()=>follow(id)}>Explore San Antonio on the city map</Link></p>
+         <details><summary>San Antonio’s six Metro Health priorities</summary>
+           <ul>{cityProfiles.sa.priorities.map(label=><li key={label}>{label}</li>)}</ul>
+           <a href={cityProfiles.sa.policy} rel="noreferrer">Read the SA Forward blueprint</a>
+         </details>
+       </>}
        {id==='clinical-followup'&&<p>Count documented diagnostic completions among eligible people with an abnormal screening test. The public example carries no observed Hinds or Harris county rate.</p>}
        {id==='mobility-index'&&<CityComparison compact/>}
        {id==='mobility-index'&&session.communityCity==='austin'&&session.publicTract&&<p>Selected place · {session.publicTract.name} ({session.publicTract.geoid})</p>}
