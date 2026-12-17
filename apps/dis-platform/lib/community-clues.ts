@@ -55,13 +55,13 @@ export function communityClues(input: string): CommunityClue | null {
     /\b(?:autobus|camion|unidad|movil|mamografias?|mamogramas?|mastografias?|cancer de (?:mama|seno)|amarill[oa]|rosad[oa]|rosa|bus de|bus en|era de|busco|donde|servicio|alianza|investigar)\b/.test(
       q,
     );
-  const site = /\b(?:el ?buen(?: samaritano)?|7000 woodhue)\b/.test(q);
+  const site = /\b(?:el ?buen(?: samaritano)?|(?:7000 )?woodhue)\b/.test(q);
   const operator = /\b(?:lone ?star(?: circle of care)?|lscc|seton)\b/.test(q);
   const local = /\b(?:austin|central texas|centro de texas|austin tx)\b/.test(
     q,
   );
   const service =
-    /\b(?:mammogra(?:ms?|phy|phies|phic)|breast (?:cancer|screening|health|imaging)|mamografias?|mamogramas?|mastografias?|cancer de (?:mama|seno))\b/.test(
+    /\b(?:mammogra(?:ms?|phy|phies|phic)|breast (?:cancer|screening|checks?|exams?|health|imaging)|examen de mama|mamografias?|mamogramas?|mastografias?|cancer de (?:mama|seno))\b/.test(
       q,
     );
   const vehicle =

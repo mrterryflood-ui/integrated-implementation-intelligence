@@ -165,3 +165,26 @@ test("bounded source intent distinguishes official decisions from explanation, r
  ];
  for(const [question,expected] of examples)assert.equal(publicInquiryIntent(question),expected,question);
 });
+
+test("public research keeps Spanish and Unicode concepts intact, including decomposed accents",()=>{
+ const spanish="¿Qué intervenciones mejoran la atención después del parto?";
+ assert.equal(publicInquiryIntent(spanish),"SCIENTIFIC_RESEARCH");
+ assert.deepEqual(publicResearchQueries(spanish.normalize("NFD")),["atención después parto"]);
+ assert.deepEqual(publicResearchQueries("¿Qué evidencia existe sobre la hipertensión posparto?"),["hipertensión posparto"]);
+ assert.deepEqual(publicResearchQueries("What evidence shows whether transportation improves postpartum follow-up?"),["transportation postpartum follow-up"]);
+ assert.deepEqual(publicResearchQueries("研究 産後ケア"),["研究 産後ケア"]);
+ assert.deepEqual(publicResearchQueries("What evidence supports β-blockers after COVID-19?"),["β-blockers covid-19"]);
+});
+test("research declines empty topic prompts and protects Spanish decision boundaries",()=>{
+ for(const q of ["¿Qué evidencia existe?", "What evidence shows whether it works?", "¿Qué estudios hay?", "🔎 2026", "Please show the latest research."])assert.deepEqual(publicResearchQueries(q),[],q);
+ for(const [q,kind] of [
+  ["¿Qué estudios hay? Busca una clínica cerca de mí.","SERVICE_DISCOVERY"],
+  ["Necesito transporte para una cita médica.","SERVICE_DISCOVERY"],
+  ["Busca subvenciones disponibles para investigación.","OFFICIAL_FUNDING"],
+  ["¿Qué leyes vigentes se aplican a la investigación?","OFFICIAL_RULES"]
+ ] as const){
+  assert.equal(publicInquiryIntent(q),kind,q);
+  assert.equal(publicQuestion(q,"Standard","SCHOLARLY_ABSTRACTS").ok,false,q);
+ }
+ assert.equal(publicInquiryIntent("¿Qué estudios hay sobre transporte para citas médicas?"),"SCIENTIFIC_RESEARCH");
+});

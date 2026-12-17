@@ -30,6 +30,9 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await dock.getByText(/Los controles están en español/).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   assert.equal(await dock.getAttribute('lang'),'es');
+  await page.locator('#austin-choices[lang="es"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#austin-role').innerText(),'Un plan que se adapte a tu vida');
+  assert.equal(await page.locator('#austin-resource-plan').innerText(),'Tu plan de recursos y seguimiento');
   assert.equal(await page.getByRole('heading',{name:'Every part of a life is connected.'}).isVisible(),true);
   await dock.getByRole('button',{name:'Cerrar'}).press('Enter');
   const mas=dock.getByRole('button',{name:'Más opciones'});

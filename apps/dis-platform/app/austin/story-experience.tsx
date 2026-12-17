@@ -1,4 +1,5 @@
 'use client';
+import {spanish} from './plan-language';
 import {useState} from 'react';
 import {AUSTIN_CHOICES,AUSTIN_PRIORITIES} from '../../lib/austin-community';
 
@@ -55,7 +56,8 @@ export default function AustinStoryExperience({role,priorities,onRole,onPrioriti
  </>;
 }
 
-export function PriorityPicker({priorities,onPriorities}:{priorities:readonly string[];onPriorities:(values:string[])=>void}){
- const notes=['Keep a stable home','Find child care or learning support','Reach care that fits your life','Find work, training and income','Get where you need to go','Cover essential costs','Find support close to home'];
- return <fieldset className="austin-priorities"><legend>Your priorities</legend>{AUSTIN_PRIORITIES.map((p,i)=><label key={p} className={priorities.includes(p)?'austin-priority chosen':'austin-priority'}><input type="checkbox" aria-label={p} checked={priorities.includes(p)} onChange={()=>onPriorities(priorities.includes(p)?priorities.filter(x=>x!==p):[...priorities,p])}/><span><strong>{p}</strong><small>{notes[i]}</small></span></label>)}</fieldset>;
+export function PriorityPicker({priorities,onPriorities,es=false}:{es?:boolean;priorities:readonly string[];onPriorities:(values:string[])=>void}){
+ const notes=es?['Conserva tu hogar','Busca cuidado infantil o apoyo escolar','Encuentra atención que te convenga','Busca trabajo, capacitación e ingresos','Llega a tu destino','Cubre los gastos esenciales','Busca apoyo cerca de casa']:['Keep a stable home','Find child care or learning support','Reach care that fits your life','Find work, training and income','Get where you need to go','Cover essential costs','Find support close to home'];
+ return <fieldset className="austin-priorities"><legend>{es?"Tus prioridades":"Your priorities"}</legend>{AUSTIN_PRIORITIES.map((p,i)=><label key={p} className={priorities.includes(p)?'austin-priority chosen':'austin-priority'}><input type="checkbox" aria-label={es?spanish(p):p} checked={priorities.includes(p)} onChange={()=>onPriorities(priorities.includes(p)?priorities.filter(x=>x!==p):[...priorities,p])}/><span><strong>{es?spanish(p):p}</strong><small>{notes[i]}</small></span></label>)}</fieldset>;
 }
+
