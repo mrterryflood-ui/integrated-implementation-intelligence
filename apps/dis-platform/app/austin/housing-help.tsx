@@ -7,7 +7,7 @@ const library='https://library.austintexas.libguides.com/socialservices/shelter'
 export default function HousingHelp({es,onLanguage}:{es:boolean;onLanguage:()=>void}){
  const t=(en:string,spanish:string)=>es?spanish:en;
  return <section id="housing-help" tabIndex={-1} aria-labelledby="housing-heading" lang={es?'es':'en'}
-  style={{scrollMarginTop:210,background:'#fff',color:'#173448',borderLeft:'5px solid #087060',padding:'clamp(14px,3vw,32px)',marginBlock:24,overflowWrap:'anywhere'}}>
+  style={{scrollMarginTop:104,background:'#fff',color:'#173448',borderLeft:'5px solid #087060',padding:'clamp(14px,3vw,32px)',marginBlock:24,overflowWrap:'anywhere'}}>
   <button type="button" className="austin-quiet" lang={es?'en':'es'} onClick={onLanguage}>{t('Español','English')}</button>
   <h2 id="housing-heading">{t('Need a safe place tonight?','¿Necesitas un lugar seguro esta noche?')}</h2>
   <p>{t('Austin and Travis County. In immediate danger, call ','Austin y el condado de Travis. Si hay peligro inmediato, llama al ')}<a href="tel:911">911</a>.</p>
@@ -31,7 +31,8 @@ export default function HousingHelp({es,onLanguage}:{es:boolean;onLanguage:()=>v
   <details><summary>{t('What should I ask before I hang up?','¿Qué debo preguntar antes de colgar?')}</summary>
    <p>{t('Who will contact me, how and when? What if I have no phone? Can I get there after work with my children? What do I do if the plan falls through?','¿Quién me contactará, cómo y cuándo? ¿Y si no tengo teléfono? ¿Puedo llegar con mis hijos después del trabajo? ¿Qué hago si el plan falla?')}</p>
   </details>
+  <p><a href="/shelter">{t('Outside Austin? Find U.S. shelter options','¿Fuera de Austin? Busca refugios en EE. UU.')}</a></p>
   <small>{t('No account needed. This guide sends no referral and cannot confirm a bed. Check current hours with','Sin cuenta. Esta guía no envía derivaciones ni confirma camas. Verifica los horarios con')} <a href={city} rel="noreferrer">{t('the City','la Ciudad')}</a> · <a href={echo} rel="noreferrer">ECHO</a> · <a href="https://www.austintexas.gov/housing/renter-resources" rel="noreferrer">211 Texas</a>.</small>
-  <style>{'#housing-help summary{cursor:pointer;font-weight:700;padding:14px 0;border-top:1px solid #aac7c4}#housing-help a{color:#00594f;text-decoration:underline}#housing-help a:focus-visible,#housing-help summary:focus-visible{outline:3px solid #a74705}'}</style>
+  <style>{'#housing-help summary{cursor:pointer;font-weight:700;padding:14px 0;border-top:1px solid #aac7c4}#housing-help a[href^="tel"]{white-space:nowrap}#housing-help a{color:#00594f;text-decoration:underline}#housing-help a:focus-visible,#housing-help summary:focus-visible{outline:3px solid #a74705}'}</style>
  </section>
 }

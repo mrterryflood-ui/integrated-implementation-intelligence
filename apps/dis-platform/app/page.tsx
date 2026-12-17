@@ -39,7 +39,7 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
   </div>
   <figure><img src="/panorama/community-planning.webp" width={1024} height={683} fetchPriority="high" alt="A group comparing routes and services on a community map"/></figure>
  </section>
- <p style={{padding:"12px 4%"}}><a style={{textDecoration:"underline",fontWeight:700}} href="/austin#housing-help">Need shelter tonight in Austin or Travis County?</a></p>
+ <p style={{padding:"12px 4%"}}><a style={{textDecoration:"underline",fontWeight:700}} href="/shelter">Need shelter tonight? · ¿Necesitas refugio?</a> · <a style={{textDecoration:"underline"}} href="/austin#housing-help">Austin / Travis County</a></p>
  <nav id="choose-role" aria-label="Public paths by role">
   <h2>What would you like to do?</h2>
   <p>Choose a starting point below. You can switch roles or describe your own. <a style={{textDecoration:"underline"}} href="#panorama-stories">Compare 28 perspectives on three household stories</a></p>

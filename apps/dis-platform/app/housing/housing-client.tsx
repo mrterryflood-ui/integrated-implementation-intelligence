@@ -53,6 +53,7 @@ export default function HousingClient(){
  return <main className="rd" id="main-content">
   <span className="eyebrow">Find a home</span>
   <h1>Affordable housing near you</h1>
+  <p><a style={{fontWeight:750,textDecoration:'underline'}} href="/shelter">Need emergency shelter tonight?</a> Call <a href="tel:211">211</a> or find local intake help without a ZIP code. The listings below do not show emergency beds.</p>
   <p className="lede">Type a ZIP code anywhere in the U.S. We show public housing, HUD-assisted apartments, income-restricted buildings and the housing authority that runs vouchers and waitlists — with a number to call.</p>
   <form className="panel row" onSubmit={e=>{e.preventDefault();search(zip)}} role="search" aria-label="Search housing by ZIP code">
    <label htmlFor="housing-zip" style={{fontWeight:600}}>ZIP code</label>
