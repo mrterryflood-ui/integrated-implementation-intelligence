@@ -1,4 +1,5 @@
 'use client';
+import HousingHelp from './housing-help';
 import CommunityJourney from '../community-journey';
 import PanoramaImpact from '../panorama-impact';
 import {useEffect,useRef,useState} from 'react';
@@ -37,7 +38,9 @@ export default function Austin(){
  function storyPlan(){setPlanEpoch(v=>v+1);setRole('family');setPriorities(['Childcare and education','Transportation','Income and employment','Housing stability']);document.getElementById('austin-story')?.scrollIntoView({behavior:'auto',block:'start'});}
  function ownPlan(){setPlanEpoch(v=>v+1);setRole('family');setPriorities([]);document.getElementById('austin-role')?.focus({preventScroll:true});document.getElementById('austin-choices')?.scrollIntoView({behavior:'auto',block:'start'});}
  return <><header className="austin-topnav"><Link href="/" className="austin-brand" prefetch={false}><span aria-hidden="true">P</span><strong>Panorama <small>Austin</small></strong></Link><nav aria-label="Austin navigation"><a href="#austin-story">Follow the story</a><a href="#austin-choices">Find support</a><a href="#city-guide">City services</a><a href="#austin-neighborhoods" onClick={()=>document.getElementById('austin-neighborhoods')?.setAttribute('open','')}>Community data</a><Link href="/city" prefetch={false}>City Atlas</Link><Link href="/planning" prefetch={false}>Organizations</Link></nav></header><main tabIndex={-1} id="journey-main" className="austin-main">
+ <a style={{display:"inline-block",paddingBlock:10,fontWeight:800,textDecoration:"underline",color:"#00594f"}} href="#housing-help">Need shelter tonight? · ¿Necesitas refugio hoy?</a>
  <AustinStoryExperience role={role} priorities={priorities} onRole={setRole} onPriorities={setPriorities} onOwnPlan={ownPlan} onStoryPlan={storyPlan}/>
+ <HousingHelp es={es} onLanguage={()=>setSpanish(!es)}/>
  <CommunityJourney place="austin"/>
  <section id="austin-choices" lang={es?"es":"en"} aria-labelledby="austin-role"><div className="austin-own-title"><div><h2 id="austin-role" tabIndex={-1}>{es?"Un plan que se adapte a tu vida":"Make a plan that fits your life"}</h2><p><button className="austin-quiet" type="button" lang={es?'en':'es'} onClick={()=>setSpanish(!es)}>{es?'Plan in English':'Plan en español'}</button> {es?'Elige lo que necesitas. El plan está en español. La historia, el espacio privado y algunos resultados externos pueden estar en inglés.':'Choose what matters. We’ll put relevant Austin resources and next steps together.'}</p></div><button className="austin-quiet" type="button" onClick={()=>{setPriorities([]);setPlanEpoch(v=>v+1);}}>{es?"Borrar mis elecciones":"Clear my choices"}</button></div><PriorityPicker es={es} priorities={priorities} onPriorities={setPriorities}/></section>
  <div className="austin-resource-zone"><AustinResourcePathways es={es} key={planEpoch} priorities={priorities}/></div>
