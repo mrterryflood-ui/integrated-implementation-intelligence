@@ -1,4 +1,5 @@
 "use client";
+import {shelterQuestion} from '../lib/shelter-question';
 import NextStep from "./next-step";
 import EvidenceWatch from "./evidence-watch";
 import { useRef, useState } from "react";
@@ -196,6 +197,7 @@ export default function EvidenceDesk({
           Close
         </button>
       </div>
+      {shelterQuestion(topic)&&(!blocked||safe?.safety==="social-crisis")&&<p><a href="/austin#housing-help" onClick={()=>{ref.current?.close();close()}}>Austin and Travis County emergency shelter and ECHO housing help</a></p>}
       <h2 id="edesk-heading">What do you remember?</h2>
       <p>
         Try a place, a problem or a few clues. Omit personal details. Matching

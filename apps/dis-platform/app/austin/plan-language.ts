@@ -7,7 +7,7 @@ const needs:Record<AustinPriority,string>={
  Transportation:'Transporte','Financial security':'Seguridad económica','Community belonging':'Apoyo comunitario'
 };
 export const nextStep:Record<AustinPriority,string>={
- 'Housing stability':'Pregunta si aceptan solicitudes, qué plazos hay y cómo obtener apoyo legal.',
+ 'Housing stability':'¿Necesitas refugio esta noche? Llama al 211 y confirma el ingreso antes de viajar. Pregunta por la evaluación o la prevención de desalojos.',
  'Childcare and education':'Confirma la edad, el horario, el lugar, el costo, las vacantes y la lista de espera.',
  'Health and accessibility':'Confirma los requisitos, la disponibilidad de citas, la accesibilidad y la cobertura.',
  'Income and employment':'Pregunta por las fechas de capacitación, los requisitos, el sueldo, el cuidado infantil y el transporte.',
@@ -23,6 +23,7 @@ const terms:Record<string,string>={
  'Exploring options':'Estoy explorando opciones','Plan to contact a source':'Planeo contactar a un servicio',
  'Waiting for a response':'Espero una respuesta','Encountered a barrier':'Encontré una dificultad',
  'Self-reported addressed':'Informé que se atendió mi necesidad',
+ 'Emergency shelter and housing help':'Refugio de emergencia y vivienda','City shelter intake':'Ingreso a refugios de la Ciudad','ECHO Coordinated Assessment':'Evaluación coordinada de ECHO',
  'Austin Housing eviction prevention':'Prevención de desalojos de Austin Housing',
  'Displacement Prevention Navigators':'Orientación para prevenir el desplazamiento',
  'Workforce Solutions child care assistance':'Ayuda de Workforce Solutions para el cuidado infantil',

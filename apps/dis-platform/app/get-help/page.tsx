@@ -19,6 +19,7 @@ export default async function GetHelp() {
   const serverActor = identityEnabled ? (await auth()).userId : null;
   return <main id="main-content" className="rd navigation-plan">
     <h1>Get Help Now</h1>
+ <p style={{padding:"12px 4%"}}><a style={{textDecoration:"underline",fontWeight:700}} href="/austin#housing-help">Need shelter tonight in Austin or Travis County?</a></p>
     <p className="lede">Start with what matters to you. You can make a plan here, call someone today, or work with one navigator through each next step.</p>
     <NavigationPlan identityEnabled={identityEnabled} serverActor={serverActor}/>
     <FrontDoors current="/get-help"/>

@@ -1,4 +1,5 @@
 'use client';
+import {shelterQuestion} from '../lib/shelter-question';
 import NextStep from './next-step';
 import {communityClues} from '../lib/community-clues';
 import Link from 'next/link';
@@ -51,6 +52,7 @@ export default function PanoramaFirstContact(){
   <details className="panorama-examples"><summary>Try an example</summary><p>Fictional examples for exploring navigation; no person or provider is contacted.</p><ul>{examples.map(example=><li key={example}><button type="button" disabled={!ready} onClick={()=>{setQuestion(example);route(example);}}>{example}</button></li>)}</ul></details>
   {result&&<div className={'panorama-response '+(result.safety==='routine'?'':'panorama-safety')} tabIndex={-1} ref={response} aria-live="polite" aria-labelledby="response-heading">
    <span className="panorama-eyebrow">{result.safety==='routine'?'YOUR NEXT STEP':'SAFETY COMES FIRST'}</span><h3 id="response-heading" lang={clue?.question.startsWith('¿')||result.need?.es?'es':'en'}>{clue?.title??result.heading}</h3>
+    {shelterQuestion(entry?.question||'')&&['routine','social-crisis'].includes(result.safety)&&<p><a href="/austin#housing-help">Austin and Travis County emergency shelter and ECHO housing help</a></p>}
     {clue?<section lang={clue.question.startsWith('¿')?'es':'en'}><p>{clue.explanation}</p><p>{clue.conflict}</p><strong>{clue.question}</strong>{clue.sources.map(s=><p key={s.href}><a href={s.href} rel="noreferrer" target="_blank">{s.label}</a></p>)}</section>:result.need?<NextStep key={question} need={result.need}/>:<p>{result.message}</p>}
    {result.safety!=='routine'?<>
     <p className="panorama-small">This guidance does not determine a diagnosis or safely rule out an emergency. Local navigation rules are not a clinically validated triage tool.</p>
