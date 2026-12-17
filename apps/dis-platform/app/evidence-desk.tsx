@@ -1,5 +1,7 @@
 "use client";
-import ResidentHelp,{SafetyHelp} from './resident-help';
+import {GuidanceReader} from './access-dock';
+import LocalOfficeHelp from './local-office-help';
+import ResidentHelp,{SafetyHelp,spanishHelp} from './resident-help';
 import {serviceGuidance} from '../lib/service-guidance';
 import {urgentHelp} from '../lib/resident-safety';
 import FairHousingHelp from './fair-housing-help';
@@ -187,25 +189,28 @@ export default function EvidenceDesk({
   const shelter=shelterQuestion(topic);
   const services=serviceGuidance(topic);
   const urgent=urgentHelp(topic);
-  const spanish=housing?.es||services?.es||/no responde|me duele|no puedo|me pega|sin hogar|refugio|sin techo/i.test(topic);
+  const spanish=urgent?spanishHelp(topic):housing?.es||services?.es||spanishHelp(topic);
+  const t=(en:string,es:string)=>spanish?es:en;
   if(urgent||((housing||shelter||services)&&(!blocked||safe?.safety==="social-crisis"))){
     const dismiss=()=>{ref.current?.close();close()};
     return <dialog lang={spanish?"es":"en"} className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
       <div className="edesk-top"><strong>Panorama · {spanish?"Ayuda":"Help"}</strong><button type="button" onClick={dismiss}>{spanish?"Cerrar":"Close"}</button></div>
+      <GuidanceReader key={topic} es={!!spanish}/>
+      <div data-readable-guidance>
       {urgent?<><h2 id="edesk-heading">{spanish?"Seguridad":"Safety first"}</h2><SafetyHelp question={topic}/></>:<>
       {shelter?<>
-      <h2 id="edesk-heading">Need shelter tonight? / ¿Necesitas refugio?</h2>
-      <p>Immediate danger / Peligro inmediato · <a href="tel:911">911</a></p>
-      <p><a href="tel:211">Call 211 / Llama al 211</a> · <a href="/shelter" onClick={dismiss}>U.S. shelter help / Refugios</a></p>
-      <p><a href="/austin#housing-help" onClick={dismiss}>Austin and Travis County emergency shelter and ECHO housing help</a></p>
-      <p>Ask if everyone can stay together and confirm space before traveling.</p>
-      <p lang="es">Pregunta si todos pueden quedarse juntos y confirma el cupo antes de salir.</p>
+      <h2 id="edesk-heading">{t("Need shelter tonight?","¿Necesitas refugio esta noche?")}</h2>
+      <p>{t("Immediate danger","Peligro inmediato")} · <a href="tel:911">911</a></p>
+      <p><a href="tel:211">{t("Call 211","Llama al 211")}</a> · <a href="/shelter" onClick={dismiss}>{t("U.S. shelter help","Refugios en EE. UU.")}</a></p>
+      <p>{t("Ask if everyone can stay together and confirm space before traveling.","Pregunta si todos pueden quedarse juntos y confirma el cupo antes de salir.")}</p>
       </>:<h2 id="edesk-heading">{housing?(spanish?"Vivienda justa":"Fair housing help"):(spanish?"Próximos pasos":"Your next steps")}</h2>}
       {safe?.safety==='social-crisis'&&!shelter&&<p><a href="tel:211">{spanish?'Ayuda inmediata · 211':'Immediate support · 211'}</a></p>}
       <FairHousingHelp question={topic}/>
       {safe?.need&&<NextStep key={topic} need={safe.need}/>}
       <ResidentHelp question={topic}/>
+      <LocalOfficeHelp question={topic} spanish={!!spanish}/>
       </>}
+      </div>
     </dialog>
   }
   const query = chosen || topic.trim();

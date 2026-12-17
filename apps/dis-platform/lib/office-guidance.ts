@@ -1,0 +1,38 @@
+import {fairHousing} from './fair-housing';
+import {serviceGuidance} from './service-guidance';
+import {shelterQuestion} from './shelter-question';
+import {namedOffice} from './local-routing';
+import {safetyRoute} from './panorama-first-contact';
+import type {ReviewedGuidance} from './public-grant-guidance';
+
+// API equivalent of the local contact selector. Never transmit a resident query to look up a phone.
+export function officeGuidance(q:string):ReviewedGuidance|null{
+ if(!['routine','social-crisis'].includes(safetyRoute(q)))return null;
+ const fair=fairHousing(q),service=serviceGuidance(q),shelter=shelterQuestion(q);
+ if(!fair&&!service&&!shelter)return null;
+ const es=fair?.es||service?.es||/d[oó]nde dormir|sin techo|sin hogar|refugio|albergue/i.test(q);
+ const t=(a:string,b:string)=>es?b:a;
+ const office=namedOffice(q);
+ const sources:ReviewedGuidance['sources'][number][]=[];
+ const steps:ReviewedGuidance['steps'][number][]=[];
+ function add(title:string,description:string,url:string){
+  steps.push({source:sources.length,title,description,measure:t('Confirm the next step directly.','Confirma el próximo paso directamente.')});
+  sources.push({title,url,checkedOn:'2026-12-17'});
+ }
+ if(shelter){
+  add(t('Emergency shelter','Refugio de emergencia'),t('Call 211. Confirm space for your household before traveling.','Llama al 211. Confirma el cupo para tu familia antes de salir.'),'https://www.hud.gov/findshelter');
+  if(office?.shelterUrl)add(office.city,[es?office.shelterEs:office.shelterLabel,office.shelterPhone].filter(Boolean).join(' · '),office.shelterUrl);
+ }
+ for(const guide of [fair?.guidance,service?.guidance]){
+  if(!guide)continue;
+  const offset=sources.length;
+  sources.push(...guide.sources);
+  steps.push(...guide.steps.map(step=>({...step,source:offset+step.source})));
+ }
+ if(fair||/public housing|hud|section ?8|vivienda pública/i.test(q))add('HUD',t('For public housing or voucher questions, call 800-955-2232 or find the agency on your notice.','Para preguntas sobre vivienda pública o vales, llama al 800-955-2232 o busca la agencia de tu aviso.'),'https://www.hud.gov/contactus/public-housing-contacts');
+ if(fair&&office?.fairPhone&&office.fairUrl&&!steps.some(s=>s.description.includes(office.fairPhone!)))add(office.city,t('Ask for fair housing help. ','Pide ayuda con vivienda justa. ')+office.fairPhone,office.fairUrl);
+ if(office?.cityPhone&&office.cityUrl)add(office.city+' 311',t('Nonemergency city services · ','Servicios municipales sin emergencia · ')+office.cityPhone,office.cityUrl);
+ if(!office)add(t('Local offices','Oficinas locales'),t('Ask 211 for social services. For city services try 311 where available.','Llama al 211 para servicios sociales. Para servicios municipales prueba el 311 donde esté disponible.'),'https://www.usa.gov/local-governments');
+ const main=fair?.guidance||service?.guidance;
+ return {kind:'REVIEWED_GENERAL_GUIDANCE',answer:shelter?steps[0].description:main!.answer,scope:main?.scope||t('U.S. support. No bed has been reserved.','Ayuda en EE. UU. No hay reserva de cama.'),limits:main?.limits||t('Which city and state? No street address needed.','¿Qué ciudad y estado? No des tu dirección.'),steps,sources};
+}

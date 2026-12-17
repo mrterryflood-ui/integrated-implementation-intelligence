@@ -1,7 +1,7 @@
 import {inOrganizationTransaction} from '../../../../lib/organizations/database';
 import {organizationActor,readOrganizationAction,organizationFailure,organizationResponse} from '../../../../lib/organizations/http';
 import {OrganizationError,uuid} from '../../../../lib/organizations/service';
-import {federationRuntime,federationSnapshot,purgeFederationPayloads,prepareCareReferral,claimTransferDispatch,dispatchTransfer,finishTransferDispatch,applyReferralReport,previewReferralReport,revokeFederationGrant,recoverDispatchLease,claimReceiptDeliveries,deliverReceipt,finishReceiptDelivery,receiptDeliverySummary} from '../../../../lib/organizations/federation';
+import {saveReferralCheckIn,federationRuntime,federationSnapshot,purgeFederationPayloads,prepareCareReferral,claimTransferDispatch,dispatchTransfer,finishTransferDispatch,applyReferralReport,previewReferralReport,revokeFederationGrant,recoverDispatchLease,claimReceiptDeliveries,deliverReceipt,finishReceiptDelivery,receiptDeliverySummary} from '../../../../lib/organizations/federation';
 export const runtime='nodejs';export const maxDuration=60;
 export async function GET(request:Request){try{
  const actor=await organizationActor(),org=uuid(new URL(request.url).searchParams.get('organizationId'));
@@ -9,7 +9,9 @@ export async function GET(request:Request){try{
  return organizationResponse({...await inOrganizationTransaction(actor,db=>federationSnapshot(db,org,actor)),configured});
 }catch(error){return organizationFailure(error);}}
 export async function POST(request:Request){try{
- const actor=await organizationActor(),input=await readOrganizationAction(request),org=uuid(input.organizationId),config=federationRuntime();
+ const actor=await organizationActor(),input=await readOrganizationAction(request),org=uuid(input.organizationId);
+ if(input.action==='check-in')return organizationResponse(await inOrganizationTransaction(actor,db=>saveReferralCheckIn(db,org,actor,input.checkIn)));
+ const config=federationRuntime();
  await inOrganizationTransaction(actor,db=>purgeFederationPayloads(db,org,actor));
  if(input.action==='prepare')return organizationResponse(await inOrganizationTransaction(actor,db=>prepareCareReferral(db,org,actor,input.disclosure,config)));
  if(input.action==='dispatch'){

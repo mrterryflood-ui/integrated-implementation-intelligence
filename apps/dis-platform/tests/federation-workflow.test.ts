@@ -8,7 +8,7 @@ import type {Queryable} from '../lib/organizations/database';
 import {actOnOrganization,getRecord} from '../lib/organizations/service';
 import {normalizeReport,PLANNING_SECTIONS} from '../lib/planning-contract';
 import {createFederationPeerHandler} from '../lib/organizations/federation-http';
-import {prepareCareReferral,claimTransferDispatch,dispatchTransfer,finishTransferDispatch,revokeFederationGrant,applyReferralReport,previewReferralReport,federationSnapshot,claimReceiptDeliveries,deliverReceipt,finishReceiptDelivery,receiptDeliverySummary,type FederationRuntime} from '../lib/organizations/federation';
+import {saveReferralCheckIn,prepareCareReferral,claimTransferDispatch,dispatchTransfer,finishTransferDispatch,revokeFederationGrant,applyReferralReport,previewReferralReport,federationSnapshot,claimReceiptDeliveries,deliverReceipt,finishReceiptDelivery,receiptDeliverySummary,type FederationRuntime} from '../lib/organizations/federation';
 import {ISS_FEDERATION_VERSION,type TransferEnvelope,type TransferReceipt,type ActiveConsentGrant} from '../lib/iss-federation-contract';
 import {signFederation,federationDigest,verifyFederationSignature,type FederationSigningIdentity} from '../lib/iss-federation-wire';
 
@@ -117,9 +117,57 @@ test('actual private handoff: source consent, peer signatures, retained receipts
   for(const stage of ['RECEIVED','ACCEPTED','APPLIED']){const batch=stage==='RECEIVED'?pending:await transaction('alice',q=>claimReceiptDeliveries(q,org.id,'alice',runtime));assert.equal(batch.length,1);assert.equal(batch[0].receipt.status,stage);for(const row of batch){await deliverReceipt(row,runtime);await transaction('alice',q=>finishReceiptDelivery(q,org.id,'alice',row,true));}}
   const snap=await transaction('alice',q=>federationSnapshot(q,org.id,'alice'));assert.equal(snap.receipts.filter(r=>r.delivery_state==='DELIVERED').length,3);const exported=snap.receipts.find(r=>r.receipt.receiptId===admission!.receiptId)!;assert.ok(exported.signature);verifyFederationSignature('receipt',exported.receipt,exported.signature,runtime.peers,{expectedAppId:'thriveup',expectedTenantId:'cbo-a',nowMs:now});
  });
+ const checkIn=(experience:string,expectedVersion:number,actor='alice',organizationId=org.id)=>transaction(actor,q=>saveReferralCheckIn(q,organizationId,actor,{transferId:e.transferId,experience,expectedVersion,confirmed:true}));
+ await t.test('synthetic partner acknowledgment, service claim and resident experience remain independent across sessions and restart',async()=>{
+  const initial=await checkIn('waiting',0);
+  assert.equal(initial.sent,false);assert.equal(initial.benefitVerified,false);
+  await assert.rejects(checkIn('received_met',0),/Refresh/);
+  await assert.rejects(checkIn('verified',1),/listed personal experience/);
+  await assert.rejects(checkIn('received_met',1,'outside',other.id),/Transfer unavailable/);
+  await assert.rejects(transaction('alice',q=>saveReferralCheckIn(q,org.id,'alice',{transferId:e.transferId,experience:'scheduled',expectedVersion:1,confirmed:false})),/Confirm/);
+  const scheduled=await checkIn('scheduled',1);
+  assert.equal(scheduled.recordId,initial.recordId);
+  assert.equal((await checkIn('scheduled',2)).version,2);
+  for(const status of ['acknowledged','resolved','participant_confirmed']){
+   now+=1000;
+   const update={...payload,status,observedAt:iso(now),evidence:{recordId:'fixture-'+status,sha256:'e'.repeat(64)}};
+   const env={...incoming,transferId:randomUUID(),idempotencyKey:randomUUID(),issuedAt:iso(now),expiresAt:iso(now+300000),payloadSha256:federationDigest(update)};
+   const wire={envelope:env,payload:update,signature:signFederation('transfer',env,remote.identity)};
+   assert.equal((await post(transferHandler,wire)).status,200);
+   const preview=await transaction('alice',q=>previewReferralReport(q,org.id,'alice',env.transferId,2,runtime));
+   assert.equal(preview.payload.status,status);
+   const result=await transaction('alice',q=>applyReferralReport(q,org.id,'alice',env.transferId,2,runtime,preview.payloadSha256));
+   assert.equal(result.benefitVerified,false);
+   assert.equal((await (await post(transferHandler,wire)).json()).replayed,true);
+   await assert.rejects(transaction('alice',q=>applyReferralReport(q,org.id,'alice',env.transferId,2,runtime,preview.payloadSha256)),/Review this exact/);
+   const evidence=await transaction('alice',q=>getRecord(q,org.id,result.recordId));
+   assert.equal(evidence.body.referralReport.status,status);
+   assert.equal(evidence.body.federation.relatedTransferId,e.transferId);
+   assert.equal(evidence.body.claimValidation,'SOURCE_REPORTED_NOT_INDEPENDENTLY_VERIFIED');
+   for(const stage of ['RECEIVED','ACCEPTED','APPLIED']){
+    const [receipt]=await transaction('alice',q=>claimReceiptDeliveries(q,org.id,'alice',runtime));
+    assert.equal(receipt.receipt.status,stage);
+    await deliverReceipt(receipt,runtime);
+    await transaction('alice',q=>finishReceiptDelivery(q,org.id,'alice',receipt,true));
+   }
+  }
+  const read=async()=> (await transaction('alice',q=>federationSnapshot(q,org.id,'alice'))).transfers.find(row=>row.id===e.transferId)!;
+  assert.equal((await read()).checkIn.experience,'scheduled','partner reports cannot overwrite resident experience');
+  await checkIn('received_open',2);
+  await db.close();db=new PGlite(directory);await db.waitReady;
+  assert.equal((await read()).checkIn.experience,'received_open');
+  await assert.rejects(transaction('outside',q=>getRecord(q,org.id,initial.recordId)),/unavailable/);
+  const last=await checkIn('received_met',3);
+  assert.equal(last.version,4);assert.equal(last.benefitVerified,false);
+  assert.equal((await read()).state,'APPLIED');
+  assert.equal((await transaction('alice',q=>receiptDeliverySummary(q,org.id,'alice'))).pending,0);
+  const history=await transaction('alice',q=>q.query("SELECT body->>'experience' AS value FROM dis_organization_versions WHERE record_id=$1 ORDER BY version",[initial.recordId]));
+  assert.deepEqual(history.rows.map(r=>r.value),['waiting','scheduled','received_open','received_met']);
+ });
  await t.test('source revocation dominates a late valid receipt without destroying either chain',async()=>{
   const row=(await transaction('alice',q=>federationSnapshot(q,org.id,'alice'))).transfers.find(t=>t.id===e.transferId)!;
   await transaction('alice',q=>revokeFederationGrant(q,org.id,'alice',e.transferId,row.version,runtime));
+  await assert.rejects(checkIn('blocked',4),/active outgoing referral/);
   const late=remoteReceipt(e,'OUTCOME_REPORTED',federationDigest(applied),now,'source-report-late');assert.equal((await post(receiptHandler,{receipt:late,signature:signFederation('receipt',late,remote.identity)})).status,200);
   const snap=await transaction('alice',q=>federationSnapshot(q,org.id,'alice'));assert.equal(snap.transfers.find(t=>t.id===e.transferId)!.state,'REVOKED');assert.ok(snap.receipts.some(r=>r.receipt.receiptId===late.receiptId));
   await assert.rejects(transaction('alice',q=>q.query("DELETE FROM dis_federation_receipts WHERE transfer_id=$1",[e.transferId])),/permission denied/);

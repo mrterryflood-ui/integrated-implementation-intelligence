@@ -344,3 +344,4 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
 }
 writeFileSync(out+'/austin-browser-receipt.json',JSON.stringify(receipts,null,2)+'\n');
 console.log('Austin candidate browser acceptance passed',receipts);
+await import('./resident-access.mjs');

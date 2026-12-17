@@ -152,3 +152,13 @@ test('a quotation label cannot be retained after its claim text or kind is chang
  assert.equal(isPublicClaimAudit({...good,claims:[{...good.claims[0],kind:'proposal'}]}),false);
  assert.equal(isPublicClaimAudit({...good,claims:[{...good.claims[0],text:passage+' [S99]'}],renderedAnswer:good.renderedAnswer.replace(passage,passage+' [S99]')}),false);
 });
+test('reject an invented percentage even if a real passage is cited',()=>{
+ const quote='The simulated observation covered 24 residents and reported an 8% difference.';
+ const source={...sources[0],passages:[quote]};
+ for(const text of ['The difference was 80% [S1].','The difference was 24% [S1].']){
+  const audit=auditPublicAnswer(envelope([block(text,quote)]),[source]);
+  assert.equal(audit.renderedAnswer,'');
+  assert.ok(audit.claims[0].reasons.includes('NUMBER_NOT_IN_QUOTATION'));
+ }
+ assert.ok(auditPublicAnswer(envelope([block(quote,quote)]),[source]).renderedAnswer);
+});
