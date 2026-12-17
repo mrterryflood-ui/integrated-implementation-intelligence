@@ -3,6 +3,8 @@ import test from "node:test";
 import {serviceGuidance} from "../lib/service-guidance";
 
 const cases:[string,boolean,string][]=[
+  ["The clinic will not provide a Spanish interpreter",false,"www.hhs.gov"],
+  ["La clínica no ofrece intérprete",true,"www.hhs.gov"],
   ["My SNAP was denied, what evidence should I provide?",false,"www.usa.gov/food-stamps"],
   ["The agency won't answer my calls",false,"www.211.org"],
   ["My caseworker hasn't called back",false,"www.211.org"],

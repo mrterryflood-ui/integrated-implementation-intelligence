@@ -22,7 +22,7 @@ export function serviceGuidance(input:string):{es:boolean;guidance:ReviewedGuida
   const local=livedNeed(input);
   if((local?.kind==="evidence"&&!denial)||local?.kind==="payroll")return null;
   // Avoid interpreting ordinary inquiries about tools or transport policy as an access incident.
-  if(!request&&!denial&&!stalled&&!conflict&&!jobBias&&access&&!/\b(can't|cannot|won't|wouldn't|couldn't|unable|refus\w*|me|my|no puedo|no me|mi|no hay|inaccessible|inaccesible)\b/.test(q))return null;
+  if(!request&&!denial&&!stalled&&!conflict&&!jobBias&&access&&!/\b(can't|cannot|won't|will not|did not|would not|could not|does not|wouldn't|couldn't|unable|no ofrece|no proporciona|no acepta|refus\w*|me|my|no puedo|no me|mi|no hay|inaccessible|inaccesible)\b/.test(q))return null;
   const steps:ReviewedGuidance["steps"][number][]=[];
   const sources:ReviewedGuidance["sources"][number][]=[];
   const add=(title:string,description:string,measure:string,sourceName:string,url:string)=>{
