@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import Link from 'next/link';
 
 /** Keeps the homepage short: the full workbench (Wraparound method, tools,
  * consultation, perspectives, council) stays closed until a visitor opens it.
@@ -23,7 +24,12 @@ export default function WorkbenchDrawer({children,initiallyOpen=false}:{children
  return <section className="pw-drawer" aria-labelledby="pw-drawer-title">
   <div className="pw-drawer-head">
    <div><span className="eyebrow">THE FULL WORKBENCH</span><h2 id="pw-drawer-title">How Panorama works, and every tool underneath</h2>
-   <p>Ask with sources, compare perspectives, plan delivery and follow the outcome. The channels above use these tools for you, so you never need their names.</p></div>
+   <p>Ask with sources, compare perspectives, plan delivery and follow the outcome.</p>
+   <nav className="pw-drawer-shortcuts" aria-label="Research and planning tools">
+    <a href="#consult">Investigate a question</a>
+    <a href="#perspectives">Explore stakeholder perspectives</a>
+    <Link href="/rosetta" prefetch={false}>Translate a finding for another audience</Link>
+   </nav></div>
    <button type="button" className="pw-primary" aria-expanded={open} aria-controls="pw-workbench" onClick={()=>setOpen(o=>!o)}>{open?'Close the workbench':'Open the workbench'}</button>
   </div>
   <div id="pw-workbench" ref={ref} hidden={!open}>{children}</div>
