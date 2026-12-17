@@ -1,0 +1,48 @@
+/* Shared look for the resident and city "front doors": /needs, /housing, /city. */
+.rd{max-width:1080px;margin:0 auto;padding:24px 20px 64px;color:#13253a;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+.rd h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:8px 0 8px;letter-spacing:-.02em}
+.rd h2{font-size:20px;margin:28px 0 10px;letter-spacing:-.01em}
+.rd .lede{font-size:18px;color:#3b5068;max-width:720px;margin:0 0 20px}
+.rd .eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#1d5fa8}
+.rd .panel{background:#fff;border:1px solid #dbe3ee;border-radius:18px;padding:20px;box-shadow:0 1px 2px rgba(16,40,70,.05)}
+.rd .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rd .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.rd button,.rd .btn{font:inherit;font-weight:600;border-radius:12px;padding:11px 18px;border:1px solid #1d5fa8;background:#1d5fa8;color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.rd button.quiet,.rd .btn.quiet{background:#fff;color:#1d5fa8}
+.rd button:disabled{opacity:.5;cursor:not-allowed}
+.rd button:focus-visible,.rd a:focus-visible,.rd input:focus-visible,.rd label:focus-within{outline:3px solid #f2b705;outline-offset:2px}
+.rd input[type=text],.rd input[inputmode]{font:inherit;font-size:18px;padding:11px 14px;border-radius:12px;border:1px solid #9fb2c8;min-height:44px;width:9ch}
+.rd .chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid #c9d5e3;background:#f4f7fb;color:#2b4460}
+.rd .chip.ok{background:#eaf6ee;border-color:#b7dcc3;color:#1e5b34}
+.rd .chip.warn{background:#fff6e0;border-color:#f0d48a;color:#6b4a00}
+.rd .chip.bad{background:#fdecec;border-color:#f1b7b7;color:#7a1f1f}
+.rd .muted{color:#5a6f86;font-size:14px}
+.rd .limits{margin-top:28px;font-size:14px;color:#4a5f77}
+.rd .limits li{margin:4px 0}
+.rd .card h3{margin:0 0 4px;font-size:17px}
+.rd .card p{margin:4px 0}
+.rd .choice{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid #dbe3ee;border-radius:14px;background:#fff;cursor:pointer;min-height:44px}
+.rd .choice input{width:22px;height:22px;margin-top:2px;flex:none}
+.rd .choice[data-on=true]{border-color:#1d5fa8;background:#eef4fc}
+.rd fieldset{border:0;margin:0 0 18px;padding:0}
+.rd legend{font-weight:600;margin-bottom:8px;font-size:17px}
+.rd .answers{display:flex;flex-wrap:wrap;gap:8px}
+.rd .answers label{display:inline-flex;gap:8px;align-items:center;padding:10px 14px;border:1px solid #c9d5e3;border-radius:12px;cursor:pointer;min-height:44px}
+.rd .answers label:has(input:checked){border-color:#1d5fa8;background:#eef4fc}
+.rd .progress{height:6px;background:#e3e9f1;border-radius:6px;overflow:hidden;margin:6px 0 18px}
+.rd .progress span{display:block;height:100%;background:#1d5fa8;transition:width .25s}
+.rd .exit{position:fixed;right:16px;top:132px;z-index:50;background:#7a1f1f;border-color:#7a1f1f}
+.rd pre.summary{white-space:pre-wrap;background:#f4f7fb;border-radius:12px;padding:14px;font-size:14px}
+.rd .bars{display:grid;gap:8px}
+.rd .bar{display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;gap:10px;align-items:center;font-size:14px}
+.rd .bar i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#1d5fa8,#4b8fd6)}
+.rd .kpi{font-size:32px;font-weight:700;letter-spacing:-.02em}
+.rd .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.rd .tabs button{background:#fff;color:#1d5fa8;padding:8px 14px}
+.rd .tabs button[aria-pressed=true]{background:#1d5fa8;color:#fff}
+.rd table{border-collapse:collapse;width:100%;font-size:14px}
+.rd th,.rd td{text-align:left;padding:8px 6px;border-bottom:1px solid #e3e9f1}
+.rd .doors{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:18px 0}
+.rd .doors a{display:block;padding:18px;border-radius:16px;border:1px solid #dbe3ee;background:#fff;color:inherit;text-decoration:none}
+.rd .doors a strong{display:block;font-size:18px;margin-bottom:4px;color:#1d5fa8}
+@media (prefers-reduced-motion:reduce){.rd .progress span{transition:none}}
