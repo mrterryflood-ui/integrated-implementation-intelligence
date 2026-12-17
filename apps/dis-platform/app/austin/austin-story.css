@@ -8,3 +8,10 @@
 .austin-check-in button[aria-pressed=true]{color:#fff;background:#163b48;border-color:#163b48}
 .austin-check-in blockquote{margin:1rem 0;padding:1rem;border-left:4px solid #286858;background:white;overflow-wrap:anywhere}
 .austin-check-in select{min-height:44px;max-width:100%;margin-top:6px}
+
+
+#austin-choices :focus-visible,.austin-resource-zone :focus-visible{outline:3px solid #173448;outline-offset:4px;box-shadow:0 0 0 4px #fff}
+#austin-choices :is(input,button,h2),.austin-resource-zone :is(a,button,select,input,h2,h3,p),#austin-live-search{scroll-margin-block:8rem}
+.austin-resource-zone :is(button,select,input:not([type=checkbox])),#austin-choices button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.austin-resource-zone :is(article,section,div,label,blockquote){min-width:0;overflow-wrap:anywhere}
+.austin-resource-zone blockquote{margin-inline:1rem}

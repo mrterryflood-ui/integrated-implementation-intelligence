@@ -30,6 +30,9 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await dock.getByText(/Los controles están en español/).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   assert.equal(await dock.getAttribute('lang'),'es');
+  await page.locator('#austin-choices[lang="es"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#austin-role').innerText(),'Un plan que se adapte a tu vida');
+  assert.equal(await page.locator('#austin-resource-plan').innerText(),'Tu plan de recursos y seguimiento');
   assert.equal(await page.getByRole('heading',{name:'Every part of a life is connected.'}).isVisible(),true);
   await dock.getByRole('button',{name:'Cerrar'}).press('Enter');
   const mas=dock.getByRole('button',{name:'Más opciones'});
@@ -264,6 +267,17 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
       return route.fulfill({status:200,json:{items:[{title:'Synthetic rural research study',href:'https://www.nih.gov/test',date:'2026-12-11',source:'NIH News Releases'}],checkedAt:'2026-12-16T12:00:00Z',unavailable:['FDA MedWatch']}});
     });
     const bar=decisionPage.locator('#persistent-dis-question');
+    await bar.fill('I get off at 5. It takes 45 minutes. My daughter has to be picked up by 5:30.');
+    await bar.press('Enter');
+    const guide=decisionPage.locator('dialog.edesk');
+    await guide.getByText(/15 minutes late/).first().waitFor();
+    await guide.getByRole('button',{name:'That did not work'}).click();
+    assert((await guide.innerText()).includes('program coordinator'));
+    await guide.getByLabel('Question or clues').fill('No he comido desde ayer');
+    await guide.getByText('Comida para hoy',{exact:true}).waitFor();
+    assert(!(await guide.innerText()).includes('program coordinator'));
+    await guide.getByRole('button',{name:'Close',exact:true}).click();
+    await guide.waitFor({state:'hidden'});
     await bar.fill('Yellow breast cancer bus at El Buen in Austin');
     await bar.press('Enter');
     const desk=decisionPage.locator('dialog.edesk');

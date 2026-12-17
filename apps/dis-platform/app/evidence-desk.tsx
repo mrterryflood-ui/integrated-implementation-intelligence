@@ -1,4 +1,5 @@
 "use client";
+import NextStep from "./next-step";
 import EvidenceWatch from "./evidence-watch";
 import { useRef, useState } from "react";
 import { communityClues } from "../lib/community-clues";
@@ -55,6 +56,7 @@ export default function EvidenceDesk({
       ?.filter(
         (x) =>
           ![
+            "after","before","they","their","since","already","then","will","were","does","follow","tengo","como","para","cuando","misma","where","what",
             "that",
             "this",
             "what",
@@ -77,7 +79,7 @@ export default function EvidenceDesk({
     terms: [
       ...new Set(
         words.filter((w) =>
-          (c.title + " " + c.blurb).toLowerCase().includes(w),
+          (c.title + " " + c.blurb).toLowerCase().split(/[^\p{L}]+/u).includes(w),
         ),
       ),
     ],
@@ -89,6 +91,7 @@ export default function EvidenceDesk({
   const brief = [
     "Panorama | Research notes for review",
     "Public leads only. Check source dates and original guidance. No service, agreement or clinical action is confirmed.",
+    safe?.need?.title, safe?.need?.summary, safe?.need?.check,
     clue?.title,
     clue?.explanation,
     clue?.conflict,
@@ -271,10 +274,12 @@ export default function EvidenceDesk({
               ))}
             </section>
           )}
-          {!clue && topic.trim() && (
+          {!clue && safe?.need && <NextStep key={topic} need={safe.need}/>}
+          {!clue && !safe?.need && topic.trim() && (
             <section>
               <h3>Where to start</h3>
               <p>{safe?.reason}</p>
+              {safe?.primary && <p><a href={safe.primary.href}>{safe.primary.title}</a></p>}
               {matches.length ? (
                 matches.map(({ c, terms }) => (
                   <p key={c.id}>
@@ -290,7 +295,7 @@ export default function EvidenceDesk({
                 ))
               ) : (
                 <p>
-                  No specific catalog match. Add a location, activity or
+                  No additional catalog match. Add a location, activity or
                   organization, or investigate the question below.
                 </p>
               )}

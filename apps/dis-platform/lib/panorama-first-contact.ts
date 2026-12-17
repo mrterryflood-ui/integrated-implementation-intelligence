@@ -1,5 +1,6 @@
 /** Local, bounded navigation. No network, persistence, diagnosis or eligibility decision.
  * Guidance sources are documented in panorama-page-evidence; clinical validation is pending. */
+import {livedNeed,type Need} from './lived-needs';
 export type ContactDepth = 'simple' | 'guided' | 'professional';
 export type ContactIntent = 'help' | 'understand' | 'opportunities' | 'research';
 export type SafetyRoute = 'potential-emergency' | 'urgent-maternal' | 'time-sensitive-health' | 'social-crisis' | 'safeguarding' | 'uncertain' | 'routine';
@@ -17,7 +18,7 @@ export const OPTIONAL_PERMISSIONS = [
 export type OptionalPermission = typeof OPTIONAL_PERMISSIONS[number]['id'];
 export function defaultOptionalPermissions():Record<OptionalPermission,boolean>{return Object.fromEntries(OPTIONAL_PERMISSIONS.map(p=>[p.id,false])) as Record<OptionalPermission,boolean>;}
 export type ContactPath = {id:string;title:string;href:string;description:string;reason:string};
-export type ContactRoute = {safety:SafetyRoute;heading:string;message:string;primary:ContactPath|null;related:ContactPath[];mentionedRoles:string[];reason:string;limits:string};
+export type ContactRoute = {need?:Need;safety:SafetyRoute;heading:string;message:string;primary:ContactPath|null;related:ContactPath[];mentionedRoles:string[];reason:string;limits:string};
 const paths:Record<string,ContactPath>={
  childcare:{id:'childcare',title:'Childcare and family support',href:'/marketplace?category=childcare',description:'Explore childcare, practical questions about evening care, and family assistance in one place.',reason:'You mentioned childcare or a child-care schedule.'},
  veteran:{id:'veteran',title:'Veteran and family resources',href:'/marketplace?category=veteran',description:'Explore official veteran resources and confirm each program’s service area and eligibility.',reason:'You mentioned veteran or military support.'},
@@ -94,8 +95,14 @@ export function routeFirstContact(question:string,intent?:ContactIntent):Contact
  const fundingRequest=/\b(?:grant|grants|funding|fund|finance|financial)\b/.test(q);
  const preventionMission=isPreventionInquiry(question);
  const personalBeneficiary=/\bpersonal\b|\b(?:my|our) (?:family|household|rent|bills|tuition|child|children)\b/.test(q);
+ const hint=livedNeed(question);
+ const need=(!fundingRequest&&!preventionMission&&(!intent||intent==='help')&&!/\b(?:study|studying|research(?:er|ers|ing)?|studies|trial)\b/.test(q)||hint?.kind==='evidence'&&!fundingRequest&&!preventionMission)?hint:null;
  if(fundingRequest&&personalBeneficiary)primary=paths.assistance;
  else if(organizationalApplicant&&fundingRequest)primary=paths.funding;
+ else if(need?.kind==='evidence'||intent==='research'&&!preventionMission)primary=paths.research;
+ else if(need?.kind==='pickup')primary=need.href===paths.childcare.href?paths.childcare:paths.community;
+ else if(need?.kind==='food'||need?.kind==='ride'||need?.kind==='blocked')primary=paths.community;
+ else if(need?.kind==='payroll')primary={id:'payroll',href:need.href,title:need.title,description:need.summary,reason:need.summary};
  else if(/\b(?:childcare|child care|daycare|day care|cuidado infantil)\b/.test(q))primary=paths.childcare;
  else if(preventionMission)primary=paths.prevention;
  else if(intent==='research'||/\b(?:research(?:er|ers|ing)?|recruit|participants|study|studies|studying)\b/.test(q))primary=paths.research;
@@ -112,5 +119,6 @@ export function routeFirstContact(question:string,intent?:ContactIntent):Contact
  else if(primary?.id==='research'||primary?.id==='understand')related.push(paths.rosetta,paths.community);
  else if(primary?.id==='veteran')related.push(paths.community,paths.assistance);
  else if(primary)related.push(paths.coverage,paths.rosetta);
+ if(need&&primary)return {safety,need,primary,related,heading:need.title,message:need.summary,reason:need.summary,limits,mentionedRoles};
  return {safety,heading:primary?'A starting point for your question':'Choose the direction that fits',message:primary?.description??'You can find practical support, investigate a question, look for opportunities or explore research. Choose what is useful now; you can change direction at any time.',primary,related:related.filter(p=>p.id!==primary?.id).slice(0,2),mentionedRoles,reason:primary?.reason??'There is not enough context to select a useful route. No role, need or eligibility has been inferred.',limits};
 }

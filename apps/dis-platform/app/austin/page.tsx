@@ -1,6 +1,6 @@
 'use client';
 import PanoramaImpact from '../panorama-impact';
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import AustinResourcePathways from './resource-pathways';
 import AustinStoryExperience,{PriorityPicker} from './story-experience';
@@ -15,17 +15,30 @@ const money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maxim
 const percent=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
 export default function Austin(){
  const [role,setRole]=useState('family'),[priorities,setPriorities]=useState<string[]>([]),[tracts,setTracts]=useState<Tract[]>([]),[geoid,setGeoid]=useState(''),[peer,setPeer]=useState(''),[retrieved,setRetrieved]=useState(''),[status,setStatus]=useState('Not loaded'),[loading,setLoading]=useState(false);
+ const [es,setSpanish]=useState(false);
+ const previousDock=useRef<string>('');
+ useEffect(()=>{
+  function language(value:unknown){
+   if((value==='es'||value==='en')&&previousDock.current!==value){
+    previousDock.current=value;setSpanish(value==='es');
+   }
+  }
+  try{language(JSON.parse(localStorage.getItem('panorama:access:v1')||'{}')?.lang);}catch{/* Storage may be unavailable. */}
+  const listener=(event:Event)=>language((event as CustomEvent).detail);
+  window.addEventListener('panorama:lang',listener);
+  return ()=>window.removeEventListener('panorama:lang',listener);
+ },[]);
  const [planEpoch,setPlanEpoch]=useState(0);
  const choice=AUSTIN_CHOICES.find(c=>c.id===role)!;const tract=tracts.find(t=>t.geoid===geoid)??null;
  const comparison=tracts.find(t=>t.geoid===peer)??null;
  const inquiry=austinInquiry(role,priorities,tract);const handoff=inquiry?publicPanoramaHandoff(inquiry,'Deep'):null;
  async function load(){setLoading(true);setStatus('Loading official data…');setTracts([]);setGeoid('');setPeer('');setRetrieved('');try{const r=await fetch('/api/community/austin');const result=await r.json();if(!r.ok||result.status!=='SOURCE_RETURNED'||!Array.isArray(result.tracts))throw new Error();setTracts(result.tracts);setRetrieved(typeof result.retrievedAt==='string'?result.retrievedAt:'');setStatus(result.tracts.length+' published tract records returned. Select a tract to explore.');}catch{setStatus('Official data unavailable. You can still explore source links and choose your own priorities.');}finally{setLoading(false);}}
  function storyPlan(){setPlanEpoch(v=>v+1);setRole('family');setPriorities(['Childcare and education','Transportation','Income and employment','Housing stability']);document.getElementById('austin-story')?.scrollIntoView({behavior:'auto',block:'start'});}
- function ownPlan(){setPlanEpoch(v=>v+1);setRole('family');setPriorities([]);document.getElementById('austin-choices')?.scrollIntoView({behavior:'auto',block:'start'});}
+ function ownPlan(){setPlanEpoch(v=>v+1);setRole('family');setPriorities([]);document.getElementById('austin-role')?.focus({preventScroll:true});document.getElementById('austin-choices')?.scrollIntoView({behavior:'auto',block:'start'});}
  return <><header className="austin-topnav"><Link href="/" className="austin-brand" prefetch={false}><span aria-hidden="true">P</span><strong>Panorama <small>Austin</small></strong></Link><nav aria-label="Austin navigation"><a href="#austin-story">Follow the story</a><a href="#austin-choices">Find support</a><a href="#austin-neighborhoods" onClick={()=>document.getElementById('austin-neighborhoods')?.setAttribute('open','')}>Community data</a><Link href="/#panorama-stories" prefetch={false}>Other journeys</Link></nav></header><main tabIndex={-1} id="journey-main" className="austin-main">
  <AustinStoryExperience role={role} priorities={priorities} onRole={setRole} onPriorities={setPriorities} onOwnPlan={ownPlan} onStoryPlan={storyPlan}/>
- <section id="austin-choices" aria-labelledby="austin-role"><div className="austin-own-title"><div><h2 id="austin-role">Make a plan that fits your life</h2><p>Choose what matters. We’ll put relevant Austin resources and next steps together.</p></div><button className="austin-quiet" type="button" onClick={()=>{setPriorities([]);setPlanEpoch(v=>v+1);}}>Clear my choices</button></div><PriorityPicker priorities={priorities} onPriorities={setPriorities}/></section>
- <div className="austin-resource-zone"><AustinResourcePathways key={planEpoch} priorities={priorities}/></div>
+ <section id="austin-choices" lang={es?"es":"en"} aria-labelledby="austin-role"><div className="austin-own-title"><div><h2 id="austin-role" tabIndex={-1}>{es?"Un plan que se adapte a tu vida":"Make a plan that fits your life"}</h2><p><button className="austin-quiet" type="button" lang={es?'en':'es'} onClick={()=>setSpanish(!es)}>{es?'Plan in English':'Plan en español'}</button> {es?'Elige lo que necesitas. El plan está en español. La historia, el espacio privado y algunos resultados externos pueden estar en inglés.':'Choose what matters. We’ll put relevant Austin resources and next steps together.'}</p></div><button className="austin-quiet" type="button" onClick={()=>{setPriorities([]);setPlanEpoch(v=>v+1);}}>{es?"Borrar mis elecciones":"Clear my choices"}</button></div><PriorityPicker es={es} priorities={priorities} onPriorities={setPriorities}/></section>
+ <div className="austin-resource-zone"><AustinResourcePathways es={es} key={planEpoch} priorities={priorities}/></div>
  <PanoramaImpact austin priorities={priorities} tract={tract?.name} role={({family:'family',community:'chw',education:'school',business:'funder',research:'research',care:'care',veteran:'veterans',legal:'other',city:'policy'} as const)[role as 'family'|'community'|'education'|'business'|'research'|'care'|'veteran'|'legal'|'city']??'family'}/>
  <details className="austin-advanced" id="austin-neighborhoods"><summary>Explore Austin’s neighborhoods and economic mobility measures</summary> <section className="journey-card"><h2>Explore official Austin community data</h2><p>Austin’s official LEMI dataset uses 2020 census tracts. These are published estimates, not current individual circumstances. ZIP codes and tracts are not interchangeable.</p><button className="journey-button" disabled={loading} onClick={load} type="button">{loading?'Loading…':'Load official community data'}</button><p role="status">{status}</p>{retrieved&&<p><small>Source retrieved: {new Date(retrieved).toLocaleString()}</small></p>}<p><a href={AUSTIN_DATASET} target="_blank" rel="noopener noreferrer">City dataset · release {AUSTIN_RELEASE}</a> · <a href="/api/community/austin" target="_blank" rel="noopener noreferrer">Public evidence API</a></p>
  {tracts.length>0&&<div><label htmlFor="austin-primary-tract">Community census tract</label><select id="austin-primary-tract" value={geoid} onChange={e=>{setGeoid(e.target.value);if(e.target.value===peer)setPeer('');}} style={{display:'block',maxWidth:'100%',minHeight:44}}><option value="">Choose a tract</option>{tracts.map(t=><option value={t.geoid} key={t.geoid}>{t.name}</option>)}</select></div>}
@@ -38,3 +51,4 @@ export default function Austin(){
  <p>These are navigation and research handoffs, not accepted referrals or automated cross-platform exchanges. No personal choices are saved or sent automatically.</p></section>
 <section className="journey-card"><h3>Plan delivery and measure outcomes</h3><p>Compare what was intended, delivered, and experienced. Define who owns the next action, how to verify it, and how to adapt when a barrier remains.</p><Link className="journey-button" prefetch={false} href="/planning?view=implementation">Explore implementation planning</Link></section></details><p className="austin-footer-note">Independent Panorama exploration; not an official City partnership. Public navigation does not submit applications, book services, or establish partner participation.</p></main></>;
 }
+

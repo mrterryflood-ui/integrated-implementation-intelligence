@@ -1,4 +1,5 @@
 "use client";
+import NextStep from "./next-step";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   PANORAMA_STAKEHOLDERS,
@@ -521,7 +522,7 @@ function ImpactPlan({
             <>
               {guidance && (
                 <div>
-                  <p>{guidance.route.reason}</p>
+                  {guidance.route.need?<NextStep key={plan.goal} need={guidance.route.need}/>:<p>{guidance.route.reason}</p>}
                   <button
                     type="button"
                     onClick={() => {

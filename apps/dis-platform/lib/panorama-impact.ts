@@ -177,15 +177,15 @@ export function storyGoal(id: string) {
 export function suggest(question: string) {
   const route = routeFirstContact(question);
   const risks: Barrier[] = [];
-  if (/shift|schedule|childcare|transport|ride|horario|turno/i.test(question))
+  if (route.need?.kind==="pickup"||route.need?.kind==="ride"||/shift|schedule|childcare|transport|ride|horario|turno/i.test(question))
     risks.push("schedule");
-  if (/cost|fee|budget|money|afford|precio|dinero/i.test(question))
+  if (route.need?.kind==="payroll"||/cost|fee|budget|money|afford|precio|dinero/i.test(question))
     risks.push("costs");
   if (/wait|capacity|backlog|queue|delay|espera/i.test(question))
     risks.push("capacity");
   if (/language|internet|accessib|translation|phone|idioma/i.test(question))
     risks.push("access");
-  if (/moving|moved|relocat|mudanza/i.test(question)) risks.push("relocation");
+  if (/\b(?:relocat\w*|mudanza|me mude|(?:moving|moved) (?:to|from|house|home|away|out|across)|(?:we|i) (?:just )?moved[.!?]?$)/i.test(question)) risks.push("relocation");
   return { route, risks };
 }
 export const rehearsal = {
