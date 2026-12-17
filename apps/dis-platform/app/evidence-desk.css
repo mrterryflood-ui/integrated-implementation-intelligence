@@ -1,0 +1,129 @@
+.edesk {
+  width: min(45rem, 94vw);
+  max-width: 94vw;
+  max-height: 88dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 1rem;
+  color: #11304a;
+  background: #fff;
+  padding: 0 clamp(0.9rem, 3vw, 2rem) 2rem;
+  box-sizing: border-box;
+  font: 1rem/1.55 system-ui;
+  overflow-wrap: anywhere;
+  text-align: left;
+  scroll-padding-top: 6rem;
+}
+.edesk::backdrop {
+  background: rgba(4, 24, 42, 0.65);
+}
+.edesk .edesk-top {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  background: white;
+  border-bottom: 1px solid #91a4b3;
+  padding: 0.5rem 0;
+}
+.edesk :is(section, article, pre, details) {
+  background: #eef6f6;
+  border-left: 4px solid #176662;
+  padding: 1rem;
+  margin: 1rem 0;
+  white-space: pre-wrap;
+  font: inherit;
+}
+.edesk :is(button, summary) {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+.edesk button {
+  background: #074e53;
+  color: white;
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid;
+  border-radius: 0.45rem;
+  padding: 0.6rem 0.9rem;
+  margin: 0.15rem;
+  white-space: normal;
+}
+.edesk button[aria-pressed="true"] {
+  background: #112942;
+  text-decoration: underline;
+}
+.edesk button:disabled {
+  background: #526575;
+  cursor: default;
+}
+.edesk label {
+  display: block;
+  margin: 1rem 0;
+}
+.edesk :is(textarea, input:not([type="checkbox"])) {
+  display: block;
+  border: 1px solid #365265;
+  border-radius: 0.4rem;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 0.5rem;
+  color: #11304a;
+  background: white;
+}
+.edesk input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  vertical-align: middle;
+}
+.edesk a {
+  color: #004e70;
+  text-decoration: underline;
+}
+.edesk :focus-visible {
+  outline: 3px solid #a14200;
+  outline-offset: 2px;
+}
+.dis-persistent-search .evidence-open {
+  color: #053b42;
+  background: #d7f7ef;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 1150px) {
+  form.dis-persistent-search {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 740px) {
+  form.dis-persistent-search {
+    gap: 0.3rem;
+    padding: 0.5rem;
+  }
+  form.dis-persistent-search input {
+    min-width: 50%;
+    width: 50%;
+  }
+  form.dis-persistent-search select {
+    min-width: 0;
+    max-width: 38vw;
+  }
+  form.dis-persistent-search button {
+    padding: 0.6rem 0.45rem;
+  }
+  #panorama-stories,
+  #council,
+  #compare-support,
+  .pi h2:focus {
+    scroll-margin-top: 12rem;
+  }
+}
+@media (max-height: 450px) {
+  form.dis-persistent-search {
+    position: relative;
+  }
+}

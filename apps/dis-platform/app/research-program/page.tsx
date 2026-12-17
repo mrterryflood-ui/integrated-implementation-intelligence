@@ -123,12 +123,12 @@ export default function ResearchProgramStudio(){
   };
   return <main className="rp-root">
     <header className="rp-head">
-      <Link className="rp-back" href="/">← Dynamic Intelligence</Link>
+      <Link prefetch={false} className="rp-back" href="/">← Dynamic Intelligence</Link>
       <div className="rp-kicker">DIS · RESEARCH TO IMPLEMENTATION</div>
       <h1>Understand the population. Investigate the causes. Test what works.</h1>
       <p>An evidence-first workflow for turning a public-health question into a structured, testable research and implementation program. Not a clinical decision system or an automatic causal diagnosis.</p>
-      <p><Link href="/research-program/evidence-action">Open the evidence-to-action bridge: measurements, sources, counterfactuals and corrective verification</Link> · Bounded colorectal pilot; no effect established.</p>
-      <p><Link href="/research-program/method-validation">Review ChainWeb method validation and published implementation evidence</Link> · Source-qualified research; method superiority not established.</p>
+      <p><Link prefetch={false} href="/research-program/evidence-action">Open the evidence-to-action bridge: measurements, sources, counterfactuals and corrective verification</Link> · Bounded colorectal pilot; no effect established.</p>
+      <p><Link prefetch={false} href="/research-program/method-validation">Review ChainWeb method validation and published implementation evidence</Link> · Source-qualified research; method superiority not established.</p>
       <div className="rp-warning" role="note"><strong>Research-stage program · Public aggregate evidence only.</strong> Local causes, patient outcomes, clinical decisions, and improved late-stage detection have not been established by this demonstration. Do not enter protected information.</div>
     </header>
     <section className="rp-case" aria-label="Research question and geography">
@@ -157,7 +157,7 @@ export default function ResearchProgramStudio(){
         <label className="rp-field"><span>Target population or geographic frame</span>
           <input maxLength={130} value={target} onChange={e=>setTarget(e.target.value)} placeholder="Define specific target population"/>
         </label>
-        <p className="rp-subtle">A new question produces a method and evidence-gap scaffold, not invented research findings or automatically retrieved local statistics. To obtain new evidence, use the existing <Link href="/#consult">DIS research workflow</Link> with appropriate consent.</p>
+        <p className="rp-subtle">A new question produces a method and evidence-gap scaffold, not invented research findings or automatically retrieved local statistics. To obtain new evidence, use the existing <Link prefetch={false} href="/#consult">DIS research workflow</Link> with appropriate consent.</p>
       </div>}
       <div className="rp-overview">
         <div><span>Target</span><strong>{program.population.targetName}</strong></div>
@@ -376,7 +376,7 @@ export default function ResearchProgramStudio(){
       <div className="rp-buttons">
         <button type="button" onClick={()=>void copy("markdown")}>Copy research and implementation brief</button>
         <button type="button" onClick={()=>void copy("json")}>Copy structured research case</button>
-        <Link href="/#consult">Continue in DIS Council</Link>
+        <Link prefetch={false} href="/#consult">Continue in DIS Council</Link>
       </div>
       <p role="status">{copyStatus}</p>
       <p className="rp-subtle">No source calls, accounts, model requests, database writes or clinical actions are made by this demonstration. Publicly reported aggregate observations and investigation hypotheses remain separate.</p>

@@ -19,6 +19,7 @@ import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {chromium,devices} from 'playwright';
 import {PGlite} from '@electric-sql/pglite';
+import {pendingFollowUps} from '../../lib/organizations/follow-ups.ts';
 import {actOnOrganization,getRecord,listOrganizations,membership,organizationSnapshot,OrganizationError} from '../../lib/organizations/service.ts';
 import {actOnContribution,contributionWorkspace,getContribution} from '../../lib/organizations/contributions.ts';
 import {actOnCoverage,listCoveragePlans,getCoveragePlan,coverageHistory,exportCoveragePlan} from '../../lib/coverage/storage.ts';
@@ -176,7 +177,7 @@ async function verifyPublicCandidate(browser,base){
 const sourceFiles=[
  'app/planning/terminal.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts','app/planning/contributions-workspace.tsx','app/planning/coverage-workspace.tsx','app/planning/integration-acceptance-workspace.tsx',
  'app/planning/planning.css','app/home.css','app/journey.css','app/coverage/coverage-fields.tsx','app/coverage/coverage.module.css','app/coverage/navigator.tsx','app/coverage/marketplace-preview.tsx',
- 'lib/organizations/service.ts','lib/organizations/contributions.ts','lib/contributions-owner-setup.ts','lib/integrations/google-drive.ts',
+ 'lib/organizations/service.ts','lib/organizations/follow-ups.ts','app/api/organizations/follow-ups/route.ts','lib/organizations/contributions.ts','lib/contributions-owner-setup.ts','lib/integrations/google-drive.ts',
  'lib/organizations/contribution-documents.ts','lib/organizations/contribution-document-download.ts','lib/organizations/contribution-drive-intake.ts','lib/organizations/document-scan.ts','lib/organizations/document-scan-worker.ts','lib/organizations/storage.ts',
  'lib/coverage/contracts.ts','lib/coverage/calendar.ts','lib/coverage/navigation.ts','lib/coverage/storage.ts','lib/coverage/handoff.ts','lib/coverage/helper-contact.ts','app/coverage/helper-contact-fields.tsx','lib/coverage/marketplace-contract.ts','lib/integrations/marketplace.ts','lib/integrations/acceptance.ts','lib/integrations/acceptance-contract.ts','lib/planning-navigation.ts',
  'db/003_organization_workflow.sql','db/008_federation_accountability.sql','db/009_federation_retention.sql',
@@ -258,6 +259,12 @@ const server=createServer(async(req,res)=>{
   if(url.pathname==='/api/organizations/contributions/document'&&req.method==='GET'){
    const file=await downloadDocument(actor,org,url.searchParams.get('id'),url.searchParams.get('kind'));
    return send(file.bytes,200,'application/octet-stream',{'Content-Disposition':'attachment; filename="'+file.filename+'"','Content-Length':String(file.bytes.length),'Content-Security-Policy':"sandbox; default-src 'none'"});
+  }
+  if(url.pathname==='/api/organizations/follow-ups'&&req.method==='GET'){
+    return send(await as(actor,async d=>{
+      await membership(d,org,actor);
+      return {followUps:await pendingFollowUps(d,org)};
+    }));
   }
   if(url.pathname==='/api/organizations'){
    if(req.method==='GET')return send(await as(actor,async d=>{

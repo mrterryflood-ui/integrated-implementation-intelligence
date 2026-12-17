@@ -1,0 +1,116 @@
+.pi {
+  max-width: 68rem;
+  margin: 1.5rem auto;
+  background: #fff;
+  color: #132e42;
+  border: 1px solid #537581;
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: 1rem/1.55 system-ui;
+}
+.pi > summary {
+  cursor: pointer;
+  padding: 1.15rem;
+  font-weight: 750;
+  color: #034e53;
+}
+.pi .pi-body {
+  padding: 0 clamp(0.85rem, 3vw, 2rem) 1.4rem;
+  max-width: 100%;
+}
+.pi .pi-body p,
+.pi .pi-body li,
+.pi .pi-body h2,
+.pi .pi-body h3 {
+  color: #142e42;
+  max-width: 75ch;
+  line-height: 1.55;
+}
+.pi .pi-body a {
+  color: #00576b;
+  text-decoration: underline;
+}
+.pi .pi-body button {
+  white-space: normal;
+  margin: 0.3rem 0.35rem 0.3rem 0;
+  padding: 0.65rem 0.9rem;
+  background: #fff;
+  color: #064e51;
+  font: inherit;
+  font-weight: 650;
+  border: 1px solid #13636a;
+  border-radius: 0.6rem;
+  cursor: pointer;
+  min-height: 44px;
+  max-width: 100%;
+}
+.pi .pi-body button[aria-current],
+.pi .pi-body .pi-next {
+  background: #005758;
+  color: white;
+  text-decoration: underline;
+}
+.pi .pi-body button:disabled {
+  background: #e5ebed;
+  color: #4b535a;
+  cursor: default;
+}
+.pi .pi-body label {
+  display: block;
+  margin: 0.75rem 0;
+  font-weight: 600;
+  min-width: 0;
+}
+.pi .pi-body :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  font: inherit;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.7rem;
+  border: 1px solid #536573;
+  background: white;
+  color: #132e42;
+  border-radius: 0.4rem;
+  margin: 0.35rem 0;
+}
+.pi .pi-body input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  vertical-align: middle;
+}
+.pi .pi-body fieldset {
+  min-width: 0;
+  margin: 1rem 0;
+  border: 1px solid #607789;
+  border-radius: 0.5rem;
+}
+.pi .pi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem;
+}
+.pi .pi-goal,
+.pi .pi-record {
+  background: #e8f5f3;
+  padding: 1rem;
+  border-left: 4px solid #066467;
+  white-space: pre-wrap;
+}
+.pi .pi-controls {
+  border-top: 1px solid #758994;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+}
+.pi :focus-visible,
+.pi h2:focus {
+  outline: 3px solid #933408;
+  outline-offset: 3px;
+  scroll-margin: 9rem 0;
+}
+.pi :is(summary, legend) {
+  font-weight: 700;
+  cursor: pointer;
+}

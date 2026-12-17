@@ -4,7 +4,7 @@ name: Source evidence provenance
 # no deployment, production-secret, package-publication or code-write authority.
 on:
   push:
-    branches: [fix/council-multimodel-stakeholder-20261207, fix/council-live-witness-20261207, feat/panorama-answer-first-perspectives-20261208]
+    branches: [fix/council-multimodel-stakeholder-20261207, fix/council-live-witness-20261207, feat/panorama-answer-first-perspectives-20261208, feat/panorama-institutional-journeys-20261216, feat/panorama-living-needs-20261216, fix/panorama-unified-platform-title-20261216, fix/panorama-pickup-clarification-20261217]
   workflow_dispatch:
 
 permissions: {}
@@ -15,9 +15,9 @@ concurrency:
 jobs:
   source-evidence:
     name: Signed source evidence (not production acceptance)
-    if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && (github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207' || github.ref == 'refs/heads/fix/council-live-witness-20261207' || github.ref == 'refs/heads/feat/panorama-answer-first-perspectives-20261208')
+    if: github.repository == 'mrterryflood-ui/integrated-implementation-intelligence' && (github.ref == 'refs/heads/fix/council-multimodel-stakeholder-20261207' || github.ref == 'refs/heads/fix/council-live-witness-20261207' || github.ref == 'refs/heads/feat/panorama-answer-first-perspectives-20261208' || github.ref == 'refs/heads/feat/panorama-institutional-journeys-20261216' || github.ref == 'refs/heads/feat/panorama-living-needs-20261216' || github.ref == 'refs/heads/fix/panorama-unified-platform-title-20261216' || github.ref == 'refs/heads/fix/panorama-pickup-clarification-20261217')
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ github.ref == 'refs/heads/feat/panorama-answer-first-perspectives-20261208' && 30 || 25 }}
+    timeout-minutes: ${{ (github.ref == 'refs/heads/feat/panorama-answer-first-perspectives-20261208' || github.ref == 'refs/heads/feat/panorama-institutional-journeys-20261216' || github.ref == 'refs/heads/feat/panorama-living-needs-20261216' || github.ref == 'refs/heads/fix/panorama-unified-platform-title-20261216' || github.ref == 'refs/heads/fix/panorama-pickup-clarification-20261217') && 30 || 25 }}
     permissions:
       contents: read
       checks: read
@@ -54,9 +54,14 @@ jobs:
           original_ref = 'refs/heads/fix/council-multimodel-stakeholder-20261207'
           observer_ref = 'refs/heads/fix/council-live-witness-20261207'
           panorama_ref = 'refs/heads/feat/panorama-answer-first-perspectives-20261208'
-          assert ref in (original_ref, observer_ref, panorama_ref)
+          needs_ref = 'refs/heads/feat/panorama-living-needs-20261216'
+          institutions_ref = 'refs/heads/feat/panorama-institutional-journeys-20261216'
+          title_ref = 'refs/heads/fix/panorama-unified-platform-title-20261216'
+          pickup_ref = 'refs/heads/fix/panorama-pickup-clarification-20261217'
+          assert ref in (original_ref, observer_ref, panorama_ref, institutions_ref, needs_ref, title_ref, pickup_ref)
           observer_correction = ref == observer_ref
-          panorama_candidate = ref == panorama_ref
+          live_monitor_required = observer_correction or ref == pickup_ref
+          panorama_candidate = ref in (panorama_ref, institutions_ref, needs_ref, title_ref, pickup_ref)
           assert re.fullmatch(r'[0-9a-f]{40}', sha)
           assert os.environ['GITHUB_WORKFLOW_SHA'] == sha
           assert os.environ['GITHUB_WORKFLOW_REF'] == repo + '/' + workflow + '@' + ref
@@ -79,6 +84,100 @@ jobs:
               changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
               assert changed == allowed, 'Observer branch changed unreviewed scope or omitted a required instrument file'
               scope = {'policy': 'OBSERVER_CORRECTION_REQUIRES_LIVE_MONITOR_PASS',
+                       'baseRevision': base, 'changedPaths': sorted(changed)}
+          elif ref == pickup_ref:
+              base = 'e184a62f6d9d5a145e0b552e285e362681ddfb2e'
+              allowed = {
+                  '.github/workflows/dis-public-browser-e2e.yml',
+                  '.github/workflows/source-evidence-attestation.yml',
+                  'apps/dis-platform/lib/lived-needs.ts',
+                  'apps/dis-platform/tests/browser-fault-observer.test.ts',
+                  'apps/dis-platform/tests/e2e/austin-live-readonly.mjs',
+                  'apps/dis-platform/tests/e2e/browser-fault-contract.mjs',
+                  'apps/dis-platform/tests/e2e/browser-fault-observer.mjs',
+                  'apps/dis-platform/tests/e2e/panorama-v04.mjs',
+                  'apps/dis-platform/tests/lived-needs.test.ts',
+              }
+              assert subprocess.run(['git', 'merge-base', '--is-ancestor', base, sha]).returncode == 0
+              changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
+              assert changed == allowed, 'Pickup and production monitor candidate scope mismatch'
+              required.update({'Synthetic component behavior (not production acceptance)', 'codeql'})
+              scope = {'policy': 'PANORAMA_PICKUP_AND_MONITOR_CANDIDATE_SOURCE_NOT_RELEASE_ACCEPTANCE',
+                       'baseRevision': base, 'changedPaths': sorted(changed)}
+          elif ref == title_ref:
+              base = '223db4fc518e56a6bfd6364889e4a5e7101d3853'
+              allowed = {
+                  '.github/workflows/source-evidence-attestation.yml',
+                  'apps/dis-platform/app/journey-navigation.tsx',
+                  'apps/dis-platform/app/journey.css',
+                  'apps/dis-platform/app/layout.tsx',
+                  'apps/dis-platform/app/page.tsx',
+                  'apps/dis-platform/app/panorama-evidence-footer.tsx',
+                  'apps/dis-platform/lib/panorama-brand.ts',
+                  'apps/dis-platform/lib/panorama-channels.ts',
+                  'apps/dis-platform/tests/e2e/panorama-v04.mjs',
+                  'apps/dis-platform/tests/panorama-route-metadata.test.ts',
+              }
+              assert subprocess.run(['git', 'merge-base', '--is-ancestor', base, sha]).returncode == 0
+              changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
+              assert changed == allowed, 'Unified platform title candidate scope mismatch'
+              required.update({'Synthetic component behavior (not production acceptance)', 'codeql'})
+              scope = {'policy': 'PANORAMA_TITLE_CANDIDATE_SOURCE_NOT_RELEASE_ACCEPTANCE',
+                       'baseRevision': base, 'changedPaths': sorted(changed)}
+          elif ref == needs_ref:
+              base = '5eae37e6095ba44983388c5d6de1bbc11d37466c'
+              allowed = {
+                  '.github/workflows/source-evidence-attestation.yml',
+                  'apps/dis-platform/app/austin/austin-story.css',
+                  'apps/dis-platform/app/austin/check-in.tsx',
+                  'apps/dis-platform/app/austin/page.tsx',
+                  'apps/dis-platform/app/austin/plan-language.ts',
+                  'apps/dis-platform/app/austin/resource-pathways.tsx',
+                  'apps/dis-platform/app/austin/story-experience.tsx',
+                  'apps/dis-platform/app/evidence-desk.tsx',
+                  'apps/dis-platform/app/next-step.tsx',
+                  'apps/dis-platform/app/panorama-first-contact.tsx',
+                  'apps/dis-platform/app/panorama-impact.tsx',
+                  'apps/dis-platform/app/persistent-search.tsx',
+                  'apps/dis-platform/app/planning/referral-evidence.tsx',
+                  'apps/dis-platform/lib/community-clues.ts',
+                  'apps/dis-platform/lib/lived-needs.ts',
+                  'apps/dis-platform/lib/panorama-first-contact.ts',
+                  'apps/dis-platform/lib/panorama-impact.ts',
+                  'apps/dis-platform/lib/public-inquiry.ts',
+                  'apps/dis-platform/tests/e2e/austin-community.mjs',
+                  'apps/dis-platform/tests/lived-needs.test.ts',
+                  'apps/dis-platform/tests/public-inquiry.test.ts',
+                  'apps/dis-platform/tests/referral-evidence.test.ts',
+              }
+              assert subprocess.run(['git', 'merge-base', '--is-ancestor', base, sha]).returncode == 0
+              changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
+              assert changed == allowed, 'Institutional journey candidate scope mismatch'
+              required.update({'Synthetic component behavior (not production acceptance)', 'codeql'})
+              scope = {'policy': 'LIVED_NEEDS_CANDIDATE_SOURCE_NOT_RELEASE_ACCEPTANCE',
+                       'baseRevision': base, 'changedPaths': sorted(changed)}
+          elif ref == institutions_ref:
+              base = 'c6e5d4d3f76f5d3f7d606d2a9c252014cc2013e4'
+              allowed = {
+                  '.github/workflows/source-evidence-attestation.yml',
+                  'apps/dis-platform/app/access-dock.tsx',
+                  'apps/dis-platform/app/panorama-impact.tsx',
+                  'apps/dis-platform/app/planning/terminal.tsx',
+                  'apps/dis-platform/lib/austin-plan-handoff.ts',
+                  'apps/dis-platform/lib/panorama-impact.ts',
+                  'apps/dis-platform/public/panorama/decisions/austin.svg',
+                  'apps/dis-platform/public/panorama/decisions/care.svg',
+                  'apps/dis-platform/public/panorama/decisions/learning.svg',
+                  'apps/dis-platform/tests/austin-plan-handoff.test.ts',
+                  'apps/dis-platform/tests/e2e/austin-community.mjs',
+                  'apps/dis-platform/tests/e2e/organization-native.mjs',
+                  'apps/dis-platform/tests/panorama-impact.test.ts',
+              }
+              assert subprocess.run(['git', 'merge-base', '--is-ancestor', base, sha]).returncode == 0
+              changed = set(git('diff', '--name-only', base, sha).decode().splitlines())
+              assert changed == allowed, 'Institutional journey candidate scope mismatch'
+              required.update({'Synthetic component behavior (not production acceptance)', 'codeql'})
+              scope = {'policy': 'INSTITUTIONAL_JOURNEYS_CANDIDATE_SOURCE_NOT_RELEASE_ACCEPTANCE',
                        'baseRevision': base, 'changedPaths': sorted(changed)}
           elif panorama_candidate:
               base = '448324de2f64ac1be3b68d6c8e12d777cd8159dd'
@@ -174,7 +273,7 @@ jobs:
           # pass or making a source signature imply deployment/owner acceptance.
           # Both historical branch policies retain their original monitor gates.
           operational_names = {'public-mobile-e2e'}
-          operational_required = set() if panorama_candidate else operational_names
+          operational_required = set() if panorama_candidate and not live_monitor_required else operational_names
           # Allow the candidate's 20-minute CodeQL job to finish. Historical
           # branch policies retain their existing 20-minute collection deadline.
           deadline = time.monotonic() + (25 if panorama_candidate else 20) * 60
@@ -198,15 +297,15 @@ jobs:
               assert all(item['head_sha'] == sha for item in selected + operational), 'Check/harness-source mismatch'
               assert not any(item['status'] == 'completed' and item['conclusion'] != 'success'
                              for item in selected), 'A configured check completed without success'
-              if observer_correction:
+              if live_monitor_required:
                   assert not any(item['status'] == 'completed' and item['conclusion'] != 'success'
-                                 for item in operational), 'The observer correction requires a successful fresh live monitor'
+                                 for item in operational), 'This candidate requires a successful fresh live monitor'
               source_passed = required == {item['name'] for item in selected} and all(
                       item['status'] == 'completed' and item['conclusion'] == 'success' for item in selected)
-              operational_recorded = panorama_candidate or (operational_required == {item['name'] for item in operational} and all(
+              operational_recorded = not operational_required or (operational_required == {item['name'] for item in operational} and all(
                       item['status'] == 'completed' for item in operational))
               operational_passed = bool(operational) and operational_recorded and all(item['conclusion'] == 'success' for item in operational)
-              if source_passed and operational_recorded and (not observer_correction or operational_passed):
+              if source_passed and operational_recorded and (not live_monitor_required or operational_passed):
                   break
               if time.monotonic() >= deadline:
                   raise RuntimeError('Required source checks or terminal operational records remained missing or pending')
@@ -251,7 +350,7 @@ jobs:
                   'requiredRecordNames': sorted(operational_required), 'checks': operational,
                   'state': ('NOT_RUN' if not operational else 'PENDING' if any(item['status'] != 'completed' for item in operational)
                             else 'OBSERVED_CHECKS_PASSED_NOT_RELEASE_ACCEPTANCE' if all(item['conclusion'] == 'success' for item in operational) else 'HOLD'),
-                  'scopeRationale': ('This Panorama candidate signs the six configured candidate-source check results and the exact allowlisted source. A live monitor, if separately executed, observes the existing serving application; its absence is NOT_RUN. The signature supplies no deployment, owner review or human acceptance.' if panorama_candidate else 'This branch changes only the observer, its controls and this signer; the application and public user-journey assertions are unchanged. A fresh successful live monitor is required to close the observed transition-diagnostic issue. Its harness SHA does not identify the deployed application, and database/model/human acceptance remain separate.' if observer_correction else 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.'),
+                  'scopeRationale': ('This candidate signs allowlisted source, six configured source checks and a separate successful monitor of the serving application. The monitor does not prove the candidate is live, and the signature does not establish deployment or owner acceptance.' if ref == pickup_ref else 'This Panorama candidate signs the six configured candidate-source check results and the exact allowlisted source. A live monitor, if separately executed, observes the existing serving application; its absence is NOT_RUN. The signature supplies no deployment, owner review or human acceptance.' if panorama_candidate else 'This branch changes only the observer, its controls and this signer; the application and public user-journey assertions are unchanged. A fresh successful live monitor is required to close the observed transition-diagnostic issue. Its harness SHA does not identify the deployed application, and database/model/human acceptance remain separate.' if observer_correction else 'The unchanged monitor runs against existing production, not the candidate checkout. Its harness check SHA does not identify the application under test. IRON-ENG-001 section3 and the ISS-EBEAS stage crosswalk distinguish exact-candidate evidence from deployment/live acceptance.'),
                   'openIssue': ('Exact deployed-source and live AI/provider witnesses, applicable release authority/evidence and actual representative human acceptance require their own records. General reviewed guidance does not establish restored AI operation.' if panorama_candidate else 'Preserved-data recovery, exact deployed-source reconciliation, real model/provider and representative human acceptance remain unresolved; a passing observer correction does not close them.' if observer_correction else 'Repeated live WebKit Clerk Protect probe access-control/page-error findings remain owned by the platform operator; do not accept production until diagnosed, corrected as needed and witnessed with unchanged assertions.'),
                   'failureWaived': False},
               'configuredChecksSha256': hashlib.sha256((out / 'configured-checks.json').read_bytes()).hexdigest(),
