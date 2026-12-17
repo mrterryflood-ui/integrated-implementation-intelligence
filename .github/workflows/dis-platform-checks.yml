@@ -131,6 +131,7 @@ jobs:
             sleep 1
           done
           node tests/e2e/austin-community.mjs
+          node tests/e2e/city-atlas-fixture.mjs
           node tests/e2e/panorama-v04.mjs
           DIS_E2E_PUBLIC_BASE_URL=http://127.0.0.1:3000 node --import tsx tests/e2e/connected-workstreams.mjs
           node tests/e2e/public-site.mjs

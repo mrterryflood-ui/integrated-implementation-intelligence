@@ -22,6 +22,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.getByRole('heading',{name:'Every part of a life is connected.'}).waitFor();
   // A translated dock is not a translation of Austin's English main text.
   const dock=page.locator('.pw-dock');
+  await page.locator('.pw-dock[data-hydrated="true"]').waitFor({state:'attached'});
   const more=dock.getByRole('button',{name:'More options'});
   const focused=locator=>locator.evaluate(el=>document.activeElement===el);
   await more.press('Enter');

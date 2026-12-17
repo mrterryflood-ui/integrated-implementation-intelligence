@@ -344,7 +344,7 @@ export default function AccessDock() {
             : "Skip to main content"}
         </a>
       )}
-      <div lang={p.lang} className="pw-dock" role="region" aria-label={t.dock}>
+      <div lang={p.lang} className="pw-dock" role="region" aria-label={t.dock} data-hydrated={ready ? "true" : "false"} aria-busy={!ready}>
         {panel === "ask" && (
           <form
             className="pw-dock-panel"
@@ -551,6 +551,7 @@ export default function AccessDock() {
             type="button"
             className="pw-dock-ai"
             ref={askButton}
+            disabled={!ready}
             aria-expanded={panel === "ask"}
             onClick={() => setPanel(panel === "ask" ? "none" : "ask")}
           >
@@ -559,6 +560,7 @@ export default function AccessDock() {
           <button
             type="button"
             ref={toggle}
+            disabled={!ready}
             aria-expanded={panel === "reader"}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => panel === "reader" ? closePanel() : setPanel("reader")}
@@ -568,6 +570,7 @@ export default function AccessDock() {
           <button
             type="button"
             ref={moreButton}
+            disabled={!ready}
             aria-expanded={panel === "access"}
             aria-label={t.more}
             onClick={() => setPanel(panel === "access" ? "none" : "access")}

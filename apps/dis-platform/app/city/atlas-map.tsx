@@ -26,8 +26,10 @@ export default function AtlasMap(props:Props){
       if(controller.signal.aborted||m!==map.current)return;
       if(data.status==='PUBLIC_GEOMETRY_FOUND'){
         const rings=publicParcelRings(data.geojson);if(!rings.length){setParcelState('Travis County returned an outline that could not be displayed. Open the county source to inspect the geometry.');return;}
-        const outline=L.polygon(rings,{interactive:false,color:'#ff9548',weight:3,fillOpacity:.12,fillRule:'evenodd'}).addTo(m);parcel.current=outline;
-        m.fitBounds(outline.getBounds(),{maxZoom:17,padding:[30,30],animate:false});setParcelState('Public parcel outlined in orange. Travis County reports reference geometry. Ownership and legal boundaries require independent verification.');
+        const outline=L.polygon(rings,{interactive:false,color:'#ff9548',weight:3,fillOpacity:.12,fillRule:'evenodd'});
+        try { outline.addTo(m); parcel.current=outline; } catch { setParcelState('The County returned public parcel geometry, but the map could not draw the outline. Open the county source to inspect it.'); return; }
+        setParcelState('Public parcel outlined in orange. Travis County reports reference geometry. Ownership and legal boundaries require independent verification.');
+        try { m.fitBounds(outline.getBounds(),{maxZoom:17,padding:[30,30],animate:false}); } catch { setParcelState('Public parcel outlined in orange. Automatic zoom was unavailable; use the map zoom controls. Ownership and legal boundaries require independent verification.'); }
       }
       else setParcelState(data.note||'The county returned no parcel geometry for that point.');
     }catch{if(!controller.signal.aborted)setParcelState('Travis County parcel lookup is unavailable. You can still use the tract map.');}
