@@ -13,6 +13,7 @@ import {join,relative} from 'node:path';
 import {build,version as esbuildVersion} from 'esbuild';
 import {PGlite} from '@electric-sql/pglite';
 import {convene,infer} from '../../lib/council-engine.ts';
+import {ProviderHealth,providerHealth} from '../../lib/provider-health.ts';
 import {sanitizeIntake} from '../../lib/consultation.ts';
 import {buildPackage} from '../../lib/consultation-package.ts';
 import {preserveDraftExportArtifacts} from '../../lib/consultation-export-artifacts.ts';
@@ -213,6 +214,8 @@ try{
  const api=createRequire(import.meta.url)(bundlePath);
  for(const corpus of corpora){
   for(const value of corpus){
+   // Each independent scenario starts with healthy fixtures. Keep cooldowns for all calls within it.
+   Object.assign(providerHealth,new ProviderHealth());
    trial=value;actor='synthetic-'+trial.id;phase='initial';posts=[];catalogs=0;researchCalls=0;engineCalls=0;
    const row={id:trial.id,attemptId:runId+'/'+trial.id,seed:trial.seed,firstAttempt:1,fault:trial.fault,journey:trial.journeyId,stakeholder:trial.stakeholderId,depth:trial.depth,
     questionSha256:trial.questionHash,dissentSha256:trial.dissentHash,authoritySha256:sha(trial.authority),contributionSha256:sha(trial.contribution),expected:trial.expected,startedAt:new Date().toISOString(),actual:{},passed:false};
