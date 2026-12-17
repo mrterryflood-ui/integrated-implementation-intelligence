@@ -18,12 +18,12 @@ export default function FrontDoors({ current }: { current?: typeof FRONT_DOORS[n
 }
 
 const workspaces = [
-  {label:'Individual or family', href:'/dashboard'},
+  {label:'Individual or family', href:'/get-help'},
   {label:'Navigator or service provider', href:'/get-help#navigator-heading'},
   {label:'City or department team', href:'/city'},
   {label:'Business or community organization', href:AUDIENCE_PATHS.find(path=>path.id==='business')!.href},
   {label:'Research or evaluation team', href:'/research-program'},
-  {label:'Funder or policymaker', href:'/planning?view=implementation'},
+  {label:'Funder or policymaker', href:'/?focus=policy-community#consult'},
 ] as const;
 
 export function PerspectiveEntry() {
