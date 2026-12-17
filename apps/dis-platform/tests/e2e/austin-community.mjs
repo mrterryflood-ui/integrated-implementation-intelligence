@@ -50,6 +50,10 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   }
   const photo=page.locator('.austin-hero-photo img');
   await photo.waitFor({state:'visible'});
+  assert.equal(await photo.getAttribute('src'),'/panorama/austin-skyline.webp');
+  const account=page.locator('.persistent-account');assert.equal(await account.isVisible(),true);assert.equal(await account.getAttribute('href'),'/planning');
+  assert.equal(await page.getByRole('link',{name:/City leadership.*Open City Atlas/}).getAttribute('href'),'/city');
+  assert.equal(await page.getByRole('link',{name:/Organization or partner.*Sign in to onboard/}).getAttribute('href'),'/planning');
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-hero-photo img');return img?.complete&&img?.naturalWidth>0;});
   await page.screenshot({path:out+'/austin-hero-'+label+'.png'});
   await page.getByRole('button',{name:/Follow Maya.s story/}).click();

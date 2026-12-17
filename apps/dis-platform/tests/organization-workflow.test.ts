@@ -20,6 +20,15 @@ test('actual organization SQL and service workflow: tenancy, privacy, governance
  const act=(actor:string,body:any)=>as(actor,q=>actOnOrganization(q,actor,body));
  const a:any=await act('alice',{action:'create',name:'Austin synthetic planning test',displayName:'Alice'});
  const b:any=await act('outsider',{action:'create',name:'Separate organization',displayName:'Outside'});
+ await t.test('guided echelon onboarding persists a self-declared profile without privileged authority',async()=>{
+  await assert.rejects(act('alice',{action:'create',name:'Invalid profile',displayName:'Alice',onboarding:{type:'government',echelon:'forged',jurisdiction:'Austin',purpose:'Test'}}),/echelon/);
+  const created:any=await act('alice',{action:'create',name:'Synthetic municipal team',displayName:'Alice',onboarding:{type:'government',echelon:'municipal',jurisdiction:'Austin, Texas',purpose:'Coordinate services',authorityStatus:'VERIFIED'}});
+  const snap=await as('alice',q=>organizationSnapshot(q,created.id,'alice'));
+  assert.equal(snap.onboarding.echelon,'municipal');assert.equal(snap.onboarding.authorityStatus,'SELF_DECLARED_UNVERIFIED');assert.equal(snap.authority.length,0);assert.equal(created.decisionAuthority,'NOT_GRANTED');
+  await assert.rejects(as('outsider',q=>organizationSnapshot(q,created.id,'outsider')));
+  const profile=snap.records.find((r:any)=>r.title==='Organization onboarding profile');
+  assert.ok(profile);await assert.rejects(act('alice',{action:'save-capability',organizationId:created.id,id:profile.id,version:profile.version,title:'Changed'}),/initial declaration/);
+ });
  await t.test('same-account organization access and cross-tenant denial',async()=>{assert.equal((await as('alice',q=>organizationSnapshot(q,a.id,'alice'))).organization.name,'Austin synthetic planning test');await assert.rejects(as('outsider',q=>organizationSnapshot(q,a.id,'outsider')));assert.equal((await as('outsider',q=>q.query('SELECT * FROM dis_organizations WHERE id=$1',[a.id]))).rows.length,0);});
  await act('bob',{action:'request-membership',organizationId:a.id,displayName:'Bob',note:'Synthetic test request'});
  await act('alice',{action:'admit-member',organizationId:a.id,subject:'bob',role:'contributor'});
