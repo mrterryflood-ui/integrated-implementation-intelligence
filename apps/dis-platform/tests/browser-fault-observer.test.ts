@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {createBrowserFaultLedger,finalizeBrowserFaultObservation} from "./e2e/browser-fault-observer.mjs";
+import {createBrowserFaultLedger,finalizeBrowserFaultObservation,publicChunkAsset} from "./e2e/browser-fault-observer.mjs";
 
 const origin="https://www.dynamicintel.io";
 const probe="https://1-synthetic-p.client.protect.clerk.com:8443/ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj/probe";
@@ -170,4 +170,25 @@ test("failed context closure cannot produce a clean final observation",async()=>
  assert.equal(report.fatalErrors.length,1);assert.equal(report.fatalErrors[0].kind,"OBSERVATION_CLOSE_FAILURE");
  assert.equal(report.fatalErrors[0].message,"synthetic close failure");
  assert.match(report.instrumentationFailures[0],/did not close successfully/);
+});
+
+test("production chunk observations retain bounded public cache evidence without query values or diagnostic exemptions",()=>{
+ const path="/_next/static/chunks/app_abcdef.js";
+ assert.deepEqual(publicChunkAsset("https://www.dynamicintel.io"+path+"?v=sensitive", "script"),{origin:"https://www.dynamicintel.io",path,queryPresent:true});
+ assert.deepEqual(publicChunkAsset("https://dynamicintel.io"+path,"script"),{origin:"https://dynamicintel.io",path,queryPresent:false});
+ for(const url of ["https://other.example"+path,"https://www.dynamicintel.io/api/private","https://u:p@www.dynamicintel.io"+path,"https://www.dynamicintel.io"+path+"#fragment"])assert.equal(publicChunkAsset(url,"script"),null);
+ assert.equal(publicChunkAsset("https://www.dynamicintel.io"+path,"fetch"),null);
+ assert.equal(publicChunkAsset("http://127.0.0.1:3000"+path,"script"),null);
+ assert.ok(publicChunkAsset("http://127.0.0.1:3000"+path,"script","http://127.0.0.1:3000"));
+ const ledger=createBrowserFaultLedger({engine:"chromium"});
+ ledger.observeDocument({kind:"document",documentId:"document",origin:"https://www.dynamicintel.io"});
+ ledger.markAssetObservationReady();
+ ledger.observeAsset({kind:"response",id:1,path,status:404,cache:{"cache-control":"no-store"}});
+ ledger.observeAsset({kind:"requestfailed",id:2,path,failure:"net::ERR_FAILED"});
+ ledger.observePageError(new Error("ChunkLoadError: actual uncaught error"));
+ const report=ledger.report();
+ assert.equal(report.assetObservationReady,true);assert.equal(report.assetNetwork.length,2);
+ assert.equal(report.assetNetwork[0].status,404);
+ assert.equal(report.pageErrors[0].classification,"UNRECOGNIZED_PAGE_ERROR");
+ assert.equal(report.fatalErrors.length,1);
 });

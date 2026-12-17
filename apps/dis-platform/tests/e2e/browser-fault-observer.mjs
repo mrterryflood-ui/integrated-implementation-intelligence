@@ -6,6 +6,17 @@ const PUBLIC_ORIGIN = "https://www.dynamicintel.io";
 const PROTECT_INSTANCE = "ins_3LMX7aogSHeaTtYQuRpc3VOo7Yj";
 const PROBE_PORTS = new Set(["8443", "18443", "2082", "992"]);
 
+// Observe only public, same-service Next JavaScript assets. Never retain query
+// values, request headers, cookies, response bodies, or user navigation data.
+export function publicChunkAsset(raw, resourceType, loopbackOrigin = null) {
+  if (resourceType !== "script") return null;
+  let url;
+  try { url = new URL(raw); } catch { return null; }
+  if (url.username || url.password || url.hash ||
+      ![PUBLIC_ORIGIN, "https://dynamicintel.io", loopbackOrigin].includes(url.origin) ||
+      !/^\/_next\/static\/chunks\/[A-Za-z0-9_./%()[\]-]{1,400}\.js$/.test(url.pathname)) return null;
+  return { origin: url.origin, path: url.pathname, queryPresent: Boolean(url.search) };
+}
 function reviewedClerkDestination(raw, transport) {
   let url;
   try { url = new URL(raw); } catch { return false; }
@@ -118,8 +129,8 @@ function isObservedRscDiagnostic(native, error, navigation, documents, domFaults
 /** @param {{ engine: string, candidateRscOrigin?: string }} options */
 export function createBrowserFaultLedger({ engine, candidateRscOrigin }) {
   const rscOrigin = candidateOrigin(candidateRscOrigin);
-  const documents = new Map(), navigations = [], pageErrors = [], domFaults = [], events = [], network = [], instrumentationFailures = [];
-  let networkReady = false;
+  const documents = new Map(), navigations = [], pageErrors = [], domFaults = [], events = [], network = [], assetNetwork = [], instrumentationFailures = [];
+  let networkReady = false, assetReady = false;
   let sequence = 0, currentDocument, activeNavigation;
   const next = () => ++sequence;
   function observeDocument(event, mainFrame = true) {
@@ -148,6 +159,15 @@ export function createBrowserFaultLedger({ engine, candidateRscOrigin }) {
   }
   function observeNetwork(event, mainPage = true) {
     network.push({ ...event, mainPage, documentId: currentDocument?.documentId ?? null, sequence: next(), at: new Date().toISOString() });
+  }
+  function observeAsset(event, mainPage = true) {
+    if(assetNetwork.length>=8192) {
+      if(!instrumentationFailures.includes("Public chunk observation exceeded its finite event budget"))
+        instrumentationFailures.push("Public chunk observation exceeded its finite event budget");
+      return;
+    }
+    assetNetwork.push({ ...event, mainPage, documentId: currentDocument?.documentId ?? null,
+      sequence: next(), at: new Date().toISOString() });
   }
   function beginNavigation(url, kind = "navigate") {
     if (activeNavigation) throw new Error("Overlapping navigation cannot be classified");
@@ -179,14 +199,14 @@ export function createBrowserFaultLedger({ engine, candidateRscOrigin }) {
     if (activeNavigation) failures.push("A navigation observation has not completed");
     if (rscOrigin && !networkReady) failures.push("Candidate RSC network observation was not installed");
     return { schemaVersion: 2, engine, candidateRscOrigin: rscOrigin, networkObservationReady: networkReady,
-      documents: [...documents.values()], navigations: structuredClone(navigations), network: structuredClone(network),
+      documents: [...documents.values()], navigations: structuredClone(navigations), network: structuredClone(network), assetObservationReady: assetReady, assetNetwork: structuredClone(assetNetwork),
       events: structuredClone(events), pageErrors: observed, domFaults: structuredClone(domFaults), instrumentationFailures: failures,
       fatalErrors: [...failures.map(message => ({ kind: "INSTRUMENTATION_FAILURE", message })),
         ...domFaults.map(error => ({ ...error, eventKind: error.kind, kind: "DOM_FAULT" })),
         ...observed.filter(error => error.classification === "UNRECOGNIZED_PAGE_ERROR")],
       diagnosticCount: observed.filter(error => error.classification !== "UNRECOGNIZED_PAGE_ERROR").length };
   }
-  return { observeDocument, observePageError, observeNetwork, markNetworkObservationReady() { networkReady = true; }, beginNavigation, endNavigation, report };
+  return { observeDocument, observePageError, observeNetwork, observeAsset, markAssetObservationReady() { assetReady = true; }, markNetworkObservationReady() { networkReady = true; }, beginNavigation, endNavigation, report };
 }
 
 // Await the end of page activity before freezing the one report that is both
@@ -226,6 +246,34 @@ export async function installBrowserFaultObserver(context, page, { engine, candi
   });
   page.on("pageerror", error => ledger.observePageError(error));
   context.on("page", opened => { if (opened !== page) opened.on("pageerror", error => ledger.observePageError(error, false)); });
+  // The previous live monitor collected network evidence only for candidate
+  // RSC navigation. Record public chunk requests in either production engine
+  // without changing page behavior or the diagnostic classification rules.
+  {
+    let nextAssetId=0;
+    const assetIds=new WeakMap(), asset=request=>publicChunkAsset(request.url(),request.resourceType(),candidateRscOrigin??null);
+    const mainFrame=request=>{try{return request.frame()===page.mainFrame();}catch{return false;}};
+    context.on("request",request=>{
+      const target=asset(request);if(!target)return;
+      const id=++nextAssetId;assetIds.set(request,id);
+      ledger.observeAsset({kind:"request",id,...target,method:request.method()},mainFrame(request));
+    });
+    context.on("response",response=>{
+      const request=response.request(),target=asset(request);if(!target)return;
+      // Only bounded public cache/asset metadata; no general header logging.
+      const headers=response.headers(), cache={};
+      for(const key of ["age","cache-control","content-type","etag","last-modified","date","x-nextjs-cache"])
+        if(typeof headers[key]==="string") cache[key]=headers[key].slice(0,250);
+      ledger.observeAsset({kind:"response",id:assetIds.get(request)??null,...target,status:response.status(),
+        cache,fromServiceWorker:response.fromServiceWorker()},mainFrame(request));
+    });
+    for(const kind of ["requestfinished","requestfailed"])context.on(kind,request=>{
+      const target=asset(request);if(!target)return;
+      ledger.observeAsset({kind,id:assetIds.get(request)??null,...target,
+        ...(kind==="requestfailed"?{failure:(()=>{const code=String(request.failure()?.errorText??"");return /^(?:net::ERR_[A-Z_]+|NS_ERROR_[A-Z_]+|[Ll]oad cancelled|[Rr]equest cancelled|[Cc]ancelled|[Cc]anceled|[Ff]ailed)$/.test(code)?code:"BROWSER_TRANSPORT_FAILURE";})()}:{})},mainFrame(request));
+    });
+    ledger.markAssetObservationReady();
+  }
   if (candidateRscOrigin) {
     let requestId = 0;
     const ids = new WeakMap();

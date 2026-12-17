@@ -50,6 +50,7 @@ async function openDetails(scope,label){const summary=scope.locator('summary').f
 async function ask(page,question){const form=page.locator('#first-contact[data-panorama-first-contact-ready="true"]');await form.waitFor({state:'visible'});const field=form.locator('#first-question');await field.fill(question);assert.equal(await field.inputValue(),question,'The current visible question must retain the exact typed text');await form.getByRole('button',{name:/^Find my starting point/}).click();await form.locator('.panorama-response').waitFor({state:'visible'});}
 async function verifyEvidence(page){
  const footer=page.locator('#page-evidence');
+ assert.equal(await footer.locator('.panorama-signature span').innerText(),'The Unified Digital Experience Implementation and Coordination Platform','the portfolio identity remains consistent across public journeys');
  await openDetails(footer,'Why this page was designed this way');
  assert.match(await footer.innerText(),/Product decision:/);
  await openDetails(footer,'Evidence and original sources');
@@ -70,7 +71,7 @@ async function verifyEvidence(page){
  assert.match(await footer.innerText(),/Technical tests, actual service delivery and recipient-confirmed benefit are separate/);
 }
 
-const sourceFiles=['app/panorama-first-contact.tsx','app/panorama-session.tsx','app/marketplace/marketplace.tsx','app/privacy/privacy-choices.tsx','lib/panorama-first-contact.ts','lib/ecosystem/core5-discovery-response.ts','app/persistent-search.tsx','app/page.tsx','app/rosetta/page.tsx','app/journey-navigation.tsx','app/panorama-evidence-footer.tsx','tests/e2e/browser-fault-observer.mjs','tests/e2e/candidate-rsc-fault-contract.mjs',...routeAccessibilitySources];
+const sourceFiles=['lib/panorama-brand.ts','lib/panorama-channels.ts','app/layout.tsx','app/journey.css','app/panorama-first-contact.tsx','app/panorama-session.tsx','app/marketplace/marketplace.tsx','app/privacy/privacy-choices.tsx','lib/panorama-first-contact.ts','lib/lived-needs.ts','app/evidence-desk.tsx','app/next-step.tsx','lib/ecosystem/core5-discovery-response.ts','app/persistent-search.tsx','app/page.tsx','app/rosetta/page.tsx','app/journey-navigation.tsx','app/panorama-evidence-footer.tsx','tests/e2e/browser-fault-observer.mjs','tests/e2e/candidate-rsc-fault-contract.mjs',...routeAccessibilitySources];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const sourceDigests=()=>Object.fromEntries(sourceFiles.map(file=>[file,digest(readFileSync(new URL('../../'+file,import.meta.url)))]));
 const sourceBefore=sourceDigests();
@@ -124,6 +125,9 @@ for(const [label,engine,profile] of profiles){
 
   await run('Public first contact and emergency, time-sensitive, social, safeguarding and uncertain paths',async()=>{
    await navigate('/');
+   await page.locator('.pw-hero .pw-kicker').waitFor({state:'visible'});
+   assert.equal(await page.title(),'Panorama Wraparound — The Unified Digital Experience Implementation and Coordination Platform');
+   assert.equal((await page.locator('.pw-hero .pw-kicker').textContent()).trim(),'Panorama Wraparound — The Unified Digital Experience Implementation and Coordination Platform');
    assert.equal(await page.locator('body').getAttribute('data-dis-identity'),'public-only');
    await page.getByRole('heading',{name:'What would you like help with today?',exact:true}).waitFor();
    assert.equal(await page.locator('#first-question').getAttribute('maxlength'),'2400');
@@ -169,6 +173,26 @@ for(const [label,engine,profile] of profiles){
    await ask(page,'I study stroke prevention but think I am having a stroke.');
    await page.locator('.panorama-response').getByRole('heading',{name:'Get emergency help now',exact:true}).waitFor();
    assert.equal(receipt.directoryRequests.length,0);
+   assert.deepEqual(receipt.unexpectedWrites,[]);
+  });
+
+  await run('Persistent public question clarifies incomplete untyped pickup in English and Spanish',async()=>{
+   const form=page.getByRole('form',{name:'Persistent DIS question'}), field=form.locator('#persistent-dis-question');
+   const desk=page.locator('dialog.edesk');
+   for(const [question,title,summary] of [
+     ['I get off work at 5 and have pickup at 5:30','Check the pickup time','What kind of pickup is this?'],
+     ['Tengo recogida después del turno','Revisar la hora de recogida','¿Qué tipo de recogida es?'],
+   ]){
+    await field.fill(question);
+    await form.getByRole('button',{name:'Ask DIS',exact:true}).click();
+    await desk.getByRole('heading',{name:'What do you remember?'}).waitFor();
+    const guide=desk.getByRole('region',{name:title});
+    await guide.getByText(summary,{exact:true}).waitFor();
+    assert.doesNotMatch(await guide.innerText(),/trusted adult|persona de confianza|Explore childcare resources|Explorar opciones de cuidado infantil/i);
+    assert.equal(await guide.getByRole('link',{name:/Explore community resources|Explorar recursos comunitarios/}).count(),1);
+    await desk.getByRole('button',{name:'Close',exact:true}).click();
+    await desk.waitFor({state:'hidden'});
+   }
    assert.deepEqual(receipt.unexpectedWrites,[]);
   });
 

@@ -12,7 +12,7 @@ import WraparoundIntro from "./wraparound-intro";
 import PanoramaHome from "./panorama-home";
 import WorkbenchDrawer from "./workbench-drawer";
 export const dynamic="force-dynamic";
-export const metadata={title:"Panorama Wraparound — The SDOH Marketplace",description:"Explore trusted sources, practical support, research and opportunities. Public exploration requires no account."};
+export const metadata={title:"Panorama Wraparound — The Unified Digital Experience Implementation and Coordination Platform",description:"Explore trusted sources, practical support, research and opportunities. Public exploration requires no account."};
 
 export default async function Home({searchParams}:{searchParams?:Promise<Record<string,string|string[]|undefined>>}){
  const focusLink=Boolean((await searchParams)?.focus);
