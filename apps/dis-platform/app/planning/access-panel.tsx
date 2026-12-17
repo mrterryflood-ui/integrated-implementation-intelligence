@@ -44,7 +44,7 @@ export function StartingPoint(){
   <label>Who do you represent?<select value={group} onChange={e=>setGroup(e.target.value)}><option value="myself">Myself</option><option value="one">One organization</option><option value="many">Several organizations</option></select></label>
   <label>What do you want to do?<select value={goal} onChange={e=>setGoal(e.target.value)}><option value="/get-help">Find support</option><option value="/research-program">Investigate a problem</option><option value="/city">Compare neighborhoods</option><option value="#join-team">Coordinate work with a team</option><option value="/#implementation-purpose">Plan and evaluate a change</option></select></label>
   <p>{group==='myself'?'You can explore on your own.':'Request permission separately for each organization. Creating a workspace does not verify affiliation.'}</p>
-  <a href={goal}>Continue with my goal</a>
+  <a href={goal==="/research-program"?"/research-program":goal==="/city"?"/city":goal==="#join-team"?"#join-team":goal==="/#implementation-purpose"?"/#implementation-purpose":"/get-help"}>Continue with my goal</a>
   {roles.includes('Researcher')&&<p><a href="/research-program">Explore research methods</a></p>}
   {roles.includes('Service provider')&&<p><a href="/get-help#navigator-heading">Review the navigator’s role</a></p>}
   {roles.includes('Community leader')&&<p><a href="/city">Explore City Atlas</a></p>}

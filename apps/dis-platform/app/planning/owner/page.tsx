@@ -6,6 +6,7 @@ import {listOrganizations} from '../../../lib/organizations/service';
 import {verifiedPrimaryEmail} from '../../../lib/organizations/onboarding';
 import '../planning.css';
 
+export const metadata={title:'Workspace Access and Membership Reviews | Panorama Wraparound'};
 export const dynamic='force-dynamic';
 export default async function AccessConsole(){
  if(productionIdentityBlocked(process.env))redirect('/planning');
