@@ -28,12 +28,12 @@ test('the reviewed eight-migration release upgrades to all operating controls wi
  try{
   await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
   const prior=executionSchemaBundle(undefined,true,true,true,true,true,false),current=executionSchemaBundle(),source='a'.repeat(40);
-  assert.equal(prior.migrations.length,8);assert.equal(current.migrations.length,12);
+  assert.equal(prior.migrations.length,8);assert.equal(current.migrations.length,13);
   await applyExecutionSchema(q,prior,prior.sha256,source);
   const receipt=(await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0];
   const controls=(await db.query('SELECT * FROM dis_public_inquiry_control')).rows;
   const upgraded=await applyExecutionSchema(q,current,current.sha256,source);
-  for(const flag of ['integrationAcceptanceSchemaReady','documentScanSchemaReady','coverageHandoffSchemaReady','marketplaceCapacitySchemaReady'] as const)assert.equal(upgraded[flag],true);
+  for(const flag of ['integrationAcceptanceSchemaReady','documentScanSchemaReady','coverageHandoffSchemaReady','marketplaceCapacitySchemaReady','navigationEpisodesSchemaReady'] as const)assert.equal(upgraded[flag],true);
   assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows[0],receipt);
   assert.deepEqual((await db.query('SELECT * FROM dis_public_inquiry_control')).rows,controls);
   assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
@@ -153,5 +153,22 @@ test('production Community Voices prefix upgrades additively and keeps prior rec
   assert.deepEqual((await db.query('SELECT * FROM dis_community_moderators')).rows,record);
   assert.deepEqual((await db.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows,receipt);
   assert.equal((await applyExecutionSchema(q,current,current.sha256,source)).applied,false);
+ }finally{await db.close();}
+});
+
+test('the deployed 016 receipt upgrades only navigation and retains the byte-identical prior evidence',async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,params)=>params?db.query(sql,params):(await db.exec(sql)).at(-1)||{rows:[]}};
+ try{
+  await db.exec("CREATE ROLE dis_app_safe NOLOGIN");await db.exec(readFileSync('db/003_organization_workflow.sql','utf8'));
+  const prior=executionSchemaBundle(undefined,true,true,true,true,true,true,false),next=executionSchemaBundle();
+  assert.equal(prior.migrations.length,12);assert.deepEqual(next.migrations.slice(0,-1),prior.migrations);
+  await applyExecutionSchema(q,prior,prior.sha256,'a'.repeat(40));
+  const before=(await q.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows;
+  assert.equal((await applyExecutionSchema(q,next,next.sha256,'b'.repeat(40))).navigationEpisodesSchemaReady,true);
+  assert.deepEqual((await q.query('SELECT * FROM dis_execution_schema_migrations WHERE bundle_sha256=$1',[prior.sha256])).rows,before);
+  assert.equal((await applyExecutionSchema(q,next,next.sha256,'b'.repeat(40))).applied,false);
+  await db.exec('GRANT SELECT ON dis_navigation_grants TO dis_app_safe');
+  await assert.rejects(verifyExecutionSchema(q,next),/NAVIGATION_SCHEMA_AUTHORITY_INVALID/);
  }finally{await db.close();}
 });

@@ -1,10 +1,17 @@
 import Link from 'next/link';
-// The same three doors on each resident and city page, so no tool is more than one tap away.
-const DOORS=[
- {href:'/needs',title:'Check where I stand',text:'Choose what you want help with and get one plan.'},
- {href:'/housing',title:'Find affordable housing',text:'Any U.S. ZIP code, with numbers to call.'},
- {href:'/city',title:'See my city',text:'What Austin residents report, beside economic mobility.'},
+
+export const FRONT_DOORS = [
+  { href: '/get-help', title: 'Get Help Now', text: 'Make a plan with a navigator and decide what to share.' },
+  { href: '/housing', title: 'Find Housing', text: 'Look up housing by ZIP and contact the people who manage it.' },
+  { href: '/needs', title: 'Check Where I Stand', text: 'Take a private self-check and choose the help you want.' },
+  { href: '/city', title: 'See My City', text: 'Explore Civic Signal 311 requests and Austin’s economic mobility data.' },
 ] as const;
-export default function FrontDoors({current}:{current:'/needs'|'/housing'|'/city'}){
- return <nav aria-label="Panorama front doors" className="doors">{DOORS.filter(d=>d.href!==current).map(d=><Link key={d.href} href={d.href}><strong>{d.title}</strong><span className="muted">{d.text}</span></Link>)}</nav>;
+
+export default function FrontDoors({ current }: { current?: typeof FRONT_DOORS[number]['href'] }) {
+  return <nav className="doors panorama-doors" aria-label="Panorama front doors">
+    {FRONT_DOORS.filter(door => door.href !== current).map(door =>
+      <Link key={door.href} prefetch={false} href={door.href}>
+        <strong>{door.title}</strong><span>{door.text}</span>
+      </Link>)}
+  </nav>;
 }

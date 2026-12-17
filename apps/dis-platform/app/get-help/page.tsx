@@ -1,0 +1,26 @@
+import type { Metadata } from 'next';
+import { auth } from '@clerk/nextjs/server';
+import { productionIdentityBlocked } from '../../lib/release-gates';
+import FrontDoors from '../front-doors';
+import NavigationPlan from './navigation-plan';
+import '../resident-doors.css';
+import './navigation.css';
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = {
+  title: 'Get Help Now | Panorama Wraparound',
+  description: 'Choose the help you want, keep one navigator through each handoff and decide what each organization may see.',
+  referrer: 'no-referrer',
+  robots: { index: true, follow: true },
+};
+
+export default async function GetHelp() {
+  const identityEnabled = !productionIdentityBlocked(process.env);
+  const signedIn = identityEnabled && Boolean((await auth()).userId);
+  return <main id="main-content" className="rd navigation-plan">
+    <h1>Get Help Now</h1>
+    <p className="lede">Start with what matters to you. You can make a plan here, call someone today, or work with one navigator through each next step.</p>
+    <NavigationPlan identityEnabled={identityEnabled} signedIn={signedIn}/>
+    <FrontDoors current="/get-help"/>
+  </main>;
+}

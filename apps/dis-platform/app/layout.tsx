@@ -1,4 +1,6 @@
 import "./home.css";
+import "./get-help/navigation.css";
+import EmergencyLinks from "./emergency-links";
 import "./planning/planning.css";
 import PersistentSearch from "./persistent-search";
 import AccessDock from "./access-dock";
@@ -16,7 +18,7 @@ export const metadata:Metadata={title:{default:PANORAMA_TITLE,template:"%s"},des
 
 // Visitor-facing sign-in wording. The hosted accounts page also needs the
 // application name changed in the Clerk dashboard.
-const CLERK_LOCALIZATION={signIn:{start:{title:"Sign in to DIS",subtitle:"Welcome back. Sign in to continue to your workspace."}},signUp:{start:{title:"Create your DIS account",subtitle:"Your questions and saved work stay private to you."}}};
+const CLERK_LOCALIZATION={signIn:{start:{title:"Sign in to Panorama",subtitle:"Welcome back. Sign in to continue to your workspace."}},signUp:{start:{title:"Create your Panorama account",subtitle:"Your questions and saved work stay private to you."}}};
 
 // The root layout must not be statically precomputed in an environment other
 // than the production request. Otherwise ClerkProvider may be serialized
@@ -30,6 +32,6 @@ export default function Layout({children}:{children:ReactNode}){
  // When the owner provisions a real live key pair and redeploys, ClerkProvider
  // is restored without disabling the private-route/tenant authorization gates.
  const identityBlocked=productionIdentityBlocked(process.env);
- const content=<PanoramaSession><PersistentSearch/>{children}<PanoramaEvidenceFooter/></PanoramaSession>;
+ const content=<PanoramaSession><EmergencyLinks/><PersistentSearch/>{children}<PanoramaEvidenceFooter/></PanoramaSession>;
  return <html lang="en"><body data-dis-identity={identityBlocked?"public-only":"clerk-enabled"} style={{fontFamily:"system-ui",margin:0,background:"#f6f8fc",color:"#1b3048"}}>{identityBlocked?content:<ClerkProvider localization={CLERK_LOCALIZATION}>{content}</ClerkProvider>}<AccessDock/></body></html>;
 }

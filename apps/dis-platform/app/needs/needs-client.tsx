@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import FrontDoors from '../front-doors';
+import QuickExit from '../get-help/quick-exit';
+import {usePanoramaSession} from '../panorama-session';
 import {useMemo,useRef,useState} from 'react';
 import {NEEDS_DOMAINS,STANDING_TEXT,providerSummary,scoreSelected,type Answer,type Answers,type DomainId} from '../../lib/needs-check';
 
@@ -8,7 +10,8 @@ const ANSWER_LABEL:Record<Answer,string>={often:'Yes, often',sometimes:'Sometime
 const STANDING_CHIP={'needs-help':'bad','at-risk':'warn','doing-ok':'ok','unanswered':''} as const;
 
 export default function NeedsClient(){
- const [selected,setSelected]=useState<DomainId[]>([]),[step,setStep]=useState(0),[answers,setAnswers]=useState<Answers>({});
+ const session=usePanoramaSession();
+ const [selected,setSelected]=useState<DomainId[]>(session.navigationChoices),[step,setStep]=useState(0),[answers,setAnswers]=useState<Answers>({});
  const [share,setShare]=useState<DomainId[]>([]),[safetyOk,setSafetyOk]=useState(false),[copied,setCopied]=useState(false);
  const heading=useRef<HTMLHeadingElement>(null);
  const chosen=NEEDS_DOMAINS.filter(d=>selected.includes(d.id));
@@ -17,11 +20,10 @@ export default function NeedsClient(){
  const summary=providerSummary(results,share,safetyOk);
  const go=(n:number)=>{setStep(n);requestAnimationFrame(()=>{heading.current?.focus();window.scrollTo({top:0})});};
  const toggle=(id:DomainId)=>setSelected(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);
- function quickExit(){setAnswers({});setSelected([]);setShare([]);try{history.replaceState(null,'','/')}catch{}location.replace('https://www.weather.gov/');}
  const safetyChosen=selected.includes('safety');
 
  return <main className="rd" id="main-content">
-  {safetyChosen&&<button type="button" className="exit" onClick={quickExit} aria-label="Leave this page quickly">Quick exit</button>}
+  <QuickExit clear={()=>{setAnswers({});setSelected([]);setShare([]);setSafetyOk(false);}}/>
   <span className="eyebrow">Private self-check · nothing is saved or sent</span>
   {step===0&&<>
    <h1 ref={heading} tabIndex={-1}>Where do you stand — and what would help?</h1>
@@ -35,7 +37,7 @@ export default function NeedsClient(){
      <input type="checkbox" checked={selected.includes(d.id)} onChange={()=>toggle(d.id)}/>
      <span><strong>{d.label}</strong><br/><span className="muted">{d.short}</span></span></label>)}
    </div>
-   {safetyChosen&&<p className="muted" style={{marginTop:12}}>If someone may check your phone or browser, use a private window. The red <strong>Quick exit</strong> button leaves this page at once.</p>}
+   {safetyChosen&&<p className="muted" style={{marginTop:12}}>Quick exit clears Panorama’s choices in this browser and opens the weather. Someone with access to your device may still see your browsing history.</p>}
    <div className="row" style={{marginTop:20}}><button type="button" disabled={!selected.length} onClick={()=>go(1)}>Start ({selected.length} {selected.length===1?'area':'areas'})</button></div>
   </>}
 
@@ -86,6 +88,7 @@ export default function NeedsClient(){
    <div className="row" style={{marginTop:20}}>
     <button type="button" className="quiet" onClick={()=>go(1)}>Change my answers</button>
     <button type="button" className="quiet" onClick={()=>{setAnswers({});setShare([]);setSafetyOk(false);go(0)}}>Start over</button>
+    <Link className="btn" prefetch={false} href="/dashboard" onClick={()=>session.setNavigationChoices(selected)}>View these needs on my dashboard</Link>
     <Link className="btn quiet" href="/housing">Find housing</Link>
    </div>
    <ul className="limits">
@@ -94,6 +97,6 @@ export default function NeedsClient(){
     <li>In an emergency, call 911. For emotional crisis support, call or text 988.</li>
    </ul>
   </>}
-  <FrontDoors current="/needs"/>
+  <details className="panel" style={{marginTop:20}}><summary>Use the official CMS screening tool</summary><p>Clinics and navigators can open the original screening instrument and its translations directly from CMS. Panorama’s private self-check uses its own questions.</p><a href="https://www.cms.gov/files/document/ahcm-screeningtoolpdf.pdf" rel="noreferrer">Original English screening form (PDF)</a> · <a href="https://www.cms.gov/priorities/innovation/innovation-models/ahcm" rel="noreferrer">CMS screening tools, Spanish and other translations</a></details><FrontDoors current="/needs"/>
  </main>;
 }

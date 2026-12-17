@@ -15,7 +15,7 @@ export const WINDOWS=[7,30,90] as const;
 export type WindowDays=typeof WINDOWS[number];
 
 export type Bucket={key:string;count:number};
-export type CityPulse={schema:'panorama.city-pulse.v1';city:'Austin, TX';windowDays:WindowDays;since:string;retrievedAt:string;total:number|null;
+export type CityPulse={schema:'panorama.city-pulse.v1';city:'Austin, TX';windowDays:WindowDays;since:string;until:string;retrievedAt:string;sourceLatestRecordAt:string|null;total:number|null;
  facets:Partial<Record<Facet,Bucket[]>>;unavailable:Facet[];source:string;limits:string[]};
 
 export const CITY_PULSE_LIMITS=[
@@ -25,15 +25,21 @@ export const CITY_PULSE_LIMITS=[
  'The open dataset refreshes on the City\'s schedule, so the newest requests may not appear yet.',
 ];
 
-export function windowStart(days:WindowDays,now=new Date()):string{
- const d=new Date(now.getTime()-days*86_400_000);
- return d.toISOString().slice(0,10)+'T00:00:00';
+function austinDate(now:Date):string{
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const part=(type:string)=>parts.find(p=>p.type===type)!.value;
+ return part('year')+'-'+part('month')+'-'+part('day');
 }
-
-export function facetQuery(facet:Facet|'total',since:string):string{
- if(!/^\d{4}-\d{2}-\d{2}T00:00:00$/.test(since))throw new ContractError('INVALID_WINDOW','Window start must be a calendar date.');
- const url=new URL(AUSTIN_311_PATH,AUSTIN_311_ORIGIN),where=`sr_created_date >= '${since}'`;
- if(facet==='total'){url.searchParams.set('$select','count(*) AS n');url.searchParams.set('$where',where);return url.href;}
+export function windowStart(days:WindowDays,now=new Date()):string{
+ const end=new Date(austinDate(now)+'T00:00:00Z');
+ return new Date(end.getTime()-days*86400000).toISOString().slice(0,10)+'T00:00:00';
+}
+export function facetQuery(facet:Facet|'total',since:string,until?:string):string{
+ const midnight=/^\d{4}-\d{2}-\d{2}T00:00:00$/;
+ if(!midnight.test(since)||(until!==undefined&&(!midnight.test(until)||until<=since)))throw new ContractError('INVALID_WINDOW','Window bounds must use a calendar date.');
+ const url=new URL(AUSTIN_311_PATH,AUSTIN_311_ORIGIN);
+ const where=`sr_created_date >= '${since}'`+(until?` AND sr_created_date < '${until}'`:'');
+ if(facet==='total'){url.searchParams.set('$select',"count(*) AS n, sum(case(sr_status_desc = 'Closed', 1, true, 0)) AS closed, max(sr_updated_date) AS latest_update");url.searchParams.set('$where',where);return url.href;}
  const field=FIELD[facet];
  url.searchParams.set('$select',`${field} AS k, count(*) AS n`);url.searchParams.set('$where',where);
  url.searchParams.set('$group',field);url.searchParams.set('$order','n DESC');url.searchParams.set('$limit',String(LIMIT[facet]));
@@ -54,16 +60,27 @@ export function normalizeTotal(raw:unknown):number{
 }
 
 export async function readCityPulse(days:WindowDays,budget=new NetworkBudget(8,20000,400_000),now=new Date()):Promise<CityPulse>{
- const since=windowStart(days,now),facets:Partial<Record<Facet,Bucket[]>>={},unavailable:Facet[]=[];let total:number|null=null;
- const get=async(q:Facet|'total')=>{const wire=await budget.request(facetQuery(q,since),{headers:{accept:'application/json'}},AUSTIN_311_ORIGIN);
+ const since=windowStart(days,now),until=austinDate(now)+'T00:00:00',facets:Partial<Record<Facet,Bucket[]>>={},unavailable:Facet[]=[];let total:number|null=null,sourceLatestRecordAt:string|null=null;
+ const get=async(q:Facet|'total')=>{const wire=await budget.request(facetQuery(q,since,until),{headers:{accept:'application/json'}},AUSTIN_311_ORIGIN);
   if(wire.status!==200)throw new ContractError('UPSTREAM_HTTP_'+wire.status,'3-1-1 API returned HTTP '+wire.status);return wire.data;};
  await Promise.all([
-  get('total').then(d=>{total=normalizeTotal(d)}).catch(()=>{total=null}),
+  get('total').then(d=>{total=normalizeTotal(d);const stamp=asRecord((d as unknown[])[0]).latest_update;if(typeof stamp==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(stamp))sourceLatestRecordAt=stamp;}).catch(()=>{total=null}),
   ...(Object.keys(FIELD) as Facet[]).map(f=>get(f).then(d=>{facets[f]=normalizeBuckets(d)}).catch(()=>{unavailable.push(f)})),
  ]);
  if(total===null&&unavailable.length===Object.keys(FIELD).length)throw new ContractError('SOURCE_UNAVAILABLE','Austin 3-1-1 open data could not be read.');
- return {schema:'panorama.city-pulse.v1',city:'Austin, TX',windowDays:days,since,retrievedAt:new Date().toISOString(),total,facets,unavailable:unavailable.sort(),source:AUSTIN_311_DATASET,limits:CITY_PULSE_LIMITS};
+ return {schema:'panorama.city-pulse.v1',city:'Austin, TX',windowDays:days,since,until,sourceLatestRecordAt,retrievedAt:new Date().toISOString(),total,facets,unavailable:unavailable.sort(),source:AUSTIN_311_DATASET,limits:CITY_PULSE_LIMITS};
 }
 
 /** Share of the window total, only when both numbers are real. */
 export function share(count:number,total:number|null):string|null{return total&&total>0?(100*count/total).toFixed(1)+'%':null;}
+
+export async function readCitySummary(days:WindowDays,budget=new NetworkBudget(1,8000,20000),now=new Date()){
+ const since=windowStart(days,now),until=austinDate(now)+'T00:00:00';
+ const wire=await budget.request(facetQuery('total',since,until),{headers:{accept:'application/json'}},AUSTIN_311_ORIGIN);
+ if(wire.status!==200)throw Error('City data unavailable');
+ const total=normalizeTotal(wire.data),row=asRecord((wire.data as unknown[])[0]);
+ const closed=total===0&&row.closed==null?0:Number(row.closed);
+ if((total>0&&row.closed==null)||!Number.isSafeInteger(closed)||closed<0||closed>total)throw Error('Closed count unavailable');
+ const stamp=typeof row.latest_update==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(row.latest_update)?row.latest_update:null;
+ return {total,closed,since,until,sourceLatestRecordAt:stamp,retrievedAt:new Date().toISOString(),source:AUSTIN_311_DATASET};
+}

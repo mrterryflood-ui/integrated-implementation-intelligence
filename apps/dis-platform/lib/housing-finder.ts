@@ -3,6 +3,7 @@
 // or a waitlist position: a listed property is a place to call, not a confirmed unit.
 import {NetworkBudget,asRecord} from './ecosystem/transport';
 import {ContractError} from './ecosystem/contracts';
+import {hudPreferenceFields,readHudPreferenceEvidence,type HousingPreferenceEvidence} from './housing-preferences';
 
 export const HUD_ORIGIN='https://services.arcgis.com';
 const BASE='/VTyQ9soqVukalItT/arcgis/rest/services/';
@@ -19,7 +20,7 @@ export const HOUSING_LANES:readonly Lane[]=[
   fields:['PROPERTY_NAME_TEXT','STD_ADDR','STD_CITY','STD_ST','STD_ZIP5','CURCNTY','CURCNTY_NM','TOTAL_ASSISTED_UNIT_COUNT','TOTAL_UNIT_COUNT','PROPERTY_ON_SITE_PHONE_NUMBER','MGMT_CONTACT_MAIN_PHN_NBR','PROPERTY_CATEGORY_NAME','MONTHS_WAITING','LAT','LON'],
   about:'Privately owned buildings with HUD rental assistance. You apply directly with the property office.'},
  {kind:'tax-credit',label:'Income-restricted (tax credit) apartments',path:BASE+'LIHTC/FeatureServer/0/query',
-  fields:['PROJECT','STD_ADDR','STD_CITY','STD_ST','STD_ZIP5','CURCNTY','CURCNTY_NM','N_UNITS','LI_UNITS','CO_TEL','YR_PIS','TRGT_ELD','TRGT_DIS','LAT','LON'],
+  fields:['PROJECT','STD_ADDR','STD_CITY','STD_ST','STD_ZIP5','CURCNTY','CURCNTY_NM','N_UNITS','LI_UNITS','CO_TEL','YR_PIS','TRGT_ELD','TRGT_DIS','LAT','LON',...hudPreferenceFields],
   about:'Rents are capped for households under an income limit, but rent is not tied to your income. Ask the office about current openings.'},
  {kind:'housing-authority',label:'Housing authority offices (vouchers and waitlists)',path:BASE+'Public_Housing_Authorities/FeatureServer/0/query',
   fields:['FORMAL_PARTICIPANT_NAME','STD_ADDR','STD_CITY','STD_ST','STD_ZIP5','CURCNTY','CURCNTY_NM','HA_PHN_NUM','HA_EMAIL_ADDR_TEXT','HA_PROGRAM_TYPE','SECTION8_UNITS_CNT','TOTAL_UNITS','LAT','LON'],
@@ -27,12 +28,13 @@ export const HOUSING_LANES:readonly Lane[]=[
 ];
 
 export type HousingPlace={kind:HousingKind;name:string;address:string;city:string;state:string;zip:string;countyFips:string|null;county:string|null;
- phone:string|null;email:string|null;units:number|null;affordableUnits:number|null;monthsWaiting:number|null;note:string|null;lat:number|null;lon:number|null;scope:'zip'|'county'};
+ phone:string|null;email:string|null;units:number|null;affordableUnits:number|null;monthsWaiting:number|null;note:string|null;lat:number|null;lon:number|null;scope:'zip'|'county';sourceObjectId?:number;preferenceEvidence?:HousingPreferenceEvidence};
 export type LaneStatus={kind:HousingKind;label:string;status:'RETURNED'|'NONE_FOUND'|'UNAVAILABLE';count:number;source:string;dataset:string;about:string};
 export type HousingResult={schema:'panorama.housing.v1';zip:string;retrievedAt:string;counties:{key:string;name:string|null}[];places:HousingPlace[];lanes:LaneStatus[];limits:string[]};
 
 export const HOUSING_LIMITS=[
  'These are HUD public records of where assisted and income-restricted housing exists. They do not show vacancies, waitlist status or whether you qualify.',
+ 'Each HUD layer returns up to 40 records per ZIP or county query. The search covers the directory records returned and may omit other properties.',
  'HUD updates these layers on its own schedule (some quarterly, some less often). Call before you travel.',
  'Voucher holders can also rent from many private landlords who are not listed here. Your housing authority can explain how.',
  'Nothing you type here is saved. Only the ZIP code is sent, to look up public records.',
@@ -47,7 +49,7 @@ export function laneQuery(lane:Lane,scope:{zip:string}|{counties:string[]},limit
  const where='zip' in scope?`STD_ZIP5='${scope.zip}'`:scope.counties.map(c=>{const [st,cc]=c.split(':');return `(STD_ST='${st}' AND CURCNTY='${cc}')`;}).join(' OR ');
  if('zip' in scope&&!validZip(scope.zip))throw new ContractError('INVALID_ZIP','A five-digit ZIP code is required.');
  if('counties' in scope&&(!scope.counties.length||scope.counties.length>4||scope.counties.some(c=>{const [st,cc]=c.split(':');return countyKey(st,cc)!==c;})))throw new ContractError('INVALID_COUNTY','Counties must be a state code plus a three-digit county code.');
- url.searchParams.set('where',where);url.searchParams.set('outFields',lane.fields.join(','));
+ url.searchParams.set('where',where);url.searchParams.set('outFields',['OBJECTID',...lane.fields].join(','));
  url.searchParams.set('returnGeometry','false');url.searchParams.set('resultRecordCount',String(limit));url.searchParams.set('f','json');
  return url.href;
 }
@@ -81,7 +83,9 @@ export function normalizePlaces(kind:HousingKind,raw:unknown,scope:'zip'|'county
    units:kind==='housing-authority'?null:positive(kind==='public-housing'?a.TOTAL_DWELLING_UNITS:kind==='hud-multifamily'?a.TOTAL_UNIT_COUNT:a.N_UNITS),
    affordableUnits:positive(kind==='hud-multifamily'?a.TOTAL_ASSISTED_UNIT_COUNT:kind==='tax-credit'?a.LI_UNITS:kind==='housing-authority'?a.SECTION8_UNITS_CNT:null),
    monthsWaiting:kind==='public-housing'||kind==='hud-multifamily'?positive(a.MONTHS_WAITING):null,
-   note,lat:coord(a.LAT,90),lon:coord(a.LON,180),scope}];
+   note,lat:coord(a.LAT,90),lon:coord(a.LON,180),scope,
+   ...(typeof a.OBJECTID==='number'&&Number.isSafeInteger(a.OBJECTID)&&a.OBJECTID>0?{sourceObjectId:a.OBJECTID}:{}),
+   ...(kind==='tax-credit'?{preferenceEvidence:readHudPreferenceEvidence(a)}:{})}];
  });
 }
 

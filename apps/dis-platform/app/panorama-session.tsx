@@ -1,4 +1,5 @@
 'use client';
+import type {DomainId} from '../lib/needs-check';
 import {createContext,useCallback,useContext,useRef,useState,type ReactNode} from 'react';
 import {defaultOptionalPermissions,type OptionalPermission} from '../lib/panorama-first-contact';
 export type ProfessionalInquiry={question:string;mode:'quick'|'deep'};
@@ -16,12 +17,17 @@ export function readProfessionalInquiry(value:unknown):ProfessionalInquiry|null{
  }catch{return null;}
 }
 const sameScope=(a:ProfessionalScope|null,b:ProfessionalScope|null)=>Boolean(a&&b&&a.subject===b.subject&&a.organizationId===b.organizationId);
-type Session={question:string;setQuestion:(v:string)=>void;roles:string[];setRoles:(v:string[])=>void;permissions:Record<OptionalPermission,boolean>;setPermission:(k:OptionalPermission,v:boolean)=>void;reset:()=>void;resetVersion:number;
+type PublicTract={geoid:string;name:string};
+export type CommunityCity='austin'|'sa';
+type Session={communityCity:CommunityCity;setCommunityCity:(v:CommunityCity)=>void;publicTract:PublicTract|null;setPublicTract:(v:PublicTract|null)=>void;navigationChoices:DomainId[];setNavigationChoices:(v:DomainId[])=>void;question:string;setQuestion:(v:string)=>void;roles:string[];setRoles:(v:string[])=>void;permissions:Record<OptionalPermission,boolean>;setPermission:(k:OptionalPermission,v:boolean)=>void;reset:()=>void;resetVersion:number;
  professionalQuestion:string;setProfessionalQuestion:(v:string)=>void;professionalScope:ProfessionalScope|null;pendingInquiry:PendingInquiry|null;
  setProfessionalScope:(scope:ProfessionalScope|null)=>void;queueProfessionalInquiry:(value:unknown,bindToCurrentScope?:boolean)=>boolean;confirmProfessionalInquiry:(id:number,scope:ProfessionalScope)=>boolean;takeProfessionalInquiry:(id:number,scope:ProfessionalScope)=>ProfessionalInquiry|null;clearProfessionalInquiry:()=>void};
 const Context=createContext<Session|null>(null);
 /** Memory only. No browser persistence, analytics, geolocation or external requests. */
 export function PanoramaSession({children}:{children:ReactNode}){
+ const [communityCity,setCommunityCity]=useState<CommunityCity>('austin');
+ const [publicTract,setPublicTract]=useState<PublicTract|null>(null);
+ const [navigationChoices,setNavigationChoices]=useState<DomainId[]>([]);
  const [question,setQuestion]=useState(''),[roles,setRoles]=useState<string[]>([]),[permissions,setPermissions]=useState(defaultOptionalPermissions);
  const [professionalQuestion,setProfessionalQuestion]=useState(''),[professionalScope,setScope]=useState<ProfessionalScope|null>(null),[pendingInquiry,setPending]=useState<PendingInquiry|null>(null),[resetVersion,setResetVersion]=useState(0);
  const pendingRef=useRef<PendingInquiry|null>(null),scopeRef=useRef<ProfessionalScope|null>(null),lastSubject=useRef<string|null>(null),sequence=useRef(0);
@@ -46,8 +52,8 @@ export function PanoramaSession({children}:{children:ReactNode}){
   const pending=pendingRef.current;if(!pending||pending.id!==id||!sameScope(pending.scope,scope)||!sameScope(scopeRef.current,scope))return null;
   clearProfessionalInquiry();return{question:pending.question,mode:pending.mode};
  },[clearProfessionalInquiry]);
- const reset=useCallback(()=>{setQuestion('');setRoles([]);setPermissions(defaultOptionalPermissions());setProfessionalQuestion('');clearProfessionalInquiry();scopeRef.current=null;lastSubject.current=null;setScope(null);setResetVersion(v=>v+1);},[clearProfessionalInquiry]);
- return <Context.Provider value={{question,setQuestion,roles,setRoles,permissions,setPermission:(key,value)=>setPermissions(p=>({...p,[key]:value})),reset,resetVersion,professionalQuestion,setProfessionalQuestion,professionalScope,pendingInquiry,setProfessionalScope,queueProfessionalInquiry,confirmProfessionalInquiry,takeProfessionalInquiry,clearProfessionalInquiry}}>{children}</Context.Provider>;
+ const reset=useCallback(()=>{setCommunityCity('austin');setPublicTract(null);setNavigationChoices([]);setQuestion('');setRoles([]);setPermissions(defaultOptionalPermissions());setProfessionalQuestion('');clearProfessionalInquiry();scopeRef.current=null;lastSubject.current=null;setScope(null);setResetVersion(v=>v+1);},[clearProfessionalInquiry]);
+ return <Context.Provider value={{communityCity,setCommunityCity,publicTract,setPublicTract,navigationChoices,setNavigationChoices,question,setQuestion,roles,setRoles,permissions,setPermission:(key,value)=>setPermissions(p=>({...p,[key]:value})),reset,resetVersion,professionalQuestion,setProfessionalQuestion,professionalScope,pendingInquiry,setProfessionalScope,queueProfessionalInquiry,confirmProfessionalInquiry,takeProfessionalInquiry,clearProfessionalInquiry}}>{children}</Context.Provider>;
 }
 /** The standalone consultation editor can be used without a public-session handoff.
  * All consumers that require identity/session state keep the strict accessor. */
