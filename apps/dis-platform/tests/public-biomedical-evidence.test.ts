@@ -50,7 +50,10 @@ test("real DIS route distinguishes provider unavailability and sources before an
  assert.match(code,/sourceProvider="Europe PMC \/ PubMed"/);
  assert.match(code,/providerErrors/);
  assert.match(code,/RESEARCH_PROVIDER_UNAVAILABLE/);
- assert.ok(code.indexOf("publicBiomedicalEvidence(question)")<code.indexOf("eligibility=await preflightApprovedModel(process.env,alternate)"));
+ const retrieval=code.indexOf("publicBiomedicalEvidence(question)");
+ const preflight=code.search(/await\s+preflightApprovedModel\s*\(/);
+ const inference=code.search(/await\s+requestApprovedInference\s*\(/);
+ assert.ok(retrieval>=0&&preflight>retrieval&&inference>preflight,"Retrieve sources before model preflight and inference");
  assert.ok(code.indexOf("publicBiomedicalEvidence(question)")<code.lastIndexOf("reservePublicInquiry(db,quotaRequest,policy)"));
 });
 
