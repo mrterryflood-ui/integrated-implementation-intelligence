@@ -24,7 +24,7 @@ function timing(q:string){
 export function livedNeed(input:string):Need|null{
  if(input.length>2400)return null;
  const q=input.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").replace(/\s+/g,' ');
- const es=/\b(?:necesito|tengo|comido|salgo|hija|hijo|guarderia|cuidado infantil|turno|recoger\w*|nomina|pagar|cita|regresar|evidencia|estudios|investigacion|dijeron|llame|comida|transporte|empleados|dinero|sueldo|ayuda|viaje)\b/.test(q);
+ const es=/\b(?:necesito|tengo|comido|salgo|hija|hijo|guarderia|cuidado infantil|turno|recoger\w*|recogida|nomina|pagar|cita|regresar|evidencia|estudios|investigacion|dijeron|llame|comida|transporte|empleados|dinero|sueldo|ayuda|viaje)\b/.test(q);
  const l=(en:string,spanish:string)=>es?spanish:en;
  const community='/marketplace?category=community', explore=l('Explore community resources','Explorar recursos comunitarios');
  if(/\b(?:we (?:have not|haven't) eaten|skipping meals|going hungry|fridge is empty|empty fridge|no groceries|no hemos comido|mis hijos no han comido|no hay comida|i (?:have not|haven't|havent) eaten|nothing to eat|ran out of food|cannot afford food|can't afford groceries|no he comido|no nos queda comida|sin comer|no tengo para comer)\b/.test(q)&&!(/\b(?:fasting|ayuno|before surgery|por indicacion|research|study)\b/.test(q)))return {kind:'food',es,
@@ -32,15 +32,23 @@ export function livedNeed(input:string):Need|null{
  steps:[l('What city or ZIP should we use to look for a meal today? No street address needed.','¿En qué ciudad o código postal buscas comida para hoy? No hace falta tu dirección.'),l('If pickup is a barrier, ask a local food program about delivery or a ready-to-eat meal nearby.','Si no puedes recogerla, pregunta por una entrega o comida preparada cercana.')],
  check:l('Confirm hours, cost and availability before traveling. Keep this open until you have food.','Confirma el horario, costo y disponibilidad antes de salir. Mantén el plan abierto hasta tener comida.'),href:community,action:explore};
  if(/\b(?:what evidence|which studies|studies on|systematic review|que evidencia|que estudios|revision sistematica|evidencia sobre)\b/.test(q))return {kind:'evidence',es,title:l('Review the evidence','Revisar la evidencia'),summary:l('Which population, outcome and time period matter?','¿Qué población, resultado y período te interesan?'),steps:[l('Compare studies with the same outcome and check who was left out.','Compara estudios con el mismo resultado y revisa a quiénes excluyeron.'),l('If evidence is sparse, broaden one term at a time and document the change.','Si hay poca evidencia, amplía un término a la vez y registra el cambio.')],check:l('Check dates and original sources before changing practice.','Verifica fechas y fuentes originales antes de cambiar la práctica.'),href:'/research-program',action:l('Open research tools','Abrir herramientas de investigación')};
- const pickup=/\b(?:pick(?:ed)?[ -]?up|pick (?:her|him|them|my (?:son|daughter|kids?)) up|collect|recog(?:er\w*|ida)|busca[rl]\w*)\b/.test(q)&&/\b(?:daughter|son|kids?|child\w*|day ?care|school|hij[oa]s?|nina|nino|escuela|guarderia|turno)\b/.test(q);
- if(!pickup&&/\b(?:pickup|pick up|recogida)\b/.test(q)&&timing(q)!==undefined){
-  const gap=timing(q)!;
+ const pickupMention=/\b(?:pick(?:ed)?[ -]?up|pick (?:her|him|them|my (?:son|daughter|kids?)) up|collect|recog(?:er\w*|ida)|busca[rl]\w*)\b/.test(q);
+ // A work shift is not evidence of childcare. Preserve explicitly non-care
+ // municipal/vehicle questions and never infer a child from an excluded option.
+ const nonCare=/\b(?:pickup truck|(?:trash|garbage|recycling|waste|parcel|package|order) (?:pickup|pick up|collection)|recogida (?:de basura|de residuos|de paquetes))\b/.test(q);
+ const childDenied=/\b(?:not (?:a )?(?:child|school|childcare|daycare) pickup|no (?:kids|children|child)|sin hijos|no es (?:recogida de |para )?(?:un nino|una nina|la escuela))\b/.test(q);
+ const pickup=pickupMention&&!nonCare&&!childDenied&&/\b(?:daughter|son|kids?|child\w*|day ?care|school|hij[oa]s?|nina|nino|escuela|guarderia|cuidado infantil)\b/.test(q);
+ const pickupGap=timing(q);
+ const pickupTimingContext=/\b(?:time|deadline|late|early|earlier|later|work|shift|closes?|ends?|minutes?|travel|hour|today|tomorrow|hora|horario|minutos?|turno|tarde|temprano|trabajo|salgo|viaje|hoy|manana)\b/.test(q)||/\b(?:at|by|a las|para las)\s+\d/.test(q);
+ if(!pickup&&pickupMention&&!nonCare&&(pickupGap!==undefined||pickupTimingContext||/^(?:pickup|pick up|recogida|recoger)[?!. ]*$/.test(q.trim()))){
+  const gap=pickupGap;
+  const timingSummary=gap===undefined?'':gap>0?l('You would arrive '+gap+' minutes late if those times are on the same day. ','Llegarías '+gap+' minutos tarde si es el mismo día. '):l('The trip fits with '+(-gap)+' minutes to spare if those times are on the same day. ','Te quedan '+(-gap)+' minutos de margen si es el mismo día. ');
   return {kind:'pickup',es,gap,title:l('Check the pickup time','Revisar la hora de recogida'),
-   summary:(gap>0?l('You would arrive '+gap+' minutes late. ','Llegarías '+gap+' minutos tarde. '):l('The timing may work. ','El horario podría funcionar. '))+l('What kind of pickup is this?','¿Qué tipo de recogida es?'),
-   steps:[l('Confirm who can receive the pickup and whether the deadline is flexible.','Confirma quién puede hacer la recogida y si el horario es flexible.')],
+   summary:timingSummary+l('What kind of pickup is this?','¿Qué tipo de recogida es?'),
+   steps:[l('Is this a person, an item or another pickup? Confirm when work ends, the travel time and the deadline. No names or addresses are needed.','¿Es una persona, un artículo u otra recogida? Confirma cuándo termina el trabajo, el tiempo de viaje y la hora límite. No hacen falta nombres ni direcciones.'),l('Check the applicable arrangements and deadline with the responsible person or service before traveling.','Consulta el acuerdo y la hora límite con la persona o el servicio responsable antes de salir.')],
    check:l('Verify the new arrangement before traveling.','Confirma el nuevo acuerdo antes de salir.'),href:community,action:explore};
  }
- if(pickup||/\b(?:child ?care|guarderia|day ?care|cuidado infantil)\b/.test(q)&&/\b(?:schedule|transpor\w*|turno|horario|shift|closes?)\b/.test(q)){
+ if(pickup||!childDenied&&!nonCare&&/\b(?:child ?care|guarderia|day ?care|cuidado infantil)\b/.test(q)&&/\b(?:schedule|transpor\w*|turno|horario|shift|closes?)\b/.test(q)){
  const gap=timing(q);
  return {kind:'pickup',es,gap,title:l('Work and pickup','Trabajo y recogida'),
  summary:gap===undefined?l('When does work end, how long is the trip and when does pickup close?','¿A qué hora sales, cuánto dura el viaje y a qué hora cierra el centro?'):gap>0?l('You would arrive '+gap+' minutes late if those times are on the same day. Is this for today or a recurring problem?','Llegarías '+gap+' minutos tarde si es el mismo día. ¿Es solo hoy o se repite?'):l('The trip fits with '+(-gap)+' minutes to spare. What if there is a delay?','Te quedan '+(-gap)+' minutos de margen. ¿Qué pasa si hay un retraso?'),

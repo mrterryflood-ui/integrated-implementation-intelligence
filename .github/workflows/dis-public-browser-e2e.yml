@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - "apps/dis-platform/tests/e2e/public-site.mjs"
+      - "apps/dis-platform/tests/e2e/austin-live-readonly.mjs"
       - "apps/dis-platform/tests/e2e/browser-fault-observer.mjs"
       - "apps/dis-platform/tests/e2e/browser-fault-contract.mjs"
       - "apps/dis-platform/tests/browser-fault-observer.test.ts"
@@ -36,6 +37,7 @@ jobs:
       - name: Install pinned Playwright for real browser tests
         run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1
       - name: Install browser engines and system dependencies
+        id: browser-install
         run: npx playwright install --with-deps chromium webkit
       - name: Test real deployed HTTP user journey in Chromium and mobile Safari WebKit
         run: node tests/e2e/public-site.mjs
@@ -43,6 +45,12 @@ jobs:
           DIS_E2E_BASE_URL: https://dynamicintel.io
           DIS_E2E_EXPECT_IDENTITY_MODE: live-production
           DIS_E2E_ARTIFACT_DIR: test-results/dis-public-browser
+      - name: Independently rehearse live Austin public journey
+        if: ${{ !cancelled() && steps.browser-install.conclusion == 'success' }}
+        run: node tests/e2e/austin-live-readonly.mjs
+        env:
+          DIS_E2E_BASE_URL: https://dynamicintel.io
+          DIS_AUSTIN_LIVE_ARTIFACT_DIR: test-results/dis-public-browser/austin
       - name: Retain screenshots and complete browser fault evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

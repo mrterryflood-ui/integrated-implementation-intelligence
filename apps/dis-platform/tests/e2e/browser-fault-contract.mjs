@@ -10,7 +10,7 @@ const challengeProbe="https://1-synthetic-request-p.client.protect.clerk.com/ins
 export async function verifyBrowserFaultObservation(browserType, launchOptions={}){
  const receipt={kind:"SYNTHETIC_BROWSER_OBSERVER_CONTROLS",engine:browserType.name(),realNetworkRequests:0,
   observedAt:new Date().toISOString(),positiveControls:null,finalOperationControl:null,navigationControl:null,
-  fetchNavigationControl:null,stationaryFetchFailureControl:null,failure:null};
+  fetchNavigationControl:null,stationaryFetchFailureControl:null,chunkEvidenceControl:null,failure:null};
  let browser,release;
  try{
   browser=await browserType.launch({headless:true,...launchOptions});
@@ -27,6 +27,12 @@ export async function verifyBrowserFaultObservation(browserType, launchOptions={
     if(request.method()==="GET"&&url===origin+"/__fault-fixture/replacement"){
      const allowed=new Promise(resolve=>{release=resolve});signal();await allowed;
      return route.fulfill({status:200,contentType:"text/html",body:"<h1>Replacement synthetic observation</h1>"});
+    }
+    if(request.method()==="GET"&&url===origin+"/_next/static/chunks/synthetic-missing.js"){
+     return route.fulfill({status:404,headers:{"cache-control":"no-store","age":"0","content-type":"application/javascript"},body:""});
+    }
+    if(request.method()==="GET"&&url===origin+"/_next/static/chunks/synthetic-aborted.js"){
+     return route.abort("failed");
     }
     if(request.method()==="GET"&&url===probeUrl){
      probeRequests++;
@@ -53,6 +59,23 @@ export async function verifyBrowserFaultObservation(browserType, launchOptions={
    assert.deepEqual(controls.unexpected,[]);
   }finally{await controls.context.close()}
 
+  const chunkCell=await fixture();
+  try{
+   const outcomes=await chunkCell.page.evaluate(async root=>{
+    return await Promise.all(["synthetic-missing.js","synthetic-aborted.js"].map(file=>new Promise(resolve=>{
+     const script=document.createElement("script");script.onload=()=>resolve("loaded");script.onerror=()=>resolve("error");
+     script.src=root+"/_next/static/chunks/"+file;document.head.append(script);
+    })));
+   },origin);
+   const report=await finalizeBrowserFaultObservation(chunkCell.context,chunkCell.faults);
+   receipt.chunkEvidenceControl={outcomes,assets:report.assetNetwork};
+   assert.deepEqual(outcomes,["error","error"]);assert.equal(report.assetObservationReady,true);
+   assert.ok(report.assetNetwork.some(row=>row.kind==="response"&&row.path.endsWith("synthetic-missing.js")&&row.status===404&&row.cache["cache-control"]==="no-store"));
+   assert.ok(report.assetNetwork.some(row=>row.kind==="requestfailed"&&row.path.endsWith("synthetic-aborted.js")&&row.failure));
+   assert.ok(report.assetNetwork.every(row=>row.origin===origin&&!Object.hasOwn(row,"url")));
+   assert.deepEqual(chunkCell.unexpected,[]);
+  }finally{await chunkCell.context.close()}
+  
   const finalOperation=await fixture();
   try{
    const before=finalOperation.faults.report();assert.deepEqual(before.fatalErrors,[]);
