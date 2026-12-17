@@ -45,3 +45,11 @@ test('do not guess the pickup type, repeat an excluded option or use a supersede
  assert.equal(route(q+' Actually, pickup is at six.').need?.gap,undefined);
  assert.doesNotMatch(route('I get off at 5. It takes 45 minutes. My daughter has pickup at 5:30. No one else can help.').need!.steps.join(' '),/trusted adult/);
 });
+test('ordinary travel does not assume a clinical appointment',()=>{
+ for(const q of ['I need a ride to work','I have no way to get groceries','No tengo transporte al trabajo']){
+   const need=route(q).need;
+   assert.equal(need?.kind,'ride');
+   assert.doesNotMatch(JSON.stringify(need),/practice|clinical|appointment|cita|medico|scheduler/i);
+ }
+ assert.match(route('I have no way home after they moved my visit').need!.steps.join(' '),/practice/);
+});
