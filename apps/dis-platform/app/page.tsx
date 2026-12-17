@@ -29,7 +29,7 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
  <main id="main-content" tabIndex={-1}><VisitorStory/>
  <nav id="choose-role" aria-label="Public paths by role">
   <h2>What would you like to do?</h2>
-  <p>Pick any perspective. You can change it at any time without joining an organization.</p>
+  <p>Pick a starting point or <a style={{textDecoration:"underline"}} href="#panorama-stories">compare 28 perspectives across three household stories</a>. You can also describe your own role.</p>
   <div>
    <a href="/get-help">Family or individual <span>Make a support plan</span></a>
    <a href="/get-help#navigator-heading">Navigator <span>Help someone weigh options</span></a>
