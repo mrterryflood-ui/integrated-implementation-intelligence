@@ -4,18 +4,16 @@ import {useState} from 'react';
 export default function VisitorStory(){
  const [minutes, setMinutes] = useState(45);
  const gap = minutes - 30;
- return <section className="panorama-landing" aria-labelledby="nationwide-title">
+ return <section id="example" className="panorama-landing" aria-labelledby="story-title">
   <div className="panorama-landing-copy">
-   <p>Panorama Wraparound</p>
-   <h1 id="nationwide-title">What would make the plan work?</h1>
-   <p>Panorama helps you see what’s getting in the way, compare options and decide who can help.</p>
-   <nav className="landing-actions" aria-label="Explore without an account">
-    <a href="#choose-role">Choose a role</a><a href="#pw-all">Browse freely</a><a href="/get-help">Find help</a>
-   </nav>
-   <p>Explore without signing in. An account lets you save your board across devices. Shared work requires membership.</p>
+   <p>One example from Austin, Texas</p>
+   <h2 id="story-title">A parent has a job and childcare. Why is pickup still out of reach?</h2>
+   <p>Maya has 30 minutes to get from work to childcare. The trip takes 45. A list of services misses the conflict between her shift, the route and the pickup deadline.</p>
+   <p>Try a shorter trip. Then consider who could confirm the route, adjust the shift or change the pickup arrangement.</p>
+   <a href="/city">Explore neighborhood conditions on the city map</a>
   </div>
   <div className="visitor-story">
-   <img src="/austin/media/family" alt="Maya and Lucy getting ready for the day" width={1200} height={675} fetchPriority="high"/>
+   <img src="/austin/media/family" alt="Maya and Lucy getting ready for the day" width={1200} height={675} loading="lazy"/>
    <div>
     <strong>Can Maya get to childcare by 5:30?</strong>
     <p>Her shift ends at 5:00. Try a different trip time.</p>

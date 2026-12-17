@@ -4,6 +4,10 @@ export default {
   // reservation size, 100 MiB bound and two concurrent quarantine spools.
   // Proxy's default 10 MiB buffer would otherwise truncate valid originals.
   experimental: { proxyClientMaxBodySize: 104857600 },
+  // Route the canonical API through mandatory membership review before file resolution.
+  async rewrites() {
+    return {beforeFiles:[{source:'/api/organizations',destination:'/api/organizations/reviewed'}],afterFiles:[],fallback:[]};
+  },
   async headers() {
     return [{
       source: "/(.*)",
