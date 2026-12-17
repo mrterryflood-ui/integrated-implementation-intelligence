@@ -13,3 +13,9 @@ test('housing plan contains distinct Austin shelter, assessment and prevention r
  for(const url of ['https://www.austinecho.org/gethelp/','https://www.austintexas.gov/homeless-strategies/shelters','https://www.austintexas.gov/housing/rental-assistance'])assert.ok(links.some(l=>l[1]===url));
  for(const [label] of links)assert.notEqual(spanish(label),label);
 });
+import {safetyRoute} from '../lib/panorama-first-contact';
+test('national English and Spanish shelter prompts preserve emergency and safeguarding precedence',()=>{
+ for(const q of ['shelters near me','need a place to stay','no tengo dónde dormir','evicted today','sleeping outside','emergency housing'])assert.equal(shelterQuestion(q),true,q);
+ assert.equal(safetyRoute('homeless tonight with chest pain'),'potential-emergency');
+ assert.equal(safetyRoute('I am homeless and fleeing domestic violence'),'safeguarding');
+});

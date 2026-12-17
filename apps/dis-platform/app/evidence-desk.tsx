@@ -178,6 +178,18 @@ export default function EvidenceDesk({
       );
     }
   }
+  if(shelterQuestion(topic)&&(!blocked||safe?.safety==="social-crisis")){
+    const dismiss=()=>{ref.current?.close();close()};
+    return <dialog className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
+      <div className="edesk-top"><strong>Panorama · Shelter</strong><button type="button" onClick={dismiss}>Close</button></div>
+      <h2 id="edesk-heading">Need shelter tonight? / ¿Necesitas refugio?</h2>
+      <p>Immediate danger / Peligro inmediato · <a href="tel:911">911</a></p>
+      <p><a href="tel:211">Call 211 / Llama al 211</a> · <a href="/shelter" onClick={dismiss}>U.S. shelter help / Refugios</a></p>
+      <p><a href="/austin#housing-help" onClick={dismiss}>Austin and Travis County emergency shelter and ECHO housing help</a></p>
+      <p>Ask if everyone can stay together and confirm space before traveling.</p>
+      <p lang="es">Pregunta si todos pueden quedarse juntos y confirma el cupo antes de salir.</p>
+    </dialog>
+  }
   const query = chosen || topic.trim();
   const handoff = publicPanoramaHandoff(query, "Research");
   return (
@@ -197,7 +209,6 @@ export default function EvidenceDesk({
           Close
         </button>
       </div>
-      {shelterQuestion(topic)&&(!blocked||safe?.safety==="social-crisis")&&<p><a href="/austin#housing-help" onClick={()=>{ref.current?.close();close()}}>Austin and Travis County emergency shelter and ECHO housing help</a></p>}
       <h2 id="edesk-heading">What do you remember?</h2>
       <p>
         Try a place, a problem or a few clues. Omit personal details. Matching
