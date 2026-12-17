@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {NetworkBudget} from '../lib/ecosystem/transport';
 import {readHousingSites,readStreetCells} from '../lib/city-map-provider';
-import {AUSTIN_BUILDINGS_SCENE,boundaryCenter,buildingsSceneLink,incomePovertyAssociation,metricDifference,metricValue,publicParcelRings,siteInTract,streetViewLink} from '../lib/city-map-context';
+import {AUSTIN_BUILDINGS_SCENE,boundaryCenter,buildingsSceneEmbedLink,buildingsSceneLink,incomePovertyAssociation,metricDifference,metricValue,publicParcelRings,siteInTract,streetViewLink} from '../lib/city-map-context';
 import {normalizeAustinRows} from '../lib/austin-community';
 import type {TractBoundary} from '../lib/austin-tract-map';
 function budgetFor(answer:(url:URL)=>unknown){
@@ -12,7 +12,7 @@ const shape:TractBoundary={geoid:'48453000100',paths:[[[0,0],[10,0],[10,10],[0,1
 test('geometry preserves holes and detached parts; external viewers receive only a selected public midpoint',()=>{
   assert.equal(siteInTract({lon:3,lat:3},shape),false);assert.equal(siteInTract({lon:5,lat:5},shape),true);assert.equal(siteInTract({lon:20.2,lat:20.5},shape),true);
   assert.deepEqual(boundaryCenter(shape),[10.5,10.5]);assert.equal(boundaryCenter(undefined),null);
-  const street=new URL(streetViewLink([30,-98])),scene=new URL(buildingsSceneLink([30,-98]));assert.equal(street.searchParams.get('viewpoint'),'30.00000,-98.00000');assert.equal(street.searchParams.get('map_action'),'pano');assert.equal(scene.searchParams.get('webscene'),AUSTIN_BUILDINGS_SCENE);assert.equal(scene.searchParams.get('viewpoint'),'cam:-98.00000,30.00000,2200;0,0');
+  const street=new URL(streetViewLink([30,-98])),scene=new URL(buildingsSceneLink([30,-98]));assert.equal(street.searchParams.get('viewpoint'),'30.00000,-98.00000');assert.equal(street.searchParams.get('map_action'),'pano');assert.equal(scene.searchParams.get('webscene'),AUSTIN_BUILDINGS_SCENE);assert.equal(scene.searchParams.get('viewpoint'),'cam:-98.00000,30.00000,2200;0,0');const embed=new URL(buildingsSceneEmbedLink([30,-98]));assert.equal(embed.origin,'https://www.arcgis.com');assert.equal(embed.searchParams.get('webscene'),AUSTIN_BUILDINGS_SCENE);assert.equal(embed.searchParams.get('ui'),'min');assert.equal(embed.searchParams.get('viewpoint'),'cam:-98.00000,29.99000,1000;0,55');
 });
 test('311 source limits the creation window and infrastructure types, bins before retrieval, suppresses small cells and reports missing coverage',async()=>{
   const requests:URL[]=[];

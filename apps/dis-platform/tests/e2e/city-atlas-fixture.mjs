@@ -10,7 +10,9 @@ const browser=await chromium.launch({headless:true});
 try { for(const width of [1366,390]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/api/city/austin/tracts',route=>route.fulfill({json:{tracts:rows.map((r,i)=>({geoid:r.geoid,paths:[i?other:ring]}))}}));
- await page.route('**/api/community/austin',route=>route.fulfill({json:{status:'SOURCE_RETURNED',tracts:rows,release:'synthetic'}}));
+ let allowMetrics;const metricsReady=new Promise(resolve=>{allowMetrics=resolve;});
+ await page.route('**/api/community/austin',async route=>{await metricsReady;await route.fulfill({json:{status:'SOURCE_RETURNED',tracts:rows,release:'synthetic'}});});
+ let sceneRequests=0;await page.route('https://www.arcgis.com/home/webscene/viewer.html?*',route=>{sceneRequests++;return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Synthetic public scene</title><p>Scene fixture</p>'});});
  await page.route('**/api/city/austin?*',route=>route.fulfill({json:{status:'SOURCE_UNAVAILABLE'}}));
  await page.route('https://basemap.nationalmap.gov/**/tile/**',route=>width===390?route.abort():route.fulfill({contentType:'image/png',body:png}));
  await page.route('**/api/city/basemap?*',route=>route.fulfill({contentType:'image/png',body:png}));
@@ -19,7 +21,15 @@ try { for(const width of [1366,390]){
  await page.locator('#city-tract-choice option').nth(2).waitFor({state:'attached'});
  await page.waitForFunction(()=>[...document.querySelectorAll('.leaflet-tile-loaded')].some(img=>img.naturalWidth>0));
  await page.locator('#city-tract-choice').selectOption(rows[0].geoid);await page.locator('#city-tract-peer').selectOption(rows[1].geoid);
- await page.getByText('Difference · B minus A').waitFor();assert.match(await page.locator('.comparison-readout').innerText(),/20/);
+ await page.getByText('Difference · B minus A').waitFor();assert.match(await page.locator('.comparison-readout').innerText(),/Loading…/);allowMetrics();
+ await page.waitForFunction(()=>document.querySelector('.comparison-readout')?.innerText.includes('+20 points'));assert.match(await page.locator('.comparison-readout').innerText(),/20/);
+ assert.equal(sceneRequests,0);
+ const openScene=page.getByRole('button',{name:'Open 3D building explorer'});await openScene.focus();await page.keyboard.press('Enter');
+ const frame=page.locator('iframe[title="City of Austin interactive 3D building scene"]');await frame.waitFor();
+ await page.frameLocator('iframe[title="City of Austin interactive 3D building scene"]').getByText('Scene fixture').waitFor();
+ const source=new URL(await frame.getAttribute('src'));assert.equal(source.searchParams.get('webscene'),'084b518148854f438612942f84442efa');assert.equal(source.searchParams.get('ui'),'min');assert.equal(source.searchParams.get('viewpoint'),'cam:-97.74000,30.26450,1000;0,55');assert.equal(await frame.getAttribute('referrerpolicy'),'no-referrer');assert.equal(await frame.getAttribute('sandbox'),'allow-scripts allow-same-origin');assert.equal(sceneRequests,1);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ await page.getByRole('button',{name:'Close 3D building explorer'}).click();assert.equal(await frame.count(),0);
  await page.getByRole('button',{name:'Streets',exact:true}).click();
  await page.waitForFunction(()=>[...document.querySelectorAll('.leaflet-tile-loaded')].some(img=>img.naturalWidth>0&&(img.src.includes('USGSTopo')||img.src.includes('mode=streets'))));
  await page.getByRole('button',{name:'Inspect public parcel',exact:true}).click();

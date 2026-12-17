@@ -26,3 +26,7 @@
 @media(max-width:720px){.city-console .tract-association{grid-template-columns:1fr;padding:12px}}
 
 .city-console .map-window{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;margin-right:12px}.city-console .map-window select{width:auto;font-size:.85rem}.city-console .region-note{min-height:1em}
+
+.city-console .city-building-scene{margin-top:16px;padding:12px;border:1px solid var(--edge);border-radius:6px;background:#10212a}
+.city-console .city-building-scene h3{margin:0 0 6px;font-size:1.05rem}.city-console .city-building-scene p{margin:0 0 10px;font-size:.85rem;color:var(--dim)}
+.city-console .city-building-scene a{display:block;margin-top:10px;font-size:.85rem}.city-console .city-building-scene iframe{display:block;width:100%;height:clamp(340px,52vh,620px);margin-top:12px;border:1px solid var(--edge);border-radius:4px}
