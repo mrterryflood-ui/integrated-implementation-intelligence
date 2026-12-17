@@ -8,8 +8,13 @@ const PROBE_PORTS = new Set(["8443", "18443", "2082", "992"]);
 
 // Observe only public, same-service Next JavaScript assets. Never retain query
 // values, request headers, cookies, response bodies, or user navigation data.
+/** @param {string} raw @param {string} resourceType @param {string|null} [loopbackOrigin] */
 export function publicChunkAsset(raw, resourceType, loopbackOrigin = null) {
   if (resourceType !== "script") return null;
+  // Reapply the existing exact loopback rule for standalone callers as well.
+  if(loopbackOrigin!==null) {
+    try { candidateOrigin(loopbackOrigin); } catch { return null; }
+  }
   let url;
   try { url = new URL(raw); } catch { return null; }
   if (url.username || url.password || url.hash ||

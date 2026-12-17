@@ -180,6 +180,7 @@ test("production chunk observations retain bounded public cache evidence without
  assert.equal(publicChunkAsset("https://www.dynamicintel.io"+path,"fetch"),null);
  assert.equal(publicChunkAsset("http://127.0.0.1:3000"+path,"script"),null);
  assert.ok(publicChunkAsset("http://127.0.0.1:3000"+path,"script","http://127.0.0.1:3000"));
+ assert.equal(publicChunkAsset("https://other.example"+path,"script","https://other.example"),null);
  const ledger=createBrowserFaultLedger({engine:"chromium"});
  ledger.observeDocument({kind:"document",documentId:"document",origin:"https://www.dynamicintel.io"});
  ledger.markAssetObservationReady();
