@@ -13,7 +13,7 @@ import type {Queryable} from '../lib/organizations/database';
 import {PUBLIC_CLAIM_CHECK_LABEL} from '../lib/public-inquiry-claim-audit';
 
 test('registered public inference separates callers, preserves depth and refuses unsafe/repeated dispatch',async t=>{
- const env:Record<string,string|undefined>={NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_PRIMARY_B_MODEL:'fixture/alternative:free',AI_GATEWAY_PRIMARY_A_MODEL:'fixture/alternative:free',AI_GATEWAY_RED_MODEL:'fixture/other:free',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
+ const env:Record<string,string|undefined>={DIS_PILOT_OPENAI_KEY:undefined,DIS_PILOT_START_UTC:undefined,NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_PRIMARY_B_MODEL:'fixture/alternative:free',AI_GATEWAY_PRIMARY_A_MODEL:'fixture/alternative:free',AI_GATEWAY_RED_MODEL:'fixture/other:free',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
  const saved=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]])),originalFetch=globalThis.fetch;
  const globals=globalThis as any;let db=new PGlite();await db.waitReady;
  mkdirSync('test-results',{recursive:true});const directory=mkdtempSync(join(process.cwd(),'test-results/public-route-'));
@@ -244,6 +244,42 @@ test('registered public inference separates callers, preserves depth and refuses
   await t.test('unknown usage cost is not zero and ledger records no public question or answer',async()=>{
    mode='unknown-cost';const body=await (await post()).json();assert.equal(body.cost.reportedUsd,null);assert.equal(body.cost.state,'USAGE_COST_UNKNOWN');mode='answer';
    const serialized=JSON.stringify((await db.query('SELECT * FROM dis_public_inquiry_requests')).rows);assert.ok(!serialized.includes('community education'));assert.ok(!serialized.includes('preliminary fixture conclusion'));
+  });
+  await t.test('direct pilot needs fresh consent, bypasses gateway, audits answers and stops at 500 reservations',async()=>{
+   const patch={openaiPilot:true};
+   assert.equal((await post(patch)).status,403);
+   process.env.DIS_PILOT_OPENAI_KEY='sk-'+'x'.repeat(45);
+   process.env.DIS_PILOT_START_UTC=new Date(Date.now()-10000).toISOString();
+   assert.equal((await post({...patch,allowExternalResearch:false})).status,403);
+   assert.equal((await post({...patch,routeAroundOutages:true})).status,403);
+   assert.equal((await post({...patch,tryAlternate:0})).status,403);
+   const before={posts,catalogs},savedFetch=globalThis.fetch;
+   let calls=0;
+   globalThis.fetch=async(url,init)=>{
+    if(String(url)!=='https://api.openai.com/v1/chat/completions')return savedFetch(url,init);
+    calls++;
+    assert.equal(inTransaction,false);assert.equal(init?.redirect,'error');
+    const payload=JSON.parse(String(init?.body));
+    assert.equal(payload.model,'gpt-5-mini-2025-08-07');assert.equal(payload.store,false);
+    assert.equal(payload.max_completion_tokens,2000);
+    if(calls===2)throw Error('synthetic loss');
+    const passage=payload.messages[1].content.match(/\[(S\d+)\][^\n]*\n([^\n]+)/);
+    const blocks=[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:passage[1],quote:passage[2]}]}];
+    return Response.json({id:'chatcmpl-test',model:payload.model,usage:{prompt_tokens:1200,completion_tokens:120},
+     choices:[{finish_reason:'stop',message:{content:JSON.stringify({blocks})}}]});
+   };
+   const cookie=newCookie(),requestId=randomUUID();
+   const draft=await (await post({...patch,requestId},cookie)).json();
+   assert.equal(draft.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',draft.notice);
+   assert.equal(draft.cost.reportedUsd,null);assert.equal(draft.cost.estimatedUsd,0.00054);
+   assert.equal((await post({...patch,requestId},cookie)).status,409);
+   const lost=await (await post(patch)).json();
+   assert.equal(lost.quota.state,'UNCONFIRMED');assert.equal(calls,2);
+   await db.exec(`INSERT INTO dis_public_inquiry_requests(request_id,caller_hash,request_hash,usage_day,lane,output_tokens,state)
+    SELECT gen_random_uuid(),repeat('1',64),'dec026aa'||repeat('2',56),current_date,'direct',10,'RELEASED' FROM generate_series(1,498)`);
+   assert.equal((await (await post(patch)).json()).state,'PILOT_LIMIT');
+   assert.equal(calls,2);assert.deepEqual({posts,catalogs},before);
+   globalThis.fetch=savedFetch;
   });
  }finally{
   globalThis.fetch=originalFetch;delete globals.__publicRouteFixture;for(const[key,value]of Object.entries(saved))if(value===undefined)delete process.env[key];else process.env[key]=value;
