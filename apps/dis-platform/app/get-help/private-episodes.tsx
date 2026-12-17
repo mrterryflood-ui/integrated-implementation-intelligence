@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { NavigationRequestFence, loadNavigationPage, navigationEndpoint, replaceNavigationPage, viewerHeader, watchNavigationWindow } from '../../lib/navigation-viewer-requests';
 import { NEEDS_DOMAINS } from '../../lib/needs-check';
 import {
   providerTransitions, type NavigationCommand, type NavigationDashboard, type NavigationDomain,
   type NavigationEpisode, type NavigationPartner, type ProviderStatus,
 } from '../../lib/navigation-episodes';
 
-const endpoint = '/api/navigation/episodes';
 const label = (id: string) => NEEDS_DOMAINS.find(domain => domain.id === id)?.label ?? id;
 const serviceLabel: Record<ProviderStatus, string> = {
   requested: 'Shared with provider · awaiting receipt', acknowledged: 'Receipt acknowledged',
@@ -94,47 +95,90 @@ function Episode({ episode, partners, act, number }: { episode: NavigationEpisod
   </section>;
 }
 
-export default function PrivateEpisodes({ domains }: { domains: NavigationDomain[] }) {
+export default function PrivateEpisodes({ actor, domains }: { actor: string; domains: NavigationDomain[] }) {
   const [dashboard, setDashboard] = useState<NavigationDashboard | null>(null);
-  const [message, setMessage] = useState('Loading your private follow-up…');
+  const [message, setMessage] = useState('Checking your private follow-up…');
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState<NavigationCommand | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [reads] = useState(() => new NavigationRequestFence());
+  const [writes] = useState(() => new NavigationRequestFence());
   const inFlight = useRef(false);
-  const alive = useRef(true);
+  const cursor = useRef<string | null>(null);
   const safe = domains.filter(d => d !== 'safety');
-  const refresh = useCallback(async () => {
-    const response = await fetch(endpoint, {cache:'no-store',credentials:'same-origin'});
-    if (!response.ok) throw Error('Private follow-up could not be opened. You can still use the phone and in-person options.');
-    const result = await response.json() as NavigationDashboard;
-    if (result.identity !== 'authenticated' || !Array.isArray(result.episodes) || !Array.isArray(result.partners)) throw Error('The private follow-up service is unavailable.');
-    if (alive.current) setDashboard(result);
-  }, []);
-  useEffect(() => {alive.current=true; refresh().then(() => {if (alive.current) setMessage('');}).catch((e:Error) => {if (alive.current) setMessage(e.message);});return () => {alive.current=false;};}, [refresh]);
+
+  const refresh = useCallback((next: string | null) => {
+    cursor.current = next;
+    setAgreed(false);
+    return replaceNavigationPage(reads, signal => loadNavigationPage(actor, next, signal), setDashboard, setMessage);
+  }, [actor, reads]);
+
+  const discard = useCallback(() => {
+    reads.clear();
+    writes.clear();
+    inFlight.current = false;
+    cursor.current = null;
+    setDashboard(null); setRetry(null); setBusy(false); setAgreed(false);
+    setMessage('Your private follow-up needs a fresh access check.');
+  }, [reads, writes]);
+
+  useEffect(() => {
+    // Clear before the browser snapshots a background page or restores it from history.
+    if (document.visibilityState !== 'hidden' && document.hasFocus()) void refresh(null);
+    const stop = watchNavigationWindow(() => flushSync(discard), () => { void refresh(null); });
+    return () => {
+      stop();
+      reads.clear();
+      writes.clear();
+    };
+  }, [discard, reads, refresh, writes]);
   useEffect(() => {setAgreed(false);}, [domains]);
+
   async function send(command: NavigationCommand) {
     if (inFlight.current) return;
-    inFlight.current=true;setBusy(true);setRetry(null);setMessage('Saving your choice…');
+    const signal = writes.start();
+    inFlight.current = true;
+    setBusy(true); setRetry(null); setMessage('Saving your choice…');
     try {
-      const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(command)});
-      if (!response.ok) {
-        if (response.status >= 500) throw Error('The server could not confirm the change.');
-        await refresh();
-        setMessage(response.status === 409 ? 'The plan changed. Review its current state before choosing again.' : 'This choice was not accepted. Check your access and current plan.');
+      const response = await fetch(navigationEndpoint, {
+        method:'POST', credentials:'same-origin', cache:'no-store', signal,
+        headers:{'Content-Type':'application/json', [viewerHeader]:actor}, body:JSON.stringify(command),
+      });
+      if (!writes.accepts(signal)) return;
+      if (response.status === 401 || response.status === 403 || (response.ok && response.headers.get(viewerHeader) !== actor)) {
+        discard();
         return;
       }
-      const receipt=await response.json();
-      if (receipt.recorded !== true || receipt.episodeId !== command.episodeId) throw Error('The server could not confirm the change.');
-      await refresh(); setMessage('Your choice is recorded.');setAgreed(false);
-    } catch {setRetry(command);setMessage('Confirmation is unavailable. Retry this exact change to check its receipt.');}
-    finally {inFlight.current=false;setBusy(false);}
+      if (!response.ok) {
+        if (response.status >= 500) throw Error('Confirmation unavailable');
+        const verified = await refresh(cursor.current);
+        if (verified && writes.accepts(signal)) setMessage(response.status === 409 ? 'The plan changed. Review its current state before choosing again.' : 'This choice was not accepted. Check the current plan.');
+        return;
+      }
+      const receipt = await response.json();
+      if (!writes.accepts(signal)) return;
+      if (receipt.recorded !== true || receipt.episodeId !== command.episodeId) throw Error('Confirmation unavailable');
+      if (await refresh(cursor.current) && writes.accepts(signal)) setMessage('Your choice is recorded.');
+    } catch {
+      if (writes.accepts(signal)) {
+        reads.clear(); setDashboard(null); setAgreed(false); setRetry(command);
+        setMessage('Confirmation is unavailable. Retry this exact change to check its receipt.');
+      }
+    } finally {
+      if (writes.accepts(signal)) { inFlight.current=false; setBusy(false); }
+    }
   }
   const act:Act = draft => {if (!retry) void send({...draft,operationId:crypto.randomUUID()});};
   return <div><p role="status" className="state-msg">{message}</p>
     {retry && <button disabled={busy} onClick={() => void send(retry)}>Retry the same change</button>}
-    {!dashboard && <button className="quiet" onClick={() => void refresh().then(() => setMessage('')).catch((e:Error) => setMessage(e.message))}>Refresh private follow-up</button>}
+    {!dashboard && <button className="quiet" onClick={() => {setRetry(null); void refresh(null);}}>Refresh private follow-up</button>}
     {dashboard && <fieldset disabled={busy || !!retry}><legend>My private workspace</legend>
+      {(dashboard.nextCursor || cursor.current) && <p>Showing {dashboard.episodes.length} authorized plans on this page, up to 100 at a time. Access is checked again on each page.</p>}
       {dashboard.episodes.map((ep,i) => <Episode key={ep.id} episode={ep} partners={dashboard.partners} act={act} number={i+1}/>)}
+      {(cursor.current || dashboard.nextCursor) && <nav aria-label="Private plan pages">
+        {cursor.current && <button type="button" onClick={() => void refresh(null)}>Return to newest plans</button>}
+        {dashboard.nextCursor && <button type="button" onClick={() => void refresh(dashboard.nextCursor)}>Next plans</button>}
+      </nav>}
       <details className="control"><summary>Start a private follow-up plan</summary>
         {safe.length ? <><p>Save these needs privately in your account: {safe.map(label).join(', ')}. Choose individual recipients after opening your plan.</p>
           <label><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}/> Save these needs to my private plan.</label>

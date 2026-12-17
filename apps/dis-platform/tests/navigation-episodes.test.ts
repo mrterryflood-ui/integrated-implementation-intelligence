@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {randomUUID} from "node:crypto";
 import {PGlite} from "@electric-sql/pglite";
-import {parseNavigationCommand,type NavigationCommand} from "../lib/navigation-episodes";
+import {parseNavigationCommand,parseNavigationCursor,type NavigationCommand} from "../lib/navigation-episodes";
 import {runNavigationRehearsal,rehearsalLength} from "../lib/navigation-rehearsal";
-import {navigationDashboard,navigationMeasures,recordNavigation} from "../lib/organizations/navigation-episodes";
+import {navigationDashboard,navigationMeasures,measurementOrganizations,recordNavigation} from "../lib/organizations/navigation-episodes";
 import {navigationSchemaSnapshot} from "../scripts/navigation-schema";
 import type {Queryable} from "../lib/organizations/database";
 const directory=()=>readFileSync("db/017_navigation_episodes.sql","utf8");
@@ -48,6 +48,9 @@ test("restricted PostgreSQL roles enforce scoped navigation throughout the two-o
   await db.exec("SET ROLE dis_app_safe");
   await assert.rejects(q.query("SELECT * FROM dis_navigation_episodes"),/permission denied/);
   await assert.rejects(q.query("SELECT * FROM dis_navigation_staff"),/permission denied/);
+  await principal(n);assert.deepEqual(await measurementOrganizations(q),[{id:A,name:"Example Cooperative"}]);
+  await principal(h);assert.deepEqual(await measurementOrganizations(q),[]);
+  await principal(other);assert.deepEqual(await measurementOrganizations(q),[]);
   const first=command("open",0,{domains:["housing","transportation"],confirmed:true,allowMeasurement:true});
   assert.equal((await act(r,first)).replayed,false);assert.equal((await act(r,first)).replayed,true);
   await assert.rejects(act(r,{...first,domains:["housing"]}),/already used/);
@@ -100,4 +103,32 @@ test("restricted PostgreSQL roles enforce scoped navigation throughout the two-o
   assert.equal(cohort.eligibleEpisodes,23);assert.equal(cohort.observed.providerAcknowledged,10);
   assert.equal(cohort.observed.residentReportedHelp,null);assert.equal(cohort.observed.providerReportedService,null);
  }finally{await db.close();}
+});
+
+test("the authorized queue keyset preserves timestamp ties, handles withdrawals, and reaches plans beyond 100", async()=>{
+ const db=new PGlite();await db.waitReady;
+ const q:Queryable={query:async(sql,p)=>p?db.query(sql,p):(await db.exec(sql)).at(-1)||{rows:[]}};
+ const org=randomUUID(),otherOrg=randomUUID(),staff='pagination-staff';
+ try{
+  await db.exec("CREATE ROLE dis_app_safe NOLOGIN");await db.exec(readFileSync("db/003_organization_workflow.sql","utf8"));await db.exec(directory());
+  await db.query("INSERT INTO dis_organizations(id,name,created_by) VALUES($1,'Sample partner','fixture'),($2,'Other partner','fixture')",[org,otherOrg]);
+  await db.query("INSERT INTO dis_organization_members(organization_id,subject_id,display_name,role) VALUES($1,$2,'Case worker','contributor')",[org,staff]);
+  await db.query("INSERT INTO dis_navigation_partners(organization_id,domains) VALUES($1,ARRAY['housing']),($2,ARRAY['housing'])",[org,otherOrg]);
+  await db.query("INSERT INTO dis_navigation_staff(organization_id,subject_id,domains,can_provide) VALUES($1,$2,ARRAY['housing'],true)",[org,staff]);
+  const {rows}=await db.query<{id:string}>(`INSERT INTO dis_navigation_episodes(id,resident,domains,opened_at)
+    SELECT gen_random_uuid(),'resident-' || i,ARRAY['housing'],'2026-12-17T10:00:00.123456Z'::timestamptz FROM generate_series(1,106) i RETURNING id`);
+  const ids=rows.map(r=>r.id).sort();
+  const actor=async()=>{await db.exec("SET ROLE dis_app_safe");await db.query("SELECT set_config('dis.subject_id',$1,false)",[staff]);};
+  await db.query("INSERT INTO dis_navigation_grants(episode_id,organization_id,domain,status,expires_at) SELECT unnest($1::uuid[]),$2,'housing','requested',now()+interval '1 day'",[ids.slice(0,105),org]);
+  await db.query("INSERT INTO dis_navigation_grants(episode_id,organization_id,domain,status,expires_at) VALUES($1,$2,'housing','requested',now()+interval '1 day')",[ids[105],otherOrg]);
+  await actor();
+  const first=await navigationDashboard(q);
+  assert.deepEqual(first.episodes.map(e=>e.id),ids.slice(0,100));assert.ok(first.nextCursor);
+  const cursor=parseNavigationCursor(first.nextCursor);
+  await db.exec("RESET ROLE");await db.query("UPDATE dis_navigation_grants SET active=false WHERE episode_id=$1",[ids[101]]);await actor();
+  const last=await navigationDashboard(q,cursor);
+  assert.deepEqual(last.episodes.map(e=>e.id),ids.slice(100,105).filter(id=>id!==ids[101]));assert.equal(last.nextCursor,null);
+  await db.query("SELECT set_config('dis.subject_id','unassigned',false)");
+  assert.deepEqual((await navigationDashboard(q,cursor)).episodes,[]);
+ } finally {await db.close();}
 });

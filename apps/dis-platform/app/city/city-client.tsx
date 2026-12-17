@@ -22,7 +22,7 @@ function Bars({title,rows,total,note}:{title:string;rows?:Bucket[];total?:number
  </section>;
 }
 
-export default function CityClient(){
+export default function CityClient({identityEnabled}:{identityEnabled:boolean}){
  const session=usePanoramaSession();
  const [days,setDays]=useState<WindowDays>(30),[pulse,setPulse]=useState<Pulse|null>(null),[lemi,setLemi]=useState<Lemi|null>(null);
  useEffect(()=>{let live=true;setPulse(null);fetch('/api/city/austin?days='+days,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(live)setPulse(j)}).catch(()=>{if(live)setPulse({status:'SOURCE_UNAVAILABLE',message:'Could not reach the 3-1-1 data.'})});return()=>{live=false}},[days]);
@@ -37,7 +37,7 @@ export default function CityClient(){
   <p><a href="#map-title">Go to the tract map</a> · <a href="#compare-cities">Compare Austin and San Antonio</a> · <a href="#decision-path">Choose a perspective</a> · <Link href="/dashboard">My dashboard</Link></p>
   <div className="panel" id="compare-cities"><CityComparison/></div>
   <PlaceMap records={lemi?.tracts??[]} selected={session.publicTract?.geoid??''} onSelect={id=>{const t=lemi?.tracts?.find(x=>x.geoid===id);session.setPublicTract(t?{geoid:id,name:t.name}:null);}}/>
-  <CityDecision/>
+  <CityDecision identityEnabled={identityEnabled}/>
   <div className="tabs" role="group" aria-label="Time window">
    {([7,30,90] as const).map(d=><button key={d} type="button" aria-pressed={days===d} onClick={()=>setDays(d)}>Last {d} days</button>)}
   </div>

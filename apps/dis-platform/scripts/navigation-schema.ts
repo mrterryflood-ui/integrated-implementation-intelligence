@@ -1,6 +1,6 @@
 import type {Queryable} from "../lib/organizations/database";
 export const NAVIGATION_TABLES=["dis_navigation_partners","dis_navigation_staff","dis_navigation_episodes","dis_navigation_grants","dis_navigation_operations"];
-const functions=["dis_navigation_staff_ok","dis_navigation_dashboard","dis_navigation_apply","dis_navigation_measures"];
+const functions=["dis_navigation_staff_ok","dis_navigation_dashboard","dis_navigation_apply","dis_navigation_measures","dis_navigation_measurement_organizations"];
 export async function navigationSchemaSnapshot(db:Queryable){
  const tables=(await db.query(`SELECT c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity,c.relacl,pg_get_userbyid(c.relowner) owner,
  pg_has_role('dis_app_safe',c.relowner,'MEMBER') app_owner,

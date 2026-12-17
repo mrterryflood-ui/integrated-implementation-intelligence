@@ -53,7 +53,17 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
 $$;
 REVOKE ALL ON FUNCTION dis_navigation_staff_ok(uuid,text,text[],boolean) FROM PUBLIC,dis_app_safe;
 
-CREATE FUNCTION dis_navigation_dashboard() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+-- The city selector has no reason to read an episode or an individual grant.
+CREATE FUNCTION dis_navigation_measurement_organizations() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id',p.organization_id,'name',o.name) ORDER BY o.name,p.organization_id),'[]'::jsonb)
+ FROM public.dis_navigation_partners p JOIN public.dis_organizations o ON o.id=p.organization_id
+ JOIN public.dis_navigation_staff s ON s.organization_id=p.organization_id AND s.subject_id=nullif(current_setting('dis.subject_id',true),'')
+ WHERE s.can_measure AND public.dis_navigation_staff_ok(p.organization_id,s.subject_id,'{}',false)
+$$;
+REVOKE ALL ON FUNCTION dis_navigation_measurement_organizations() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION dis_navigation_measurement_organizations() TO dis_app_safe;
+
+CREATE FUNCTION dis_navigation_dashboard(before_time timestamptz DEFAULT NULL,before_id uuid DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE actor text:=nullif(current_setting('dis.subject_id',true),''); result jsonb;
 BEGIN
  IF actor IS NULL THEN RAISE EXCEPTION 'Sign in required' USING ERRCODE='42501'; END IF;
@@ -73,8 +83,12 @@ BEGIN
    WHERE e.resident=actor OR e.navigator_org IN(SELECT id FROM partner WHERE claim)
      OR EXISTS(SELECT 1 FROM public.dis_navigation_grants g JOIN partner p ON p.id=g.organization_id AND g.domain=ANY(p.report_domains)
        WHERE g.episode_id=e.id AND g.active AND g.expires_at>now())
+ ), authorized_page AS (
+   SELECT * FROM permitted WHERE (own OR nav OR candidate OR provider)
+     AND (before_time IS NULL OR opened_at < before_time OR (opened_at = before_time AND id > before_id))
+   ORDER BY opened_at DESC,id LIMIT 101
  ), visible AS (
-   SELECT * FROM permitted WHERE own OR nav OR candidate OR provider ORDER BY opened_at DESC,id LIMIT 100
+   SELECT * FROM authorized_page ORDER BY opened_at DESC,id LIMIT 100
  ), projection AS (
    SELECT e.id,e.opened_at,jsonb_build_object(
      'id',e.id,'roles',array_remove(ARRAY[CASE WHEN own THEN 'resident' END,CASE WHEN nav THEN 'navigator' END,
@@ -96,11 +110,14 @@ BEGIN
    ) body FROM visible e
  )
  SELECT jsonb_build_object('identity','authenticated','partners',coalesce((SELECT jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'domains',p.domains,'navigation',p.navigation,'canClaim',p.claim,'canMeasure',p.measure,'canReportDomains',p.report_domains) ORDER BY p.name,p.id) FROM partner p),'[]'::jsonb),
-  'episodes',coalesce((SELECT jsonb_agg(body ORDER BY opened_at DESC,id) FROM projection),'[]'::jsonb)) INTO result;
+  'episodes',coalesce((SELECT jsonb_agg(body ORDER BY opened_at DESC,id) FROM projection),'[]'::jsonb),
+  'nextCursor',CASE WHEN (SELECT count(*) FROM authorized_page)>100 THEN
+    (SELECT to_char(opened_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '|' || id::text
+      FROM visible ORDER BY opened_at ASC,id DESC LIMIT 1) END) INTO result;
  RETURN result;
 END $$;
-REVOKE ALL ON FUNCTION dis_navigation_dashboard() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION dis_navigation_dashboard() TO dis_app_safe;
+REVOKE ALL ON FUNCTION dis_navigation_dashboard(timestamptz,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION dis_navigation_dashboard(timestamptz,uuid) TO dis_app_safe;
 
 CREATE FUNCTION dis_navigation_apply(eid uuid, op uuid, act text, ver integer, org uuid, area text, areas text[],
   next_state text, own_report text, confirmed boolean, confirmed_safety boolean, allow_measurement boolean)

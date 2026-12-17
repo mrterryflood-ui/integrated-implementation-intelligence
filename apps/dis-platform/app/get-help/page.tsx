@@ -16,11 +16,11 @@ export const metadata: Metadata = {
 
 export default async function GetHelp() {
   const identityEnabled = !productionIdentityBlocked(process.env);
-  const signedIn = identityEnabled && Boolean((await auth()).userId);
+  const serverActor = identityEnabled ? (await auth()).userId : null;
   return <main id="main-content" className="rd navigation-plan">
     <h1>Get Help Now</h1>
     <p className="lede">Start with what matters to you. You can make a plan here, call someone today, or work with one navigator through each next step.</p>
-    <NavigationPlan identityEnabled={identityEnabled} signedIn={signedIn}/>
+    <NavigationPlan identityEnabled={identityEnabled} serverActor={serverActor}/>
     <FrontDoors current="/get-help"/>
   </main>;
 }

@@ -1,15 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { SignInButton } from '@clerk/nextjs';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { SignInButton, useAuth } from '@clerk/nextjs';
 import { NEEDS_DOMAINS, type DomainId } from '../../lib/needs-check';
 import { usePanoramaSession } from '../panorama-session';
 import QuickExit from './quick-exit';
 import SelectedTracks from '../dashboard/selected-tracks';
 import PrivateEpisodes from './private-episodes';
 
-export default function NavigationPlan({ identityEnabled, signedIn, dashboard=false }: { identityEnabled: boolean; signedIn: boolean; dashboard?:boolean }) {
+function AccountFollowUp({ serverActor, domains, dashboard }: {
+  serverActor: string | null; domains: DomainId[]; dashboard: boolean;
+}) {
+  const { isLoaded, userId, sessionId } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (isLoaded && (userId ?? null) !== serverActor) router.refresh();
+  }, [isLoaded, userId, serverActor, router]);
+  if (!isLoaded) return <p role="status">Checking your sign-in…</p>;
+  if (!userId) return <SignInButton mode="modal" forceRedirectUrl={dashboard ? '/dashboard' : '/get-help'}>
+    <button>Sign in for private follow-up</button>
+  </SignInButton>;
+  if (!sessionId || userId !== serverActor) return <p role="status">Confirming the current account…</p>;
+  return <PrivateEpisodes key={userId + '/' + sessionId} actor={userId} domains={domains}/>;
+}
+
+export default function NavigationPlan({ identityEnabled, serverActor, dashboard=false }: { identityEnabled: boolean; serverActor: string | null; dashboard?:boolean }) {
   const session = usePanoramaSession();
   const [selected, setSelected] = useState<DomainId[]>(session.navigationChoices);
   const plan = dashboard || selected.length > 0;
@@ -54,8 +71,7 @@ export default function NavigationPlan({ identityEnabled, signedIn, dashboard=fa
     <section className="panel" aria-labelledby="navigator-heading">
       <h2 id="navigator-heading">Work with one navigator</h2>
       <p>Your navigator follows up across services. You choose which needs each organization may see. Each provider reports on its own work, and you can say you still need help at any point.</p>
-      {signedIn ? <PrivateEpisodes domains={selected}/> : identityEnabled ?
-        <SignInButton mode="modal" forceRedirectUrl={dashboard ? '/dashboard' : '/get-help'}><button>Sign in for private follow-up</button></SignInButton> :
+      {identityEnabled ? <AccountFollowUp serverActor={serverActor} domains={selected} dashboard={dashboard}/> :
         <p className="evidence">Private online follow-up is awaiting verified sign-in. For a human connection today, call 211 and ask who can follow up with you. Making a plan here does not contact anyone.</p>}
       <Link className="quiet-link" href="/get-help/rehearsal">Try a handoff with a fictional resident</Link>
     </section>

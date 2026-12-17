@@ -24,7 +24,13 @@ export interface NavigationEpisode {
   navigator:{status:"waiting"|"offered"|"assigned"|"private";organizationId:string|null;name:string|null;version:number|null};
   grants:NavigationGrant[];residentReport:ResidentReport|null;measurementConsent:boolean|null;
 }
-export interface NavigationDashboard { identity:"authenticated"; partners:NavigationPartner[]; episodes:NavigationEpisode[] }
+export interface NavigationDashboard { identity:"authenticated"; partners:NavigationPartner[]; episodes:NavigationEpisode[]; nextCursor:string|null }
+export function parseNavigationCursor(value: string | null): [string, string] | null {
+  if (value === null) return null;
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)\|([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(value);
+  if (!match || !Number.isFinite(Date.parse(match[1])) || new Date(match[1]).toISOString() !== match[1].slice(0, 23) + 'Z') throw Error('Invalid page cursor.');
+  return [match[1], match[2]];
+}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const domain=(x:unknown): x is NavigationDomain => typeof x==="string" && (navigationDomains as readonly string[]).includes(x);
 const extra:Record<NavigationAction,string[]>={

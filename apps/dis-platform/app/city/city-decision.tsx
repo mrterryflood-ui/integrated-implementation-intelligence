@@ -13,7 +13,7 @@ const perspectives = {
   Funder: {question:'Would resources address an actual gap in access or provider capacity?',owner:'A local operator confirms capacity. Residents assess whether support helped. Review reach, cost, service delivery and resident feedback separately.',href:'/rosetta',action:'Review the evidence for a funding decision'},
   Policymaker: {question:'Which rule or investment could change access, and for whom?',owner:'Review local policy, community interpretation, implementation authority and distribution of benefits before deciding.',href:'/planning?view=meetings',action:'Prepare a policy question'},
 } as const;
-export default function CityDecision(){
+export default function CityDecision({identityEnabled}:{identityEnabled:boolean}){
  const [lens,setLens]=useState<keyof typeof perspectives>('City operator');
  const session=usePanoramaSession(),selected=perspectives[lens];
  return <section className="panel city-decisions" id="decision-path" aria-labelledby="decision-title">
@@ -23,6 +23,6 @@ export default function CityDecision(){
    {session.communityCity==='austin'&&session.publicTract&&<p>Public place context · {session.publicTract.name} ({session.publicTract.geoid}). Individual needs come from the resident.</p>}
    <p><Link href={selected.href}>{selected.action}</Link> · <Link href="/dashboard" onClick={()=>{addBoardTrack('mobility-index');addBoardTrack('civic-requests');}}>Add city data and this place to my dashboard</Link></p>
    <p><Link href="/get-help/rehearsal">Follow a fictional resident through two provider handoffs</Link></p>
-   {(lens==='City operator'||lens==='Researcher'||lens==='Funder')&&<OrganizationMeasures/>}
+   {(lens==='City operator'||lens==='Researcher'||lens==='Funder')&&<OrganizationMeasures identityEnabled={identityEnabled}/>}
  </section>;
 }

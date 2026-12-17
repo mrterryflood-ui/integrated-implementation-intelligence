@@ -1,8 +1,11 @@
 import type {Queryable} from "./database";
 import type {NavigationCommand,NavigationDashboard} from "../navigation-episodes";
 
-export async function navigationDashboard(db:Queryable):Promise<NavigationDashboard>{
-  return (await db.query("SELECT public.dis_navigation_dashboard() AS dashboard")).rows[0].dashboard;
+export async function navigationDashboard(db:Queryable,cursor:[string,string]|null=null):Promise<NavigationDashboard>{
+  return (await db.query("SELECT public.dis_navigation_dashboard($1::timestamptz,$2::uuid) AS dashboard",cursor ?? [null,null])).rows[0].dashboard;
+}
+export async function measurementOrganizations(db:Queryable):Promise<{id:string;name:string}[]> {
+  return (await db.query("SELECT public.dis_navigation_measurement_organizations() AS organizations")).rows[0].organizations;
 }
 export async function recordNavigation(db:Queryable,c:NavigationCommand):Promise<{recorded:true;replayed:boolean;episodeId:string}>{
   const p=[c.episodeId,c.operationId,c.action,c.expectedVersion,c.organizationId??null,c.domain??null,
