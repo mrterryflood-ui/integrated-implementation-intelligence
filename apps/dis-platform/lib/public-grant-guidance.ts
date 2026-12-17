@@ -8,7 +8,7 @@ export const GRANT_GUIDANCE_SOURCES=[
  {title:"Grants.gov: Search funding opportunities",url:"https://grants.gov/search-grants",checkedOn:"2026-12-08"},
 ] as const;
 export type ReviewedGuidance={
- kind:"REVIEWED_GENERAL_GUIDANCE";scope:string;answer:string;steps:readonly {title:string;description:string;measure:string;source:number}[];limits:string;sources:typeof GRANT_GUIDANCE_SOURCES;
+ kind:"REVIEWED_GENERAL_GUIDANCE";scope:string;answer:string;steps:readonly {title:string;description:string;measure:string;source:number}[];limits:string;sources:readonly {title:string;url:string;checkedOn:string}[];
 };
 // This reviewed answer covers only a generic organization-level process. Unknown
 // vocabulary stays on the ordinary inquiry path; no country or personal-context

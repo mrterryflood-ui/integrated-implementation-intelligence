@@ -1,4 +1,6 @@
 "use client";
+import FairHousingHelp from './fair-housing-help';
+import {fairHousing} from '../lib/fair-housing';
 import {shelterQuestion} from '../lib/shelter-question';
 import NextStep from "./next-step";
 import EvidenceWatch from "./evidence-watch";
@@ -178,16 +180,21 @@ export default function EvidenceDesk({
       );
     }
   }
-  if(shelterQuestion(topic)&&(!blocked||safe?.safety==="social-crisis")){
+  const housing=fairHousing(topic);
+  const shelter=shelterQuestion(topic);
+  if((housing||shelter)&&(!blocked||safe?.safety==="social-crisis")){
     const dismiss=()=>{ref.current?.close();close()};
     return <dialog className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
-      <div className="edesk-top"><strong>Panorama · Shelter</strong><button type="button" onClick={dismiss}>Close</button></div>
+      <div className="edesk-top"><strong>Panorama · {shelter?"Shelter":"Housing"}</strong><button type="button" onClick={dismiss}>{housing?.es?"Cerrar":"Close"}</button></div>
+      {shelter?<>
       <h2 id="edesk-heading">Need shelter tonight? / ¿Necesitas refugio?</h2>
       <p>Immediate danger / Peligro inmediato · <a href="tel:911">911</a></p>
       <p><a href="tel:211">Call 211 / Llama al 211</a> · <a href="/shelter" onClick={dismiss}>U.S. shelter help / Refugios</a></p>
       <p><a href="/austin#housing-help" onClick={dismiss}>Austin and Travis County emergency shelter and ECHO housing help</a></p>
       <p>Ask if everyone can stay together and confirm space before traveling.</p>
       <p lang="es">Pregunta si todos pueden quedarse juntos y confirma el cupo antes de salir.</p>
+      </>:<h2 id="edesk-heading">{housing?.es?"Vivienda justa":"Fair housing help"}</h2>}
+      <FairHousingHelp question={topic}/>
     </dialog>
   }
   const query = chosen || topic.trim();
