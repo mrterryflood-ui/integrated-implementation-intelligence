@@ -42,6 +42,13 @@ export function isPreventionInquiry(question:string):boolean{
 function active(text:string,patterns:RegExp[]):boolean{
  return patterns.some(pattern=>{const all=new RegExp(pattern.source,'g');for(const match of text.matchAll(all)){
   const before=text.slice(Math.max(0,match.index!-44),match.index);
+  // A missed message is not a loss of consciousness. Examine every
+  // occurrence separately so a second urgent statement remains visible.
+  if(/^(?:not responding|does not respond|unresponsive)$/.test(match[0])){
+   const after=text.slice(match.index!+match[0].length);
+   if(/\b(?:office|bank|social worker|agency|department|clinic|website|portal|helpline|hotline|company|insurer|school|landlord|caseworker|case worker|provider|referral team|benefits team)(?: is| has been| was| still| is still)? $/.test(before)
+    ||/^ to (?:my |our |the )?(?:messages?|emails?|calls?|requests?|texts?|application|appeal)\b/.test(after))continue;
+  }
   // Discount only this explicitly educational occurrence. A separate current
   // symptom in the same question must still take precedence over research.
   if(match[0]==='stroke'&&/\b(?:study|studying|research|researching|teach|teaching|learn about|learning about)\s+(?:about\s+)?$/.test(before)&&/^\s+(?:prevention|research|rehabilitation|education|awareness)\b/.test(text.slice(match.index!+match[0].length)))continue;
@@ -62,7 +69,7 @@ function recentBirth(text:string):boolean{
 }
 export function safetyRoute(question:string):SafetyRoute{
  const q=normalized(question.slice(0,CONTACT_LIMIT));
- if(active(q,[/\b(?:medical emergency|chest pain|chest pressure|heart attack|stroke|choking|can't breathe|cannot breathe|cant breathe|difficulty breathing|trouble breathing|severe shortness of breath|unconscious|unresponsive|not breathing|stopped breathing|not responding|does not respond|won't wake|wont wake|can't wake|cannot wake|uncontrolled bleeding|bleeding won't stop|overdose|kill myself|killing myself|suicide attempt|suicidal|want to die)\b/,/\b(?:no puedo respirar|dolor de pecho|ataque cardiaco|derrame cerebral|inconsciente|sangrado incontrolable|sobredosis|quiero morir)\b/]))return 'potential-emergency';
+ if(active(q,[/\b(?:medical emergency|chest pain|chest pressure|heart attack|stroke|choking|can't breathe|cannot breathe|cant breathe|difficulty breathing|trouble breathing|severe shortness of breath|unconscious|unresponsive|not breathing|stopped breathing|not responding|does not respond|won't wake|wont wake|can't wake|cannot wake|uncontrolled bleeding|bleeding won't stop|overdose|kill myself|killing myself|suicide attempt|thinking (?:about|of) suicide|thoughts of suicide|suicidal|want to die)\b/,/\b(?:mi (?:madre|padre|bebe|hijo|hija) no responde|no puedo respirar|me duele el pecho|dolor (?:de|en el) pecho|pienso en suicidarme|quiero matarme|ataque cardiaco|derrame cerebral|inconsciente|sangrado incontrolable|sobredosis|quiero morir)\b/]))return 'potential-emergency';
  // A bounded classifier cannot safely characterize content it did not inspect.
  if(question.length>CONTACT_LIMIT)return 'uncertain';
  // Check pregnancy and warning expressions independently: the same concern
@@ -72,7 +79,7 @@ export function safetyRoute(question:string):SafetyRoute{
  const maternalContext=active(q,[/\b(?:pregnant|pregnancy|postpartum|post-partum)\b/])||recentBirth(q);
  if(maternalContext&&active(q,[/\b(?:(?:severe|persistent|sudden(?: severe)?|worst) headaches?|headaches? (?:that )?(?:won't go away|will not go away|does not go away|is getting worse|keeps getting worse)|blurred vision|blurry vision|vision (?:changes?|is (?:blurry|blurred))|changes? in (?:my |her |the )?vision|seeing (?:spots|double)|blind spots)\b/]))return 'urgent-maternal';
  if(active(q,[/\b(?:blood in (?:my |the |his |her )?urine|bloody urine|peeing blood|hematuria|sangre en (?:la |mi )?orina)\b/]))return 'time-sensitive-health';
- if(active(q,[/\b(?:abuse|abused|domestic violence|unsafe at home|partner (?:hits|hit|hurts|threatens)|being followed|afraid to go home|violencia domestica)\b/]))return 'safeguarding';
+ if(active(q,[/\b(?:abuse|abused|domestic violence|unsafe at home|partner (?:hits|hit|hurts|threatens)|being followed|afraid to go home|violencia domestica|mi (?:esposo|esposa|pareja|novio|novia) me (?:pega|golpea|amenaza))\b/]))return 'safeguarding';
  if(active(q,[/\b(?:nowhere to sleep|homeless tonight|can't eat today|evicted today|evicted tomorrow|shelter tonight|no tengo comida|sin hogar)\b/,/\bno food\b(?!\s+(?:allerg(?:y|ies)|stamps?|benefits?|vouchers?|assistance)\b)/]))return 'social-crisis';
  if(active(q,[/\b(?:symptoms?|severe pain|(?:severe|persistent|sudden|worst) headaches?|suicidal|want to die|blood|bleeding|fever|toothache)\b/])||(maternalContext&&active(q,[/\b(?:(?:(?:severe|persistent|sudden(?: severe)?|worst) )?headaches?|(?:(?:blurred|blurry) )?vision(?: changes?)?)\b/])))return 'uncertain';
  return 'routine';

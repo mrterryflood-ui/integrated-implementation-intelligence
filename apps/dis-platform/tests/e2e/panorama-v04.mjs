@@ -192,6 +192,11 @@ for(const [label,engine,profile] of profiles){
     assert.equal(await guide.getByRole('link',{name:/Explore community resources|Explorar recursos comunitarios/}).count(),1);
     await desk.getByRole('button',{name:'Close',exact:true}).click();
     await desk.waitFor({state:'hidden'});
+    assert(await field.evaluate(el=>el===document.activeElement),'Dismissal must restore the question field before the next edit');
+    const next=page.locator('#first-question');
+    await next.fill('A new question');
+    assert.equal(await next.inputValue(),'A new question');
+    assert(await next.evaluate(el=>el===document.activeElement),'No delayed focus change after a new edit');
    }
    assert.deepEqual(receipt.unexpectedWrites,[]);
   });
