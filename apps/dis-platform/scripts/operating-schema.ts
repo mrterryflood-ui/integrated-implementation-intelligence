@@ -1,13 +1,14 @@
 /** Read-only catalog verification for the connected workstreams' operating
  * controls. These checks never record provider or participant acceptance. */
+import {navigationSchemaSnapshot} from './navigation-schema';
 import type {Queryable} from '../lib/organizations/database';
 export const INTEGRATION_TABLES=['dis_integration_observations','dis_integration_acceptances','dis_integration_revocations'];
 const SCANNER_TABLES=['dis_document_scan_requests','dis_document_scan_receipts'];
 export const DOCUMENT_SCAN_TABLES=[...SCANNER_TABLES,'dis_document_drive_sources'];
 export const PREVIEW_CAPACITY_TABLES=['dis_marketplace_preview_usage','dis_marketplace_preview_leases'];
-export type OperatingSchemaScope={acceptance:boolean;documents:boolean;helper:boolean;capacity:boolean};
+export type OperatingSchemaScope={acceptance:boolean;documents:boolean;helper:boolean;capacity:boolean;navigation?:boolean};
 export const EMPTY_OPERATING_SCOPE:OperatingSchemaScope={acceptance:false,documents:false,helper:false,capacity:false};
-export function operatingSchemaScope(migrations:readonly {name:string}[]):OperatingSchemaScope{const has=(name:string)=>migrations.some(m=>m.name===name);return{acceptance:has('013_integration_acceptance.sql'),documents:has('014_contribution_documents.sql'),helper:has('015_coverage_helper_contact.sql'),capacity:has('016_marketplace_capacity.sql')};}
+export function operatingSchemaScope(migrations:readonly {name:string}[]):OperatingSchemaScope{const has=(name:string)=>migrations.some(m=>m.name===name);return{acceptance:has('013_integration_acceptance.sql'),documents:has('014_contribution_documents.sql'),helper:has('015_coverage_helper_contact.sql'),capacity:has('016_marketplace_capacity.sql'),navigation:has('017_navigation_episodes.sql')};}
 const tablesFor=(s:OperatingSchemaScope)=>[...(s.acceptance?INTEGRATION_TABLES:[]),...(s.documents?DOCUMENT_SCAN_TABLES:[]),...(s.capacity?PREVIEW_CAPACITY_TABLES:[])];
 const insist=(value:unknown,code:string)=>{if(!value)throw Error(code);};
 export async function verifyOperatingSchema(db:Queryable,scope:OperatingSchemaScope){
@@ -61,7 +62,8 @@ export async function verifyOperatingSchema(db:Queryable,scope:OperatingSchemaSc
   insist(columns.every(c=>c.u===(c.relname==='dis_document_scan_requests'&&['state','claimed_at','finished_at'].includes(c.attname))&&!c.delegate),'DOCUMENT_SCANNER_COLUMN_PRIVILEGES_INVALID');
  }
  if(scope.helper){const helpers=(await db.query("SELECT p.proname,p.prosecdef,has_function_privilege('dis_app_safe',p.oid,'EXECUTE') AS can_execute FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.oid IN(to_regprocedure('public.dis_family_helper_valid(jsonb)'),to_regprocedure('public.dis_family_coverage_valid(jsonb)'))")).rows;insist(helpers.length===2&&helpers.every(f=>!f.prosecdef&&f.can_execute),'FAMILY_HELPER_SCHEMA_MISSING');}
- return{integrationAcceptanceSchemaReady:scope.acceptance,documentScanSchemaReady:scope.documents,coverageHandoffSchemaReady:scope.helper,marketplaceCapacitySchemaReady:scope.capacity};
+ if(scope.navigation)await navigationSchemaSnapshot(db);
+ return{navigationEpisodesSchemaReady:!!scope.navigation,integrationAcceptanceSchemaReady:scope.acceptance,documentScanSchemaReady:scope.documents,coverageHandoffSchemaReady:scope.helper,marketplaceCapacitySchemaReady:scope.capacity};
 }
 export async function operatingPolicySnapshot(db:Queryable,scope:OperatingSchemaScope){
  const names=[...tablesFor(scope),...(scope.documents?['dis_organization_uploads']:[])];
@@ -96,5 +98,5 @@ export async function operatingPolicySnapshot(db:Queryable,scope:OperatingSchema
  FROM pg_auth_members m JOIN scanner_grantees g ON g.oid=m.roleid
  JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member JOIN pg_roles grantor ON grantor.oid=m.grantor
  ORDER BY granted.rolname,member.rolname,grantor.rolname`)).rows:[];
- return{tables,columns,policies,functions,constraints,triggers,indexes,roles,scannerMemberships};
+ return{tables,columns,policies,functions,constraints,triggers,indexes,roles,scannerMemberships,...(scope.navigation?{navigation:await navigationSchemaSnapshot(db)}:{})};
 }

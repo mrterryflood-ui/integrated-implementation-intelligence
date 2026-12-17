@@ -34,7 +34,7 @@ export async function verifyPanoramaRouteAccessibility(page,navigate){
  }
  // The shared layout must also replace its title on a client-side transition.
  await navigate('/');
- await page.getByRole('link',{name:'Rosetta · explanation and perspectives',exact:true}).click();
+ await page.getByRole('navigation',{name:'Research and planning tools'}).getByRole('link',{name:'Translate a finding for another audience',exact:true}).click();
  await page.waitForFunction(()=>document.title==='Rosetta — Explanation and Perspectives | Panorama Wraparound');
  observations.titles.push({path:'/rosetta',navigation:'client-side',title:await page.title()});
 

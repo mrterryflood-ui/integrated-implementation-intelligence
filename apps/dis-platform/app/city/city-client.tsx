@@ -1,6 +1,10 @@
 'use client';
 import Link from 'next/link';
 import FrontDoors from '../front-doors';
+import PlaceMap from './place-map';
+import {usePanoramaSession} from '../panorama-session';
+import CityDecision from './city-decision';
+import CityComparison from './city-comparison';
 import {useEffect,useState} from 'react';
 import type {Bucket,CityPulse,Facet,WindowDays} from '../../lib/city-pulse';
 
@@ -18,7 +22,8 @@ function Bars({title,rows,total,note}:{title:string;rows?:Bucket[];total?:number
  </section>;
 }
 
-export default function CityClient(){
+export default function CityClient({identityEnabled}:{identityEnabled:boolean}){
+ const session=usePanoramaSession();
  const [days,setDays]=useState<WindowDays>(30),[pulse,setPulse]=useState<Pulse|null>(null),[lemi,setLemi]=useState<Lemi|null>(null);
  useEffect(()=>{let live=true;setPulse(null);fetch('/api/city/austin?days='+days,{cache:'no-store'}).then(r=>r.json()).then(j=>{if(live)setPulse(j)}).catch(()=>{if(live)setPulse({status:'SOURCE_UNAVAILABLE',message:'Could not reach the 3-1-1 data.'})});return()=>{live=false}},[days]);
  useEffect(()=>{fetch('/api/community/austin',{cache:'no-store'}).then(r=>r.json()).then(setLemi).catch(()=>setLemi({status:'SOURCE_UNAVAILABLE',message:'Could not reach the LEMI dataset.'}))},[]);
@@ -29,6 +34,10 @@ export default function CityClient(){
   <span className="eyebrow">City view · Austin, Texas</span>
   <h1>What residents are telling the city</h1>
   <p className="lede">Live counts from Austin 3-1-1 public data, grouped by department, request type, ZIP code and council district — next to the City's own Levers of Economic Mobility Index for every census tract.</p>
+  <p><a href="#map-title">Go to the tract map</a> · <a href="#compare-cities">Compare Austin and San Antonio</a> · <a href="#decision-path">Choose a perspective</a> · <Link href="/dashboard">My dashboard</Link></p>
+  <div className="panel" id="compare-cities"><CityComparison/></div>
+  <PlaceMap records={lemi?.tracts??[]} selected={session.publicTract?.geoid??''} onSelect={id=>{const t=lemi?.tracts?.find(x=>x.geoid===id);session.setPublicTract(t?{geoid:id,name:t.name}:null);}}/>
+  <CityDecision identityEnabled={identityEnabled}/>
   <div className="tabs" role="group" aria-label="Time window">
    {([7,30,90] as const).map(d=><button key={d} type="button" aria-pressed={days===d} onClick={()=>setDays(d)}>Last {d} days</button>)}
   </div>
@@ -37,13 +46,14 @@ export default function CityClient(){
   {pulse?.message&&<p className="chip bad" role="alert">{pulse.message}</p>}
   {pulse?.facets&&<>
    <div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))'}}>
-    <div className="panel"><div className="muted">Requests created</div><div className="kpi">{pulse.total!=null?fmt(pulse.total):'Not available'}</div><div className="muted">since {pulse.since?.slice(0,10)}</div></div>
+    <div className="panel"><div className="muted">Requests created</div><div className="kpi">{pulse.total!=null?fmt(pulse.total):'Not available'}</div><div className="muted">From {pulse.since?.slice(0,10)} to {pulse.until?.slice(0,10)} (end excluded, Austin time)</div></div>
+    <div className="panel"><div className="muted">Created in the window and currently marked Closed</div><div className="kpi">{f('status')?fmt(f('status')!.filter(s=>s.key.toLowerCase()==='closed').reduce((n,s)=>n+s.count,0)):'Unavailable'}</div><small>Other closure categories are listed separately. Latest source update in this window: {pulse.sourceLatestRecordAt?.replace('T',' ')??'Unavailable'} (Austin local time).</small></div>
     <div className="panel"><div className="muted">Busiest department</div><div className="kpi" style={{fontSize:22}}>{f('department')?.[0]?.key||'—'}</div><div className="muted">{f('department')?.[0]?fmt(f('department')![0].count)+' requests':''}</div></div>
     <div className="panel"><div className="muted">Top request</div><div className="kpi" style={{fontSize:22}}>{f('type')?.[0]?.key||'—'}</div><div className="muted">{f('type')?.[0]?fmt(f('type')![0].count)+' requests':''}</div></div>
     <div className="panel"><div className="muted">How people reached 3-1-1</div><div className="kpi" style={{fontSize:22}}>{f('channel')?.[0]?.key||'—'}</div><div className="muted">most-used channel</div></div>
    </div>
    {pulse.status==='PARTIAL'&&<p className="muted">Some views did not load: {(pulse.unavailable||[]).join(', ')||'total'}. Those panels say so instead of showing estimates.</p>}
-   <div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))',marginTop:14}}>
+   <div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',marginTop:14}}>
     <Bars title="By owning department" rows={f('department')} total={pulse.total}/>
     <Bars title="Most common requests" rows={f('type')} total={pulse.total}/>
     <Bars title="By council district" rows={f('district')} total={pulse.total} note="District as recorded on the request."/>
@@ -61,7 +71,7 @@ export default function CityClient(){
   <h2 style={{marginTop:32}}>Economic mobility by census tract (LEMI)</h2>
   {!lemi&&<p className="muted">Reading the City's LEMI release…</p>}
   {lemi?.message&&<p className="chip bad" role="alert">{lemi.message}</p>}
-  {scored.length>0&&<div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(340px,1fr))'}}>
+  {scored.length>0&&<div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))'}}>
    {[['Lowest published composite',scored.slice(0,10)],['Highest published composite',scored.slice(-10).reverse()]].map(([label,rows])=><section key={label as string} className="panel"><h3>{label as string}</h3>
     <table><thead><tr><th scope="col">Tract</th><th scope="col">LEMI composite / 100</th><th scope="col">Population</th></tr></thead><tbody>
      {(rows as Tract[]).map(t=><tr key={t.geoid}><td>{t.name}</td><td>{t.composite!.toFixed(1)}</td><td>{t.population!==null?fmt(t.population):'Not reported'}</td></tr>)}

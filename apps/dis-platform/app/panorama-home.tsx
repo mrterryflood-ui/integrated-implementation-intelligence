@@ -13,21 +13,8 @@ import {CHANNELS,CHANNELS_ES,HERO_PHOTO,ROLES,ROLES_ES,STATUS_LABEL,STORY,STORY_
 /** Panorama home: Roku-style channels, a personal board the visitor arranges
  * (MySpace), and a status/intelligence rail (Bloomberg). Public preferences stay
  * in this browser; verified signed-in board sync uses existing Clerk metadata. */
-type Prefs={role:RoleId|null,place:string,board:string[],perspective:CouncilStakeholderId|null,additionalPerspectives:CouncilStakeholderId[],storyId:CouncilJourneyId};
-const KEY='panorama:home:v1';
-const EMPTY:Prefs={role:null,place:'',board:['ask','find-help','wrap-demo'],perspective:null,additionalPerspectives:[],storyId:'marcus'};
-function normalizePrefs(value:unknown):Prefs{
- if(!value||typeof value!=='object'||Array.isArray(value))return EMPTY;
- const p=value as Record<string,unknown>;
- const perspective=typeof p.perspective==='string'?findCouncilStakeholder(p.perspective)?.id??null:null;
- const additionalPerspectives=Array.isArray(p.additionalPerspectives)?[...new Set(p.additionalPerspectives.filter((id:unknown):id is CouncilStakeholderId=>typeof id==='string'&&id!==perspective&&Boolean(findCouncilStakeholder(id))))].slice(0,2):[];
- return{role:ROLES.some(r=>r.id===p.role)?p.role as RoleId:null,place:typeof p.place==='string'?p.place.slice(0,60):'',board:Array.isArray(p.board)?[...new Set(p.board.filter((id:unknown):id is string=>typeof id==='string'&&CHANNELS.some(c=>c.id===id)))].slice(0,8):EMPTY.board,perspective,additionalPerspectives:perspective?additionalPerspectives:[],storyId:typeof p.storyId==='string'?findCouncilJourney(p.storyId)?.id??'marcus':'marcus'};
-}
-const REMEMBER='panorama:home:remember:v1';
-const TEMP='panorama:home:tab:v1';
-function portable(p:Prefs):Prefs{return {...normalizePrefs(p),place:''};}
-function load():Prefs{try{const raw=localStorage.getItem(REMEMBER)==='yes'?localStorage.getItem(KEY):sessionStorage.getItem(TEMP);return raw?portable(JSON.parse(raw)):EMPTY;}catch{return EMPTY;}}
-
+import {EMPTY,KEY,TEMP,REMEMBER,load,portable,type Prefs} from '../lib/board-preferences';
+import {toggleTrack,DASHBOARD_TRACKS} from '../lib/dashboard-tracks';
 function Tile({c:base,pinned,onPin,lang}:{c:Channel,pinned:boolean,onPin:(id:string)=>void,lang:Lang}){
  const c=lang==='es'?{...base,...CHANNELS_ES[base.id]}:base;const u=UI[lang];
  return <article className="pw-tile">
@@ -120,7 +107,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
  const perspective=selectedPerspective??(role?DEFAULT_PERSPECTIVE[role.id]:'family');
  const forYou=useMemo(()=>selectedPerspective?[...new Set([selectedPerspective,...prefs.additionalPerspectives].flatMap(id=>[...perspectiveDetail(id).channels]))].map(id=>CHANNELS.find(c=>c.id===id)).filter((c):c is Channel=>Boolean(c)):role?CHANNELS.filter(c=>c.roles.includes(role.id)):CHANNELS.slice(0,7),[role,selectedPerspective,prefs.additionalPerspectives]);
  const board=prefs.board.map(id=>CHANNELS.find(c=>c.id===id)).filter(Boolean) as Channel[];
- const pin=(id:string)=>setPrefs(p=>({...p,board:p.board.includes(id)?p.board.filter(x=>x!==id):[...p.board,id].slice(0,8)}));
+ const pin=(id:string)=>setPrefs(p=>({...p,board:toggleTrack(p.board,id)}));
  const move=(id:string,d:-1|1)=>setPrefs(p=>{const b=[...p.board],i=b.indexOf(id),j=i+d;if(i<0||j<0||j>=b.length)return p;[b[i],b[j]]=[b[j],b[i]];return{...p,board:b};});
  const counts=CHANNELS.reduce((a,c)=>(a[c.status]=(a[c.status]||0)+1,a),{} as Record<string,number>);
 
@@ -132,7 +119,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
    <div className="pw-hero-shade" aria-hidden="true"/>
    <div className="pw-hero-copy">
     <span className="pw-kicker">{u.kicker}</span>
-    <h1 id="pw-hero-title">{u.h1a}<br/><span>{u.h1b}</span></h1>
+    <h2 id="pw-hero-title">{u.h1a}<br/><span>{u.h1b}</span></h2>
     <p>{u.lede}</p>
     <div className="pw-roles" role="group" aria-label={u.hereAs}>
      <span>{u.hereAs}</span>{ROLES.map(r=><button key={r.id} type="button" aria-pressed={prefs.role===r.id} onClick={()=>setPrefs(p=>({...p,role:p.role===r.id?null:r.id,perspective:null,additionalPerspectives:[]}))}>{lang==='es'?ROLES_ES[r.id].label:r.label}</button>)}
@@ -157,9 +144,9 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
    <div className="pw-row" role="list">{forYou.map(c=><div role="listitem" key={c.id}><Tile c={c} pinned={prefs.board.includes(c.id)} onPin={pin} lang={lang}/></div>)}</div>
   </section>
 
-  <section className="pw-board" aria-labelledby="pw-board-title">
+  <section className="pw-board" id="my-board" aria-labelledby="pw-board-title">
    <div className="pw-board-main">
-    <div className="pw-row-head"><h2 id="pw-board-title">{u.board}</h2><span role="status">{syncState||saveMessage}</span></div>
+    <div className="pw-row-head"><h2 id="pw-board-title">{u.board}</h2><a href="/dashboard">{lang==="es"?"Ver mi panel completo":"Open my dashboard"} · {prefs.board.length}</a><span role="status">{syncState||saveMessage}</span></div>
     <fieldset lang="en" style={{minWidth:0,border:'1px solid #839899',borderRadius:'0.8rem',padding:'1rem'}}>
      <legend>What should follow you?</legend>
      <p>This tab keeps your board, roles and example during this visit. Your place and written question are excluded from this profile. Other tabs or people on a shared device may see saved preferences.</p>
@@ -171,6 +158,7 @@ export default function PanoramaHome({privateReady,syncEnabled=false,signedIn=fa
     {board.length===0?<p className="pw-empty">{u.empty}</p>:
     <ol className="pw-board-list">{board.map((c,i)=><li key={c.id}><a href={c.href} {...(c.external?{target:'_blank',rel:'noopener'}:{})}><img src={c.photo} alt="" width={96} height={64}/><span><strong>{lang==='es'?CHANNELS_ES[c.id]?.title||c.title:c.title}</strong><small>{lang==='es'?CHANNELS_ES[c.id]?.blurb||c.blurb:c.blurb}</small></span><em className={`pw-badge pw-${c.status}`}>{u.status[c.status]}</em></a>
      <div className="pw-board-ctl"><button type="button" aria-label={`Move ${c.title} up`} disabled={i===0} onClick={()=>move(c.id,-1)}>↑</button><button type="button" aria-label={`Move ${c.title} down`} disabled={i===board.length-1} onClick={()=>move(c.id,1)}>↓</button><button type="button" aria-label={`Remove ${c.title}`} onClick={()=>pin(c.id)}>✕</button></div></li>)}</ol>}
+    {prefs.board.filter(id=>!CHANNELS.some(c=>c.id===id)).map(id=>{const track=DASHBOARD_TRACKS.find(t=>t.id===id);return track?<p key={id}><a href="/dashboard">{track.title} · Open my dashboard</a></p>:null;})}
     {prefs.place&&<p className="pw-note">Place for this page: “{prefs.place}”. Channel links do not carry your place to destination sites; a channel may ask you to enter it again. Confirm eligibility and availability with the provider.</p>}
    </div>
    <aside className="pw-rail" aria-label="What works today">

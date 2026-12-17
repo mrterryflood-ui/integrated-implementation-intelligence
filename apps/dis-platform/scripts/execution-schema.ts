@@ -8,9 +8,10 @@ import {Client} from 'pg';
 import type {Queryable} from '../lib/organizations/database';
 import {approvedDatabaseUrl} from '../lib/database-policy';
 import {CONNECTED_TABLES,connectedPolicySnapshot,verifyConnectedSchema,type ConnectedSchemaScope} from './connected-schema';
+import {NAVIGATION_TABLES} from './navigation-schema';
 import {operatingSchemaScope,verifyOperatingSchema,operatingPolicySnapshot,EMPTY_OPERATING_SCOPE,INTEGRATION_TABLES,DOCUMENT_SCAN_TABLES,PREVIEW_CAPACITY_TABLES,type OperatingSchemaScope} from './operating-schema';
 
-const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_community_voices.sql','011_governed_contributions.sql','012_family_coverage.sql','013_integration_acceptance.sql','014_contribution_documents.sql','015_coverage_helper_contact.sql','016_marketplace_capacity.sql'] as const;
+const FILES=['006_ecosystem_runs.sql','007_public_inquiry_quota.sql','008_federation_accountability.sql','009_federation_retention.sql','010_council_usage.sql','011_community_voices.sql','011_governed_contributions.sql','012_family_coverage.sql','013_integration_acceptance.sql','014_contribution_documents.sql','015_coverage_helper_contact.sql','016_marketplace_capacity.sql','017_navigation_episodes.sql'] as const;
 const TABLES=['dis_ecosystem_runs','dis_public_inquiry_budgets','dis_public_inquiry_requests','dis_public_inquiry_control'];
 const FEDERATION_TABLES=['dis_federation_links','dis_federation_grants','dis_federation_transfers','dis_federation_receipts','dis_federation_consent_checks','dis_federation_receipt_deliveries'];
 const POLICIES=['dis_ecosystem_owner','dis_public_budget_server','dis_public_request_server','dis_public_control_server'];
@@ -24,10 +25,10 @@ export function executionSchemaMode(args:readonly string[],env:Record<string,str
  insist(mode==='plan'||mode==='apply'||mode==='verify','SCHEMA_MODE_INVALID');
  return mode;
 }
-export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeCommunityVoices=true,includeConnectedWorkstreams=true,includeOperatingControls=true){
+export function executionSchemaBundle(directory=resolve('db'),includeFederation=true,includeRetention=true,includeCouncilUsage=true,includeCommunityVoices=true,includeConnectedWorkstreams=true,includeOperatingControls=true,includeNavigation=true){
  // Historical prefixes remain byte-identical for receipt-verified upgrades.
  // The CLI and current release always use the complete default bundle.
- const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeCommunityVoices?5:!includeConnectedWorkstreams?6:!includeOperatingControls?8:FILES.length;
+ const count=!includeFederation?2:!includeRetention?3:!includeCouncilUsage?4:!includeCommunityVoices?5:!includeConnectedWorkstreams?6:!includeOperatingControls?8:!includeNavigation?12:FILES.length;
  const migrations=FILES.slice(0,count).map(name=>{const sql=readFileSync(resolve(directory,name),'utf8');return{name,sha256:digest(sql),sql}});
  return{sha256:digest(JSON.stringify(migrations.map(({name,sha256})=>({name,sha256})))),migrations};
 }
@@ -211,7 +212,7 @@ export async function applyExecutionSchema(db:Queryable,bundle:ReturnType<typeof
    }
    if(pending.some(m=>m.name==='009_federation_retention.sql'))insist(!(await db.query("SELECT to_regclass('public.dis_federation_retention_runs') AS audit,to_regprocedure('public.dis_purge_federation_payloads(uuid,integer,text)') AS sweep")).rows.some(r=>r.audit||r.sweep),'UNRECORDED_RETENTION_SCHEMA_REQUIRES_REVIEW');
    if(pending.some(m=>m.name==='011_governed_contributions.sql'))insist((await db.query("SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",[CONNECTED_TABLES])).rows.length===0,'UNRECORDED_CONNECTED_SCHEMA_REQUIRES_REVIEW');
-   const pendingOperations=operatingSchemaScope(pending),unrecorded=[...(pendingOperations.acceptance?INTEGRATION_TABLES:[]),...(pendingOperations.documents?DOCUMENT_SCAN_TABLES:[]),...(pendingOperations.capacity?PREVIEW_CAPACITY_TABLES:[])];
+   const pendingOperations=operatingSchemaScope(pending),unrecorded=[...(pendingOperations.acceptance?INTEGRATION_TABLES:[]),...(pendingOperations.documents?DOCUMENT_SCAN_TABLES:[]),...(pendingOperations.capacity?PREVIEW_CAPACITY_TABLES:[]),...(pendingOperations.navigation?NAVIGATION_TABLES:[])];
    if(unrecorded.length)insist((await db.query("SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[])",[unrecorded])).rows.length===0,'UNRECORDED_OPERATING_SCHEMA_REQUIRES_REVIEW');
    for(const item of pending){
     // The runner owns the one transaction spanning both reviewed additive files.

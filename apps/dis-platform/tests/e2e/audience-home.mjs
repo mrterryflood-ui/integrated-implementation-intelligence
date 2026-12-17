@@ -67,8 +67,17 @@ try{
   assert.match(page.url(),/focus=everyday-learning/);
   await page.goto(base);await page.getByRole('link',{name:/Committees and leaders/}).click();
   await page.waitForURL('**/planning?view=meetings');assert.equal(new URL(page.url()).searchParams.get('view'),'meetings');
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  // Exercise the role shortcut after hydration, when a same-page link can change the URL while leaving the workbench closed.
+  await page.locator('#perspectives[data-hydrated="true"]').waitFor({state:'attached'});
+  assert.equal(await page.getByRole('button',{name:'Open the workbench',exact:true}).getAttribute('aria-expanded'),'false');
+  await page.locator('summary').filter({hasText:'Choose a workspace for my role'}).click();
+  await page.getByRole('navigation',{name:'Workspaces by role'}).getByRole('link',{name:'Business or community organization',exact:true}).click();
+  await page.waitForURL('**/?focus=enterprise-leadership#consult');
+  const business=page.locator('#consult').getByRole('region',{name:'Selected focus: Enterprise & leadership',exact:true});
+  await business.getByRole('button',{name:/^Explore example:/}).first().waitFor({state:'visible'});
   assert.deepEqual(errors,[]);
-  receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',threeRealitiesRoute:'PASSED',sixSystems:'PASSED',learningRoleDisclosure:'PASSED',noDefenseLink:'PASSED',researchRoute:'PASSED',ecosystemCoordinationRoute:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
+  receipts.push({viewport,status:response.status(),audiences:8,wraparoundDiscovery:'PASSED',threeRealitiesRoute:'PASSED',sixSystems:'PASSED',learningRoleDisclosure:'PASSED',noDefenseLink:'PASSED',researchRoute:'PASSED',ecosystemCoordinationRoute:'PASSED',healthcareFocus:'PASSED',governmentFocus:'PASSED',businessWorkspaceFocus:'PASSED',syntheticShowcase:'PASSED',overflow:false,curiosityRoute:'PASSED',groupDecisionRoute:'PASSED',scope:'PUBLIC_NAVIGATION_NOT_AUTHENTICATED_ACCEPTANCE'});
   await page.close();
  }
 }finally{await browser?.close();server?.kill('SIGTERM');writeFileSync(out+'/audience-home-receipt.json',JSON.stringify(receipts,null,2));}

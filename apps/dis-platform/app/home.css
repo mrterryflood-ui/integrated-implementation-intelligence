@@ -266,6 +266,7 @@
 .pw-drawer-head{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#111723,#0E1A2A);border:1px solid #232C3B;border-radius:18px;padding:26px}
 .pw-drawer-head h2{font-size:clamp(24px,2.6vw,34px);margin:8px 0}.pw-drawer-head p{color:#A9B4C6;max-width:720px;margin:0}
 .pw-drawer-head .pw-primary{border:0;cursor:pointer;font-size:16px}
+.pw-drawer-shortcuts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px}.pw-drawer-shortcuts a{color:#a8dcff;text-underline-offset:3px;padding:5px 0}
 .pw-tour-btn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:12px;min-height:48px;padding:0 20px;font-weight:700;cursor:pointer}
 .pw-tour{position:fixed;z-index:60;left:50%;bottom:24px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:#0E1522;border:1px solid #2DD4BF;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
 .pw-tour h3{margin:4px 0 8px;font-size:20px}.pw-tour p{margin:0;color:#C9D2E0;line-height:1.5;font-size:15px}.pw-tour small{color:#2DD4BF;letter-spacing:2px;font-size:11px;font-weight:800}

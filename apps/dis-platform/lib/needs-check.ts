@@ -10,7 +10,7 @@ export type DomainId='housing'|'food'|'utilities'|'transportation'|'safety'|'fam
 export type Resource={label:string;detail:string;href:string};
 export type Domain={id:DomainId;label:string;short:string;questions:{id:string;text:string}[];resources:Resource[];sensitive?:boolean};
 
-const CALL_211:Resource={label:'211 — local help line',detail:'Call or text 211, any time, for local food, rent, utility and other programs.',href:'tel:211'};
+const CALL_211:Resource={label:'211 — local help line',detail:'Call 211, for local food, rent, utility and other programs.',href:'tel:211'};
 
 export const NEEDS_DOMAINS:readonly Domain[]=[
  {id:'housing',label:'Housing',short:'A safe, stable place to live',questions:[
