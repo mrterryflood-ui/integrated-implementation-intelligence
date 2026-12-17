@@ -15,3 +15,14 @@
 .austin-resource-zone :is(button,select,input:not([type=checkbox])),#austin-choices button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .austin-resource-zone :is(article,section,div,label,blockquote){min-width:0;overflow-wrap:anywhere}
 .austin-resource-zone blockquote{margin-inline:1rem}
+
+.austin-demo-paths{margin:0 0 32px}.austin-demo-paths h2{font-size:clamp(1.35rem,3vw,2rem);margin:0 0 14px}.austin-demo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.austin-demo-grid>a,.austin-demo-grid>button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border:1px solid #a8bab4;border-radius:12px;background:white;text-decoration:none;color:#173448;text-align:left;font:inherit;cursor:pointer}.austin-demo-grid strong{font-size:1.18rem}.austin-demo-grid span{font-size:.95rem}.austin-demo-grid b{color:#146658;margin-top:auto;font-size:.93rem}.austin-demo-grid :is(a,button):focus-visible{outline:3px solid #9a691e;outline-offset:3px}.austin-hero-photo figcaption a{color:inherit;text-decoration:underline}.austin-hero-photo img{object-position:center 54%}
+@media(max-width:760px){.austin-demo-grid{grid-template-columns:1fr;gap:8px}.austin-demo-grid>a,.austin-demo-grid>button{padding:14px}.austin-story-hero .austin-hero-photo{order:0}.austin-hero-photo img{max-height:240px}.austin-hero-copy h1{margin:6px 0 10px}.austin-topnav nav{display:none}}
+
+@media(max-width:760px){
+ .austin-topnav{display:none}.austin-story-hero{padding-top:0;gap:10px}.austin-main{padding-top:12px}
+ .austin-story-hero .austin-hero-photo{order:-1}.austin-hero-photo img{height:clamp(130px,39vw,205px);max-height:none;object-fit:cover}
+ .austin-hero-copy h1{font-size:clamp(2rem,8.5vw,2.6rem)}.austin-hero-copy .austin-hero-lede{font-size:1rem;line-height:1.5;margin:8px 0 12px}
+ .austin-hero-copy .austin-actions{gap:6px}.austin-hero-copy .austin-actions :is(button,a){font-size:.88rem;padding:10px 12px}
+}
+.austin-actions a.austin-quiet{display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box}

@@ -127,3 +127,18 @@
     position: relative;
   }
 }
+
+/* Keep the account entry visible, even before the identity SDK hydrates. */
+.dis-persistent-search a.persistent-account{order:9;display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:.35rem .85rem;border:1px solid #9bded5;border-radius:7px;background:#def8f0;color:#123e43;font-weight:750}
+.dis-persistent-search .persistent-brand{font-size:.9rem;letter-spacing:.07em}
+@media(max-width:740px){
+ form.dis-persistent-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;padding:8px 12px;position:relative}
+ form.dis-persistent-search a.persistent-brand{grid-column:1/3;grid-row:1}
+ form.dis-persistent-search a.persistent-account{grid-column:3;grid-row:1;min-height:40px}
+ form.dis-persistent-search input{grid-column:1/3;grid-row:2;width:100%;min-width:0;min-height:42px;box-sizing:border-box}
+ form.dis-persistent-search .persistent-ask{grid-column:3;grid-row:2}
+ form.dis-persistent-search .persistent-mode{grid-column:1/3;grid-row:3;max-width:100%;min-height:40px}
+ form.dis-persistent-search .evidence-open{grid-column:3;grid-row:3;white-space:normal;font-size:.78rem}
+ form.dis-persistent-search .persistent-shortcut{font-size:.76rem;text-align:center;min-height:26px;display:flex;align-items:center;justify-content:center}
+ form.dis-persistent-search .persistent-privacy{display:none}
+}

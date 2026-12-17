@@ -1,6 +1,7 @@
 'use client';
 import {spanish} from './plan-language';
 import {useState} from 'react';
+import Link from 'next/link';
 import {AUSTIN_CHOICES,AUSTIN_PRIORITIES} from '../../lib/austin-community';
 
 const storyNeeds=['Childcare and education','Transportation','Income and employment','Housing stability'] as const;
@@ -39,9 +40,14 @@ export default function AustinStoryExperience({role,priorities,onRole,onPrioriti
  const image=chapter===0?'/austin/media/family':chapter===2?'/austin/media/coordination':null;
  return <>
   <header className="austin-story-hero">
-   <div className="austin-hero-copy"><p className="austin-kicker">Austin, Texas · Panorama Wraparound</p><h1>Every part of a life is connected.</h1><p className="austin-hero-lede">A missed ride can mean a missed shift. A missed shift can threaten the rent. Follow one Austin family and see what changes when the right support works together.</p><div className="austin-actions"><button className="austin-primary" onClick={chooseStory} type="button">Follow Maya’s story <span aria-hidden="true">→</span></button><button className="austin-quiet" onClick={onOwnPlan} type="button">Find help for myself</button></div><small>Explore without signing in. Maya and Lucy are fictional; the resource links are real public pathways.</small></div>
-   <figure className="austin-hero-photo"><img src="/austin/media/family" alt="Illustrative scene of a mother and daughter preparing for the day at their kitchen table" width={1440} height={810} fetchPriority="high"/><figcaption>Illustrative family story, not an actual client.</figcaption></figure>
+   <div className="austin-hero-copy"><p className="austin-kicker">Panorama · Austin, Texas</p><h1>One Austin. Connected support.</h1><p className="austin-hero-lede">See how existing city services, nonprofits, schools and employers can work together around a family’s needs — and how Austin can identify gaps using public data.</p><div className="austin-actions"><button className="austin-primary" onClick={chooseStory} type="button">Follow Maya’s story <span aria-hidden="true">→</span></button><button className="austin-quiet" onClick={onOwnPlan} type="button">Find help for myself</button><Link className="austin-quiet" href="/city">City Atlas</Link></div><small>Public exploration: no account needed. The family story is fictional; resource links and city data are real public sources.</small></div>
+   <figure className="austin-hero-photo"><img src="/panorama/austin-skyline.webp" alt="Actual Austin skyline and Lady Bird Lake viewed from above" width={1280} height={853} fetchPriority="high"/><figcaption>Austin, March 2026 · <a href="https://commons.wikimedia.org/wiki/File:Skyline_of_Austin,_Texas.jpg" target="_blank" rel="noreferrer">Quintin Soloviev</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · resized</figcaption></figure>
   </header>
+  <section className="austin-demo-paths" aria-labelledby="austin-demo-title"><h2 id="austin-demo-title">Experience Austin from three perspectives</h2><div className="austin-demo-grid">
+   <button type="button" onClick={chooseStory}><strong>Resident</strong><span>Follow a family’s childcare, work, transit and housing story.</span><b>Start the walkthrough →</b></button>
+   <Link href="/city"><strong>City leadership</strong><span>Compare neighborhoods, housing projects and 311 requests on the public map.</span><b>Open City Atlas →</b></Link>
+   <Link href="/planning"><strong>Organization or partner</strong><span>Set up a secure workspace, add your team and coordinate an accountable plan.</span><b>Sign in to onboard →</b></Link>
+  </div></section>
   <section id="austin-story" className="austin-story" aria-labelledby="austin-story-heading">
    <div className="austin-section-intro"><div><h2 id="austin-story-heading">Maya’s journey</h2><p>Follow the same household from an everyday problem to an accountable plan.</p></div><label className="austin-perspective">View the journey as<select aria-label="View Maya's journey as" value={role} onChange={e=>onRole(e.target.value)}>{AUSTIN_CHOICES.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label></div>
    <div className="austin-chapter-tabs" role="group" aria-label="Journey chapters">{chapters.map((item,i)=><button type="button" aria-pressed={chapter===i} key={item.label} onClick={()=>goChapter(i)}><span aria-hidden="true">{i+1}</span>{item.label}</button>)}</div>

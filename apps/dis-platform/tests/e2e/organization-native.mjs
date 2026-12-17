@@ -16,6 +16,7 @@ import {build} from 'esbuild';
 import {chromium,devices} from 'playwright';
 import {PGlite} from '@electric-sql/pglite';
 import JSZip from 'jszip';
+import {entityWorkspaceProfile,createEntityWorkspace} from '../../lib/organizations/entity-onboarding-service.ts';
 import {pendingFollowUps} from '../../lib/organizations/follow-ups.ts';
 import {actOnOrganization,getRecord,listOrganizations,membership,organizationSnapshot,recordHistory,OrganizationError,taskEvidenceStatus} from '../../lib/organizations/service.ts';
 import {prepareOrganizationAsk} from '../../lib/organizations/knowledge.ts';
@@ -33,7 +34,7 @@ const sha256=value=>createHash('sha256').update(value).digest('hex');
 const sourceFiles=[
   'app/planning/terminal.tsx','app/planning/meeting-workspace.tsx','app/planning/implementation-editor.tsx',
   'app/planning/task-workspace.tsx','app/planning/federation-connections.tsx','app/planning/referral-evidence.tsx','lib/task-accountability.ts','db/008_federation_accountability.sql','db/009_federation_retention.sql','app/planning/knowledge-panel.tsx','app/planning/decisions-connection.tsx','app/planning/planning.css','app/home.css','app/persistent-search.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts',
-  'lib/organizations/service.ts','lib/organizations/follow-ups.ts','app/api/organizations/follow-ups/route.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
+  'lib/organizations/service.ts','lib/organizations/entity-onboarding.ts','lib/organizations/entity-onboarding-service.ts','app/api/organizations/entity-onboarding/route.ts','lib/organizations/follow-ups.ts','app/api/organizations/follow-ups/route.ts','lib/organizations/council.ts','lib/organizations/knowledge.ts',
   'lib/organizations/knowledge-passages.ts','lib/organizations/knowledge-provider.ts','lib/organizations/presentation.ts',
   'lib/austin-plan-handoff.ts','lib/austin-resource-pathways.ts','lib/planning-navigation.ts','lib/implementation-science.ts','lib/meeting-guide.ts','lib/planning-contract.ts','lib/planning-fields.ts','db/003_organization_workflow.sql','package.json',
   'tests/e2e/organization-native.mjs',
@@ -102,7 +103,11 @@ const server=createServer(async(req,res)=>{
     let input;
     if(req.method==='POST'){let body='';for await(const chunk of req){body+=chunk;if(body.length>1048576)throw new OrganizationError('Fixture request too large',413);}input=JSON.parse(body);}
     const org=url.searchParams.get('organizationId');
-    if(url.pathname==='/api/organizations/follow-ups'&&req.method==='GET'){
+    if(url.pathname==='/api/organizations/entity-onboarding'){
+    if(req.method==='GET')return send({profile:await as(actor,d=>entityWorkspaceProfile(d,actor,org))});
+    if(req.method==='POST')return send({result:await as(actor,d=>createEntityWorkspace(d,actor,input))});
+  }
+  if(url.pathname==='/api/organizations/follow-ups'&&req.method==='GET'){
     return send(await as(actor,async d=>{
       await membership(d,org,actor);
       return {followUps:await pendingFollowUps(d,org)};

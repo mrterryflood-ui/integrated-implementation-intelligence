@@ -41,7 +41,7 @@ const entry=`import React from 'react';import {createRoot} from 'react-dom/clien
 const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,outfile:join(out,'fixture.js'),platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"','process.env':'{}'}});
 const bundle=built.outputFiles.find(file=>file.path.endsWith('.js')).text;
 css+='\n'+(built.outputFiles.find(file=>file.path.endsWith('.css'))?.text||'');
-const files=['lib/consultation-planning-handoff.ts','lib/inquiry-example-consultation.ts','lib/rosetta-public-inquiry.ts','lib/panorama-inquiry-transfer.ts','app/rosetta/page.tsx','app/planning/saved-source-handoff.tsx','app/planning/inquiry-import.tsx','app/planning/retained-inquiry.tsx','app/consultation-studio.tsx','app/planning/terminal.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts','app/api/organizations/export/route.ts'];
+const files=['lib/consultation-planning-handoff.ts','lib/inquiry-example-consultation.ts','lib/rosetta-public-inquiry.ts','lib/panorama-inquiry-transfer.ts','app/rosetta/page.tsx','app/planning/saved-source-handoff.tsx','app/planning/inquiry-import.tsx','app/planning/retained-inquiry.tsx','app/consultation-studio.tsx','app/planning/terminal.tsx','app/panorama-session.tsx','lib/panorama-first-contact.ts','app/api/organizations/export/route.ts','app/api/organizations/entity-onboarding/route.ts','lib/organizations/entity-onboarding-service.ts'];
 const sourceHashes=Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(file)).digest('hex')]));
 let browser;
 try{browser=await chromium.launch({headless:true,...(process.env.DIS_E2E_CHROMIUM_PATH?{executablePath:process.env.DIS_E2E_CHROMIUM_PATH}:{})});}
@@ -85,6 +85,8 @@ async function fixture(path='/planning?view=plans',viewport={width:1280,height:9
    const artifacts=preserveDraftExportArtifacts(inquiryExampleConsultation(INQUIRY_EXAMPLES[0]).pkg,input.artifacts).documents;
    state.saved={...state.saved,...input,artifacts,review_status:input.reviewStatus,version:input.version+1};return json({session:{id:ids.session,version:state.saved.version,review_status:state.saved.review_status}});
   }
+  // These fixture memberships predate guided onboarding; no self-declared profile exists.
+  if(url.pathname==='/api/organizations/entity-onboarding'&&req.method()==='GET'&&[ids.orgA,ids.orgB,'20000000-0000-4000-8000-000000000003'].includes(url.searchParams.get('organizationId')))return json({profile:null});
   if(url.pathname==='/api/organizations/follow-ups'&&req.method()==='GET'&&[ids.orgA,ids.orgB,'20000000-0000-4000-8000-000000000003'].includes(url.searchParams.get('organizationId')))return json({followUps:[]});
   if(url.pathname==='/api/organizations'&&req.method()==='GET'){
    state.gets.push(url.search);

@@ -19,7 +19,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.route('**/api/community/austin',route=>route.fulfill({status:fail?503:200,json:fail?{status:'SOURCE_UNAVAILABLE'}:{status:'SOURCE_RETURNED',retrievedAt:'2026-12-14T12:00:00Z',tracts:rows}}));
   assert.equal((await page.goto(base+'/austin'))?.status(),200);
   assert.match(await page.title(),/Austin/i);
-  await page.getByRole('heading',{name:'Every part of a life is connected.'}).waitFor();
+  await page.getByRole('heading',{name:'One Austin. Connected support.'}).waitFor();
   // A translated dock is not a translation of Austin's English main text.
   const dock=page.locator('.pw-dock');
   await page.locator('.pw-dock[data-hydrated="true"]').waitFor({state:'attached'});
@@ -34,7 +34,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.locator('#austin-choices[lang="es"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#austin-role').innerText(),'Un plan que se adapte a tu vida');
   assert.equal(await page.locator('#austin-resource-plan').innerText(),'Tu plan de recursos y seguimiento');
-  assert.equal(await page.getByRole('heading',{name:'Every part of a life is connected.'}).isVisible(),true);
+  assert.equal(await page.getByRole('heading',{name:'One Austin. Connected support.'}).isVisible(),true);
   await dock.getByRole('button',{name:'Cerrar'}).press('Enter');
   const mas=dock.getByRole('button',{name:'Más opciones'});
   assert.ok(await focused(mas));
@@ -50,6 +50,10 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   }
   const photo=page.locator('.austin-hero-photo img');
   await photo.waitFor({state:'visible'});
+  assert.equal(await photo.getAttribute('src'),'/panorama/austin-skyline.webp');
+  const account=page.locator('.persistent-account');assert.equal(await account.isVisible(),true);assert.equal(await account.getAttribute('href'),'/planning');
+  assert.equal(await page.getByRole('link',{name:/City leadership.*Open City Atlas/}).getAttribute('href'),'/city');
+  assert.equal(await page.getByRole('link',{name:/Organization or partner.*Sign in to onboard/}).getAttribute('href'),'/planning');
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-hero-photo img');return img?.complete&&img?.naturalWidth>0;});
   await page.screenshot({path:out+'/austin-hero-'+label+'.png'});
   await page.getByRole('button',{name:/Follow Maya.s story/}).click();
