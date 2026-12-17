@@ -26,7 +26,19 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
  const {userId}=identityBlocked?{userId:null}:await auth();
  return <div className="dis-home">
  
- <main id="main-content" tabIndex={-1}><VisitorStory/>
+ <main id="main-content" tabIndex={-1}><section className="panorama-landing panorama-intro" aria-labelledby="nationwide-title">
+  <div className="panorama-landing-copy">
+   <p>Panorama Wraparound</p>
+   <h1 id="nationwide-title">One place to find help and coordinate action.</h1>
+   <p>Panorama is a digital planning and coordination platform for people, organizations and communities.</p>
+   <p>When a problem spans health, housing, work or education, compare options, identify who can help and plan how to check whether it worked.</p>
+   <nav className="landing-actions" aria-label="Start exploring">
+    <a href="#choose-role">Choose a role</a><a href="#pw-all">Browse freely</a><a href="#example">Try an example</a>
+   </nav>
+   <p>{userId?<a href="/planning">Open your private workspace</a>:"Explore without an account. Sign in to save your board or request team access."}</p>
+  </div>
+  <figure><img src="/panorama/community-planning.webp" width={1024} height={683} fetchPriority="high" alt="A group comparing routes and services on a community map"/></figure>
+ </section>
  <nav id="choose-role" aria-label="Public paths by role">
   <h2>What would you like to do?</h2>
   <p>Pick a starting point or <a style={{textDecoration:"underline"}} href="#panorama-stories">compare 28 perspectives across three household stories</a>. You can also describe your own role.</p>
@@ -41,6 +53,7 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
    <a href="#possibilities">Another field <span>Explore all topics</span></a>
   </div>
  </nav>
+ <VisitorStory/>
  <section className="panorama-welcome" aria-label="Explore other options"><details open><summary>More ways to explore</summary><FrontDoors/><PerspectiveEntry/><CivicBrief/></details></section>{identityBlocked&&<p role="status" className="pw-status-note" style={{fontSize:14,textAlign:"center",margin:0,padding:"10px 16px",background:"#111723",color:"#C9D2E0"}}>Public preview: channels, research search and demos work now. Private accounts open once production sign-in is verified.</p>}<section className="home-connected-paths" aria-label="Featured community"><Link prefetch={false} href="/austin"><strong>Featured community · Austin, Texas</strong><span>Explore your priorities, official community data and connected pathways.</span><small>Experience Austin Panorama →</small></Link><Link prefetch={false} href="/san-antonio"><strong>San Antonio, Texas</strong><span>Try a move-in request, explore care and review local priorities.</span><small>Explore San Antonio Panorama →</small></Link></section><PanoramaHome privateReady={privateReady} syncEnabled={privateReady&&Boolean(userId)} signedIn={Boolean(userId)}/>
 
  <section className="home-connected-paths" aria-label="Connected ways to take part">
