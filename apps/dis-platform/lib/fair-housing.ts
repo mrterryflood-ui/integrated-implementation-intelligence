@@ -2,7 +2,7 @@ import {routeFirstContact} from './panorama-first-contact';
 import type {ReviewedGuidance} from './public-grant-guidance';
 
 const sources=[
- {title:"HUD • Report housing discrimination",url:"https://www.hud.gov/topics/housing_discrimination",checkedOn:"2026-12-17"},
+ {title:"HUD • Report housing discrimination",url:"https://www.hud.gov/reporthousingdiscrimination",checkedOn:"2026-12-17"},
  {title:"HUD • Reporting process",url:"https://www.hud.gov/stat/fheo/intake-investigation",checkedOn:"2026-12-17"},
  {title:"Austin • Civil Rights",url:"https://www.austintexas.gov/housing/tenant-stabilization-and-renters-rights",checkedOn:"2026-12-17"}
 ];

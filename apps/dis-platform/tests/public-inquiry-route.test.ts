@@ -81,7 +81,7 @@ test('registered public inference separates callers, preserves depth and refuses
    const prompt='I applied for HUD assisted housing and feel like I was discriminated against and didn’t get it. What can I do?';
    const body=await (await post({prompt,allowExternalResearch:false})).json();
    assert.equal(body.state,'REVIEWED_GENERAL_GUIDANCE');
-   assert.match(body.guidance.sources[0].url,/www.hud.gov/);
+   assert.equal(body.guidance.sources[0].url,"https://www.hud.gov/reporthousingdiscrimination");
    assert.equal(gets+posts+catalogs,before);
   });
   await t.test('general grant-process question receives reviewed official guidance without external consent or egress',async()=>{
