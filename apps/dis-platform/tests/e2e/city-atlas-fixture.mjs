@@ -20,9 +20,11 @@ try { for(const width of [1366,390]){
  await page.waitForFunction(()=>[...document.querySelectorAll('.leaflet-tile-loaded')].some(img=>img.naturalWidth>0));
  await page.locator('#city-tract-choice').selectOption(rows[0].geoid);await page.locator('#city-tract-peer').selectOption(rows[1].geoid);
  await page.getByText('Difference · B minus A').waitFor();assert.match(await page.locator('.comparison-readout').innerText(),/20/);
+ await page.getByRole('button',{name:'Streets',exact:true}).click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.leaflet-tile-loaded')].some(img=>img.naturalWidth>0&&(img.src.includes('USGSTopo')||img.src.includes('mode=streets'))));
  await page.getByRole('button',{name:'Inspect public parcel',exact:true}).click();
  await page.getByRole('button',{name:'Inspect public Capitol parcel'}).click();
- await page.getByText(/Public parcel outlined in orange/).waitFor({timeout:15000});
+ await page.getByText(/Public parcel outlined in orange. Travis County reports reference geometry/).waitFor({timeout:15000});
  assert.ok(await page.locator('.leaflet-overlay-pane path[stroke="#ff9548"]').count(),'visible parcel geometry');
  parcelFound=false;await page.getByRole('button',{name:'Inspect public Capitol parcel'}).click();await page.getByText('Synthetic county unavailable').waitFor();
  assert.equal(await page.locator('.leaflet-overlay-pane path[stroke="#ff9548"]').count(),0,'old outline removed on failure');

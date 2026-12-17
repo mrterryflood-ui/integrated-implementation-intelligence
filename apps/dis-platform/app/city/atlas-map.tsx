@@ -66,7 +66,11 @@ export default function AtlasMap(props:Props){
     const tileset=new PublicTiles(CITY_MAP_SOURCES[mode]+'/tile/{z}/{y}/{x}',{maxNativeZoom:mode==='aerial'?15:16,maxZoom:18,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'+(mode==='aerial'?' · USDA NAIP and contributing providers':' · US Topo')});
     tileset.on('loading',()=>{errors=0;tiles=0;});tileset.on('tileload',()=>{tiles++;});tileset.on('tileerror',()=>{errors++;});
     tileset.on('load',()=>setTileState(errors?(tiles?'Some map tiles are unavailable.':'The basemap tile service is unavailable. You can switch basemaps or open the source.'):(mode==='aerial'?'USGS aerial photography · imagery dates vary by location.':'USGS street and topographic map.')));
-    tileset.addTo(m);return()=>{tileset.off();tileset.remove();};
+    tileset.addTo(m);return()=>{
+      // Leaflet detaches its map-event subscriptions in its own remove listener.
+      // Removing all listeners first leaves a detached GridLayer subscribed to zoom.
+      tileset.remove();tileset.off();
+    };
   },[mode,ready]);
   useEffect(()=>{
     const m=map.current,L=api.current;if(!ready||!m||!L||!showShapes)return;
