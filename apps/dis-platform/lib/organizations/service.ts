@@ -1,4 +1,3 @@
-import {entityOnboarding} from './entity-onboarding';
 import {createHash,randomUUID} from 'node:crypto';
 import {normalizeReport,reconciliationInput,planDigest,approvalStatus,type PlanningReport,type Governance,PLANNING_SECTIONS} from '../planning-contract';
 import {buildResearchPlanningSnapshot,researchPlanningReport,validateResearchPlanningSnapshot,ResearchPlanningError} from '../research-planning-handoff';
@@ -61,16 +60,14 @@ export async function taskEvidenceStatus(db:Queryable,orgId:string,row:any){
 async function checkedImplementationReferences(db:Queryable,orgId:string,report:PlanningReport){for(const ref of implementationEvidenceReferences(report.implementationScience)){if(ref.passage)throw new OrganizationError('Passage-level evidence has no verified text-coordinate contract. Select the exact whole record instead.');const row=await getRecord(db,orgId,ref.recordId);if(row.visibility!=='organization'||!['submission','baseline','evidence'].includes(row.kind))throw new OrganizationError('Implementation references must identify shared reports or evidence.');if(row.version!==ref.version||row.digest!==ref.digest)throw new OrganizationError('An implementation source changed. Review the current source version before saving its reference.',409);}}
 async function baselineId(db:Queryable,orgId:string){return (await db.query("SELECT id FROM dis_organization_records WHERE organization_id=$1 AND kind='baseline' ORDER BY created_at DESC,id DESC LIMIT 1",[orgId])).rows[0]?.id||null;}
 export async function listOrganizations(db:Queryable){return(await db.query('SELECT o.id,o.name,o.created_at,m.role FROM dis_organizations o JOIN dis_organization_members m ON m.organization_id=o.id AND m.subject_id=current_setting(\'dis.subject_id\',true) AND m.active ORDER BY o.created_at DESC LIMIT 100')).rows;}
-export async function createOrganization(db:Queryable,actor:string,name:unknown,displayName:unknown,onboarding?:unknown){
- const profile=onboarding===undefined?null:entityOnboarding(onboarding);if(onboarding!==undefined&&!profile)throw new OrganizationError('Choose an entity type and echelon, and describe its jurisdiction and purpose.');
+export async function createOrganization(db:Queryable,actor:string,name:unknown,displayName:unknown){
  await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['dis-creator:'+actor]);
  const count=(await db.query('SELECT count(*)::int AS n FROM dis_organizations WHERE created_by=$1',[actor])).rows[0].n;
  if(count>=20)throw new OrganizationError('Organization creation limit reached; review existing organizations first',429);
  const org=(await db.query('INSERT INTO dis_organizations(name,created_by) VALUES($1,$2) RETURNING id,name,created_at',[text(name,160,true),actor])).rows[0];
  await db.query("INSERT INTO dis_organization_members(organization_id,subject_id,display_name,role) VALUES($1,$2,$3,'admin')",[org.id,actor,text(displayName,160,true)]);
  await db.query("INSERT INTO dis_organization_channels(organization_id,name,created_by) VALUES($1,'General discussion',$2)",[org.id,actor]);
- if(profile)await insertRecord(db,org.id,actor,'capability','Organization onboarding profile',{description:profile.purpose,expertise:[profile.typeLabel,profile.echelonLabel,profile.jurisdiction],availability:'Self-declared; verification pending',externalShareAllowed:false,entityOnboarding:profile},'organization');
- return {...org,role:'admin',decisionAuthority:'NOT_GRANTED',...(profile?{onboarding:profile}:{})};
+ return {...org,role:'admin',decisionAuthority:'NOT_GRANTED'};
 }
 export async function organizationSnapshot(db:Queryable,orgId:string,actor:string,params:{kind?:string;q?:string;after?:string}={}){
  const me=await membership(db,orgId,actor);
@@ -78,7 +75,6 @@ export async function organizationSnapshot(db:Queryable,orgId:string,actor:strin
  const kind=params.kind||'';if(kind&&kind.split(',').some(k=>!kinds.includes(k)))throw new OrganizationError('Unknown view');
  const q=text(params.q||'',200);const after=params.after?uuid(params.after):null;
  const org=(await db.query('SELECT id,name,storage_quota_bytes,dis_org_storage_usage(id) AS occupied_bytes FROM dis_organizations WHERE id=$1',[orgId])).rows[0];
- const onboarding=(await db.query("SELECT body->'entityOnboarding' AS profile FROM dis_organization_records WHERE organization_id=$1 AND kind='capability' AND visibility='organization' AND body ? 'entityOnboarding' ORDER BY created_at LIMIT 1",[orgId])).rows[0]?.profile??null;
  const rows=(await db.query("SELECT id,kind,title,owner_subject,visibility,version,digest,created_at,updated_at,body->>'status' AS task_status,body->>'assignee' AS assignee,body->>'loe' AS loe,body->>'loo' AS loo FROM dis_organization_records WHERE organization_id=$1 AND ($2='' OR kind=ANY(string_to_array($2,','))) AND ($3='' OR title ILIKE '%'||$3||'%' OR (kind='capability' AND body::text ILIKE '%'||$3||'%')) AND ($4::uuid IS NULL OR id>$4) ORDER BY id LIMIT 51",[orgId,kind,q,after])).rows;
  const visible=[];
  for(const row of rows.slice(0,50)){
@@ -91,7 +87,7 @@ export async function organizationSnapshot(db:Queryable,orgId:string,actor:strin
  const authority=(await db.query('SELECT subject_id,scope,authority_reference,verified_at,expires_at FROM dis_organization_authority WHERE organization_id=$1 AND (expires_at IS NULL OR expires_at>now())',[orgId])).rows;
  const channels=(await db.query('SELECT id,name,audience,created_by FROM dis_organization_channels WHERE organization_id=$1 ORDER BY created_at LIMIT 101',[orgId])).rows;
  const requests=me.role==='admin'?(await db.query("SELECT subject_id,display_name,note,created_at FROM dis_organization_requests WHERE organization_id=$1 AND state='pending' ORDER BY created_at LIMIT 100",[orgId])).rows:[];
- return {organization:org,onboarding,me,records:visible,nextCursor:rows.length>50?rows[49].id:null,members:members.slice(0,500),membersTruncated:members.length>500,authority,channels:channels.slice(0,100),channelsTruncated:channels.length>100,requests,baselineId:await baselineId(db,orgId),notice:'Only permitted records are listed. Private drafts and chats are never automatic Council inputs.'};
+ return {organization:org,me,records:visible,nextCursor:rows.length>50?rows[49].id:null,members:members.slice(0,500),membersTruncated:members.length>500,authority,channels:channels.slice(0,100),channelsTruncated:channels.length>100,requests,baselineId:await baselineId(db,orgId),notice:'Only permitted records are listed. Private drafts and chats are never automatic Council inputs.'};
 }
 export async function recordHistory(db:Queryable,orgId:string,id:string,version?:number){
  const current=await getRecord(db,orgId,id);
@@ -100,7 +96,7 @@ export async function recordHistory(db:Queryable,orgId:string,id:string,version?
 }
 export async function actOnOrganization(db:Queryable,actor:string,input:any){
  if(!input||typeof input!=='object')throw new OrganizationError('Invalid action');
- if(input.action==='create')return createOrganization(db,actor,input.name,input.displayName,input.onboarding);
+ if(input.action==='create')return createOrganization(db,actor,input.name,input.displayName);
  const orgId=uuid(input.organizationId);
  if(input.action==='request-membership'){
   await db.query("INSERT INTO dis_organization_requests(organization_id,subject_id,display_name,note) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",[orgId,actor,text(input.displayName,160,true),text(input.note||'',1000)]);return{requested:true,accessGranted:false};
@@ -250,7 +246,7 @@ export async function actOnOrganization(db:Queryable,actor:string,input:any){
   const body={originalUploadId,description:text(input.description||'',10000),expertise:strings(input.expertise||[],30),availability:text(input.availability||'',300),externalShareAllowed:input.externalShareAllowed===true};
   const visibility=input.share===true?'organization':'private';
   if(!input.id)return insertRecord(db,orgId,actor,'capability',text(input.title,180,true),body,visibility);
-  const row=await getRecord(db,orgId,uuid(input.id));if(row.body?.entityOnboarding)throw new OrganizationError('The original onboarding profile is retained as an initial declaration; do not overwrite it with a personal capability.',409);if(row.kind!=='capability'||row.owner_subject!==actor)throw new OrganizationError('Only the profile owner can edit sharing',403);expectVersion(row,input.version);return replaceRecord(db,row,actor,body,input.title,visibility);
+  const row=await getRecord(db,orgId,uuid(input.id));if(row.kind!=='capability'||row.owner_subject!==actor)throw new OrganizationError('Only the profile owner can edit sharing',403);expectVersion(row,input.version);return replaceRecord(db,row,actor,body,input.title,visibility);
  }
  if(input.action==='save-task'){
   const prior=input.id?await getRecord(db,orgId,uuid(input.id)):null;
