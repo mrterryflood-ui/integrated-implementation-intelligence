@@ -29,7 +29,7 @@ for(const [engine,label,profile] of profiles){
   const response=await faults.navigate(base+'/austin',{waitUntil:'domcontentloaded',timeout:40000});
   assert.equal(response?.status(),200);
   assert.match(await page.title(),/Austin/i);
-  await page.getByRole('heading',{name:'Every part of a life is connected.'}).waitFor();
+  await page.getByRole('heading',{name:'One Austin. Connected support.'}).waitFor();
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-hero-photo img');return img?.complete&&img?.naturalWidth>0;});
   steps.push('live document and hero image');
   await page.getByRole('button',{name:/Follow Maya.s story/}).click();
