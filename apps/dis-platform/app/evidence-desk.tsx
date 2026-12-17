@@ -40,7 +40,9 @@ export default function EvidenceDesk({
     [message, announce] = useState(""),
     [check, setCheck] = useState("");
   const [selected, select] = useState<string[]>([]);
+  const [timingEdited, setTimingEdited] = useState(false);
   function setTopic(next: string) {
+    setTimingEdited(false);
     setAllowed(false);
     setPublicTerm("");
     announce("");
@@ -91,7 +93,9 @@ export default function EvidenceDesk({
   const brief = [
     "Panorama | Research notes for review",
     "Public leads only. Check source dates and original guidance. No service, agreement or clinical action is confirmed.",
-    safe?.need?.title, safe?.need?.summary, safe?.need?.check,
+    safe?.need?.title,
+    timingEdited ? (safe?.need?.es ? "Horario modificado. Los cálculos privados no se incluyen." : "Timing changed. Private calculations are excluded.") : safe?.need?.summary,
+    safe?.need?.check,
     clue?.title,
     clue?.explanation,
     clue?.conflict,
@@ -188,7 +192,7 @@ export default function EvidenceDesk({
     >
       <div className="edesk-top">
         <strong>Panorama · Research</strong>
-        <button type="button" onClick={() => ref.current?.close()}>
+        <button type="button" onClick={() => {ref.current?.close();close();}}>
           Close
         </button>
       </div>
@@ -274,7 +278,7 @@ export default function EvidenceDesk({
               ))}
             </section>
           )}
-          {!clue && safe?.need && <NextStep key={topic} need={safe.need}/>}
+          {!clue && safe?.need && <NextStep key={topic} need={safe.need} onTimingEdit={()=>{setTimingEdited(true);setRelease("");announce("");}}/>}
           {!clue && !safe?.need && topic.trim() && (
             <section>
               <h3>Where to start</h3>
@@ -474,7 +478,7 @@ export default function EvidenceDesk({
           <p role="status">{message}</p>
         </>
       )}
-      <button onClick={() => ref.current?.close()}>
+      <button onClick={() => {ref.current?.close();close();}}>
         Close research and clear notes
       </button>
     </dialog>

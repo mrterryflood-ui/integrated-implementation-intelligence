@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import type {Need} from '../lib/lived-needs';
 
-export default function NextStep({need}:{need:Need}){
+export default function NextStep({need,onTimingEdit}:{need:Need;onTimingEdit?:()=>void}){
  const [index,setIndex]=useState(0);
  const [end,work]=useState(''),[trip,travel]=useState(''),[due,pickup]=useState('');
  const minutes=(time:string)=>Number(time.slice(0,2))*60+Number(time.slice(3,5));
@@ -16,7 +16,7 @@ export default function NextStep({need}:{need:Need}){
  return <section aria-label={need.title} lang={need.es?'es':'en'} style={{overflowWrap:'anywhere'}}>
   <strong>{need.title}</strong>
   {!edited&&<p>{need.summary}</p>}
-  {need.kind==='pickup'&&<fieldset style={{minWidth:0,display:'grid',gap:10}}>
+  {need.kind==='pickup'&&<fieldset onChange={onTimingEdit} style={{minWidth:0,display:'grid',gap:10}}>
    <legend>{es?'Comprobar el horario del mismo día':'Check times for the same day'}</legend>
    <label>{es?'Fin del trabajo':'Work ends'} <input type="time" value={end} onChange={e=>work(e.target.value)}/></label>
    <label>{es?'Minutos de viaje':'Travel minutes'} <input type="number" inputMode="numeric" min="1" max="720" value={trip} onChange={e=>travel(e.target.value)}/></label>
