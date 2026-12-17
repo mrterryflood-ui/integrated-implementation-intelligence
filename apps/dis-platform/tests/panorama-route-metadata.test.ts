@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {join,dirname,relative} from 'node:path';
 import ts from 'typescript';
+import {PANORAMA_TITLE} from '../lib/panorama-brand';
 
 const app=join(process.cwd(),'app');
 function pageFiles(directory:string):string[]{
@@ -43,4 +44,10 @@ test('each actual route declares a descriptive title, including client pages wit
 test('protected workspace titles are generic and do not require a private record lookup',()=>{
   assert.equal(staticTitle(join(app,'workspace/page.tsx')),'Private Workspace | Panorama Wraparound');
   assert.equal(staticTitle(join(app,'workspace/case/page.tsx')),'Case Workspace | Panorama Wraparound');
+});
+
+
+test('home literal route metadata matches the canonical Panorama identity',()=>{
+  assert.equal(staticTitle(join(app,'page.tsx')),PANORAMA_TITLE);
+  assert.equal(PANORAMA_TITLE,'Panorama Wraparound — The Unified Digital Experience Implementation and Coordination Platform');
 });
