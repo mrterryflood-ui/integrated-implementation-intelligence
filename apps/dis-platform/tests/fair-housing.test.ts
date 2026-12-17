@@ -7,7 +7,9 @@ test('offer real contacts for possible housing discrimination without deciding t
   const g=fairHousing(q)?.guidance;
   assert.ok(g,q);
   assert.match(g.steps[1].description,/1-800-669-9777/);
-  assert.match(g.steps[2].description,/512-974-3251/);
+  assert.equal(g.steps.length,2);
+  assert.match(fairHousing(q+' Austin, Texas')!.guidance.steps[2].description,/512-974-3251/);
+  assert.equal(fairHousing(q+' Denver, CO')!.guidance.sources.length,2);
  }
  assert.equal(fairHousing('Me negaron vivienda y me discriminaron')?.es,true);
  for(const q of ['I need housing','Job discrimination','Housing discrimination statistics','I have chest pain and HUD denied housing'])assert.equal(fairHousing(q),null,q);

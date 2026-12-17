@@ -66,9 +66,10 @@ test('pre-send context overflow does not emit; rejected versus unknown dispatch 
  await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'x'.repeat(131072)}],6000,never),error=>error instanceof ApprovedInferenceError&&error.disposition==='NOT_SENT');
  await assert.rejects(requestApprovedInference({...preflight,checkedAt:Date.now()-60001},[],1000,never),error=>error instanceof ApprovedInferenceError&&error.disposition==='NOT_SENT');assert.equal(calls,0);
  for(const status of [429,503]){
-  await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'question'}],1000,(async()=>{calls++;return wire({},status);}) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.disposition===(status===429?'REJECTED':'UNCONFIRMED'));
+  const isolated={...preflight,configuration:{...preflight.configuration,model:"fixture/unit-"+status}};
+  await assert.rejects(requestApprovedInference(isolated,[{role:'user',content:'question'}],1000,(async()=>{calls++;return wire({},status);}) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.disposition===(status===429?'REJECTED':'UNCONFIRMED'));
  }
- await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'question'}],1000,(async()=>{calls++;throw Error('socket lost');}) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.disposition==='UNCONFIRMED');assert.equal(calls,3);
+ await assert.rejects(requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:'fixture/lost'}},[{role:'user',content:'question'}],1000,(async()=>{calls++;throw Error('socket lost');}) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.disposition==='UNCONFIRMED');assert.equal(calls,3);
  await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'question'}],1000,(async()=>wire(completion({model:'other/wrong'}))) as typeof fetch),error=>error instanceof ApprovedInferenceError&&error.code==='MODEL_RECEIPT_INVALID');
 });
 test('Council retired-provider failure makes no discovery or inference request; configured Council denies data collection',async()=>{
@@ -122,7 +123,7 @@ test('provider rejection receipts reveal only the bounded HTTP status, never ups
  let calls=0;
  for(const status of [400,401,402,403,404,413,422,429,503]){
   const upstream='private provider detail '+env.OPENROUTER_API_KEY;
-  await assert.rejects(requestApprovedInference(preflight,[{role:'user',content:'Synthetic public question'}],1000,(async()=>{calls++;return wire({error:upstream},status);}) as typeof fetch),error=>{
+  await assert.rejects(requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:'fixture/status-'+status}},[{role:'user',content:'Synthetic public question'}],1000,(async()=>{calls++;return wire({error:upstream},status);}) as typeof fetch),error=>{
    assert.ok(error instanceof ApprovedInferenceError);
    assert.equal(error.code,'PROVIDER_HTTP_'+status);
    assert.equal(error.disposition,status===503?'UNCONFIRMED':'REJECTED');

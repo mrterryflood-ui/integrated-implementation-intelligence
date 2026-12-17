@@ -1,3 +1,4 @@
+import {EXPERIENCE,checkSchema} from '../referral-check-in';
 /** Scoped, consented handoffs in the existing organization workflow.
  * A signed remote report is source-reported evidence, never verified benefit.
  * Subject links are provisioned by a separately verified identity process;
@@ -99,13 +100,44 @@ async function issueReceipt(db:Queryable,row:any,runtime:FederationRuntime,statu
  requireValue(validateTransferReceipt(receipt,{nowMs:runtime.now()}).ok,'Receipt evidence is invalid');
  const signature=signFederation('receipt',receipt,id);await persistReceipt(db,row,receipt,signature,true);return{receipt,signature,replayed:false};
 }
+async function ownerCheckIns(db:Queryable,org:string,actor:string,ids:string[]){
+ if(!ids.length)return [];
+ return (await db.query(`SELECT id,version,body->>'transferId' AS transfer_id,body->>'experience' AS experience,updated_at
+ FROM dis_organization_records WHERE organization_id=$1 AND owner_subject=$2 AND visibility='private'
+ AND kind='evidence' AND body->>'schemaVersion'=$3 AND body->>'transferId'=ANY($4::text[])`,[org,actor,checkSchema,ids])).rows;
+}
+
+/** Local, explicit, private self-report. No partner dispatch or outcome attestation. */
+export async function saveReferralCheckIn(db:Queryable,org:string,actor:string,input:unknown){
+ exact(input,['transferId','expectedVersion','experience','confirmed']);
+ requireValue(input.confirmed===true&&typeof input.experience==='string'&&Object.hasOwn(EXPERIENCE,input.experience),'Confirm a listed personal experience',400);
+ await lockOrganization(db,org,actor);
+ const transfer=await transferRow(db,org,actor,input.transferId);
+ requireValue(transfer.direction==='OUTBOUND'&&['RECEIVED','ACCEPTED','APPLIED','OUTCOME_REPORTED','OUTCOME_VERIFIED'].includes(transfer.state),'A received, active outgoing referral is required');
+ const grant=await db.query("SELECT id FROM dis_federation_grants WHERE id=$1 AND state='ACTIVE' AND expires_at>clock_timestamp() AND organization_id=$2 AND owner_subject=$3",[transfer.envelope.consent.grantId,org,actor]);
+ requireValue(grant.rows.length===1,'The referral authorization is no longer active',403);
+ const rows=await ownerCheckIns(db,org,actor,[transfer.id]);
+ requireValue(rows.length<=1,'Conflicting follow-up records require review');
+ const current=rows[0];
+ requireValue(input.expectedVersion===(current?.version??0),'Refresh the current private check-in before saving');
+ if(current?.experience===input.experience)return {recordId:current.id,version:current.version,benefitVerified:false,sent:false};
+ const body={schemaVersion:checkSchema,transferId:transfer.id,experience:input.experience,classification:'OWNER_REPORTED_NOT_INDEPENDENTLY_VERIFIED'};
+ const id=current?.id??randomUUID();
+ const values=[id,org,actor,JSON.stringify(body),digest(body)];
+ const saved=current?
+  await db.query("UPDATE dis_organization_records SET body=$4::jsonb,digest=$5,version=version+1,updated_at=now(),last_editor=$3 WHERE id=$1 AND organization_id=$2 AND owner_subject=$3 AND version=$6 AND kind='evidence' AND visibility='private' RETURNING version",[...values,current.version]):
+  await db.query("INSERT INTO dis_organization_records(id,organization_id,owner_subject,last_editor,kind,title,body,digest,visibility) VALUES($1,$2,$3,$3,'evidence','Private referral check-in',$4::jsonb,$5,'private') RETURNING version",values);
+ requireValue(saved.rows.length===1,'Refresh the current private check-in before saving');
+ return {recordId:id,version:saved.rows[0].version,benefitVerified:false,sent:false};
+}
 export async function federationSnapshot(db:Queryable,org:string,actor:string){
  await membership(db,org,actor);
  await purgeFederationPayloads(db,org,actor);
  const links=(await db.query('SELECT id,sender_app,sender_tenant,recipient_app,recipient_tenant,state,expires_at,authority_reference FROM dis_federation_links WHERE organization_id=$1 AND owner_subject=$2 ORDER BY id LIMIT 100',[org,actor])).rows;
  const transfers=(await db.query("SELECT id,direction,state,version,envelope,CASE WHEN payload_retention_until>now() AND state NOT IN ('REVOKED','REJECTED') THEN payload ELSE NULL END AS payload,payload_retention_until,payload_purged_at,payload_purge_reason,last_error_code,dispatch_lease_until,created_at,updated_at FROM dis_federation_transfers WHERE organization_id=$1 AND owner_subject=$2 ORDER BY created_at DESC,id LIMIT 100",[org,actor])).rows;
  const receipts=(await db.query('SELECT r.transfer_id,r.receipt,r.signature,r.sha256,d.state AS delivery_state,d.attempts FROM dis_federation_receipts r LEFT JOIN dis_federation_receipt_deliveries d ON d.receipt_id=r.id WHERE r.organization_id=$1 AND r.owner_subject=$2 ORDER BY r.created_at DESC,r.id LIMIT 300',[org,actor])).rows;
- return{links,transfers:transfers.map(row=>({...row,bodyRetained:row.payload!==null,...(row.direction==='INBOUND'?{payload:null,previewRequired:row.state==='RECEIVED'&&row.payload!==null}:{})})),receipts,receiptDelivery:await receiptDeliverySummary(db,org,actor),limit:100,notice:'Records stay with their custodians. Every transfer requires an exact subject link, purpose, consent, source and receipt. Receipt status does not establish health or social benefit.'};
+ const checks=await ownerCheckIns(db,org,actor,transfers.filter(row=>row.direction==='OUTBOUND').map(row=>row.id));
+ return{links,transfers:transfers.map(row=>({...row,checkIn:checks.find(c=>c.transfer_id===row.id)??null,bodyRetained:row.payload!==null,...(row.direction==='INBOUND'?{payload:null,previewRequired:row.state==='RECEIVED'&&row.payload!==null}:{})})),receipts,receiptDelivery:await receiptDeliverySummary(db,org,actor),limit:100,notice:'Records stay with their custodians. Every transfer requires an exact subject link, purpose, consent, source and receipt. Receipt status does not establish health or social benefit.'};
 }
 /** Consumed by authenticated snapshot and action boundaries. A periodic operator
  * sweep is still required to remove bodies in accounts with no later activity. */

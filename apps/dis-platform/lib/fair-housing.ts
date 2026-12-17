@@ -8,10 +8,10 @@ const sources=[
 ];
 export function fairHousing(q:string){
  const s=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'");
- if(!/\b(hud|housing|section\s*8|housing voucher|landlord|rental|apartment|vivienda|alquiler|seccion 8|apartamento|arrendador)\b/.test(s))return null;
- if(!/\b(discrimin\w*|unfair\w*|treated (?:(?:me|us|them) )?differently|bias(?:ed)?|fair housing complaint|because (?:of )?(?:my |our )?(?:race|color|religion|disability|national origin|children|kids|family|sex|pregnancy)|because (?:i(?:'m| am)|we(?:'re| are)|i have|we have) (?:black|hispanic|latino|asian|disabled|pregnant|kids|children|a disability)|por mi (?:raza|discapacidad)|trato desigual|injust\w*)\b/.test(s)
+ if(!/\b(hud|housing|section\s*8|housing voucher|leasing agent|landlord|rental|apartment|vivienda|alquiler|seccion 8|apartamento|arrendador)\b/.test(s))return null;
+ if(!/\b(discrimin\w*|unfair\w*|treated (?:(?:me|us|them) )?differently|bias(?:ed)?|fair housing complaint|because (?:of )?(?:my |our )?(?:race|color|religion|disability|national origin|children|kids|family|sex|pregnancy)|because (?:i(?:'m| am)|we(?:'re| are)|i have|we have) (?:mexican|latina|muslim|immigrants?|a family|black|hispanic|latino|asian|disabled|pregnant|kids|children|a disability)|porque (?:tengo|tenemos|soy|somos) (?:ninos|hijos|mexican\w*|latin\w*|una discapacidad)|no me quieren alquilar|por mi (?:raza|discapacidad)|trato desigual|injust\w*)\b/.test(s)
    && !(/\b(hud|section\s*8|public housing|subsidized housing|housing voucher|vivienda publica|seccion 8)\b/.test(s)&&/denied|turned (?:me |us )?down|rejected|didn['’]?t get|negad|negaron|rechaz/.test(s)))return null;
- if(/\b(research on|studies of|systematic review|literature review|peer.reviewed|statistics|prevalence|research papers)\b/.test(s))return null;
+ if(/\b(research on|studies|literature|prevalencia|estudios|systematic reviews?|literature reviews?|peer.reviewed|statistics|prevalence|research papers)\b/.test(s))return null;
  if(!['routine','social-crisis'].includes(routeFirstContact(q).safety))return null;
  const es=/\b(vivienda|alquiler|seccion|apartamento|arrendador|negaron|discriminaron|discriminacion)\b/.test(s);
  const t=(en:string,spanish:string)=>es?spanish:en;
@@ -26,5 +26,10 @@ export function fairHousing(q:string){
   ],
   limits:t("Did you receive a written denial with a review date? Keep personal identifiers private.","¿Recibiste una negativa por escrito con fecha de revisión? No compartas datos personales.")
  };
+ // Keep Austin's contact only when Austin, Texas is explicitly identified.
+ if(!/\baustin[, ]+ *(?:tx|texas)\b/.test(s)||/\b(?:not in|outside|left|moved from|no estoy en) austin\b/.test(s)){
+  guidance.steps=guidance.steps.slice(0,2);
+  guidance.sources=sources.slice(0,2);
+ }
  return {es,guidance};
 }

@@ -24,14 +24,17 @@ test('registered public inference separates callers, preserves depth and refuses
  });
  const newCookie=()=>publicCaller(new Request('https://synthetic-dis.test'),env.DIS_PUBLIC_QUOTA_SECRET!).cookie!.split(';')[0];
  const post=(patch:Record<string,unknown>={},cookie=newCookie(),origin='https://synthetic-dis.test')=>api.POST(new Request('https://synthetic-dis.test/api/public-inquiry',{method:'POST',headers:{origin,host:'synthetic-dis.test','content-type':'application/json',cookie},body:JSON.stringify({prompt:'Which synthetic implementation strategies support community education outcomes?',depth:'Standard',requestId:randomUUID(),allowExternalResearch:true,...patch})}));
+ const afterCooldown=()=>{globals.__publicRouteFixture.healthTime+=901000};
  let api:{POST:(request:Request)=>Promise<Response>};
  try{
   for(const[key,value]of Object.entries(env))if(value===undefined)delete process.env[key];else process.env[key]=value;
   await db.exec('CREATE ROLE dis_app_safe NOLOGIN');await db.exec(readFileSync('db/007_public_inquiry_quota.sql','utf8'));
-  globals.__publicRouteFixture={transaction:as,auth:()=>{authCalls++;return {userId:null};}};
+  globals.__publicRouteFixture={healthTime:0,transaction:as,auth:()=>{authCalls++;return {userId:null};}};
   const bundle=join(directory,'route.cjs');
   await build({entryPoints:['app/api/public-inquiry/route.ts'],outfile:bundle,bundle:true,platform:'node',format:'cjs',packages:'external',logLevel:'silent',plugins:[{
    name:'public-route-identity-and-sql',setup(builder){
+    // Advance transport cooldowns independently of cookie expiry and quota windows.
+    builder.onLoad({filter:/provider-health\.ts$/},args=>({loader:'ts',contents:readFileSync(args.path,'utf8').replace('new ProviderHealth();','new ProviderHealth(()=>globalThis.__publicRouteFixture.healthTime);')}));
     builder.onResolve({filter:/^@clerk\/nextjs\/server$/},()=>({path:'identity',namespace:'public-fixture'}));
     builder.onResolve({filter:/organizations\/database$/},()=>({path:'database',namespace:'public-fixture'}));
     builder.onLoad({filter:/.*/,namespace:'public-fixture'},args=>({loader:'js',contents:args.path==='identity'?'export async function auth(){return globalThis.__publicRouteFixture.auth()}':'export const inOrganizationTransaction=(actor,work)=>globalThis.__publicRouteFixture.transaction(actor,work);'}));
@@ -151,6 +154,22 @@ test('registered public inference separates callers, preserves depth and refuses
    const before=posts;process.env.DIS_AI_TRANSPORT='neon';const disabled=await (await post()).json();assert.equal(disabled.state,'MODEL_NOT_CONFIGURED');assert.equal(disabled.sources.length,6);
    process.env.DIS_AI_TRANSPORT='openrouter';mode='paid';const paid=await (await post()).json();assert.equal(paid.state,'MODEL_UNAVAILABLE');assert.match(paid.notice,/ZERO_PRICE_NOT_VERIFIED/);assert.equal(posts,before);mode='answer';
   });
+  await t.test('an approved new question skips unavailable routes before sending, with no automatic replay',async()=>{
+   const before=posts;mode='reject';
+   const first=await (await post({routeAroundOutages:true})).json();
+   assert.equal(first.state,'MODEL_UNAVAILABLE');
+   assert.equal(posts,before+1);
+   const paused=await (await post()).json();
+   assert.match(paused.notice,/paused/);assert.equal(posts,before+1);
+   mode='missing';
+   const second=await (await post({routeAroundOutages:true})).json();
+   assert.equal(second.state,'MODEL_UNAVAILABLE');assert.equal(posts,before+2);
+   mode='other';
+   const recovered=await (await post({routeAroundOutages:true})).json();
+   assert.equal(recovered.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');
+   assert.equal(posts,before+3);
+   afterCooldown();mode='answer';
+  });
   await t.test('429 offers a separate deliberate zero-price request only after settlement',async()=>{
    const cookie=newCookie(),before=posts;
    mode='reject';
@@ -164,7 +183,7 @@ test('registered public inference separates callers, preserves depth and refuses
    const answer=await (await post({tryAlternate:true},cookie)).json();
    assert.equal(answer.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');
    assert.equal(posts,before+2);
-   mode='answer';
+   afterCooldown();mode='answer';
   });
   await t.test('a missing endpoint offers the next distinct configured model without dispatching automatically',async()=>{
    const cookie=newCookie(),before=posts;
@@ -178,12 +197,12 @@ test('registered public inference separates callers, preserves depth and refuses
    const answer=await (await post({tryAlternate:missing.nextChoice},cookie)).json();
    assert.equal(answer.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');
    assert.equal(posts,before+2);
-   mode='answer';
+   afterCooldown();mode='answer';
   });
   await t.test('rejection releases the allowance, timeout retains it, neither automatically retries',async()=>{
    const cookie=newCookie(),before=posts;mode='reject';const rejected=await (await post({},cookie)).json();assert.equal(rejected.quota.state,'RELEASED');
-   mode='disconnect';const uncertain=await (await post({},cookie)).json();assert.equal(uncertain.quota.state,'UNCONFIRMED');assert.equal(posts-before,2);
-   mode='answer';assert.equal((await post({},cookie)).status,200);assert.equal((await post({},cookie)).status,429);
+   afterCooldown();mode='disconnect';const uncertain=await (await post({},cookie)).json();assert.equal(uncertain.quota.state,'UNCONFIRMED');assert.equal(posts-before,2);
+   afterCooldown();mode='answer';assert.equal((await post({},cookie)).status,200);assert.equal((await post({},cookie)).status,429);
   });
   await t.test('missing ledger prevents dispatch and partial/citation-invalid responses remain counted',async()=>{
    const before=posts;await db.exec('ALTER TABLE dis_public_inquiry_control RENAME TO fixture_held_control');

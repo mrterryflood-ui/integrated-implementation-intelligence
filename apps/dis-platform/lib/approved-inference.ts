@@ -1,3 +1,4 @@
+import {providerHealth} from './provider-health';
 import {NetworkBudget} from "./ecosystem/transport";
 import {readBoundedJsonRequest} from "./bounded-json-request";
 
@@ -36,6 +37,15 @@ export function approvedModel(env:Environment=process.env, override?:string):App
   return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:env.OPENROUTER_API_KEY!};
 }
 /** Only a server-configured alternative. Catalog and pricing checks still apply at dispatch. */
+export function availablePublicModel(env:Environment){
+ const primary=approvedModel(env);
+ if(!primary)return;
+ const others=configuredModelKeys.flatMap(key=>{
+  const model=approvedModel(env,env[key])?.model;
+  return model&&model!==primary.model?[model]:[];
+ });
+ return providerHealth.choose(primary.model,others);
+}
 export function alternatePublicModel(env:Environment=process.env,index=0):string|undefined {
   const primary=approvedModel(env);
   if(!primary)return;
@@ -54,6 +64,7 @@ function zero(value:unknown):boolean {
 export async function preflightApprovedModel(env:Environment=process.env, override?:string, fetcher:typeof fetch=fetch):Promise<ModelPreflight> {
   const configuration=approvedModel(env,override);
   if(!configuration)return {ok:false,reason:"NOT_CONFIGURED"};
+  if(providerHealth.remaining(configuration.model))return {ok:false,reason:"PROVIDER_COOLDOWN"};
   try {
     const wire=await new NetworkBudget(1,7000,2097152,fetcher).request(APPROVED_AI_ORIGIN+"/api/v1/models",{headers:{Accept:"application/json"}},APPROVED_AI_ORIGIN);
     if(wire.status!==200)return {ok:false,reason:wire.status===429?"rate_limited":"catalog_unavailable"};
@@ -77,6 +88,7 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
   const inputBytes=Buffer.byteLength(JSON.stringify(messages),"utf8");
   if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>8192||inputBytes>131072||inputBytes+maxTokens>preflight.contextLength)
     throw new ApprovedInferenceError("CONTEXT_BUDGET","NOT_SENT","The complete input and output reserve exceed the verified model context budget. No text was silently omitted.");
+  if(providerHealth.remaining(preflight.configuration.model))throw new ApprovedInferenceError('PROVIDER_COOLDOWN','NOT_SENT','The selected route is temporarily paused. Nothing was sent.');
   let response:Response;
   try {
     response=await fetcher(APPROVED_AI_ORIGIN+"/api/v1/chat/completions",{
@@ -86,8 +98,8 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
         provider:{allow_fallbacks:false,require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:0,completion:0,request:0,image:0}},
         plugins:[{id:"web",enabled:false}],usage:{include:true}}),
     });
-  }catch{throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
-  if(!response.ok){await response.body?.cancel();throw new ApprovedInferenceError("PROVIDER_HTTP_"+response.status,[400,401,402,403,404,413,422,429].includes(response.status)?"REJECTED":"UNCONFIRMED",`The provider rejected or could not confirm this request. Provider status: HTTP ${response.status}.`);}
+  }catch{providerHealth.failed(preflight.configuration.model,503);throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
+  if(!response.ok){providerHealth.failed(preflight.configuration.model,response.status,response.headers.get("retry-after"));await response.body?.cancel();throw new ApprovedInferenceError("PROVIDER_HTTP_"+response.status,[400,401,402,403,404,413,422,429].includes(response.status)?"REJECTED":"UNCONFIRMED",`The provider rejected or could not confirm this request. Provider status: HTTP ${response.status}.`);}
   let data:any;
   try{
     if(response.redirected||(response.url&&new URL(response.url).origin!==APPROVED_AI_ORIGIN)||!response.headers.get("content-type")?.includes("application/json"))throw Error("Invalid response origin or type");

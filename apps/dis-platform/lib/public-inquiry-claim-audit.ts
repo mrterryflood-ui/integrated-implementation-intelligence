@@ -23,6 +23,12 @@ const unique=(values:string[])=>[...new Set(values)];
 const idsIn=(text:string)=>unique([...text.matchAll(/\[(S\d+)\]/g)].map(match=>match[1]));
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const claimWording=(text:string)=>normalize(text.replace(/\[S\d+\]/g,'').trim().replace(/^[“"']|[”"']$/g,''));
+// A genuine quotation does not license a different statistic in the answer.
+function ungroundedNumber(text:string,citations:PublicClaim['citations']){
+ const numbers=(s:string)=>claimWording(s).match(/[-+]?\d+(?:[.,]\d+)*(?:\s*%)?/g)?.map(n=>n.replace(/\s/g,''))??[];
+ const cited=new Set(citations.flatMap(c=>numbers(c.quote)));
+ return numbers(text).some(n=>!cited.has(n));
+}
 function visibleDisposition(kind:PublicClaimKind,text:string,citations:PublicClaim['citations']):Exclude<PublicClaimDisposition,'WITHHELD'>{
  if(kind==='proposal')return 'PROPOSED_ACTION';
  if(kind==='limitation')return 'MODEL_LIMITATION';
@@ -100,6 +106,7 @@ export function auditPublicAnswer(body:string,sources:readonly PublicClaimSource
    if(!declared.includes(id))reasons.push('UNDECLARED_IDENTIFIER');
   }
   const needsEvidence=!['proposal','limitation'].includes(kind);
+  if(needsEvidence&&format==='structured'&&ungroundedNumber(text,citations))reasons.push('NUMBER_NOT_IN_QUOTATION');
   if(needsEvidence&&!citations.length)reasons.push('NO_CITATION');
   if(kind==='conflict'&&(declared.length<2||new Set(declared.map(id=>sourceMap.get(id)?.url).filter(Boolean)).size<2))reasons.push('CONFLICT_NEEDS_DISTINCT_SOURCES');
   const blocked=reasons.some(reason=>reason!=='NO_VERIFIABLE_PASSAGE_SUPPLIED');
@@ -129,6 +136,7 @@ export function isPublicClaimAudit(value:unknown):value is PublicClaimAudit{
   if(c.disposition!=='WITHHELD'){
    const citations=c.citations as PublicClaim['citations'];
    if(c.disposition!==visibleDisposition(c.kind as PublicClaimKind,c.text,citations)||!c.text.trim()||(c.reasons as string[]).some(reason=>reason!=='NO_VERIFIABLE_PASSAGE_SUPPLIED'))return false;
+   if(value.format==='structured'&&!['proposal','limitation'].includes(c.kind as string)&&ungroundedNumber(c.text,citations))return false;
    if(value.format==='structured'&&citations.some(citation=>!citation.passageMatched))return false;
    if(idsIn(c.text).some(id=>!citations.some(citation=>citation.sourceId===id)))return false;
    if(!['proposal','limitation'].includes(c.kind as string)&&!citations.length)return false;

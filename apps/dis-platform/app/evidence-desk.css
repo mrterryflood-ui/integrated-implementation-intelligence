@@ -151,3 +151,33 @@
  form.dis-persistent-search:has(.public-browse) a.persistent-shortcut{display:none}
  #account-entry{scroll-margin-top:12px}
 }
+
+/* Keep the controls reachable when the keyboard or large text reduces space. */
+.pw-dock .pw-dock-panel {
+  box-sizing: border-box;
+  max-height: max(7rem, 100dvh - 106px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pw-dock .pw-dock-row,.pw-dock .pw-dock-toggle { flex-wrap: wrap; }
+.pw-dock .pw-dock-bar { max-width: calc(100vw - 24px); box-sizing: border-box; }
+.pw-dock .pw-dock-bar button { overflow-wrap: anywhere; white-space: normal; }
+.pw-dock .pw-dock-panel textarea { min-width:0; font-size: max(16px, 1rem); }
+.pw-dock .pw-next:disabled { opacity: .68; cursor: not-allowed; }
+.pw-dock .pw-dock-panel :focus-visible { outline: 3px solid #ffe364; outline-offset: 2px; }
+.edesk .edesk-top { z-index: 1; flex-wrap: wrap; }
+.edesk .edesk-top strong { font-size: min(1rem,5vw); }
+.edesk select { box-sizing:border-box; width:100%; color:#11304a; background:white; border:1px solid #365265; font:inherit; }
+.edesk ol { padding-inline-start: 1.45em; }
+.edesk [role="status"]:not(:empty) { padding:.6rem; border-left:4px solid currentColor; }
+.edesk a { overflow-wrap:anywhere; text-underline-offset: .13em; }
+html[data-contrast="high"] .edesk,
+html[data-contrast="high"] .edesk :is(.edesk-top,section,article,pre,details,button,select) { background:#000; color:#fff; border-color:white; }
+html[data-contrast="high"] .edesk a { color:#8efcff; }
+html[data-contrast="high"] .edesk :focus-visible { outline-color:#ffd400; }
+@media (max-width: 420px) {
+  .edesk :is(section, details) { padding: .65rem; }
+  .edesk .edesk-top button { padding:.45rem; }
+}
+@media (max-height: 420px) { .edesk .edesk-top { position: static; } }

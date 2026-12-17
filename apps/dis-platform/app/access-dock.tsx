@@ -117,7 +117,7 @@ const T = {
     close: "Close",
     askTitle: "Ask Panorama",
     askHint:
-      "Ask in your own words. You get sources and next steps — no sign-in needed.",
+      "Ask in your own words. Leave out names, addresses and case numbers. No sign-in needed.",
     send: "Ask",
     placeholder: "e.g. I need a ride to my VA appointment in Wichita",
     more: "More options",
@@ -136,7 +136,7 @@ const T = {
     close: "Cerrar",
     askTitle: "Pregunte a Panorama",
     askHint:
-      "Pregunte con sus propias palabras. Recibirá fuentes y próximos pasos, sin iniciar sesión.",
+      "Pregunte con sus propias palabras. Omita nombres, direcciones y números de caso. No necesita iniciar sesión.",
     send: "Preguntar",
     placeholder: "p. ej., Necesito transporte a mi cita médica en Wichita",
     more: "Más opciones",
@@ -151,21 +151,107 @@ function load(): Prefs {
   }
 }
 
+function useLocalReader(lang:Prefs['lang']){
+  const r=readerCopy[lang];
+  const generation=useRef(0), reading=useRef(false);
+  const [speaking,setSpeaking]=useState(false), [paused,setPaused]=useState(false), [message,setMessage]=useState('');
+  function cancel() {
+    generation.current++;
+    if (reading.current) window.speechSynthesis?.cancel();
+    reading.current = false;
+  }
+  function stop() {
+    cancel();
+    setSpeaking(false);
+    setPaused(false);
+  }
+  const listen = (raw: string, language = lang) => {
+    stop();
+    setMessage("");
+    const text = raw.replace(/\s+/gu, " ").trim();
+    if (!text) {
+      setMessage(r.empty);
+      return;
+    }
+    const engine = window.speechSynthesis;
+    const voice = engine
+      ?.getVoices?.()
+      .find(
+        (v) =>
+          v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === language,
+      );
+    if (!voice || typeof SpeechSynthesisUtterance === "undefined") {
+      setMessage(r.unavailable);
+      return;
+    }
+    const id = generation.current;
+    let offset = 0;
+    reading.current = true;
+    setSpeaking(true);
+    const fail = () => {
+      if (id === generation.current) {
+        stop();
+        setMessage(r.failed);
+      }
+    };
+    function speakNext() {
+      if (id !== generation.current || !voice) return;
+      if (offset >= text.length) {
+        reading.current = false;
+        setSpeaking(false);
+        setPaused(false);
+        return;
+      }
+      let end = Math.min(offset + 200, text.length);
+      if (end < text.length) {
+        const space = text.lastIndexOf(" ", end - 1);
+        if (space > offset) end = space + 1;
+        else if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+      }
+      const part = new SpeechSynthesisUtterance(text.slice(offset, end));
+      offset = end;
+      part.voice = voice;
+      part.lang = voice.lang;
+      part.onend = speakNext;
+      part.onerror = fail;
+      try {
+        engine.speak(part);
+      } catch {
+        fail();
+      }
+    }
+    if (engine.paused) engine.resume();
+    speakNext();
+  };
+  return {listen,cancel,stop,speaking,setSpeaking,paused,setPaused,message,setMessage};
+}
+
+// The global dock is inert while a modal is open. Read rendered guidance
+// only on request. Closing the dialog invalidates queued utterances.
+export function GuidanceReader({es}:{es:boolean}){
+  const lang=es?'es':'en';
+  const {listen,cancel,stop,speaking,message}=useLocalReader(lang);
+  useEffect(()=>cancel,[]);
+  return <div className="resident-reader">
+    <button type="button" onClick={e=>{
+      if(speaking){stop();return;}
+      const content=e.currentTarget.closest('dialog')?.querySelector<HTMLElement>('[data-readable-guidance]');
+      listen(content?.innerText||'');
+    }}>{speaking?T[lang].stop:(es?'Escuchar la respuesta':'Listen to this answer')}</button>
+    <p role="status">{message}</p>
+  </div>;
+}
+
 export default function AccessDock() {
   const pathname = usePathname();
   const [hasJourneySkip, setHasJourneySkip] = useState(false);
   const [p, setP] = useState<Prefs>(DEFAULT),
     [ready, setReady] = useState(false),
     [panel, setPanel] = useState<"none" | "ask" | "access" | "reader">("none"),
-    [speaking, setSpeaking] = useState(false),
     [q, setQ] = useState("");
-  const [paused, setPaused] = useState(false);
   const [passage, setPassage] = useState(""),
-    [confirmed, setConfirmed] = useState(false),
-    [message, setMessage] = useState("");
-  const generation = useRef(0),
-    reading = useRef(false),
-    toggle = useRef<HTMLButtonElement>(null),
+    [confirmed, setConfirmed] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null),
     askButton = useRef<HTMLButtonElement>(null),
     moreButton = useRef<HTMLButtonElement>(null),
     optionsPanel = useRef<HTMLDivElement>(null),
@@ -181,16 +267,7 @@ export default function AccessDock() {
   }, [panel]);
   const r = readerCopy[p.lang];
   const prompt = r.instruction + "\n\n“" + passage.trim() + "”";
-  function cancel() {
-    generation.current++;
-    if (reading.current) window.speechSynthesis?.cancel();
-    reading.current = false;
-  }
-  function stop() {
-    cancel();
-    setSpeaking(false);
-    setPaused(false);
-  }
+  const {listen,cancel,stop,speaking,setSpeaking,paused,setPaused,message,setMessage}=useLocalReader(p.lang);
   useEffect(() => {
     setSpeaking(false);
     setPaused(false);
@@ -250,64 +327,6 @@ export default function AccessDock() {
     return () => removeEventListener("keydown", k);
   }, [panel, closePanel]);
   const t = T[p.lang];
-  const listen = (raw: string, language = p.lang) => {
-    stop();
-    setMessage("");
-    const text = raw.replace(/\s+/gu, " ").trim();
-    if (!text) {
-      setMessage(r.empty);
-      return;
-    }
-    const engine = window.speechSynthesis;
-    const voice = engine
-      ?.getVoices?.()
-      .find(
-        (v) =>
-          v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === language,
-      );
-    if (!voice || typeof SpeechSynthesisUtterance === "undefined") {
-      setMessage(r.unavailable);
-      return;
-    }
-    const id = generation.current;
-    let offset = 0;
-    reading.current = true;
-    setSpeaking(true);
-    const fail = () => {
-      if (id === generation.current) {
-        stop();
-        setMessage(r.failed);
-      }
-    };
-    function speakNext() {
-      if (id !== generation.current || !voice) return;
-      if (offset >= text.length) {
-        reading.current = false;
-        setSpeaking(false);
-        setPaused(false);
-        return;
-      }
-      let end = Math.min(offset + 200, text.length);
-      if (end < text.length) {
-        const space = text.lastIndexOf(" ", end - 1);
-        if (space > offset) end = space + 1;
-        else if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
-      }
-      const part = new SpeechSynthesisUtterance(text.slice(offset, end));
-      offset = end;
-      part.voice = voice;
-      part.lang = voice.lang;
-      part.onend = speakNext;
-      part.onerror = fail;
-      try {
-        engine.speak(part);
-      } catch {
-        fail();
-      }
-    }
-    if (engine.paused) engine.resume();
-    speakNext();
-  };
   function prepare() {
     if (!publicPage || !confirmed || !passage.trim() || passage.length > 1000)
       return;
@@ -352,7 +371,7 @@ export default function AccessDock() {
             aria-labelledby="pw-ask-title"
           >
             <h2 id="pw-ask-title">{t.askTitle}</h2>
-            <p>{t.askHint}</p>
+            <p id="pw-ask-hint">{t.askHint}</p>
             <textarea
               ref={inputRef}
               value={q}
@@ -360,12 +379,14 @@ export default function AccessDock() {
               onChange={(e) => setQ(e.target.value)}
               placeholder={t.placeholder}
               aria-label={t.askTitle}
+              aria-describedby="pw-ask-hint"
+              required
             />
             <div className="pw-dock-row">
               <button type="button" onClick={closePanel}>
                 {t.close}
               </button>
-              <button type="submit" className="pw-next">
+              <button type="submit" disabled={!q.trim()} className="pw-next">
                 {t.send}
               </button>
             </div>
@@ -377,7 +398,7 @@ export default function AccessDock() {
               <span>{t.text}</span>
               <button
                 type="button"
-                aria-label="A−"
+                aria-label={p.lang==="es"?"A− Reducir tamaño del texto":"A− Decrease text size"}
                 onClick={() =>
                   setP((x) => ({ ...x, size: Math.max(90, x.size - 10) }))
                 }
@@ -387,7 +408,7 @@ export default function AccessDock() {
               <output aria-live="polite">{p.size}%</output>
               <button
                 type="button"
-                aria-label="A+"
+                aria-label={p.lang==="es"?"A+ Aumentar tamaño del texto":"A+ Increase text size"}
                 onClick={() =>
                   setP((x) => ({ ...x, size: Math.min(160, x.size + 10) }))
                 }
