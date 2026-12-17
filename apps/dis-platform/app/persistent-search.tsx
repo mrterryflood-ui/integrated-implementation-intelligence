@@ -21,6 +21,9 @@ export default function PersistentSearch({signedIn=false,identityBlocked=false}:
   if(desk===null&&trigger.current){
    const target=trigger.current;
    trigger.current=null;
+   const active=document.activeElement;
+   // Native Escape can dismiss before the close event reaches React.
+   if(active!==target&&active?.matches('input,textarea,select,[contenteditable="true"]'))return;
    if(target.isConnected)target.focus();
   }
  },[desk]);
