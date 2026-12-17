@@ -53,3 +53,23 @@ test('ordinary travel does not assume a clinical appointment',()=>{
  }
  assert.match(route('I have no way home after they moved my visit').need!.steps.join(' '),/practice/);
 });
+
+test('incomplete pickup questions open neutral guidance instead of falling through',()=>{
+ for(const q of ['Pickup','I get off work at 5 and have pickup at 5:30','Work ends at 5. Pickup closes at 5:30.','I have pickup after my shift','Tengo recogida después del turno','Salgo a las cinco y tengo recogida a las cinco y media','Pickup at 5:30. No kids.','I get off at 5. It takes 45 minutes. Pickup closes at 5:30. Actually, pickup is at six.']){
+  const x=route(q);
+  assert.equal(x.need?.kind,'pickup',q);
+  assert.equal(x.primary?.id,'community',q);
+  assert.equal(x.need?.gap,undefined,q);
+  assert.match(x.need!.summary,/What kind of pickup|Qué tipo de recogida/i,q);
+  assert.doesNotMatch(JSON.stringify(x.need),/trusted adult|persona de confianza|childcare resources|cuidado infantil/i,q);
+ }
+ assert.equal(route('Tengo recogida después del turno').need?.es,true);
+ assert.equal(route('I get off at 5. It takes 45 minutes. Pickup is by 5:30.').need?.gap,15);
+ assert.equal(route('Salgo a las cinco. Tardo 45 minutos. Recogida para las cinco y media.').need?.gap,15);
+ assert.equal(route('I get off at 5. It takes 45 minutes. My daughter has pickup at 5:30.').primary?.id,'childcare');
+ assert.equal(route('Salgo a las cinco. Tardo 45 minutos en recoger a mi hija a las cinco y media.').primary?.id,'childcare');
+ for(const q of ['What time is trash pickup today?','Can I book a pickup truck after work?','What is the package pickup deadline?','¿A qué hora es la recogida de basura?'])assert.notEqual(route(q).need?.kind,'pickup',q);
+ assert.equal(route('Pickup after work and I have chest pain').safety,'potential-emergency');
+ assert.equal(route('Pickup after work and I have chest pain').need,undefined);
+ assert.doesNotMatch(route('Salgo a las cinco. Tardo 45 minutos en recoger a mi hija a las cinco y media. Nadie puede.').need!.steps.join(' '),/persona de confianza/i);
+});
