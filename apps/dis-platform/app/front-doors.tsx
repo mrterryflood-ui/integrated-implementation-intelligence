@@ -28,8 +28,9 @@ const workspaces = [
 
 export function PerspectiveEntry() {
   return <details className="panorama-workspaces"><summary>Choose a workspace for my role</summary>
-    <nav aria-label="Workspaces by role">{workspaces.map(item=>
-      <Link href={item.href} prefetch={false} key={item.href}>{item.label}</Link>)}
+    <nav aria-label="Workspaces by role">{workspaces.map(item=>item.href.startsWith('/?focus=')
+      ? <a href={item.href} key={item.href}>{item.label}</a>
+      : <Link href={item.href} prefetch={false} key={item.href}>{item.label}</Link>)}
     </nav>
   </details>;
 }
