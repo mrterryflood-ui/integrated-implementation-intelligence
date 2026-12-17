@@ -14,7 +14,7 @@ test('guided organization onboarding uses existing real tenant policies, no auth
   const created=await as('owner',q=>createEntityWorkspace(q,'owner',input));
   assert.equal(created.decisionAuthority,'NOT_GRANTED');
   const profile=await as('owner',q=>entityWorkspaceProfile(q,'owner',created.id));
-  assert.equal(profile?.echelon,'municipal');assert.equal(profile?.authorityStatus,'SELF_DECLARED_UNVERIFIED');
+  assert.equal(profile?.echelon,'municipal');assert.equal(profile?.jurisdiction,'Austin, Texas');assert.equal(profile?.authorityStatus,'SELF_DECLARED_UNVERIFIED');
   assert.equal((await as('owner',q=>organizationSnapshot(q,created.id,'owner'))).authority.length,0);
   await assert.rejects(as('outsider',q=>entityWorkspaceProfile(q,'outsider',created.id)));
   await as('member',q=>actOnOrganization(q,'member',{action:'request-membership',organizationId:created.id,displayName:'Member'}));

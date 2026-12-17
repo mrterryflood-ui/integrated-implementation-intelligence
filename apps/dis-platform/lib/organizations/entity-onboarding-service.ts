@@ -8,7 +8,7 @@ export async function createEntityWorkspace(db:Queryable,actor:string,input:Reco
  const profile=entityOnboarding(input.onboarding);
  if(!profile)throw new OrganizationError('Choose an entity type and echelon, and describe its jurisdiction and purpose.');
  const org=await actOnOrganization(db,actor,{action:'create',name:input.name,displayName:input.displayName});
- await actOnOrganization(db,actor,{action:'save-capability',organizationId:org.id,title:PROFILE_TITLE,description:profile.purpose,expertise:[profile.type,profile.echelon,profile.jurisdiction],availability:'Self-declared; verification pending',share:true,externalShareAllowed:false});
+ await actOnOrganization(db,actor,{action:'save-capability',organizationId:org.id,title:PROFILE_TITLE,description:profile.purpose,expertise:['type:'+profile.type,'echelon:'+profile.echelon,'jurisdiction:'+profile.jurisdiction],availability:'Self-declared; verification pending',share:true,externalShareAllowed:false});
  return {...org,onboarding:profile};
 }
 /** Only the workspace creator's shared profile qualifies; active membership
@@ -16,6 +16,8 @@ export async function createEntityWorkspace(db:Queryable,actor:string,input:Reco
 export async function entityWorkspaceProfile(db:Queryable,actor:string,orgId:string){
  await membership(db,orgId,actor);
  const row=(await db.query("SELECT r.body FROM dis_organization_records r JOIN dis_organizations o ON o.id=r.organization_id AND o.created_by=r.owner_subject WHERE r.organization_id=$1 AND r.kind='capability' AND r.title=$2 AND r.visibility='organization' ORDER BY r.created_at,r.id LIMIT 1",[orgId,PROFILE_TITLE])).rows[0];
- const expertise=row?.body?.expertise;if(!Array.isArray(expertise)||expertise.length!==3)return null;
- return entityOnboarding({type:expertise[0],echelon:expertise[1],jurisdiction:expertise[2],purpose:row.body.description});
+ const expertise=row?.body?.expertise;if(!Array.isArray(expertise)||expertise.length!==3||!expertise.every(x=>typeof x==='string'))return null;
+ const [type,echelon,jurisdiction]=expertise;
+ if(!type.startsWith('type:')||!echelon.startsWith('echelon:')||!jurisdiction.startsWith('jurisdiction:'))return null;
+ return entityOnboarding({type:type.slice(5),echelon:echelon.slice(8),jurisdiction:jurisdiction.slice(13),purpose:row.body.description});
 }
