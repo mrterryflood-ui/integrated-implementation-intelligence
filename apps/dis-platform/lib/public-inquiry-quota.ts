@@ -49,7 +49,7 @@ export function publicCaller(req:Request,secret:string,verifiedSubject:string|nu
     cookie=PUBLIC_QUOTA_COOKIE+"="+unsigned+"."+sign(unsigned)+"; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"+(new URL(req.url).protocol==="https:"||productionRelease(process.env)?"; Secure":"");}
   return {hash:createHmac("sha256",secret).update("anonymous\0"+identity).digest("hex"),authenticated:false,cookie};
 }
-export type QuotaRequest={requestId:string;requestHash:string;caller:PublicCaller;lane:"direct"|"peer";maxOutputTokens:number};
+export type QuotaRequest={pilot?:boolean;requestId:string;requestHash:string;caller:PublicCaller;lane:"direct"|"peer";maxOutputTokens:number};
 export type QuotaReservation={ok:true;requestId:string;day:string;callerRemaining:number;globalRemaining:number}|{ok:false;code:string;state?:string};
 export async function inPublicQuotaTransaction<T>(work:(db:Queryable)=>Promise<T>):Promise<T>{
   // Reuse the restricted-role, transaction-local subject and rollback boundary.
@@ -72,6 +72,14 @@ export async function reservePublicInquiry(db:Queryable,request:QuotaRequest,pol
   if(previous){
     if(previous.caller_hash!==request.caller.hash||previous.request_hash!==request.requestHash)return {ok:false,code:"REQUEST_ID_CONFLICT"};
     return {ok:false,code:"REQUEST_ALREADY_RECORDED",state:previous.state};
+  }
+  // The control row serializes all replicas. Namespace the HMAC (224 bits retained)
+  // so even lost replies, rejected calls and key rotations cannot replenish the pilot.
+  if(request.pilot){
+    if(request.lane!=="direct"||!request.requestHash.startsWith("dec026aa"))throw Error("Invalid pilot reservation");
+    const count=await db.query("SELECT count(*) AS n FROM dis_public_inquiry_requests WHERE request_hash LIKE 'dec026aa%'");
+    // One non-renewing pilot. 500 x $0.04 = $20, with $5 left outside this route.
+    if(!(Number(count.rows[0]?.n)<500))return {ok:false,code:"PILOT_LIMIT"};
   }
   const bucket="caller:"+request.caller.hash;
   await db.query("INSERT INTO dis_public_inquiry_budgets(usage_day,bucket) VALUES($1,$2) ON CONFLICT DO NOTHING",[day,bucket]);
