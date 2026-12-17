@@ -29,6 +29,11 @@ export default async function AccessConsole(){
   <p>Only workspaces you belong to appear here. Administrative access lets you review membership. Your organization must separately verify decision authority.</p>
   <p><a href="/planning">Open workspace</a> · <a href="/">Explore Panorama</a></p>
   {!data?<p role="alert">Workspace records are unavailable. Try again later.</p>:<>
+   {owner&&<section><h2>Review your organizations</h2>
+    <p>You administer {data.organizations.filter(o=>o.role==='admin').length} workspaces. Check the pending requests below against each organization’s roster before assigning access.</p>
+    <ul>{data.summary.filter((m,i,rows)=>Number(m.pending)>0&&rows.findIndex(x=>x.organization_id===m.organization_id)===i).map(m=><li key={m.organization_id}><a href={'/planning?view=governance&organizationId='+m.organization_id}>{data.organizations.find(o=>o.id===m.organization_id)?.name} · {m.pending} pending</a></li>)}</ul>
+    <p>Compare administrator names with current appointments. Escalate discrepancies to the verified organizational authority. Only an independent operator can change administrators or approval delegations.</p>
+   </section>}
    <h2>Organizations</h2>
    {!data.organizations.length&&<p>No active memberships. Choose “Open workspace” to request access or create a workspace.</p>}
    {data.organizations.map(o=>{

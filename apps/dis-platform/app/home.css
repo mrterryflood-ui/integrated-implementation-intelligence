@@ -380,3 +380,7 @@ html[data-contrast="high"] .pw-implementation p,html[data-contrast="high"] .pw-i
  .panorama-intro .landing-actions a{min-height:44px;box-sizing:border-box;padding:7px 8px;font-size:.82rem}
  #example{scroll-margin-top:12px}
 }
+
+#choose-role>p{line-height:1.5}
+#choose-role>p a{display:block;width:fit-content;background:none;padding:8px 0;color:#aff0e2;font-size:1rem}
+#choose-role>p a:hover{color:white}

@@ -31,7 +31,7 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
    <p>Panorama Wraparound</p>
    <h1 id="nationwide-title">One place to find help and coordinate action.</h1>
    <p>Panorama is a digital planning and coordination platform for people, organizations and communities.</p>
-   <p>When a problem spans health, housing, work or education, compare options, identify who can help and plan how to check whether it worked.</p>
+   <p>A family may need housing and a job. A city may need to know why services miss people. Compare options, decide who can help and check what changes.</p>
    <nav className="landing-actions" aria-label="Start exploring">
     <a href="#choose-role">Choose a role</a><a href="#pw-all">Browse freely</a><a href="#example">Try an example</a>
    </nav>
@@ -41,7 +41,7 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
  </section>
  <nav id="choose-role" aria-label="Public paths by role">
   <h2>What would you like to do?</h2>
-  <p>Pick a starting point or <a style={{textDecoration:"underline"}} href="#panorama-stories">compare 28 perspectives across three household stories</a>. You can also describe your own role.</p>
+  <p>Choose a starting point below. You can switch roles or describe your own. <a style={{textDecoration:"underline"}} href="#panorama-stories">Compare 28 perspectives on three household stories</a></p>
   <div>
    <a href="/get-help">Family or individual <span>Make a support plan</span></a>
    <a href="/get-help#navigator-heading">Navigator <span>Help someone weigh options</span></a>
