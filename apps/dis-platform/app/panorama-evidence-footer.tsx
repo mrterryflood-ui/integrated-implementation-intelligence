@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {getPageEvidence,EVIDENCE_REVIEWED_ON} from '../lib/panorama-page-evidence';
+import {PANORAMA_NAME,PANORAMA_SUBTITLE} from '../lib/panorama-brand';
 export default function PanoramaEvidenceFooter(){
  const pathname=usePathname()||'/',page=getPageEvidence(pathname);
  return <footer className="panorama-evidence" aria-labelledby="page-evidence-title" id="page-evidence">
@@ -11,6 +12,6 @@ export default function PanoramaEvidenceFooter(){
   <details><summary>Methods and capabilities underneath</summary><ul>{page.drivers.map(driver=><li key={driver}>{driver}</li>)}</ul><p>These are the relevant methods and capabilities. Their presence here does not mean each was executed for your visit.</p></details>
   <details><summary>Limitations and what still needs validation</summary><ul>{page.limitations.map(limit=><li key={limit}>{limit}</li>)}</ul><p>Technical tests, actual service delivery and recipient-confirmed benefit are separate forms of evidence.</p></details>
   <div className="panorama-evidence-bottom"><p>{page.guideUpdatedOn?`Source guide updated ${page.guideUpdatedOn}.`:`Sources reviewed ${EVIDENCE_REVIEWED_ON}.`} Service availability and outcomes require direct confirmation.</p><nav aria-label="Evidence and privacy"><Link prefetch={false} href="/collaborate">Suggest evidence or a correction</Link><Link prefetch={false} href="/privacy">My Data. My Decisions.</Link><Link prefetch={false} href="/tour">How Panorama works</Link></nav></div>
-  <p className="panorama-signature"><strong>Panorama Wraparound</strong><span>The SDOH Marketplace · The tool that empowers all stakeholders through collaboration.</span></p></div>
+  <p className="panorama-signature"><strong>{PANORAMA_NAME}</strong><span>{PANORAMA_SUBTITLE}</span></p></div>
  </footer>;
 }

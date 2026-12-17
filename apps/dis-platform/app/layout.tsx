@@ -10,8 +10,9 @@ import {ClerkProvider} from "@clerk/nextjs";
 import {productionIdentityBlocked} from "../lib/release-gates";
 import type {ReactNode} from "react";
 import type {Metadata} from "next";
+import {PANORAMA_TITLE} from "../lib/panorama-brand";
 
-export const metadata:Metadata={title:{default:"DIS — Dynamic Intelligence | Panorama Wraparound",template:"%s"},description:"Understand the question and decide what comes next: explore evidence, coordinate services around a person's whole situation, and follow the outcome."};
+export const metadata:Metadata={title:{default:PANORAMA_TITLE,template:"%s"},description:"Understand the question and decide what comes next: explore evidence, coordinate services around a person's whole situation, and follow the outcome."};
 
 // Visitor-facing sign-in wording. The hosted accounts page also needs the
 // application name changed in the Clerk dashboard.
