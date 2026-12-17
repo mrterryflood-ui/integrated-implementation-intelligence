@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ProviderHealth} from '../lib/provider-health';
+test('model outages are isolated, expire and respect cooldown without resending',()=>{
+ let now=1;
+ const h=new ProviderHealth(()=>now);
+ h.failed('a',429,'120');
+ assert.equal(h.choose('a',['b','c']),'b');
+ h.failed('b',404);
+ assert.equal(h.choose('a',['b','c']),'c');
+ h.failed('c',503);
+ assert.equal(h.choose('a',['b','c']),undefined);
+ now+=30000;
+ assert.equal(h.choose('a',['b','c']),'c');
+ now+=90000;
+ assert.equal(h.choose('a',['b','c']),'a');
+ assert.equal(h.remaining('b'),480);
+ now+=480000;
+ assert.equal(h.remaining('b'),0);
+ h.failed('a',400);assert.equal(h.remaining('a'),0);
+});

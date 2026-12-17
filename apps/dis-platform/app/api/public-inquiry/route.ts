@@ -8,7 +8,9 @@ import {sameOriginRequestFailure} from "../../../lib/request-origin";
 import {productionIdentityBlocked} from "../../../lib/release-gates";
 import {research} from "../../../lib/council-runtime";
 import {publicCouncilSelection} from "../../../lib/public-council-selection";
-import {alternatePublicModel,preflightApprovedModel,requestApprovedInference,ApprovedInferenceError,type ModelPreflight} from "../../../lib/approved-inference";
+import {providerHealth} from '../../../lib/provider-health';
+import {supportingPassages} from '../../../lib/research-fallback';
+import {availablePublicModel,alternatePublicModel,preflightApprovedModel,requestApprovedInference,ApprovedInferenceError,type ModelPreflight} from "../../../lib/approved-inference";
 import {publicQuestion,publicSourceLeads,publicResearchQueries,publicInquiryCapacity} from "../../../lib/public-inquiry";
 import {publicGrantGuidance} from "../../../lib/public-grant-guidance";
 import {publicQuotaSecret,publicQuotaPolicy,publicCaller,publicRequestId,publicRequestHash,inPublicQuotaTransaction,reservePublicInquiry,markPublicInquiryDispatched,settlePublicInquiry,type QuotaOutcome,type QuotaReservation} from "../../../lib/public-inquiry-quota";
@@ -52,7 +54,14 @@ export async function POST(req:Request){
  const {report:base,framing}=council;
  const modelIndex=data.tryAlternate===true?0:data.tryAlternate;
  const alternate=Number.isSafeInteger(modelIndex)&&modelIndex>=0?alternatePublicModel(process.env,modelIndex):undefined;
- const nextChoice=alternate?modelIndex+1:0;
+ // Selection is made before a single dispatch. Explicit choices and separate reviews stay pinned.
+ const adaptive=data.routeAroundOutages===true&&data.allowExternalResearch===true&&!alternate&&!data.reviewProvider&&!data.backupProvider&&!data.fallbackProvider&&!data.allowRpliceReview;
+ const selectedModel=adaptive?availablePublicModel(process.env):alternate;
+ let nextChoice=alternate?modelIndex+1:0;
+ for(;nextChoice<5;nextChoice++){
+  const candidate=alternatePublicModel(process.env,nextChoice);
+  if(!candidate||(candidate!==selectedModel&&!providerHealth.remaining(candidate)))break;
+ }
  const canOfferNext=()=>!data.backupProvider&&!data.reviewProvider&&Boolean(alternatePublicModel(process.env,nextChoice));
  if(data.tryAlternate!==undefined&&(!alternate||data.reviewProvider!==undefined||data.backupProvider!==undefined||data.fallbackProvider!==undefined||data.allowRpliceReview===true))
   return reply({error:"Choose a configured alternative without a separate peer review."},400);
@@ -113,7 +122,7 @@ export async function POST(req:Request){
   const found=await retrievePublicSources(question,plan,capacity.depth);sources=found.sources;candidates=found.candidates;sourceAudit=found.sourceAudit;
   retrieval=found.retrieval;sourceProvider=found.sourceProvider;attempted.push(...found.queries);providerErrors.push(...found.providerErrors);
  }
- const shared={...base,requestId:data.requestId,sources,sourceAudit,retrieval,sourceProvider,scholarlyQueries:plan.route==='SCHOLARLY'?attempted:[],sourceQueries:attempted,providerErrors,
+ const shared={...base,sourcePassages:supportingPassages(question,sources),requestId:data.requestId,sources,sourceAudit,retrieval,sourceProvider,scholarlyQueries:plan.route==='SCHOLARLY'?attempted:[],sourceQueries:attempted,providerErrors,
   capacity:{...capacity,sourceCount:sources.length,evidenceScope:plan.route==='SCHOLARLY'?"RETRIEVED_ABSTRACTS_ONLY":"RETRIEVED_PUBLIC_RECORD_EXCERPTS_ONLY",truncatedAbstracts:sources.filter(source=>source.abstractTruncated).map(source=>source.id)},
   citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
   modelProvenance:{models:[],verifiedProviderCount:0,independentSystemsVerified:false}};
@@ -122,11 +131,11 @@ export async function POST(req:Request){
  let eligibility:ModelPreflight={ok:false,reason:"NOT_CONFIGURED"};
  let usePeer=Boolean(selected),primaryBlock:string|null=null;
  if(!usePeer){
-  eligibility=await preflightApprovedModel(process.env,alternate);
+  eligibility=await preflightApprovedModel(process.env,selectedModel);
   if(!eligibility.ok){
    usePeer=Boolean(backup)&&peerReviewPermitted(data.allowRpliceReview,eligibility.reason,process.env.DIS_PUBLIC_RESEARCH_TOKEN,backup);
    if(usePeer)primaryBlock=eligibility.reason;
-   else return reply({...shared,...(canOfferNext()&&['model_unavailable','ZERO_PRICE_NOT_VERIFIED','CONTEXT_LIMIT_UNVERIFIED'].includes(eligibility.reason)?{alternateAvailable:true,nextChoice}:{}),state:eligibility.reason==="NOT_CONFIGURED"?"MODEL_NOT_CONFIGURED":"MODEL_UNAVAILABLE",notice:"The explicitly configured AI route is unavailable ("+eligibility.reason+"). The retrieved references remain available. No model was called."});
+   else return reply({...shared,...(canOfferNext()&&['PROVIDER_COOLDOWN','model_unavailable','ZERO_PRICE_NOT_VERIFIED','CONTEXT_LIMIT_UNVERIFIED'].includes(eligibility.reason)?{alternateAvailable:true,nextChoice}:{}),state:eligibility.reason==="NOT_CONFIGURED"?"MODEL_NOT_CONFIGURED":"MODEL_UNAVAILABLE",notice:eligibility.reason==="PROVIDER_COOLDOWN"?"The model is temporarily paused after a provider error. Check the source passages below. Nothing was sent to a model.":"The explicitly configured AI route is unavailable ("+eligibility.reason+"). The retrieved references remain available. No model was called."});
   }
  }
  if(usePeer&&candidates.some(source=>source.kind!=='SCHOLARLY_ABSTRACT'))return reply({...shared,state:"PEER_SOURCE_SCOPE_UNAVAILABLE",notice:"The configured primary is unavailable and the selected backup's reviewed RPLICE contract accepts scholarly abstracts only. Official records and directory leads were not transferred; no model request or quota reservation was made."},422);

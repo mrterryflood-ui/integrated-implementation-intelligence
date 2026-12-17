@@ -12,7 +12,7 @@ const examples=[
  ['I am pregnant with blurred vision','Tengo visión borrosa y estoy embarazada','[role=alert]'],
  ['My daughter is unconscious','Mi hija está inconsciente y no sé qué hacer.','a[href="tel:911"]'],
  ['I am homeless tonight','Mis hijos y yo no tenemos dónde dormir esta noche.','a[href="tel:211"]'],
- ['I was discriminated against applying for HUD housing in Austin, TX','Me discriminaron al solicitar vivienda HUD en Austin, Texas','a[href="tel:15129743251"]'],
+ ['I was discriminated against applying for HUD housing in Austin, TX','Me discriminaron al solicitar vivienda HUD en Austin, Texas','a[href="tel:+15129743251"]'],
  ['I have chest pain','Me duele el pecho','a[href="tel:911"]'],
  ['I have blood in my urine','Tengo sangre en la orina','[role=alert]'],
  ['My partner hits me','Mi esposo me pega','a[href="tel:18007997233"]']
@@ -71,7 +71,7 @@ try{
     }
     assert(await dialog.locator(selector).first().isVisible(),en);
     assert(await dialog.evaluate(d=>d.contains(document.activeElement)&&d.scrollWidth<=d.clientWidth+1),en);
-    if(selector.includes('18006699777'))assert.equal(await dialog.locator('a[href="tel:15129743251"]').count(),0);
+    if(selector.includes('18006699777'))assert.equal(await dialog.locator('a[href="tel:+15129743251"]').count(),0);
     if(en.includes('SNAP')){
      const plan=dialog.getByTestId('service-plan');
      const status=plan.getByRole('status');
