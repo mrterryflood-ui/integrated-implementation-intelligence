@@ -53,7 +53,7 @@ const nativeNavigationFixture={name:'native-fixture-next-navigation',setup(build
     : `export function usePathname(){return window.location.pathname;}export function useRouter(){return {push(href){window.location.assign(href);}};}`}));
 }};
 const bundled=await build({
-  stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import Search from './app/persistent-search';import{PanoramaSession}from'./app/panorama-session';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(<PanoramaSession><Search/><Terminal subject={session.subject} displayName={session.displayName}/></PanoramaSession>);`,resolveDir:appRoot,loader:'tsx'},
+  stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import Terminal from './app/planning/terminal';import Search from './app/persistent-search';import{PanoramaSession}from'./app/panorama-session';const session=JSON.parse(document.getElementById('fixture-session').textContent);createRoot(document.getElementById('root')).render(<PanoramaSession><Search signedIn={Boolean(session.subject)}/><Terminal subject={session.subject} displayName={session.displayName}/></PanoramaSession>);`,resolveDir:appRoot,loader:'tsx'},
   bundle:true,write:false,outfile:'fixture.js',platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},
   plugins:[nativeNavigationFixture],
 });

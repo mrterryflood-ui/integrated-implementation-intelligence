@@ -142,3 +142,12 @@
  form.dis-persistent-search .persistent-shortcut{font-size:.76rem;text-align:center;min-height:26px;display:flex;align-items:center;justify-content:center}
  form.dis-persistent-search .persistent-privacy{display:none}
 }
+
+.dis-persistent-search .public-browse{display:inline-flex;align-items:center;justify-content:center;color:#c4f7ea;text-decoration:underline;min-height:40px}
+.dis-persistent-search [role=alert]{grid-column:1/-1;white-space:normal;color:#ffdf9b;padding:5px;font-size:.94rem}
+#account-entry{scroll-margin-top:130px}
+@media(max-width:740px){
+ form.dis-persistent-search a.public-browse{display:flex!important;justify-content:flex-start}
+ form.dis-persistent-search:has(.public-browse) a.persistent-shortcut{display:none}
+ #account-entry{scroll-margin-top:12px}
+}

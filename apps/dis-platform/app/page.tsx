@@ -1,3 +1,4 @@
+import VisitorStory from "./visitor-story";
 import PerspectiveStudio from "./perspective-studio";
 import ConsultationStudio from "./consultation-studio";
 import Link from "next/link";
@@ -24,12 +25,23 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
  const privateReady=!identityBlocked&&Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith("pk_live_")&&process.env.CLERK_SECRET_KEY?.startsWith("sk_live_"));
  const {userId}=identityBlocked?{userId:null}:await auth();
  return <div className="dis-home">
- <header className="site-nav">
- <Link prefetch={false} href="/" className="brand"><span className="brand-mark">P</span><span>PANORAMA WRAPAROUND</span></Link>
- <nav aria-label="Main navigation"><Link prefetch={false} href="/austin">Austin</Link><Link prefetch={false} href="/san-antonio">San Antonio</Link><Link prefetch={false} href="/dashboard">My dashboard</Link><a href="#wraparound">How Wraparound works</a><Link prefetch={false} href="/integrations">Connected tools</Link><Link prefetch={false} href="/privacy">Privacy</Link></nav>
- <div className="nav-actions">{identityBlocked?<Link prefetch={false} href="/tour#available" className="nav-sign" title={RELEASE_NOTICE}>Explore what’s available</Link>:userId?<><Link prefetch={false} href="/workspace">My knowledge</Link><UserButton/></>:<SignInButton mode="modal"><button className="nav-sign">Sign in</button></SignInButton>}</div>
- </header>
- <main id="main-content" tabIndex={-1}><section className="panorama-landing" aria-labelledby="nationwide-title"><div className="panorama-landing-copy"><p>Panorama Wraparound</p><h1 id="nationwide-title">Connect the person, the community and the systems that serve them.</h1><p>Find help, understand what is happening in your city, or coordinate work across organizations.</p><div className="landing-actions"><Link href="/austin">Experience Austin →</Link><Link href="/get-help">Find help</Link><Link href="/planning">Onboard an organization</Link></div></div><figure><img src="/panorama/austin-skyline.webp" width="1280" height="853" alt="Actual Austin skyline and Lady Bird Lake"/><figcaption>Featured community: Austin, Texas · <a href="https://commons.wikimedia.org/wiki/File:Skyline_of_Austin,_Texas.jpg" rel="noreferrer" target="_blank">Quintin Soloviev</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer" target="_blank">CC BY 4.0</a> · resized</figcaption></figure></section><section className="panorama-welcome" aria-label="Explore other options"><details open><summary>More ways to explore</summary><FrontDoors/><PerspectiveEntry/><CivicBrief/></details></section>{identityBlocked&&<p role="status" className="pw-status-note" style={{fontSize:14,textAlign:"center",margin:0,padding:"10px 16px",background:"#111723",color:"#C9D2E0"}}>Public preview: channels, research search and demos work now. Private accounts open once production sign-in is verified.</p>}<section className="home-connected-paths" aria-label="Featured community"><Link prefetch={false} href="/austin"><strong>Featured community · Austin, Texas</strong><span>Explore your priorities, official community data and connected pathways.</span><small>Experience Austin Panorama →</small></Link><Link prefetch={false} href="/san-antonio"><strong>San Antonio, Texas</strong><span>Try a move-in request, explore care and review local priorities.</span><small>Explore San Antonio Panorama →</small></Link></section><PanoramaHome privateReady={privateReady} syncEnabled={privateReady&&Boolean(userId)} signedIn={Boolean(userId)}/>
+ 
+ <main id="main-content" tabIndex={-1}><VisitorStory/>
+ <nav id="choose-role" aria-label="Public paths by role">
+  <h2>What would you like to do?</h2>
+  <p>Pick a starting point or <a style={{textDecoration:"underline"}} href="#panorama-stories">compare 28 perspectives across three household stories</a>. You can also describe your own role.</p>
+  <div>
+   <a href="/get-help">Family or individual <span>Make a support plan</span></a>
+   <a href="/get-help#navigator-heading">Navigator <span>Help someone weigh options</span></a>
+   <a href="/city">City team <span>Compare neighborhoods</span></a>
+   <a href="/?focus=clinical-health-systems#consult">Health professional <span>Explore a care barrier</span></a>
+   <a href="/?focus=enterprise-leadership#consult">Business or nonprofit <span>Work through a decision</span></a>
+   <a href="/research-program">Researcher <span>Investigate a problem</span></a>
+   <a href="/?focus=policy-community#consult">Funder or policy team <span>Examine a community need</span></a>
+   <a href="#possibilities">Another field <span>Explore all topics</span></a>
+  </div>
+ </nav>
+ <section className="panorama-welcome" aria-label="Explore other options"><details open><summary>More ways to explore</summary><FrontDoors/><PerspectiveEntry/><CivicBrief/></details></section>{identityBlocked&&<p role="status" className="pw-status-note" style={{fontSize:14,textAlign:"center",margin:0,padding:"10px 16px",background:"#111723",color:"#C9D2E0"}}>Public preview: channels, research search and demos work now. Private accounts open once production sign-in is verified.</p>}<section className="home-connected-paths" aria-label="Featured community"><Link prefetch={false} href="/austin"><strong>Featured community · Austin, Texas</strong><span>Explore your priorities, official community data and connected pathways.</span><small>Experience Austin Panorama →</small></Link><Link prefetch={false} href="/san-antonio"><strong>San Antonio, Texas</strong><span>Try a move-in request, explore care and review local priorities.</span><small>Explore San Antonio Panorama →</small></Link></section><PanoramaHome privateReady={privateReady} syncEnabled={privateReady&&Boolean(userId)} signedIn={Boolean(userId)}/>
 
  <section className="home-connected-paths" aria-label="Connected ways to take part">
   <Link prefetch={false} href="/coverage"><strong>Make a family coverage decision</strong><span>Compare official routes and prepare a next step.</span><small>Explore coverage support →</small></Link>
@@ -47,6 +59,11 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
  <PerspectiveStudio privateReady={privateReady}/><ConsultationStudio privateReady={privateReady}/><CouncilLab publicInquiry={publicInquiryConfiguration()} privateReady={privateReady} authenticated={Boolean(userId)}/>
  </WorkbenchDrawer>
 </main>
+ <header className="site-nav">
+ <Link prefetch={false} href="/" className="brand"><span className="brand-mark">P</span><span>PANORAMA WRAPAROUND</span></Link>
+ <nav aria-label="Main navigation"><Link prefetch={false} href="/austin">Austin</Link><Link prefetch={false} href="/san-antonio">San Antonio</Link><Link prefetch={false} href="/dashboard">My dashboard</Link><a href="#wraparound">How Wraparound works</a><Link prefetch={false} href="/integrations">Connected tools</Link><Link prefetch={false} href="/privacy">Privacy</Link></nav>
+ <div className="nav-actions">{identityBlocked?<Link prefetch={false} href="/tour#available" className="nav-sign" title={RELEASE_NOTICE}>Explore what’s available</Link>:userId?<><Link prefetch={false} href="/workspace">My knowledge</Link><UserButton/></>:<SignInButton mode="modal"><button className="nav-sign">Sign in</button></SignInButton>}</div>
+ </header>
  <footer className="site-footer"><strong>Panorama Wraparound · powered by DIS (Dynamic Intelligence) · Integrated Services &amp; Solutions LLC</strong><p>One picture of a person’s whole situation. One accountable plan.</p><small>Historical and contemporary names identify educational reasoning lenses inspired by documented work. No endorsement, affiliation, exact personal simulation, or real-person consultation is implied. AI-generated deliberation remains preliminary until evidence and outcomes are independently verified.</small></footer>
  </div>
 }

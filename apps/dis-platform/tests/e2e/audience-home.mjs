@@ -17,6 +17,17 @@ try{
  for(const viewport of [{width:1365,height:950},{width:390,height:844}]){
   const page=await browser.newPage({viewport}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   const response=await page.goto(base,{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);
+  await page.locator('#perspectives[data-hydrated="true"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('select.persistent-mode').count(),0);
+  await page.locator('.persistent-ask').click();
+  await page.locator('.dis-persistent-search [role=alert]').waitFor();
+  await page.locator('.visitor-story button').filter({hasText:'25 min'}).click();
+  assert.match(await page.locator('.visitor-story [role=status]').innerText(),/5:25.*5 minutes to spare/);
+  await page.locator('.landing-actions a[href="#choose-role"]').click();
+  assert.equal(await page.locator('#choose-role > div a').count(),8);
+  assert.equal(await page.locator('#choose-role a[href^="/planning"]').count(),0);
+  await page.locator('#choose-role a[href="#panorama-stories"]').click();
+  assert.equal(await page.getByTestId('panorama-perspective-picker').locator('option').count(),28);
   await page.locator('#start').scrollIntoViewIfNeeded();const cards=page.locator('.audience-card');assert.equal(await cards.count(),8);
   for(const card of await cards.all())assert.match(await card.getAttribute('href'),/^\//,'each audience has a native destination');
   const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(dimensions.document<=dimensions.width+1,'no horizontal page overflow');
