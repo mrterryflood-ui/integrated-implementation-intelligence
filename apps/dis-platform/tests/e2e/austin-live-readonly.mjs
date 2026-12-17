@@ -29,7 +29,13 @@ for(const [engine,label,profile] of profiles){
   const response=await faults.navigate(base+'/austin',{waitUntil:'domcontentloaded',timeout:40000});
   assert.equal(response?.status(),200);
   assert.match(await page.title(),/Austin/i);
-  await page.getByRole('heading',{name:'One Austin. Connected support.'}).waitFor();
+  // This monitor tests the currently serving release, including the pre-cutover
+  // release when run on a pull request. Exact release acceptance requires a
+  // separately bound deployment receipt and the expected new heading.
+  const expectedHeading=process.env.DIS_AUSTIN_EXPECTED_HEADLINE;
+  const heading=page.getByRole('heading',{level:1,name:expectedHeading||/^(Every part of a life is connected\.|One Austin\. Connected support\.)$/});
+  await heading.waitFor();
+  steps.push('Observed production heading: '+await heading.innerText());
   await page.waitForFunction(()=>{const img=document.querySelector('.austin-hero-photo img');return img?.complete&&img?.naturalWidth>0;});
   steps.push('live document and hero image');
   await page.getByRole('button',{name:/Follow Maya.s story/}).click();
