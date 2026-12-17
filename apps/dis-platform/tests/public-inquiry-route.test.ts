@@ -76,6 +76,14 @@ test('registered public inference separates callers, preserves depth and refuses
    for(const [patch,status] of [[{allowExternalResearch:false},403],[{prompt:'Patient MRN: A219303 treatment question'},400],[{requestId:'invalid'},400],[{depth:'Quick',prompt:'a'.repeat(1001)},400]] as Array<[Record<string,unknown>,number]>)assert.equal((await post(patch)).status,status);
    assert.equal((await post({},newCookie(),'https://foreign.test')).status,403);assert.equal(gets+posts+catalogs,0);assert.equal(authCalls,0);
   });
+  await t.test('HUD denial returns official contacts without sending the question to research',async()=>{
+   const before=gets+posts+catalogs;
+   const prompt='I applied for HUD assisted housing and feel like I was discriminated against and didn’t get it. What can I do?';
+   const body=await (await post({prompt,allowExternalResearch:false})).json();
+   assert.equal(body.state,'REVIEWED_GENERAL_GUIDANCE');
+   assert.equal(body.guidance.sources[0].url,"https://www.hud.gov/reporthousingdiscrimination");
+   assert.equal(gets+posts+catalogs,before);
+  });
   await t.test('general grant-process question receives reviewed official guidance without external consent or egress',async()=>{
    const before=gets+posts+catalogs;
    const prompt='How could a small organization find, win, and sustainably deliver more competitive grant opportunities?';

@@ -1,7 +1,8 @@
 'use client';
+import {fairHousing} from '../lib/fair-housing';
 import {shelterQuestion} from '../lib/shelter-question';
 import {routeFirstContact} from '../lib/panorama-first-contact';
-function localAnswer(q:string){const route=routeFirstContact(q);return shelterQuestion(q)||route.safety!=='routine'||!!route.need||!!communityClues(q);}
+function localAnswer(q:string){const route=routeFirstContact(q);return !!fairHousing(q)||shelterQuestion(q)||route.safety!=='routine'||!!route.need||!!communityClues(q);}
 import EvidenceDesk from './evidence-desk';
 import {communityClues} from '../lib/community-clues';
 import Link from 'next/link';
