@@ -7,11 +7,11 @@ const sources=[
  {title:"Austin • Civil Rights",url:"https://www.austintexas.gov/housing/tenant-stabilization-and-renters-rights",checkedOn:"2026-12-17"}
 ];
 export function fairHousing(q:string){
- const s=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- if(!/\b(hud|housing|section\s*8|voucher|landlord|rental|apartment|vivienda|alquiler|seccion 8|apartamento|arrendador)\b/.test(s))return null;
- if(!/\b(discrimin\w*|unfair\w*|treated (?:(?:me|us|them) )?differently|bias(?:ed)?|fair housing complaint|because (?:of )?(?:my |our )?(?:race|color|religion|disability|national origin|children|kids|family|sex|pregnancy)|por mi (?:raza|discapacidad)|trato desigual|injust\w*)\b/.test(s)
+ const s=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'");
+ if(!/\b(hud|housing|section\s*8|housing voucher|landlord|rental|apartment|vivienda|alquiler|seccion 8|apartamento|arrendador)\b/.test(s))return null;
+ if(!/\b(discrimin\w*|unfair\w*|treated (?:(?:me|us|them) )?differently|bias(?:ed)?|fair housing complaint|because (?:of )?(?:my |our )?(?:race|color|religion|disability|national origin|children|kids|family|sex|pregnancy)|because (?:i(?:'m| am)|we(?:'re| are)|i have|we have) (?:black|hispanic|latino|asian|disabled|pregnant|kids|children|a disability)|por mi (?:raza|discapacidad)|trato desigual|injust\w*)\b/.test(s)
    && !(/\b(hud|section\s*8|public housing|subsidized housing|housing voucher|vivienda publica|seccion 8)\b/.test(s)&&/denied|turned (?:me |us )?down|rejected|didn['’]?t get|negad|negaron|rechaz/.test(s)))return null;
- if(/\b(systematic review|literature review|peer.reviewed|statistics|prevalence|research papers)\b/.test(s))return null;
+ if(/\b(research on|studies of|systematic review|literature review|peer.reviewed|statistics|prevalence|research papers)\b/.test(s))return null;
  if(!['routine','social-crisis'].includes(routeFirstContact(q).safety))return null;
  const es=/\b(vivienda|alquiler|seccion|apartamento|arrendador|negaron|discriminaron|discriminacion)\b/.test(s);
  const t=(en:string,spanish:string)=>es?spanish:en;

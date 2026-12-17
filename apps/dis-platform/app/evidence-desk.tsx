@@ -1,4 +1,7 @@
 "use client";
+import ResidentHelp,{SafetyHelp} from './resident-help';
+import {serviceGuidance} from '../lib/service-guidance';
+import {urgentHelp} from '../lib/resident-safety';
 import FairHousingHelp from './fair-housing-help';
 import {fairHousing} from '../lib/fair-housing';
 import {shelterQuestion} from '../lib/shelter-question';
@@ -182,10 +185,14 @@ export default function EvidenceDesk({
   }
   const housing=fairHousing(topic);
   const shelter=shelterQuestion(topic);
-  if((housing||shelter)&&(!blocked||safe?.safety==="social-crisis")){
+  const services=serviceGuidance(topic);
+  const urgent=urgentHelp(topic);
+  const spanish=housing?.es||services?.es||/no responde|me duele|no puedo|me pega|sin hogar|refugio|sin techo/i.test(topic);
+  if(urgent||((housing||shelter||services)&&(!blocked||safe?.safety==="social-crisis"))){
     const dismiss=()=>{ref.current?.close();close()};
-    return <dialog className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
-      <div className="edesk-top"><strong>Panorama · {shelter?"Shelter":"Housing"}</strong><button type="button" onClick={dismiss}>{housing?.es?"Cerrar":"Close"}</button></div>
+    return <dialog lang={spanish?"es":"en"} className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
+      <div className="edesk-top"><strong>Panorama · {spanish?"Ayuda":"Help"}</strong><button type="button" onClick={dismiss}>{spanish?"Cerrar":"Close"}</button></div>
+      {urgent?<><h2 id="edesk-heading">{spanish?"Seguridad":"Safety first"}</h2><SafetyHelp question={topic}/></>:<>
       {shelter?<>
       <h2 id="edesk-heading">Need shelter tonight? / ¿Necesitas refugio?</h2>
       <p>Immediate danger / Peligro inmediato · <a href="tel:911">911</a></p>
@@ -193,8 +200,12 @@ export default function EvidenceDesk({
       <p><a href="/austin#housing-help" onClick={dismiss}>Austin and Travis County emergency shelter and ECHO housing help</a></p>
       <p>Ask if everyone can stay together and confirm space before traveling.</p>
       <p lang="es">Pregunta si todos pueden quedarse juntos y confirma el cupo antes de salir.</p>
-      </>:<h2 id="edesk-heading">{housing?.es?"Vivienda justa":"Fair housing help"}</h2>}
+      </>:<h2 id="edesk-heading">{housing?(spanish?"Vivienda justa":"Fair housing help"):(spanish?"Próximos pasos":"Your next steps")}</h2>}
+      {safe?.safety==='social-crisis'&&!shelter&&<p><a href="tel:211">{spanish?'Ayuda inmediata · 211':'Immediate support · 211'}</a></p>}
       <FairHousingHelp question={topic}/>
+      {safe?.need&&<NextStep key={topic} need={safe.need}/>}
+      <ResidentHelp question={topic}/>
+      </>}
     </dialog>
   }
   const query = chosen || topic.trim();

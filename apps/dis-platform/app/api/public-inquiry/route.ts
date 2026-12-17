@@ -1,3 +1,5 @@
+import {urgentHelp} from "../../../lib/resident-safety";
+import {serviceGuidance} from "../../../lib/service-guidance";
 import {fairHousing} from "../../../lib/fair-housing";
 import {auth} from "@clerk/nextjs/server";
 import {withOperatingContract} from '../../../lib/operating-contract';
@@ -43,6 +45,8 @@ export async function POST(req:Request){
  const checked=publicQuestion(data?.prompt,capacity.depth);
  if(!checked.ok)return reply({error:checked.message,code:checked.code},400);
  const question=checked.question;
+ const urgent=urgentHelp(question);
+ if(urgent)return reply({state:'SAFETY_FIRST',error:urgent.message,notice:urgent.message},422);
  let council;
  try{council=publicCouncilSelection(question,data);}catch(error){return reply({error:error instanceof Error?error.message:"Invalid Council selection"},400);}
  const {report:base,framing}=council;
@@ -52,7 +56,7 @@ export async function POST(req:Request){
  const canOfferNext=()=>!data.backupProvider&&!data.reviewProvider&&Boolean(alternatePublicModel(process.env,nextChoice));
  if(data.tryAlternate!==undefined&&(!alternate||data.reviewProvider!==undefined||data.backupProvider!==undefined||data.fallbackProvider!==undefined||data.allowRpliceReview===true))
   return reply({error:"Choose a configured alternative without a separate peer review."},400);
- const guidance=data?.reviewProvider===undefined&&data?.backupProvider===undefined&&data?.fallbackProvider===undefined&&data?.allowRpliceReview!==true?(fairHousing(checked.question)?.guidance??publicGrantGuidance(checked.question)):null;
+ const guidance=data?.reviewProvider===undefined&&data?.backupProvider===undefined&&data?.fallbackProvider===undefined&&data?.allowRpliceReview!==true?(fairHousing(checked.question)?.guidance??serviceGuidance(checked.question)?.guidance??publicGrantGuidance(checked.question)):null;
  const plan=publicSourcePlan(question);
  const noInference={sources:[],citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},modelProvenance:{models:[],verifiedProviderCount:0,independentSystemsVerified:false}};
  if(!guidance&&plan.route==='BLOCKED')return reply({...base,...noInference,code:"AUTHORITATIVE_SOURCE_REQUIRED",state:"AUTHORITATIVE_SOURCE_REQUIRED",notice:plan.notice,sourceAudit:plan.audit},422);

@@ -52,7 +52,7 @@ export function PanoramaSession({children}:{children:ReactNode}){
   const pending=pendingRef.current;if(!pending||pending.id!==id||!sameScope(pending.scope,scope)||!sameScope(scopeRef.current,scope))return null;
   clearProfessionalInquiry();return{question:pending.question,mode:pending.mode};
  },[clearProfessionalInquiry]);
- const reset=useCallback(()=>{setCommunityCity('austin');setPublicTract(null);setNavigationChoices([]);setQuestion('');setRoles([]);setPermissions(defaultOptionalPermissions());setProfessionalQuestion('');clearProfessionalInquiry();scopeRef.current=null;lastSubject.current=null;setScope(null);setResetVersion(v=>v+1);},[clearProfessionalInquiry]);
+ const reset=useCallback(()=>{try{sessionStorage.removeItem('dis:public-question')}catch{};setCommunityCity('austin');setPublicTract(null);setNavigationChoices([]);setQuestion('');setRoles([]);setPermissions(defaultOptionalPermissions());setProfessionalQuestion('');clearProfessionalInquiry();scopeRef.current=null;lastSubject.current=null;setScope(null);setResetVersion(v=>v+1);},[clearProfessionalInquiry]);
  return <Context.Provider value={{communityCity,setCommunityCity,publicTract,setPublicTract,navigationChoices,setNavigationChoices,question,setQuestion,roles,setRoles,permissions,setPermission:(key,value)=>setPermissions(p=>({...p,[key]:value})),reset,resetVersion,professionalQuestion,setProfessionalQuestion,professionalScope,pendingInquiry,setProfessionalScope,queueProfessionalInquiry,confirmProfessionalInquiry,takeProfessionalInquiry,clearProfessionalInquiry}}>{children}</Context.Provider>;
 }
 /** The standalone consultation editor can be used without a public-session handoff.

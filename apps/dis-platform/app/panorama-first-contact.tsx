@@ -1,4 +1,5 @@
 'use client';
+import ResidentHelp from './resident-help';
 import FairHousingHelp from './fair-housing-help';
 import {shelterQuestion} from '../lib/shelter-question';
 import NextStep from './next-step';
@@ -54,6 +55,7 @@ export default function PanoramaFirstContact(){
   {result&&<div className={'panorama-response '+(result.safety==='routine'?'':'panorama-safety')} tabIndex={-1} ref={response} aria-live="polite" aria-labelledby="response-heading">
    <span className="panorama-eyebrow">{result.safety==='routine'?'YOUR NEXT STEP':'SAFETY COMES FIRST'}</span><h3 id="response-heading" lang={clue?.question.startsWith('¿')||result.need?.es?'es':'en'}>{clue?.title??result.heading}</h3>
     {shelterQuestion(entry?.question||'')&&['routine','social-crisis'].includes(result.safety)&&<p><a href="tel:211">Call 211</a> · <a href="/shelter">U.S. shelter help / Refugios</a> · <a href="/austin#housing-help">Austin and Travis County shelter and ECHO</a></p>}
+    {['routine','social-crisis'].includes(result.safety)&&<ResidentHelp question={entry?.question||''}/>}
     <FairHousingHelp question={entry?.question||""}/>
     {clue?<section lang={clue.question.startsWith('¿')?'es':'en'}><p>{clue.explanation}</p><p>{clue.conflict}</p><strong>{clue.question}</strong>{clue.sources.map(s=><p key={s.href}><a href={s.href} rel="noreferrer" target="_blank">{s.label}</a></p>)}</section>:result.need?<NextStep key={question} need={result.need}/>:<p>{result.message}</p>}
    {result.safety!=='routine'?<>

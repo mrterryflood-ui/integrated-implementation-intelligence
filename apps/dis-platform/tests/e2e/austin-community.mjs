@@ -272,6 +272,28 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
       return route.fulfill({status:200,json:{items:[{title:'Synthetic rural research study',href:'https://www.nih.gov/test',date:'2026-12-11',source:'NIH News Releases'}],checkedAt:'2026-12-16T12:00:00Z',unavailable:['FDA MedWatch']}});
     });
     const bar=decisionPage.locator('#persistent-dis-question');
+    // A real failed-service question must not take a detour through research.
+    for(const [question,expected] of [
+      ['My SNAP was denied. Can I appeal?',/SNAP/],
+      ['The benefits office is not responding',/follow-up/],
+      ['Me negaron los cupones de comida, ¿cómo puedo apelar?',/SNAP/],
+      ['I have chest pain and need housing',/911/],
+      ['I applied for HUD housing and was discriminated against',/669-9777/]
+    ]){
+      await bar.fill(question);
+      await bar.press('Enter');
+      const help=decisionPage.locator('dialog.edesk[open]');
+      await help.waitFor();
+      assert.match(await help.innerText(),expected);
+      if(question.startsWith('The benefits'))assert.equal(await help.locator('a[href="tel:911"]').count(),0);
+      if(question.startsWith('Me negaron'))assert.equal(await help.getAttribute('lang'),'es');
+      if(question.startsWith('My SNAP')){
+        await help.locator('[data-testid="service-plan"] select').selectOption('blocked');
+        assert.match(await help.innerText(),/accessible alternative/);
+      }
+      await help.getByRole('button',{name:/^(Close|Cerrar)$/}).click();
+      await help.waitFor({state:'detached'});
+    }
     await bar.fill('I get off at 5. It takes 45 minutes. My daughter has to be picked up by 5:30.');
     await bar.press('Enter');
     const guide=decisionPage.locator('dialog.edesk');
