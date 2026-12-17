@@ -61,6 +61,12 @@ export function buildingsSceneLink(center:[number,number]){
   const params=new URLSearchParams({webscene:AUSTIN_BUILDINGS_SCENE,viewpoint:`cam:${lon.toFixed(5)},${lat.toFixed(5)},2200;0,0`});
   return 'https://www.arcgis.com/home/webscene/viewer.html?'+params.toString();
 }
+/** Public area only; never pass a device location or a private journey address. */
+export function buildingsSceneEmbedLink(center:[number,number]){
+  const [lat,lon]=center;
+  const params=new URLSearchParams({webscene:AUSTIN_BUILDINGS_SCENE,ui:'min',viewpoint:`cam:${lon.toFixed(5)},${(lat-.010).toFixed(5)},1000;0,55`});
+  return 'https://www.arcgis.com/home/webscene/viewer.html?'+params.toString();
+}
 export const AUSTIN_LEMI_SOURCE_NOTES='https://data.austintexas.gov/api/views/q7j6-qjnj/files/c81e359f-5c3a-4259-b44d-c44c649ebfac?download=1';
 export function incomePovertyAssociation(tracts:Tract[]){
   const points=tracts.flatMap(t=>{const x=metricValue(t,'med_hh_income'),y=metricValue(t,'poverty_pct');return x===null||y===null?[]:[{id:t.geoid,name:t.name,x,y}];});
