@@ -84,7 +84,7 @@ jobs:
               scope = {'policy': 'OBSERVER_CORRECTION_REQUIRES_LIVE_MONITOR_PASS',
                        'baseRevision': base, 'changedPaths': sorted(changed)}
           elif ref == title_ref:
-              base = '8f92dae20d5e38de7ec8c88ed1c969cb3630c9f1'
+              base = '223db4fc518e56a6bfd6364889e4a5e7101d3853'
               allowed = {
                   '.github/workflows/source-evidence-attestation.yml',
                   'apps/dis-platform/app/journey-navigation.tsx',
