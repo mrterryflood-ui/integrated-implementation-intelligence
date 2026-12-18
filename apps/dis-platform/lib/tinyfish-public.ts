@@ -4,6 +4,7 @@ import states from './pha-states.json';
 import {topics} from './resource-topics';
 import {NetworkBudget} from './ecosystem/transport';
 import {providerEvent} from './provider-telemetry';
+import {referenceTitle} from './research-fallback';
 import type {PublicSourceCandidate} from './public-inquiry-sources';
 
 type District={state:string[];cities:Record<string,string[]>};
@@ -49,7 +50,7 @@ function passage(text:string,query:string,service:boolean){
  return text.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim())
  .filter(s=>s.length>=40&&s.length<=400&&!/[<>\[\]{}]|https?:|www\.|@|\d[ .()-]*\d[ .()-]*\d[ .()-]*\d[ .()-]*\d[ .()-]*\d[ .()-]*\d/i.test(s))
  .filter(s=>!/^(?:#|[-*] |[|])/.test(s)&&s.split(/\s+/).length>=8&&/[.!?]$/.test(s))
- .filter(s=>relevance(s,query)&&(!service||contact.test(s)))
+ .filter(s=>!referenceTitle(s)&&relevance(s,query)&&(!service||contact.test(s)))
  .sort((a,b)=>relevance(b,query)-relevance(a,query))[0];
 }
 // Shared conservative local burst limits. A provider rate limit ends the request.

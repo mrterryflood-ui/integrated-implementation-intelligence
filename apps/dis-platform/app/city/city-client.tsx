@@ -1,4 +1,5 @@
 'use client';
+import CityTrends from './city-trends';
 import Link from 'next/link';
 import FrontDoors from '../front-doors';
 import PlaceMap from './place-map';
@@ -45,6 +46,7 @@ export default function CityClient({identityEnabled}:{identityEnabled:boolean}){
   <div className="panel" id="compare-cities"><CityComparison/></div>
   {austin&&<><section id="city-requests" aria-labelledby="city-requests-title"><span className="city-kicker">Municipal reporting · citywide</span><h2 id="city-requests-title">What residents are telling the city</h2>
   <p>All Austin 311 requests in the selected creation window. ZIP codes and council districts come from the City’s request records. These totals cover the city regardless of the selected tract.</p>
+  <CityTrends/>
   <div className="tabs" role="group" aria-label="Time window">
    {([7,30,90] as const).map(d=><button key={d} type="button" aria-pressed={days===d} onClick={()=>setDays(d)}>Last {d} days</button>)}
   </div>

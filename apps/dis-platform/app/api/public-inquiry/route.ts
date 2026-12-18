@@ -17,7 +17,7 @@ import {publicQuestion,publicSourceLeads,publicResearchQueries,publicInquiryCapa
 import {publicGrantGuidance} from "../../../lib/public-grant-guidance";
 import {publicQuotaSecret,publicQuotaPolicy,publicCaller,publicRequestId,publicRequestHash,inPublicQuotaTransaction,reservePublicInquiry,markPublicInquiryDispatched,settlePublicInquiry,type QuotaOutcome,type QuotaReservation} from "../../../lib/public-inquiry-quota";
 import {paidDailyMicroUsd} from "../../../lib/paid-public-routes";
-import {widerSources} from '../../../lib/deep-sources';
+import {widerSources,subjectOnly,onSubject} from '../../../lib/deep-sources';
 import {singleResearchDoi} from "../../../lib/research-doi";
 import {publicBiomedicalEvidence,publicBiomedicalTopic} from "../../../lib/public-biomedical-evidence";
 import {allowedPublicReviews} from "../../../lib/public-review-providers";
@@ -122,17 +122,17 @@ export async function POST(req:Request){
  const attempted:string[]=[],providerErrors:string[]=[];
  if(plan.route==='SCHOLARLY'){
   const namedBiomedicalWork=singleResearchDoi(question)&&publicBiomedicalTopic(question);
-  const webQuery=publicSourceTopicTerms(question).slice(0,8).join(' ').slice(0,140);
+  const webQuery=publicSourceTopicTerms(liveSearch?subjectOnly(question):question).slice(0,8).join(' ').slice(0,140);
   const web=(data.freeWeb===true||liveSearch)&&unpinned&&!pilot&&!namedBiomedicalWork&&webQuery&&process.env.DIS_TINYSEARCH_ENABLED==='true'
     ?researchLookup(webQuery).catch(()=>({state:'UNAVAILABLE' as const,records:[],pagesUnread:false})):null;
   const wider=deepResearch||webOnly?widerSources(question):null;
-  const queries=namedBiomedicalWork||webOnly?[]:publicResearchQueries(question),rawCandidates:PublicSourceCandidate[]=[];
+  const queries=namedBiomedicalWork||webOnly?[]:liveSearch?publicResearchQueries(subjectOnly(question)):publicResearchQueries(question),rawCandidates:PublicSourceCandidate[]=[];
   if(!namedBiomedicalWork&&appointmentReminderInquiry(question)&&!webOnly)queries.unshift('appointment reminders attendance missed appointments randomized trial');
   for(const query of queries){
    const findings=await research(query);attempted.push(query);retrieval=findings.status;
    if(findings.error)providerErrors.push(findings.error.slice(0,90));
    sourceAudit.searchedScopes.push({provider:"OpenAlex",query,scope:"Scholarly metadata and available abstracts, not full-text or official-source verification",status:findings.status==='UNAVAILABLE'?'UNAVAILABLE':findings.sources.length?'RETURNED':'NO_RESULTS'});
-   rawCandidates.push(...scholarlyCandidates(findings.sources));
+   const found=scholarlyCandidates(findings.sources);rawCandidates.push(...(liveSearch?onSubject(question,found):found));
    const admitted=admitPublicSources(question,rawCandidates,capacity.depth,sourceAudit);sources=admitted.sources;candidates=admitted.candidates;sourceAudit=admitted.sourceAudit;
    if(sources.length>=capacity.maxSources||(sources.length&&["Quick","Standard"].includes(capacity.depth)))break;
   }
@@ -164,7 +164,7 @@ export async function POST(req:Request){
    if(found.candidates.length){
     // Government pages, connected records and official notices first; research papers fill the remaining places.
     const papers=rawCandidates.filter(c=>c.kind==='SCHOLARLY_ABSTRACT'),pages=rawCandidates.filter(c=>c.kind!=='SCHOLARLY_ABSTRACT');
-    const order=[...pages,...found.candidates.filter(c=>c.kind!=='SCHOLARLY_ABSTRACT'),...papers.slice(0,4),...found.candidates.filter(c=>c.kind==='SCHOLARLY_ABSTRACT'),...papers.slice(4)];
+    const order=onSubject(question,[...pages,...found.candidates.filter(c=>c.kind!=='SCHOLARLY_ABSTRACT'),...papers.slice(0,4),...found.candidates.filter(c=>c.kind==='SCHOLARLY_ABSTRACT'),...papers.slice(4)]);
     const admitted=admitPublicSources(question,order,capacity.depth,sourceAudit);
     sources=admitted.sources;candidates=admitted.candidates;sourceAudit=admitted.sourceAudit;
     if(candidates.some(c=>c.kind!=='SCHOLARLY_ABSTRACT')){retrieval='PUBLIC_PASSAGES';sourceProvider='Several public sources';}

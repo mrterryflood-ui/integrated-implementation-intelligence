@@ -62,3 +62,15 @@ export async function widerSources(question:string,limitMs=14000):Promise<WiderS
  }));
  return {candidates:results.flatMap(result=>result.candidates),scopes:results.flatMap(result=>result.scopes)};
 }
+const places=/(?:\b(?:in|near|around|for)\s+)?(?:\b(?:east|west|north|south|central)\s+)?\b(?:austin|san antonio|travis county|bexar county|texas|tx)\b,?/gi;
+/** Papers are matched on the subject. A served place steers local records instead of pulling in any paper about Texas. */
+export function subjectOnly(question:string):string{
+ const subject=question.replace(places,' ').replace(/\s+/g,' ').trim();
+ return publicSourceTopicTerms(subject).length>=3?subject:question;
+}
+export function onSubject(question:string,candidates:PublicSourceCandidate[]):PublicSourceCandidate[]{
+ const terms=publicSourceTopicTerms(subjectOnly(question)),needed=Math.max(2,Math.ceil(terms.length*0.5));
+ if(terms.length<3)return candidates;
+ const fits=candidates.filter(source=>{if(source.kind!=='SCHOLARLY_ABSTRACT')return true;const text=(source.title+' '+source.passages.join(' ')).toLowerCase();return terms.filter(term=>text.includes(term)).length>=needed;});
+ return fits.length?fits:candidates;
+}

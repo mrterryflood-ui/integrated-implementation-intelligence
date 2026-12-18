@@ -5,6 +5,7 @@ import {usePanoramaSession} from '../panorama-session';
 import {PUBLIC_QUESTION_KEY} from '../persistent-search';
 import {supportingPassages} from '../../lib/research-fallback';
 import {isPublicClaimAudit,type PublicClaim,type PublicClaimAudit} from '../../lib/public-inquiry-claim-audit';
+import {PRIVACY_PROMISE,safetyPlanOpen} from '../../lib/safe-context';
 import {readSearch,safeScopes,safeSources,SEARCH_CONSENT,SEARCH_EVENT,SEARCH_KEY,type SearchRequest,type SearchScope,type SearchSource} from '../../lib/search-handoff';
 type Guidance={answer:string;scope:string;steps:{title:string;description:string}[];sources:{title:string;url:string}[]};
 type Result={kind:'answer'|'guidance'|'sources'|'none'|'urgent';notice:string;audit?:PublicClaimAudit;guidance?:Guidance;sources:SearchSource[];scopes:SearchScope[];model?:string;limited?:boolean};
@@ -63,7 +64,7 @@ export default function SearchResults(){
   <p className="search-mode">{request.deep?'Deep research':'Quick answer'}</p>
   <h1 ref={heading} tabIndex={-1}>{request.question}</h1>
   {asking&&<section className="search-consent" aria-labelledby="search-consent-title"><h2 id="search-consent-title">Before the first search</h2>
-   <p>Panorama will send this question to public search services and an AI company, which may keep it under their own rules. Leave out names, addresses and medical or account numbers.</p>
+   <p>Panorama will send this question to public search services and an AI company, which may keep it under their own rules. Leave out names, addresses and medical or account numbers. {PRIVACY_PROMISE}</p>
    <button type="button" className="search-primary" onClick={()=>{try{sessionStorage.setItem(SEARCH_CONSENT,'yes');}catch{/* Ask again next time. */}void run(request);}}>Agree and search</button>
    <p><small>You will not be asked again in this tab.</small></p></section>}
   {seconds!==null&&<div className="search-progress" role="status"><strong>{request.deep?'Reading research, government pages and connected sites':'Searching and reading sources'}</strong><span>{request.deep?'This can take a minute or two.':'This usually takes under a minute.'}</span><span aria-hidden="true">{seconds} s</span></div>}
@@ -87,9 +88,10 @@ export default function SearchResults(){
      <label htmlFor="search-reply"><strong>{asks?asks.text:'What would make this fit your situation better?'}</strong></label>
      <input id="search-reply" value={reply} maxLength={400} onChange={event=>setReply(event.target.value)} placeholder="Add what matters, without names"/>
      <button type="submit" className="search-primary">Update the answer</button><small>You choose what to add. Sending starts a new search with it.</small></form>}
+   {result.kind!=='urgent'&&safetyPlanOpen()&&<aside className="search-consent"><p><strong>You also started a plan for a safe place to stay.</strong> Do you need clothing, food, a warming center or anything else tonight?</p><p><Link href="/shelter">Go back to my options</Link> · <a href="tel:211">Call 211</a></p></aside>}
    {result.kind!=='urgent'&&<section aria-labelledby="search-next"><h2 id="search-next">Next</h2><div className="search-next">
     {!request.deep&&<button type="button" onClick={()=>void run({...request,deep:true})}>Research this deeper</button>}
-    <Link href="/council" onClick={council}>Ask several perspectives</Link><Link href="/get-help">Find local help</Link><Link href="/planning">Make a plan</Link>{/\baustin\b/i.test(request.question)&&<Link href="/austin">Austin resources</Link>}</div></section>}
+    <Link href="/council" onClick={council}>Ask several perspectives</Link><Link href="/get-help">Find local help</Link><Link href="/planning">Make a plan</Link>{/\b(?:311|3-1-1|crime|reported|requests?)\b/i.test(request.question)&&/\baustin\b/i.test(request.question)&&<Link href="/city?community=austin#city-requests">See Austin 3-1-1 reports</Link>}{/\baustin\b/i.test(request.question)&&<Link href="/austin">Austin resources</Link>}</div></section>}
    {result.scopes.length>0&&<details className="search-scopes"><summary>Where Panorama looked ({result.scopes.length})</summary><ul>{result.scopes.map(scope=><li key={scope.provider}><strong>{scope.provider}</strong> {STATUS[scope.status]??scope.status}</li>)}</ul></details>}
   </>}
  </div>;

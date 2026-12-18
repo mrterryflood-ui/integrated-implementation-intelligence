@@ -6,8 +6,9 @@ import {DASHBOARD_TRACKS} from '../lib/dashboard-tracks';
 import {readSearch,safeScopes,safeSources} from '../lib/search-handoff';
 import {researchFirst} from '../lib/search-intent';
 import {supportingPassages} from '../lib/research-fallback';
+import {compareTypes} from '../lib/city-pulse';
 import {OWNED_SITES} from '../lib/owned-sites';
-import {servedPlace,widerSources} from '../lib/deep-sources';
+import {servedPlace,widerSources,subjectOnly,onSubject} from '../lib/deep-sources';
 
 test('a question crosses to search inside the tab, bounded, and never through the address',()=>{
  assert.deepEqual(readSearch(JSON.stringify({question:' How can I help? ',deep:true})),{question:'How can I help?',deep:true});
@@ -54,4 +55,22 @@ test('without AI, the strongest exact sentences lead and nothing is written for 
  const abstract='This randomized trial enrolled adults with high blood pressure and community health workers at four clinics. Community health workers improved blood pressure control compared with usual care in the trial. Funding is listed elsewhere.';
  const [found]=supportingPassages('What does research say about community health workers improving blood pressure control?',[{id:'S1',title:'T',url:'https://example.org/a',abstract}]);
  assert.match(found.sentence,/^Community health workers improved blood pressure control/);assert.ok(abstract.includes(found.sentence));
+});
+test('a city steers local records, not which papers count as relevant',()=>{
+ const question='How do community health workers improve blood pressure control in Austin, Texas?';
+ assert.doesNotMatch(subjectOnly(question),/austin|texas/i);
+ const paper=(title:string)=>({id:'',title,url:'https://example.org',passages:['x'],kind:'SCHOLARLY_ABSTRACT' as const,population:null,geography:null,referencePeriod:null,outcome:null,retrievedAt:null});
+ assert.deepEqual(onSubject(question,[paper('Anti-vaccine rhetoric in the Texas Legislature'),paper('Community health workers and blood pressure control')]).map(x=>x.title),['Community health workers and blood pressure control']);
+});
+test('a reference-list title is never quoted as a finding',()=>{
+ const title='Community health worker interventions to improve blood pressure control: a systematic review and meta-analysis.';
+ assert.deepEqual(supportingPassages('Do community health workers improve blood pressure control?',[{id:'S1',title:'T',url:'https://example.org',abstract:title}]),[]);
+});
+test('the safety plan stays on the page and the privacy promise does not hide that searches leave it',()=>{
+ assert.doesNotMatch(readFileSync('app/safety-plan.tsx','utf8'),/fetch\(|localStorage|sessionStorage|router/);
+ assert.match(readFileSync('app/privacy/page.tsx','utf8'),/go to outside search and AI services/);
+});
+test('monthly city changes ignore tiny counts and unrecorded types',()=>{
+ const found=compareTypes([{key:'Graffiti',count:90},{key:'Rare',count:9},{key:'Not recorded',count:900},{key:'New',count:40}],[{key:'Graffiti',count:60},{key:'Rare',count:1},{key:'Loose Dog',count:80}]);
+ assert.deepEqual(found.up.map(x=>[x.key,x.change]),[['New',40],['Graffiti',30]]);assert.deepEqual(found.down.map(x=>[x.key,x.change]),[['Loose Dog',-80]]);
 });
