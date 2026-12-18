@@ -9,7 +9,7 @@ import {PRIVACY_PROMISE,safetyPlanOpen} from '../../lib/safe-context';
 import SearchFeedback from './search-feedback';
 import {readSearch,safeScopes,safeSources,SEARCH_CONSENT,SEARCH_EVENT,SEARCH_KEY,type SearchRequest,type SearchScope,type SearchSource} from '../../lib/search-handoff';
 type Guidance={answer:string;scope:string;steps:{title:string;description:string}[];sources:{title:string;url:string}[]};
-type Result={kind:'answer'|'guidance'|'sources'|'none'|'urgent';notice:string;audit?:PublicClaimAudit;guidance?:Guidance;sources:SearchSource[];scopes:SearchScope[];model?:string;limited?:boolean};
+type Result={kind:'answer'|'guidance'|'sources'|'none'|'urgent';notice:string;audit?:PublicClaimAudit;guidance?:Guidance;sources:SearchSource[];scopes:SearchScope[];model?:string;creditRefused?:boolean;limited?:boolean};
 const LABEL:Record<PublicClaim['kind'],string>={answer:'',evidence:'Evidence',interpretation:'How to read it',proposal:'Possible next step',limitation:'What is missing',conflict:'Where sources disagree'};
 const STATUS:Record<string,string>={RETURNED:'Found something',NO_RESULTS:'Nothing that fits',UNAVAILABLE:'Did not respond'};
 function read(data:any):Result{
@@ -18,7 +18,7 @@ function read(data:any):Result{
  if(data?.state==='SAFETY_FIRST')return {kind:'urgent',notice,sources:[],scopes:[]};
  if(data?.guidance&&typeof data.guidance.answer==='string'&&Array.isArray(data.guidance.steps)&&Array.isArray(data.guidance.sources))return {kind:'guidance',notice,guidance:data.guidance,sources,scopes};
  if(data?.state==='PUBLIC_AI_DRAFT_REVIEW_REQUIRED'&&isPublicClaimAudit(data.claimAudit))return {kind:'answer',notice,audit:data.claimAudit,sources,scopes,model};
- return {kind:sources.length?'sources':'none',notice,sources,scopes,limited:/DAILY_LIMIT/.test(String(data?.state))};
+ return {kind:sources.length?'sources':'none',notice,sources,scopes,creditRefused:Array.isArray(data?.modelAttempts)&&data.modelAttempts.some((a:unknown)=>(a as {outcome?:unknown}|null)?.outcome==='PROVIDER_HTTP_402'),limited:/DAILY_LIMIT/.test(String(data?.state))};
 }
 export default function SearchResults(){
  const session=usePanoramaSession();
@@ -80,8 +80,9 @@ export default function SearchResults(){
    {result.kind==='sources'&&(quotes.length?<section aria-label="What the sources say" className="search-answer"><div className="search-claim is-answer"><h2>What the sources say</h2></div>
      {quotes.map(quote=><blockquote key={quote.id}>“{quote.sentence}” <a className="search-cite" href={'#source-'+quote.id} aria-label={'Source: '+quote.title}>{quote.id.slice(1)}</a></blockquote>)}
      <p className="search-note">These are exact quotes, not a summary. {result.limited?'Today’s limit for AI summaries has been reached.':'The AI summary is not available right now.'} Open a source to read it in full.</p></section>
-    :<div className="search-error" role="status"><p><strong>These sources match your question.</strong> None states a short answer, and the AI summary is not available right now.</p></div>)}
-   {result.kind==='sources'&&!result.limited&&<button type="button" className="search-primary" onClick={()=>void run(request)}>Try the AI summary again</button>}
+    :<div className="search-error" role="status"><p><strong>Search returned possible sources.</strong> I couldn’t verify a direct answer from them.</p></div>)}
+   {result.kind==='sources'&&result.creditRefused&&<p role="status">The AI provider declined the paid request and no backup returned a verified answer. You can still open the sources below.</p>}
+   {result.kind==='sources'&&!result.creditRefused&&!result.limited&&<button type="button" className="search-primary" onClick={()=>void run(request)}>Try the AI summary again</button>}
    {result.kind==='none'&&<div className="search-error" role="status"><p><strong>Nothing found that answers this.</strong> That does not mean no help or evidence exists. Try fewer or different words.</p>{result.notice&&<p>{result.notice}</p>}</div>}
    {result.sources.length>0&&<section aria-labelledby="search-sources"><h2 id="search-sources">Sources</h2><ol className="search-sources">{[...result.sources].sort((a,b)=>Number(cited.has(b.id))-Number(cited.has(a.id))).map(source=><li key={source.id} id={'source-'+source.id}><span aria-hidden="true">{source.id.slice(1)}</span><div><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a><small>{new URL(source.url).hostname.replace(/^www\./,'')}{source.year?' · '+source.year:''}{result.kind==='answer'&&!cited.has(source.id)?' · read, not used':''}</small></div></li>)}</ol></section>}
    {result.kind==='answer'&&<form className="search-reply" onSubmit={event=>{event.preventDefault();const detail=reply.trim();if(!detail)return;

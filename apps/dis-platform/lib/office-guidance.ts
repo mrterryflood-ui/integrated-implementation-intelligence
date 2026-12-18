@@ -11,6 +11,19 @@ import type {ReviewedGuidance} from './public-grant-guidance';
 export function officeGuidance(q:string):ReviewedGuidance|null{
  if(!['routine','social-crisis'].includes(safetyRoute(q)))return null;
  const fair=fairHousing(q),service=serviceGuidance(q),shelter=coordinationQuestion(q)||shelterQuestion(q);
+ // Answer only a directory lookup. Never substitute a listing for emergency or rights guidance.
+ const lookup=q.normalize('NFKC').toLowerCase().replace(/[’']/g,'').replace(/\s+/g,' ').trim();
+ const en=/^(?:how (?:can|does) (?:an austin resident|someone in austin|i)|where (?:can i|do i)) (?:find|access|use|open) (?:the )?(?:citys |city of austin(?:s)? |austins? )?affordable housing (?:online )?search tool(?: in austin)?[?.]?$/.test(lookup)&&/\baustin(?:s)?\b/.test(lookup);
+ const spanish=/^¿?(?:dónde (?:está|encuentro)|cómo (?:uso|encuentro)) la herramienta de búsqueda de vivienda asequible (?:de|en) austin[?.]?$/.test(lookup);
+ if((en||spanish||/^(?:austin ahost|ahost austin)[?.]?$/.test(lookup))&&!fair&&!shelter&&safetyRoute(q)==='routine'){
+  const title='City of Austin · Affordable Housing Online Search Tool (AHOST)';
+  return {kind:'REVIEWED_GENERAL_GUIDANCE',
+   answer:spanish?'Usa el mapa AHOST de la Ciudad de Austin para buscar alquileres con límites de ingresos.':'Use the City of Austin’s Affordable Housing Online Search Tool (AHOST) to find income-restricted rentals on a map.',
+   steps:[{title,source:0,description:spanish?'Abre el enlace y elige “Search AHOST”. Ingresa el tamaño y los ingresos de tu hogar en el sitio municipal.':'Open the city link and select “Search AHOST”. Enter your household size and income on the city site.',measure:spanish?'Confirma la disponibilidad con la propiedad.':'Contact the property to confirm availability.'}],
+   scope:spanish?'El listado no confirma disponibilidad ni elegibilidad.':'Listings do not confirm vacancies or eligibility.',
+   limits:spanish?'Solo para Austin.':'Austin city limits only.',
+   sources:[{title,url:'https://www.austintexas.gov/housing/programs/affordable-housing-online-search-tool-ahost',checkedOn:'2026-12-18'}]};
+ }
  if(!fair&&!service&&!shelter)return safetyRoute(q)==='routine'?panoramaAccessHelp(q):null;
  const es=fair?.es||service?.es||/d[oó]nde dormir|sin techo|sin hogar|refugio|albergue/i.test(q);
  const t=(a:string,b:string)=>es?b:a;
