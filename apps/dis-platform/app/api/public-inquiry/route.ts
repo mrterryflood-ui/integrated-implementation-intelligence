@@ -65,7 +65,7 @@ export async function POST(req:Request){
  if(pilot&&(!unpinned||data.allowExternalResearch!==true||data.routeAroundOutages===true||!pilotReady()))
   return reply({error:"Direct OpenAI research requires separate permission and an active pilot."},403);
  const pilotAvailable=!pilot&&unpinned&&pilotReady();
- const adaptive=data.routeAroundOutages===true&&data.allowExternalResearch===true&&!alternate&&!data.reviewProvider&&!data.backupProvider&&!data.fallbackProvider&&!data.allowRpliceReview;
+ const adaptive=unpinned&&!pilot&&!data.sourcesOnly&&data.routeAroundOutages===true&&data.allowExternalResearch===true;
  const selectedModel=adaptive?availablePublicModel(process.env):alternate;
  let nextChoice=alternate?modelIndex+1:0;
  for(;nextChoice<5;nextChoice++){
@@ -157,7 +157,7 @@ export async function POST(req:Request){
  let eligibility:ModelPreflight={ok:false,reason:"NOT_CONFIGURED"};
  let usePeer=Boolean(selected),primaryBlock:string|null=null;
  if(!usePeer&&!pilot){
-  eligibility=await preflightApprovedModel(process.env,selectedModel);
+  eligibility=await preflightApprovedModel(process.env,selectedModel,fetch,adaptive);
   if(!eligibility.ok){
    usePeer=Boolean(backup)&&peerReviewPermitted(data.allowRpliceReview,eligibility.reason,process.env.DIS_PUBLIC_RESEARCH_TOKEN,backup);
    if(usePeer)primaryBlock=eligibility.reason;
@@ -205,7 +205,7 @@ export async function POST(req:Request){
  let result;
  try{const messages=[{role:"system",content:withOperatingContract(system)+"\n\n"+PUBLIC_CLAIM_INSTRUCTIONS},{role:"user",content:"Requested framing: "+JSON.stringify(framing)+"\nOriginal public question: "+question+"\nSource scope: "+JSON.stringify({intent:sourceAudit.intent,requestedScope:sourceAudit.requestedScope,searchedScopes:sourceAudit.searchedScopes,limitations:sourceAudit.limitations})+"\n\nOnly these retained source passages are available:\n"+excerpts}] as const;
   if(pilot)result=await requestPublicPilot([...messages],capacity.maxOutputTokens);
-  else if(eligibility.ok)result=await requestApprovedInference(eligibility,[...messages],capacity.maxOutputTokens,fetch,{dataCollection:"deny"});
+  else if(eligibility.ok)result=await requestApprovedInference(eligibility,[...messages],capacity.maxOutputTokens,fetch,{dataCollection:"deny",publicProviderFallback:adaptive});
   else throw Error("No verified route");}
  catch(error){
   const failure=error instanceof ApprovedInferenceError?error:new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed.");

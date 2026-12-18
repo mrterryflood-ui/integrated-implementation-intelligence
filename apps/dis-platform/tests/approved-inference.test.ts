@@ -135,3 +135,42 @@ test('provider rejection receipts reveal only the bounded HTTP status, never ups
  }
  assert.equal(calls,9,'one deliberate dispatch per test case and no automatic retries');
 });
+
+test('dedicated key wins and invalid dedicated configuration never borrows a different credential',()=>{
+ const specific={...env,WRAPAROUND_OPENROUTER_API_KEY:'synthetic-dedicated-test-key'};
+ assert.equal(approvedModel(specific)?.token,specific.WRAPAROUND_OPENROUTER_API_KEY);
+ assert.equal(approvedModel({...specific,WRAPAROUND_OPENROUTER_API_KEY:''}),null);
+});
+test('one preflight skips a priced model for an approved free alternative only in adaptive public mode',async()=>{
+ const config={...env,AI_GATEWAY_PRIMARY_B_MODEL:'fixture/backup:free'};
+ const rows=[...catalog({prompt:'1',completion:'0'}).data,...catalog(undefined,{id:config.AI_GATEWAY_PRIMARY_B_MODEL}).data];
+ let reads=0;
+ const read:typeof fetch=async()=>{reads++;return wire({data:rows})};
+ assert.deepEqual(await preflightApprovedModel(config,undefined,read),{ok:false,reason:'ZERO_PRICE_NOT_VERIFIED'});
+ const verified=await preflightApprovedModel(config,undefined,read,true);
+ assert.ok(verified.ok);assert.equal(reads,2);
+ assert.equal(verified.configuration.model,config.AI_GATEWAY_PRIMARY_B_MODEL);
+ for(const [privacy,enabled] of [[{dataCollection:'deny',publicProviderFallback:true},true],[{dataCollection:'allow',publicProviderFallback:true},false],[{dataCollection:'deny'},false]] as const){
+  let posts=0;
+  await requestApprovedInference(verified,[{role:'user',content:'synthetic'}],50,async(_,init)=>{
+   posts++;const body=JSON.parse(String(init?.body));
+   assert.equal(body.provider.allow_fallbacks,enabled);
+   assert.deepEqual(body.provider.max_price,{prompt:0,completion:0,request:0,image:0});
+   assert.equal(body.model,config.AI_GATEWAY_PRIMARY_B_MODEL);
+   return wire(completion({model:'fixture/backup'}));
+  },privacy);
+  assert.equal(posts,1);
+ }
+});
+
+test('operator readiness uses metadata only and discloses no token, label or upstream body',async()=>{
+ const {gatewayReadiness}=await import('../lib/gateway-readiness');
+ for(const [label,status,want] of [['synthetic...a42',200,'AUTH_OK_WRAPAROUND_HINT'],['synthetic...xyz',200,'AUTH_OK_OTHER_HINT'],['sensitive',401,'AUTH_REJECTED'],['sensitive',429,'CHECK_UNAVAILABLE']] as const){
+  let safe=false;
+  const state=await gatewayReadiness(env,async (url,init)=>{
+   safe=String(url)==='https://openrouter.ai/api/v1/key'&&init?.method==='GET'&&init.redirect==='error'&&!init.body;
+   return wire({data:{label}},status);
+  });
+  assert.ok(safe);assert.equal(state,want);
+ }
+});

@@ -13,7 +13,7 @@ import type {Queryable} from '../lib/organizations/database';
 import {PUBLIC_CLAIM_CHECK_LABEL} from '../lib/public-inquiry-claim-audit';
 
 test('registered public inference separates callers, preserves depth and refuses unsafe/repeated dispatch',async t=>{
- const env:Record<string,string|undefined>={DIS_TINYSEARCH_ENABLED:undefined,TINYFISH_API_KEY:undefined,DIS_PILOT_OPENAI_KEY:undefined,DIS_PILOT_START_UTC:undefined,NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_PRIMARY_B_MODEL:'fixture/alternative:free',AI_GATEWAY_PRIMARY_A_MODEL:'fixture/alternative:free',AI_GATEWAY_RED_MODEL:'fixture/other:free',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
+ const env:Record<string,string|undefined>={WRAPAROUND_OPENROUTER_API_KEY:undefined,DIS_TINYSEARCH_ENABLED:undefined,TINYFISH_API_KEY:undefined,DIS_PILOT_OPENAI_KEY:undefined,DIS_PILOT_START_UTC:undefined,NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_PRIMARY_B_MODEL:'fixture/alternative:free',AI_GATEWAY_PRIMARY_A_MODEL:'fixture/alternative:free',AI_GATEWAY_RED_MODEL:'fixture/other:free',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
  const saved=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]])),originalFetch=globalThis.fetch;
  const globals=globalThis as any;let db=new PGlite();await db.waitReady;
  mkdirSync('test-results',{recursive:true});const directory=mkdtempSync(join(process.cwd(),'test-results/public-route-'));
@@ -25,6 +25,7 @@ test('registered public inference separates callers, preserves depth and refuses
  const newCookie=()=>publicCaller(new Request('https://synthetic-dis.test'),env.DIS_PUBLIC_QUOTA_SECRET!).cookie!.split(';')[0];
  const post=(patch:Record<string,unknown>={},cookie=newCookie(),origin='https://synthetic-dis.test')=>api.POST(new Request('https://synthetic-dis.test/api/public-inquiry',{method:'POST',headers:{origin,host:'synthetic-dis.test','content-type':'application/json',cookie},body:JSON.stringify({prompt:'Which synthetic implementation strategies support community education outcomes?',depth:'Standard',requestId:randomUUID(),allowExternalResearch:true,...patch})}));
  const afterCooldown=()=>{globals.__publicRouteFixture.healthTime+=901000};
+ let providerFallback=false;
  let api:{POST:(request:Request)=>Promise<Response>};
  try{
   for(const[key,value]of Object.entries(env))if(value===undefined)delete process.env[key];else process.env[key]=value;
@@ -65,7 +66,7 @@ test('registered public inference separates callers, preserves depth and refuses
    }
    assert.equal(target.pathname,'/api/v1/chat/completions');posts++;
    const body=JSON.parse(String(init?.body));lastOutputLimit=body.max_tokens;
-   assert.equal(body.model,mode==="other"?env.AI_GATEWAY_RED_MODEL:["alternate","missing"].includes(mode)?env.AI_GATEWAY_PRIMARY_B_MODEL:env.AI_GATEWAY_MODEL);assert.equal(body.provider.allow_fallbacks,false);assert.equal(body.provider.max_price.prompt,0);assert.equal(body.provider.data_collection,'deny');
+   assert.equal(body.model,mode==="other"?env.AI_GATEWAY_RED_MODEL:["alternate","missing"].includes(mode)?env.AI_GATEWAY_PRIMARY_B_MODEL:env.AI_GATEWAY_MODEL);assert.equal(body.provider.allow_fallbacks,providerFallback);assert.equal(body.provider.max_price.prompt,0);assert.equal(body.provider.data_collection,'deny');
    if(mode==='missing')return Response.json({error:'no eligible endpoints'},{status:404});
    if(mode==='reject')return Response.json({error:'synthetic refusal'},{status:429});
    if(mode==='disconnect')throw Error('synthetic uncertain dispatch');
@@ -155,7 +156,7 @@ test('registered public inference separates callers, preserves depth and refuses
    process.env.DIS_AI_TRANSPORT='openrouter';mode='paid';const paid=await (await post()).json();assert.equal(paid.state,'MODEL_UNAVAILABLE');assert.match(paid.notice,/ZERO_PRICE_NOT_VERIFIED/);assert.equal(posts,before);mode='answer';
   });
   await t.test('an approved new question skips unavailable routes before sending, with no automatic replay',async()=>{
-   const before=posts;mode='reject';
+   const before=posts;mode='reject';providerFallback=true;
    const first=await (await post({routeAroundOutages:true})).json();
    assert.equal(first.state,'MODEL_UNAVAILABLE');
    assert.equal(posts,before+1);
@@ -165,7 +166,7 @@ test('registered public inference separates callers, preserves depth and refuses
    const second=await (await post({routeAroundOutages:true})).json();
    assert.equal(second.state,'MODEL_UNAVAILABLE');assert.equal(posts,before+2);
    mode='other';
-   const recovered=await (await post({routeAroundOutages:true})).json();
+   const recovered=await (await post({routeAroundOutages:true})).json();providerFallback=false;
    assert.equal(recovered.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED');
    assert.equal(posts,before+3);
    afterCooldown();mode='answer';
