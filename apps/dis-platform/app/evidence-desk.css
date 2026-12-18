@@ -182,7 +182,7 @@ html[data-contrast="high"] .edesk :focus-visible { outline-color:#ffd400; }
 }
 @media (max-height: 420px) { .edesk .edesk-top { position: static; } }
 .dis-persistent-search a.persistent-brand{min-width:0;max-width:100%;padding:0}
-.brand-pair{background:white;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:7px;width:245px;max-width:100%;box-sizing:border-box}
-.brand-pair img{width:40%;height:auto}
-.brand-pair svg{width:56%;height:auto;letter-spacing:normal}
-@media(max-width:600px){.brand-pair{gap:4px;padding:5px;width:215px}.brand-pair img{width:40%}.brand-pair svg{width:57%}}
+.brand-pair{background:white;display:flex;align-items:center;justify-content:space-evenly;gap:6px;padding-inline:6px;border-radius:8px;width:241px;max-width:100%;box-sizing:border-box}
+.brand-pair img.iss-identity{width:55%;height:auto}
+.brand-pair img.panorama-identity{width:42%;height:auto;background:linear-gradient(to bottom,#fff 0 77%,#161439 80% 100%);border-radius:5px}
+@media(max-width:600px){.brand-pair{gap:3px;width:222px;padding-inline:4px}.brand-pair img.iss-identity{width:52%}.brand-pair img.panorama-identity{width:46%}}
