@@ -20,7 +20,7 @@ import {singleResearchDoi} from "../../../lib/research-doi";
 import {publicBiomedicalEvidence,publicBiomedicalTopic} from "../../../lib/public-biomedical-evidence";
 import {allowedPublicReviews} from "../../../lib/public-review-providers";
 import {peerReviewPermitted,publicRpliceReview} from "../../../lib/public-rplice-review";
-import {publicSourceTopicTerms,publicSourcePlan,scholarlyCandidates,admitPublicSources,retrievePublicSources,type PublicSourceCandidate,type PublicSourceAudit} from "../../../lib/public-inquiry-sources";
+import {appointmentReminderInquiry,publicSourceTopicTerms,publicSourcePlan,scholarlyCandidates,admitPublicSources,retrievePublicSources,type PublicSourceCandidate,type PublicSourceAudit} from "../../../lib/public-inquiry-sources";
 import {PUBLIC_CLAIM_INSTRUCTIONS,PUBLIC_CLAIM_CHECK_LABEL,auditPublicAnswer} from "../../../lib/public-inquiry-claim-audit";
 export const runtime="nodejs";
 export const maxDuration=90;
@@ -114,6 +114,7 @@ export async function POST(req:Request){
   const web=data.freeWeb===true&&unpinned&&!pilot&&!namedBiomedicalWork&&webQuery&&process.env.DIS_TINYSEARCH_ENABLED==='true'
     ?researchLookup(webQuery).catch(()=>({state:'UNAVAILABLE' as const,records:[]})):null;
   const queries=namedBiomedicalWork?[]:publicResearchQueries(question),rawCandidates:PublicSourceCandidate[]=[];
+  if(!namedBiomedicalWork&&appointmentReminderInquiry(question))queries.unshift('appointment reminders attendance missed appointments randomized trial');
   for(const query of queries){
    const findings=await research(query);attempted.push(query);retrieval=findings.status;
    if(findings.error)providerErrors.push(findings.error.slice(0,90));
@@ -205,7 +206,7 @@ export async function POST(req:Request){
  let result;
  try{const messages=[{role:"system",content:withOperatingContract(system)+"\n\n"+PUBLIC_CLAIM_INSTRUCTIONS},{role:"user",content:"Requested framing: "+JSON.stringify(framing)+"\nOriginal public question: "+question+"\nSource scope: "+JSON.stringify({intent:sourceAudit.intent,requestedScope:sourceAudit.requestedScope,searchedScopes:sourceAudit.searchedScopes,limitations:sourceAudit.limitations})+"\n\nOnly these retained source passages are available:\n"+excerpts}] as const;
   if(pilot)result=await requestPublicPilot([...messages],capacity.maxOutputTokens);
-  else if(eligibility.ok)result=await requestApprovedInference(eligibility,[...messages],capacity.maxOutputTokens,fetch,{dataCollection:"deny",publicProviderFallback:adaptive});
+  else if(eligibility.ok)result=await requestApprovedInference(eligibility,[...messages],capacity.maxOutputTokens,fetch,{dataCollection:"deny",publicProviderFallback:adaptive,modelFallbackConsent:adaptive&&data.allowVerifiedModelFallbacks===true});
   else throw Error("No verified route");}
  catch(error){
   const failure=error instanceof ApprovedInferenceError?error:new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed.");
