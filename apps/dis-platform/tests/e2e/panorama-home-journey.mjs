@@ -187,6 +187,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await localAsk.press('Enter');
   await page.getByRole('dialog').getByText('When a shelter is full',{exact:true}).waitFor();
   await page.keyboard.press('Escape');
+  await page.locator('dialog.edesk').waitFor({state:'detached'});
   stage='access guidance without generation';
   await localAsk.fill('How are Panorama stakeholders selected and given permission?');
   await localAsk.press('Enter');

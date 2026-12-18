@@ -1,13 +1,14 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import type * as Leaflet from 'leaflet';
+import {bivarColors} from '../../lib/city-overlap';
 import DeviceLocation from './device-location';
 import type {TractBoundary} from '../../lib/austin-tract-map';
 import {CELLS_PER_DEGREE,CITY_MAP_SOURCES,publicParcelRings,siteInTract,type HousingLayer,type StreetLayer} from '../../lib/city-map-context';
 
 type MapTool='primary'|'compare'|'parcel';
 export type {MapTool};
-type Props={city?:'austin'|'sa';residentView?:boolean;shapes:TractBoundary[];scores:Map<string,number|null>;selected:string;compare:string;tool:MapTool;onPick:(id:string)=>void;housing:HousingLayer|null;street:StreetLayer|null};
+type Props={groups?:Map<string,number>;city?:'austin'|'sa';residentView?:boolean;shapes:TractBoundary[];scores:Map<string,number|null>;selected:string;compare:string;tool:MapTool;onPick:(id:string)=>void;housing:HousingLayer|null;street:StreetLayer|null};
 const COLORS=['#c7e7cf','#8bccc0','#47acc0','#337fa5','#34569d'];
 function mapText(value:string){const node=document.createElement('span');node.textContent=value;return node;}
 export default function AtlasMap(props:Props){
@@ -77,11 +78,12 @@ export default function AtlasMap(props:Props){
     const overlay=L.layerGroup();const selectedLayers:Leaflet.Polygon[]=[];
     for(const shape of props.shapes){
       const primary=shape.geoid===props.selected,compare=shape.geoid===props.compare,score=props.scores.get(shape.geoid);
-      const layer=L.polygon(shape.paths.map(r=>r.map(([x,y]):Leaflet.LatLngTuple=>[y,x])),{interactive:false,color:primary?'#fff174':compare?'#ff95dd':'#c5e7e8',weight:primary||compare?3.5:.75,fillColor:score==null?'#a4a8aa':COLORS[Math.max(0,Math.min(4,Math.floor(score/20)))],fillOpacity:(primary||compare)?0.4:0.18,fillRule:'evenodd'});
+      const group=props.groups?.get(shape.geoid);
+      const layer=L.polygon(shape.paths.map(r=>r.map(([x,y]):Leaflet.LatLngTuple=>[y,x])),{interactive:false,color:primary?'#fff174':compare?'#ff95dd':'#c5e7e8',weight:primary||compare?3.5:.75,fillColor:props.groups?(group===undefined?'#656970':bivarColors[group]):score==null?'#a4a8aa':COLORS[Math.max(0,Math.min(4,Math.floor(score/20)))],fillOpacity:props.groups?(group===undefined ? .14:.63):(primary||compare)?0.4:0.18,fillRule:'evenodd'});
       if(primary||compare)selectedLayers.push(layer);else layer.addTo(overlay);
     }
     for(const layer of selectedLayers)layer.addTo(overlay);overlay.addTo(m);return()=>{overlay.remove();};
-  },[props.shapes,props.selected,props.compare,props.scores,showShapes,ready]);
+  },[props.shapes,props.selected,props.compare,props.scores,props.groups,showShapes,ready]);
   useEffect(()=>{
     const m=map.current,L=api.current;if(!ready||!m||!L||!props.shapes.length)return;
     const chosen=props.shapes.filter(t=>t.geoid===props.selected||t.geoid===props.compare);const bounds=L.latLngBounds([]);

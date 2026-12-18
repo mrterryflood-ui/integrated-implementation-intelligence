@@ -24,6 +24,15 @@ try { for(const width of [1366,390]){
  await page.getByText('Difference · B minus A').waitFor();assert.match(await page.locator('.comparison-readout').innerText(),/Loading…/);allowMetrics();
  await page.waitForFunction(()=>document.querySelector('.comparison-readout')?.innerText.includes('+20 points'));assert.match(await page.locator('.comparison-readout').innerText(),/20/);
  assert.equal(sceneRequests,0);
+ await page.locator('#city-tract-second').selectOption('med_hh_income');
+ await page.getByText(/2 of 2 published tracts have both values/).first().waitFor();
+ await page.getByRole('button',{name:'Social worker',exact:true}).click();
+ assert.equal(await page.locator('#city-tract-choice').inputValue(),rows[0].geoid);
+ assert.equal(await page.locator('#city-tract-second').inputValue(),'med_hh_income');
+ await page.getByRole('button',{name:'Investigate waste collection'}).click();
+ await page.getByText(/Neither measures waste/).waitFor();
+ await page.getByRole('button',{name:'Reset map measures'}).click();
+ await page.getByRole('button',{name:'City operator',exact:true}).click();
  const openScene=page.getByRole('button',{name:'Open 3D building explorer'});await openScene.focus();await page.keyboard.press('Enter');
  const frame=page.locator('iframe[title="City of Austin interactive 3D building scene"]');await frame.waitFor();
  await page.frameLocator('iframe[title="City of Austin interactive 3D building scene"]').getByText('Scene fixture').waitFor();
