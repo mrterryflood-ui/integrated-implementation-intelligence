@@ -3,12 +3,13 @@ import {NetworkBudget} from "./ecosystem/transport";
 import {readBoundedJsonRequest} from "./bounded-json-request";
 import {readCompletion,CompletionStreamError,type CompletionTiming} from "./completion-stream";
 import {providerEvent} from "./provider-telemetry";
+import {PAID_PUBLIC_ROUTES,paidDailyMicroUsd,withinCeiling,worstCaseMicroUsd,type PriceCeiling} from "./paid-public-routes";
 
 type Environment = Record<string, string | undefined>;
 export const APPROVED_AI_ORIGIN = "https://openrouter.ai";
 export type ApprovedModel = {provider:"OpenRouter";transport:"openrouter";model:string;token:string};
 /** reasoning: the least the catalog says this model accepts. Hidden reasoning spends the answer's token limit. */
-export type VerifiedRoute={model:string;contextLength:number;reasoning?:"none"|"minimal"|"low";thinks?:true};
+export type VerifiedRoute={model:string;contextLength:number;reasoning?:"none"|"minimal"|"low";thinks?:true;paid?:PriceCeiling;canonical?:string};
 export type ModelPreflight = {ok:true;configuration:ApprovedModel;contextLength:number;verifiedRoutes?:VerifiedRoute[];catalogSha256:string;checkedAt:number} | {ok:false;reason:string};
 export class ApprovedInferenceError extends Error {
   constructor(readonly code:string, readonly disposition:"NOT_SENT"|"REJECTED"|"UNCONFIRMED", message:string,readonly reportedCostUsd:number|null=null) {super(message);this.name="ApprovedInferenceError";}
@@ -88,14 +89,18 @@ function zero(value:unknown):boolean {
   return (typeof value==="number"&&Number.isFinite(value)&&value===0)||
     (typeof value==="string"&&/^0(?:\.0+)?$/.test(value));
 }
-/** Metadata GET only. Unknown, negative/dynamic or paid pricing is ineligible. */
-export async function preflightApprovedModel(env:Environment=process.env, override?:string, fetcher:typeof fetch=fetch,adaptivePublic=false):Promise<ModelPreflight> {
+/** Metadata GET only. Unknown, negative or dynamic pricing is ineligible. Paid pricing is admitted only for the
+ * owner-approved list, under its ceiling, when the caller asks for it and will reserve the cost first. */
+export async function preflightApprovedModel(env:Environment=process.env, override?:string, fetcher:typeof fetch=fetch,adaptivePublic=false,allowPaid=false):Promise<ModelPreflight> {
   const expanded=adaptivePublic&&!!env.WRAPAROUND_OPENROUTER_API_KEY;
   const selected=expanded&&override&&publicFreeRoutes.includes(override)?override:undefined;
   const base=approvedModel(env,selected?undefined:override);
   const configuration=base&&selected?{...base,model:selected}:base;
   if(!configuration)return {ok:false,reason:"NOT_CONFIGURED"};
-  if(providerHealth.remaining(OPENROUTER_ACCOUNT))return {ok:false,reason:"PROVIDER_DAILY_LIMIT"};
+  const paid=expanded&&allowPaid&&paidDailyMicroUsd(env)>0?PAID_PUBLIC_ROUTES:{};
+  // The free allowance does not cover paid models, so its limit does not stop them.
+  const freePaused=providerHealth.remaining(OPENROUTER_ACCOUNT)>0;
+  if(freePaused&&!Object.keys(paid).length)return {ok:false,reason:"PROVIDER_DAILY_LIMIT"};
   // Adaptive requests look for another verified route; pinned requests never do.
   if(!adaptivePublic&&providerHealth.remaining(configuration.model))return {ok:false,reason:"PROVIDER_COOLDOWN"};
   try {
@@ -112,24 +117,28 @@ export async function preflightApprovedModel(env:Environment=process.env, overri
     }
     if(expanded)for(const row of rows)if(discoverable(row)&&!providerHealth.remaining(row.id))options.add(row.id);
     if(adaptivePublic&&providerHealth.remaining(configuration.model))options.delete(configuration.model);
+    if(freePaused)options.clear();
+    for(const id of Object.keys(paid))if(!providerHealth.remaining(id))options.add(id);
     if(!options.size)return {ok:false,reason:"PROVIDER_COOLDOWN"};
     const verifiedRoutes:VerifiedRoute[]=[];
-    let reason="model_unavailable";
+    let reason=freePaused?"PROVIDER_DAILY_LIMIT":"model_unavailable";
     for(const model of options){
       const matches=rows.filter(row=>row&&typeof row==="object"&&row.id===model);
       if(matches.length!==1)continue;
-      const record=matches[0],pricing=record.pricing;
-      if(!pricing||typeof pricing!=="object"||Array.isArray(pricing)||!zero(pricing.prompt)||!zero(pricing.completion)||!Object.values(pricing).every(zero)){
+      const record=matches[0],pricing=record.pricing,ceiling=Object.hasOwn(paid,model)?paid[model]:undefined;
+      if(!pricing||typeof pricing!=="object"||Array.isArray(pricing)||(ceiling?!withinCeiling(pricing,ceiling):!zero(pricing.prompt)||!zero(pricing.completion)||!Object.values(pricing).every(zero))){
         reason="ZERO_PRICE_NOT_VERIFIED";continue;
       }
       if(!Number.isInteger(record.context_length)||record.context_length<4096){reason="CONTEXT_LIMIT_UNVERIFIED";continue}
       const reasoning=leastReasoning(record);
       const thinks=Boolean(record.reasoning)&&reasoning!=='none';
-      verifiedRoutes.push({model,contextLength:record.context_length,...(reasoning?{reasoning}:{}),...(thinks?{thinks}:{})});
+      verifiedRoutes.push({model,contextLength:record.context_length,...(reasoning?{reasoning}:{}),...(thinks?{thinks}:{}),
+        ...(ceiling?{paid:ceiling,...(typeof record.canonical_slug==="string"?{canonical:record.canonical_slug}:{})}:{})});
       if(!adaptivePublic)break;
     }
     if(adaptivePublic){
-      const order=providerHealth.rank(verifiedRoutes.map(route=>route.model)).slice(0,MAX_PUBLIC_ROUTES);
+      // Paid routes first, in their reviewed order: free routes refuse or stall too often to lead.
+      const order=[...Object.keys(paid),...providerHealth.rank(verifiedRoutes.filter(route=>!route.paid).map(route=>route.model)).slice(0,MAX_PUBLIC_ROUTES)];
       verifiedRoutes.sort((a,b)=>order.indexOf(a.model)-order.indexOf(b.model));
       verifiedRoutes.splice(0,verifiedRoutes.length,...verifiedRoutes.filter(route=>order.includes(route.model)));
     }
@@ -158,7 +167,7 @@ export async function publicErrorCategory(response:Response):Promise<string>{
 type Message={role:"system"|"user"|"assistant";content:string};
 /** A model that is still writing may finish; one that has gone quiet is released early. */
 export const PINNED_TIMING:CompletionTiming={firstMs:45000,contentMs:55000,idleMs:20000,totalMs:65000};
-type DispatchOptions={dataCollection?:"allow"|"deny";publicProviderFallback?:boolean;timing?:CompletionTiming;reasoning?:VerifiedRoute["reasoning"]};
+type DispatchOptions={dataCollection?:"allow"|"deny";publicProviderFallback?:boolean;timing?:CompletionTiming;reasoning?:VerifiedRoute["reasoning"];paid?:PriceCeiling;canonical?:string};
 /** Exactly one bounded OpenAI-compatible POST to one named model; no SDK, substitution or retry.
  * Catalog zero pricing and the provider-side price ceiling are separate controls.
  * A missing usage cost is UNKNOWN, never a fabricated zero-dollar receipt.
@@ -179,7 +188,7 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
       method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Authorization:"Bearer "+preflight.configuration.token},
       cache:"no-store",redirect:"error",credentials:"omit",signal:controller.signal,
       body:JSON.stringify({model,max_tokens:maxTokens,stream:true,messages,...(privacy.reasoning?{reasoning:{effort:privacy.reasoning}}:{}),
-        provider:{allow_fallbacks:privacy.publicProviderFallback===true&&privacy.dataCollection==="deny",require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:0,completion:0,request:0,image:0}},
+        provider:{allow_fallbacks:privacy.publicProviderFallback===true&&privacy.dataCollection==="deny",require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:privacy.paid?.prompt??0,completion:privacy.paid?.completion??0,request:0,image:0}},
         plugins:[{id:"web",enabled:false}],usage:{include:true}}),
     });
   }catch{
@@ -214,14 +223,16 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
     throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The complete provider response could not be validated. No automatic retry is allowed.");
   }
   // A free variant may report the underlying canonical model without :free.
-  const matchesPermittedModel = data?.model===model||data?.model===model.replace(/:free$/,"");
+  const matchesPermittedModel = data?.model===model||data?.model===model.replace(/:free$/,"")||(privacy.canonical!==undefined&&data?.model===privacy.canonical);
   if(typeof data?.id!=="string"||!/^[A-Za-z0-9_./:-]{1,200}$/.test(data.id)||typeof data.model!=="string"||!matchesPermittedModel)
     throw new ApprovedInferenceError("MODEL_RECEIPT_INVALID","UNCONFIRMED","The response did not identify the exact selected model.");
   const observedCost=typeof data?.usage?.cost==="number"&&Number.isFinite(data.usage.cost)&&data.usage.cost>=0?data.usage.cost:null;
-  if(observedCost!==null&&observedCost>0)throw new ApprovedInferenceError("ZERO_PRICE_VIOLATION","UNCONFIRMED","The provider reported a nonzero cost despite the enforced zero-price request. Further public dispatch must be held for review.",observedCost);
+  const maximumUsd=privacy.paid?worstCaseMicroUsd(privacy.paid,inputBytes,maxTokens)/1e6:0;
+  if(privacy.paid&&observedCost!==null&&observedCost>maximumUsd)throw new ApprovedInferenceError("PRICE_CEILING_VIOLATION","UNCONFIRMED","The provider reported a cost above the approved ceiling. Further public dispatch must be held for review.",observedCost);
+  if(!privacy.paid&&observedCost!==null&&observedCost>0)throw new ApprovedInferenceError("ZERO_PRICE_VIOLATION","UNCONFIRMED","The provider reported a nonzero cost despite the enforced zero-price request. Further public dispatch must be held for review.",observedCost);
   return {data,modelIdentity:data.model as string,modelOwner:data.model.split("/")[0] as string,modelVerified:true,
     transport:"openrouter",recipient:"OpenRouter",endpoint:APPROVED_AI_ORIGIN+"/api/v1/chat/completions",responseId:data.id as string,
-    cost:{catalogZeroPriceVerified:true,providerMaximumUsd:0,reportedUsd:observedCost,state:observedCost===0?"PROVIDER_REPORTED_ZERO":"USAGE_COST_UNKNOWN",catalogSha256:preflight.catalogSha256}};
+    cost:{catalogZeroPriceVerified:!privacy.paid,providerMaximumUsd:maximumUsd,reportedUsd:observedCost,state:observedCost===null?"USAGE_COST_UNKNOWN":observedCost===0?"PROVIDER_REPORTED_ZERO":"PROVIDER_REPORTED_COST",catalogSha256:preflight.catalogSha256}};
 }
 
 export const PUBLIC_ANSWER_BUDGET_MS=70000;
@@ -230,7 +241,16 @@ export const PUBLIC_MAX_ATTEMPTS=3;
 export const REASONING_TOKENS=2000;
 // Refused before any model read the question: busy, withdrawn, or outside the no-data-collection rule.
 const REFUSED=/^(PROVIDER_HTTP_(404|429)|PROVIDER_COOLDOWN)$/;
-export type InferenceAttempt={model:string;outcome:string;ms:number};
+/** costMicroUsd: paid routes only. The provider's figure, or the most it could be when the provider gave none. */
+export type InferenceAttempt={model:string;outcome:string;ms:number;costMicroUsd?:number};
+const paidMaximum=(route:VerifiedRoute,inputBytes:number,maxTokens:number)=>route.paid?worstCaseMicroUsd(route.paid,inputBytes,Math.min(8192,maxTokens+(route.thinks?REASONING_TOKENS:0))):0;
+/** The most one question can spend if every paid route answers and is rejected. Reserve this before sending. */
+export function paidReserveMicroUsd(preflight:Extract<ModelPreflight,{ok:true}>,messages:Message[],maxTokens:number):number{
+  const inputBytes=Buffer.byteLength(JSON.stringify(messages),"utf8");
+  return (preflight.verifiedRoutes??[]).reduce((sum,route)=>sum+paidMaximum(route,inputBytes,maxTokens),0);
+}
+// No credit, or a paid setting refused this model. Free routes may still answer.
+const PAID_REFUSED=/^PROVIDER_HTTP_(400|402|403)$/;
 type ApprovedInference=Awaited<ReturnType<typeof requestApprovedInference>>;
 export class PublicInferenceError extends ApprovedInferenceError{
   constructor(cause:ApprovedInferenceError,disposition:ApprovedInferenceError["disposition"],readonly attempts:InferenceAttempt[]){
@@ -238,8 +258,8 @@ export class PublicInferenceError extends ApprovedInferenceError{
   }
 }
 // The account, price or request itself is the problem. Another model cannot help.
-const STOP=/^(PROVIDER_DAILY_LIMIT|PROVIDER_HTTP_(400|401|402|403|413|422)|ZERO_PRICE_VIOLATION|MODEL_RECEIPT_INVALID|PREFLIGHT_EXPIRED|CONTEXT_BUDGET)$/;
-/** Public, consented questions only. One visitor request lets up to three zero-price models read it, in
+const STOP=/^(PROVIDER_DAILY_LIMIT|PROVIDER_HTTP_(400|401|402|403|413|422)|ZERO_PRICE_VIOLATION|PRICE_CEILING_VIOLATION|MODEL_RECEIPT_INVALID|PREFLIGHT_EXPIRED|CONTEXT_BUDGET)$/;
+/** Public, consented questions only. One visitor request lets up to three models read it, in
  * turn, each in a separate dispatch to the same recipient, inside one time budget. Every attempt is
  * returned for disclosure and logged without content. Private workflows never call this.
  */
@@ -257,25 +277,28 @@ export async function requestPublicInference(preflight:Extract<ModelPreflight,{o
     // Move on quickly while there is somewhere to go; give the last route the remaining time.
     const timing:CompletionTiming={firstMs:last?left:Math.min(12000,left/2),contentMs:last?left:Math.min(25000,left*0.6),idleMs:12000,totalMs:left};
     let finish:string|undefined;
-    const record=(outcome:string,status?:number)=>{
-      const attempt={model:route.model,outcome,ms:Date.now()-at};attempts.push(attempt);
+    const record=(outcome:string,status?:number,costUsd:number|null=null,sent=true)=>{
+      const costMicroUsd=!route.paid?undefined:!sent?0:costUsd===null?paidMaximum(route,inputBytes,maxTokens):Math.ceil(costUsd*1e6);
+      const attempt={model:route.model,outcome,ms:Date.now()-at,...(costMicroUsd===undefined?{}:{costMicroUsd})};attempts.push(attempt);
       providerEvent({provider:"OpenRouter",...attempt,attempt:index+1,status,finish});
     };
     try{
       const result=await requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:route.model},contextLength:route.contextLength},messages,Math.min(8192,maxTokens+(route.thinks?REASONING_TOKENS:0)),fetcher,
-        {dataCollection:"deny",publicProviderFallback:true,timing,reasoning:route.reasoning});
+        {dataCollection:"deny",publicProviderFallback:true,timing,reasoning:route.reasoning,paid:route.paid,canonical:route.canonical});
       dispatched++;
       finish=String((result.data as any)?.choices?.[0]?.finish_reason??'none');
-      if(accept(result.data)){providerHealth.succeeded(route.model);record("ANSWERED");return {...result,attempts};}
+      if(accept(result.data)){providerHealth.succeeded(route.model);record("ANSWERED",undefined,result.cost.reportedUsd);return {...result,attempts};}
       // The evidence check decides, not the model. Keep the receipt; never show the text.
-      record("ANSWER_NOT_USABLE");unusable??=result;
+      record("ANSWER_NOT_USABLE",undefined,result.cost.reportedUsd);unusable??=result;
     }catch(error){
       const known=error instanceof ApprovedInferenceError?error:new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed.");
-      if(!REFUSED.test(known.code))dispatched++;
-      record(known.code,Number(known.code.match(/^PROVIDER_HTTP_(\d+)$/)?.[1])||undefined);
+      const paidRefusal=Boolean(route.paid)&&PAID_REFUSED.test(known.code);
+      if(paidRefusal)providerHealth.pause(route.model,600);
+      if(!paidRefusal&&!REFUSED.test(known.code))dispatched++;
+      record(known.code,Number(known.code.match(/^PROVIDER_HTTP_(\d+)$/)?.[1])||undefined,known.reportedCostUsd,known.disposition==="UNCONFIRMED");
       failure=known;unconfirmed||=known.disposition==="UNCONFIRMED";
-      if(known.code==="ZERO_PRICE_VIOLATION")throw new PublicInferenceError(known,"UNCONFIRMED",attempts);
-      if(STOP.test(known.code))break;
+      if(known.code==="ZERO_PRICE_VIOLATION"||known.code==="PRICE_CEILING_VIOLATION")throw new PublicInferenceError(known,"UNCONFIRMED",attempts);
+      if(!paidRefusal&&STOP.test(known.code))break;
     }
   }
   if(unusable)return {...unusable,attempts};

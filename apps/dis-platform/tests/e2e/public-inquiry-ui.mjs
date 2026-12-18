@@ -215,7 +215,7 @@ for(const [engine,label] of [[chromium,"desktop"],[mobileChromium?chromium:webki
   await context.route("**/api/council",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({...registry,publicInquiry})}));
   await page.reload({waitUntil:"domcontentloaded"});
   await publicStatus.filter({hasText:"OpenRouter is configured as the default AI route."}).waitFor({state:"visible"});
-  assert.match(await publicStatus.innerText(),/Provider availability and zero pricing have not been checked\./);
+  assert.match(await publicStatus.innerText(),/Provider availability and pricing have not been checked\./);
   assert.match(await publicStatus.innerText(),/shared server limits/);
   assert.equal(await section.getByLabel("Research provider",{exact:true}).inputValue(),"");
   assert.equal(await section.getByLabel("Research provider",{exact:true}).locator("option:checked").innerText(),"OpenRouter (configured default)");

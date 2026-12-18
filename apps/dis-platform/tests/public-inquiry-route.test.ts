@@ -1,5 +1,6 @@
 /** Registered public route + real SQL/RLS; synthetic identity and provider responses.
  * These tests prove source behavior, not production configuration or real model answers. */
+import {PAID_SPEND_BUCKET} from '../lib/paid-public-routes';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
@@ -298,6 +299,51 @@ test('registered public inference separates callers, preserves depth and refuses
     const single=await (await post({routeAroundOutages:true},cookie)).json();
     assert.equal(single.state,'MODEL_UNAVAILABLE');assert.equal(models.length,1,'no failover without its own consent');
    }finally{globalThis.fetch=savedFetch;afterCooldown();}
+  });
+  await t.test('paid models answer only from retrieved sources, inside one reserved daily dollar limit',async()=>{
+   afterCooldown();mode='answer';
+   const savedFetch=globalThis.fetch,bodies:any[]=[];let reply:'answer'|'no-credit'|'over-ceiling'|'drop'='answer';
+   const paidRow={id:'openai/gpt-6-luna',canonical_slug:'openai/gpt-6-luna-20260922',context_length:1050000,pricing:{prompt:'0.0000001',completion:'0.0000005',web_search:'0.01'}};
+   const spent=async()=>Number((await db.query<{n:number}>('SELECT output_tokens AS n FROM dis_public_inquiry_budgets WHERE bucket=$1',[PAID_SPEND_BUCKET])).rows[0]?.n??0);
+   globalThis.fetch=async(target,init)=>{
+    if(String(target).endsWith('/api/v1/models')){const data=(await (await savedFetch(target,init)).json()).data;return Response.json({data:[...data,paidRow]});}
+    if(!String(target).endsWith('/chat/completions'))return savedFetch(target,init);
+    const body=JSON.parse(String(init?.body)),paid=body.model===paidRow.id;bodies.push(body);
+    assert.equal(body.provider.data_collection,'deny');
+    assert.deepEqual(body.provider.max_price,paid?{prompt:0.15,completion:0.75,request:0,image:0}:{prompt:0,completion:0,request:0,image:0});
+    if(paid){assert.ok(await spent()>0,'the cost is reserved before anything is sent');assert.match(body.messages[1].content,/Only these retained source passages are available:\n\[S\d+\]/);}
+    if(paid&&reply==='no-credit')return Response.json({error:{message:'Insufficient credits'}},{status:402});
+    if(paid&&reply==='drop')throw Error('synthetic lost connection');
+    const passage=String(body.messages[1].content).match(/\[(S\d+)\][^\n]*\n([^\n]+)/)!;
+    return Response.json({id:'paid-'+bodies.length,model:paid?paidRow.canonical_slug:body.model,usage:{cost:paid?(reply==='over-ceiling'?9:0.0012):0},choices:[{finish_reason:'stop',message:{content:JSON.stringify({blocks:[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:passage[1],quote:passage[2]}]}]})}}]});
+   };
+   process.env.WRAPAROUND_OPENROUTER_API_KEY='synthetic-dedicated-key-not-real';
+   const consent={routeAroundOutages:true,allowVerifiedModelFallbacks:true};
+   try{
+    const body=await (await post(consent)).json();
+    assert.equal(body.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',body.notice);assert.equal(bodies[0].model,paidRow.id,'the paid model goes first');
+    assert.equal(body.quota.costPolicy,'PAID_WITH_DAILY_DOLLAR_LIMIT');assert.equal(body.cost.catalogZeroPriceVerified,false);assert.equal(body.cost.reportedUsd,0.0012);
+    assert.ok(body.citations.citedIds.length,'the answer cites a retrieved source');
+    assert.equal(await spent(),1200,'the reservation is replaced by the reported cost');
+    bodies.length=0;mode='unrelated';
+    assert.equal((await (await post(consent)).json()).state,'EVIDENCE_INSUFFICIENT');assert.equal(bodies.length,0,'no sources, no paid request');mode='answer';
+    reply='no-credit';
+    const free=await (await post(consent)).json();
+    assert.equal(free.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',free.notice);assert.equal(free.modelAttempts[0].outcome,'PROVIDER_HTTP_402');assert.equal(await spent(),1200,'a refused request costs nothing');
+    afterCooldown();reply='answer';bodies.length=0;await db.query('UPDATE dis_public_inquiry_budgets SET output_tokens=1999900 WHERE bucket=$1',[PAID_SPEND_BUCKET]);
+    const limited=await (await post(consent)).json();
+    assert.equal(limited.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',limited.notice);assert.ok(bodies.every(x=>x.model!==paidRow.id),'at the limit only free models are asked');assert.equal(await spent(),1999900);
+    await db.query('UPDATE dis_public_inquiry_budgets SET output_tokens=1200 WHERE bucket=$1',[PAID_SPEND_BUCKET]);
+    process.env.DIS_PUBLIC_PAID_DAILY_USD='0';bodies.length=0;await post(consent);assert.ok(bodies.every(x=>x.model!==paidRow.id));
+    delete process.env.DIS_PUBLIC_PAID_DAILY_USD;bodies.length=0;await post({routeAroundOutages:true});assert.ok(bodies.every(x=>x.model!==paidRow.id),'no paid model without the same consent');
+    afterCooldown();reply='drop';await post(consent);assert.ok(await spent()>1200+1000,'an uncertain request keeps its full reservation');
+    afterCooldown();reply='over-ceiling';await post(consent);
+    assert.equal((await db.query<{hold_reason:string}>('SELECT hold_reason FROM dis_public_inquiry_control')).rows[0].hold_reason,'PRICE_CEILING_VIOLATION');
+    assert.equal((await (await post(consent)).json()).state,'PUBLIC_COST_HOLD');
+   }finally{
+    globalThis.fetch=savedFetch;delete process.env.WRAPAROUND_OPENROUTER_API_KEY;delete process.env.DIS_PUBLIC_PAID_DAILY_USD;afterCooldown();
+    await db.query('UPDATE dis_public_inquiry_control SET hold_reason=NULL');
+   }
   });
   await t.test('direct pilot needs fresh consent, bypasses gateway, audits answers and stops at 500 reservations',async()=>{
    const patch={openaiPilot:true};
