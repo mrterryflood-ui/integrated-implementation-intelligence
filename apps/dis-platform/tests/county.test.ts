@@ -47,3 +47,19 @@ test('change in changes and ROI use the comparison trend and reject impossible c
  assert.equal(result.roi?.toFixed(1),'50.0');
  values[1]='101';assert.equal(comparison(values),null);
 });
+
+import {directory as cityDirectory,peers} from '../lib/place-peers';
+test('place peers use 2020 population only and preserve unavailable social fields and uncertainty',()=>{
+ const all=cityDirectory();
+ assert.equal(all.length,29923);
+ assert.equal(all.filter(p=>p[4]).length,18804);
+ const a=peers('4805000')!;
+ assert.equal(a.origin[2],'Austin');
+ assert.equal(a.options[0][2],'Jacksonville');
+ assert.equal(a.options[1][2],'Fort Worth');
+ assert.equal(a.origin[8],null);
+ assert.deepEqual(a.origin[5],[14.5,13.1,15.9]);
+ assert.ok(a.options.every(p=>p[4]&&p[0]!==a.origin[0]&&Math.abs(p[3]-a.origin[3])<=a.origin[3]*.25));
+ assert.equal(peers('48453'),null);
+ assert.equal(estimates('48453')['48453000101'][12],0.1173);
+});

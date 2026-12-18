@@ -16,3 +16,8 @@
 .county-view summary{font-weight:700;cursor:pointer;color:#075f72}
 .county-view fieldset{min-width:0;border:1px solid #dce5eb;border-radius:10px;margin:14px 0}
 .county-view input[type=number]{display:block;background:white;color:#163345;width:100%;padding:10px;border:1px solid #7695a9;border-radius:6px;font:inherit;box-sizing:border-box}
+.county-view table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:clamp(13px,2vw,16px)}
+.county-view td,.county-view th{padding:8px 4px;text-align:left;border-bottom:1px solid #dce5eb}
+.county-view thead{background:#e4f4f2}
+.county-view details,.county-view h3{margin:16px 0}
+.county-view section{scroll-margin-top:25px}

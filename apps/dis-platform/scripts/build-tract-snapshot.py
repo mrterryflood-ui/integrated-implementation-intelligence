@@ -16,6 +16,8 @@ with source.open(encoding='utf-8-sig',newline='') as f:
         assert tract not in area
         values=[float(row[prefix+name]) for name in fields for prefix in ['EP_','MP_']]
         area[tract]=[v if v>=0 else None for v in values]
+        rank=float(row['RPL_THEMES'])
+        area[tract].append(rank if 0<=rank<=1 else None)
 assert sum(len(area) for group in groups for area in group.values())==84120
 for n,group in enumerate(groups):
     out=pathlib.Path('lib/tract-data')/f'part-{n}.json'

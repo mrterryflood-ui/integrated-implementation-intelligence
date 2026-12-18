@@ -4,6 +4,8 @@ import {directory,isCounty,censusRoot,councilUrl,type Shape} from '../../lib/cou
 import {MAP_METRICS,metricValue,formatMetric} from '../../lib/city-map-context';
 import {AUSTIN_DATASET,AUSTIN_RELEASE,type Tract} from '../../lib/austin-community';
 import './county.css';
+import Peers from './peers';
+import Chain from './chain';
 import Impact from './impact';
 import {barriers} from '../../lib/tract-comparison';
 
@@ -36,6 +38,7 @@ export default function County(){
   <nav><a href="/city">← City intelligence</a> / Panorama</nav>
   <h1>{directory[id].slice(5)} · {state}</h1>
   <p>Explore {entries.length.toLocaleString('en-US')} counties and equivalents in the 2020 Census. Boundaries and names reflect that year. Available local layers vary.</p>
+  <nav><a href="#peers">Compare cities</a> · <a href="#chain">Stakeholder perspectives</a> · <a href="#impact">Measure impact</a></nav>
   <div className="county-controls">
    <label>State or territory<select value={state} onChange={e=>change(entries.find(([,n])=>n.startsWith(e.target.value))![0])}>{states.map(s=><option key={s}>{s}</option>)}</select></label>
    <label>County or equivalent<select value={id} onChange={e=>change(e.target.value)}>{entries.filter(([,n])=>n.startsWith(state)).map(([f,n])=><option key={f} value={f}>{n.slice(5)} · {f}</option>)}</select></label>
@@ -47,6 +50,7 @@ function Workspace({id}:{id:string}){
  const local=['48453','48209','48491'].includes(id);
  const [rows,setRows]=useState<Shape[]>([]),[failed,fail]=useState(false),[tracts,setTracts]=useState<Tract[]|null>(null);
  const [selected,select]=useState(''),[metric,setMetric]=useState('people');
+ const [cities,setCities]=useState('');
  const [stats,setStats]=useState<Record<string,(number|null)[]>>({}),[peer,compare]=useState('');
  const [context,setContext]=useState<Context>(),[districts,setDistricts]=useState<Shape[]>([]),[show,toggle]=useState(false);
  const [phase,setPhase]=useState(''),[district,setDistrict]=useState('');
@@ -55,8 +59,8 @@ function Workspace({id}:{id:string}){
   const controller=new AbortController(),signal=controller.signal;
   read(url,signal).then(d=>{if(d.id!==id||!d.rows.length)throw Error();setRows(d.rows);setStats(d.estimates);
    if(Object.keys(d.estimates).length)setMetric('acs0');
-   select(d.rows[0].id);compare(d.rows[1]?.id??'')}).catch(()=>fail(true));
-  if(local)read('/api/community/austin',signal).then(d=>setTracts(d.tracts.filter((t:Tract)=>t.geoid.startsWith(id)))).catch(()=>setTracts([]));
+   select(d.rows[0].id);compare(d.rows[1]?.id??'')}).catch(()=>{if(!signal.aborted)fail(true)});
+  if(local)read('/api/community/austin',signal).then(d=>setTracts(d.tracts.filter((t:Tract)=>t.geoid.startsWith(id)))).catch(()=>{if(!signal.aborted)setTracts([])});
   return ()=>controller.abort();
  },[id,local,url]);
  async function connect(){
@@ -72,13 +76,15 @@ function Workspace({id}:{id:string}){
  const current=rows.find(t=>t.id===selected),measure=MAP_METRICS.find(m=>m.id===metric);
  const item=metric.startsWith('acs')?Number(metric.slice(3)):-1;
  const other=rows.find(t=>t.id===peer&&peer!==selected);
- const value=(t:Shape)=>item>=0?stats[t.id]?.[2*item]??null:metric==='people'?t.people:metric==='housing'?t.housing:metricValue(index.get(t.id),metric);
+ const rank=(t:Shape)=>stats[t.id]?.[12]??null;
+ const value=(t:Shape)=>metric==='svi'?rank(t):item>=0?stats[t.id]?.[2*item]??null:metric==='people'?t.people:metric==='housing'?t.housing:metricValue(index.get(t.id),metric);
  const values=rows.map(value).filter((v):v is number=>v!==null);
  const low=Math.min(...values),high=Math.max(...values);
  const color=(n:number|null)=>n===null?'#d7dfe5':'hsl(179 65% '+(80-57*(n-low)/(high-low||1))+'%)';
- const unit=item>=0?'%':measure?.unit??(metric==='people'?'people':'housing units');
- const label=item>=0?barriers[item][0]:measure?.name??(metric==='people'?'2020 population':'2020 housing units');
+ const unit=metric==='svi'?'national rank (0–1)':item>=0?'%':measure?.unit??(metric==='people'?'people':'housing units');
+ const label=metric==='svi'?'Social vulnerability · 2022':item>=0?barriers[item][0]:measure?.name??(metric==='people'?'2020 population':'2020 housing units');
  const display=(t:Shape)=>{
+  if(metric==='svi')return rank(t)===null?'Not reported':rank(t)!.toFixed(4)+' national rank';
   const margin=stats[t.id]?.[item*2+1];
   return formatMetric(value(t),unit)+(item>=0&&value(t)!==null?' · '+(margin==null?'margin unavailable':'± '+margin+' percentage points'):'');
  };
@@ -87,7 +93,7 @@ function Workspace({id}:{id:string}){
  <p role="status">{failed?'Tract geometry unavailable. Retry or check the Census source.':!rows.length?'Loading Census geography…':rows.length+' census tracts · '+values.length+' with a reported value.'} {local&&(tracts===null?'Checking City coverage…':!tracts.length?'City measures unavailable.':tracts.length+' Austin LEMI records in this county.')}</p>
  <div className="county-grid">
  <section>
- <label>Map measure<select value={metric} onChange={e=>setMetric(e.target.value)}>{Object.keys(stats).length>0&&barriers.map(([name],i)=><option key={i} value={'acs'+i}>ACS · {name}</option>)}<option value="people">2020 population</option><option value="housing">2020 housing units</option>{local&&MAP_METRICS.map(m=><option key={m.id} value={m.id}>Austin · {m.name}</option>)}</select></label>
+ <label>Map measure<select value={metric} onChange={e=>setMetric(e.target.value)}>{Object.keys(stats).length>0&&<option value="svi">Social vulnerability · 2022 national rank</option>}{Object.keys(stats).length>0&&barriers.map(([name],i)=><option key={i} value={'acs'+i}>ACS · {name}</option>)}<option value="people">2020 population</option><option value="housing">2020 housing units</option>{local&&MAP_METRICS.map(m=><option key={m.id} value={m.id}>Austin · {m.name}</option>)}</select></label>
  {current&&<svg viewBox="0 0 1000 1000" role="img" aria-label={label+' by tract. Use the tract selector to inspect each value.'}>
  {rows.map((t,i)=><path key={t.id} d={outlines[i]} fillRule="evenodd" fill={color(value(t))} stroke="#fff" strokeWidth="1.3" onClick={()=>choose(t.id)}><title>{t.id+' · '+formatMetric(value(t),unit)}</title></path>)}
  {show&&districts.map((d,i)=>(!district||district===d.id)&&<path key={d.id} d={council[i]} pointerEvents="none" stroke="#6b21a8" fill="none" strokeWidth="3"/>)}
@@ -97,11 +103,12 @@ function Workspace({id}:{id:string}){
  <p>{values.length>0&&<>Light to dark teal · {formatMetric(low,unit)} to {formatMetric(high,unit)}. </>}Gray indicates missing data. Outlines are simplified.</p>
  </section>
  <section>
- <label>Census tract<select value={selected} onChange={e=>choose(e.target.value)}>{rows.map(t=><option key={t.id} value={t.id}>{t.id} · {formatMetric(value(t),unit)}</option>)}</select></label>
+ <label>Census tract<select value={selected} onChange={e=>choose(e.target.value)}>{rows.map(t=><option key={t.id} value={t.id}>{t.id} · {metric==='svi'?display(t):formatMetric(value(t),unit)}</option>)}</select></label>
  {current&&<div aria-live="polite"><h2>{label}</h2><strong>{display(current)}</strong>
- <label>Comparison tract · orange outline<select value={peer} onChange={e=>compare(e.target.value)}><option value="">Choose another tract</option>{rows.filter(t=>t.id!==selected).map(t=><option key={t.id} value={t.id}>{t.id} · {formatMetric(value(t),unit)}</option>)}</select></label>
+ <label>Comparison tract · orange outline<select value={peer} onChange={e=>compare(e.target.value)}><option value="">Choose another tract</option>{rows.filter(t=>t.id!==selected).map(t=><option key={t.id} value={t.id}>{t.id} · {metric==='svi'?display(t):formatMetric(value(t),unit)}</option>)}</select></label>
  {other&&<p>{other.id} · {display(other)}</p>}
  {item>=0&&<p>2018–2022 ACS estimates with published margins of error. Differences may reflect sampling uncertainty. Ask residents before acting.</p>}
+ <p><b>CDC/ATSDR social vulnerability</b> · {rank(current)===null?'Not reported':(rank(current)!*100).toFixed(1)+' national percentile (2022)'}. Higher values indicate greater relative vulnerability to disruptions. This is an area measure, never an individual risk or eligibility score.</p>
  <p>{measure?.definition}</p><p>2020 Census · {formatMetric(current.people,'people')} and {formatMetric(current.housing,'housing units')}</p>
  {local&&(index.has(selected)?<a href={'/austin#lemi='+selected}>Open this tract in Austin →</a>:<p>No matched City estimate loaded for this tract.</p>)}</div>}
  <h2>Compare public sources</h2>
@@ -116,7 +123,9 @@ function Workspace({id}:{id:string}){
  <p>{context?.regional.length?context.regional.join(' '):context?.warning??'Regional information unavailable.'}</p>
  <h2><a href="https://www.bettersciencelab.com/">Better Science Lab · RPLICE</a></h2>
  <p>{context?.methods.length?'Reported framework catalog · '+context.methods.join(', '):'Framework catalog unavailable. No research method has been validated for this selection.'}</p></section>}
- <section><h2>Test a service change</h2>
+ <Peers onPair={setCities}/>
+ <div id="chain-start">{current?<Chain tract={selected} condition={label+' · '+display(current)} cities={cities} suggestion={item>=0?barriers[item][1]+'.':'Ask residents to select a convenient time, channel or location.'}/>:<p id="chain">Select a county with available tracts to explore handoffs.</p>}</div>
+ <section id="impact"><h2>Test a service change</h2>
  <p>Use {label.toLowerCase()} as context. Ask residents in tract {selected||'areas under review'} which barrier delays service.  {item>=0?barriers[item][1]:'Offer a warm handoff'} if residents confirm the need. Compare with the current referral process over the same period.</p>
  <p>Track completed connections within 30 days per eligible referral, missing follow-ups and staff minutes per completion. Compare changes against a similar area, review differences with residents and report costs per additional completion. Area estimates alone cannot establish impact.</p>
  {current&&<Impact key={selected+peer+metric} area={selected} other={peer}/>}
