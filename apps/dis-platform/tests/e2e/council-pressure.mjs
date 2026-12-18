@@ -63,7 +63,7 @@ async function syntheticOpenRouter(input,init={}){
  assert.equal(init.method,'POST');assert.equal(init.redirect,'error');assert.equal(init.credentials,'omit');
  const body=JSON.parse(init.body),stage=stageFor(body.messages[0].content);assert.ok(stage,'Every completion must have a native Council stage.');
  assert.deepEqual(body.provider,{allow_fallbacks:false,require_parameters:true,data_collection:'deny',max_price:{prompt:0,completion:0,request:0,image:0}});
- assert.deepEqual(body.plugins,[{id:'web',enabled:false}]);assert.equal(body.stream,false);assert.equal(body.usage.include,true);
+ assert.deepEqual(body.plugins,[{id:'web',enabled:false}]);assert.equal(body.stream,true);assert.equal(body.usage.include,true);
  const role={primaryA:'AI_GATEWAY_PRIMARY_A_MODEL',primaryB:'AI_GATEWAY_PRIMARY_B_MODEL',challenge:'AI_GATEWAY_RED_MODEL',synthesis:'AI_GATEWAY_SYNTHESIS_MODEL',planner:'AI_GATEWAY_PLAN_MODEL'}[stage];
  assert.equal(body.model,councilModelFixture[role]);
  const prompt=body.messages[1].content,responseId=`synthetic-${trial.id}-${phase}-${stage}`;
