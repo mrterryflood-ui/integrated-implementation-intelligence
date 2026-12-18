@@ -27,3 +27,23 @@ test('Travis base layer operates offline and rejects partial or conflicting geom
  assert.throws(()=>shapes(copy,'48453'));
  assert.equal((await GET(new Request('https://example.test/api/county?fips=48491&layer=council'))).status,400);
 });
+
+import {estimates} from '../lib/tract-estimates';
+import {comparison} from '../lib/tract-comparison';
+test('national snapshot keeps margins and suppressed data separate and excludes conflicting Connecticut geography',()=>{
+ const tx=estimates('48453');
+ assert.equal(Object.keys(tx).length,290);
+ assert.deepEqual(tx['48453000101'].slice(0,2),[9.8,5.4]);
+ assert.equal(Object.values(tx).filter(v=>v[0]!==null).length,288);
+ assert.equal(Object.keys(estimates('06037')).length,2495);
+ assert.equal(estimates('06037')['06037990100'],undefined);
+ assert.deepEqual(estimates('09001'),{});
+});
+test('change in changes and ROI use the comparison trend and reject impossible completions',()=>{
+ const values=['100','40','100','62','100','40','100','45','1700','150'];
+ const result=comparison(values)!;
+ assert.equal(result.points.toFixed(1),'17.0');
+ assert.equal(result.per?.toFixed(2),'100.00');
+ assert.equal(result.roi?.toFixed(1),'50.0');
+ values[1]='101';assert.equal(comparison(values),null);
+});

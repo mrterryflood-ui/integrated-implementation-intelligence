@@ -1,3 +1,4 @@
+import {estimates} from '../../../lib/tract-estimates';
 import travis from '../../../lib/travis-2020.json';
 import {isCounty,countyUrl,councilUrl,shapes} from '../../../lib/county-shapes';
 import {readBoundedJsonRequest} from '../../../lib/bounded-json-request';
@@ -26,6 +27,6 @@ export async function GET(request:Request){
    if(!res.ok)throw Error('Source unavailable');
    raw=await readBoundedJsonRequest(res,7000000);
   }
-  return Response.json({id,rows:shapes(raw,id,civic)},{headers:{'Cache-Control':'public, max-age=1800'}});
+  return Response.json({id,rows:shapes(raw,id,civic),estimates:civic?{}:estimates(id)},{headers:{'Cache-Control':'public, max-age=1800'}});
  }catch{return Response.json({error:'Coverage unavailable or changed'},{status:503});}
 }
