@@ -21,3 +21,9 @@
 .county-view thead{background:#e4f4f2}
 .county-view details,.county-view h3{margin:16px 0}
 .county-view section{scroll-margin-top:25px}
+.county-view>nav{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#102c40;color:#e5f0f9;padding:14px 18px;border-radius:10px;font-size:15px}
+.county-view>nav a{color:#91f6dd;font-weight:650;padding:6px 0}
+.county-view button[aria-pressed=false]{background:#eff5f8;color:#163345;text-align:left}
+.county-view button[aria-pressed=true]{text-align:left;box-shadow:inset 5px 0 #ffca78}
+.county-view :focus-visible{outline:3px solid #cc7400;outline-offset:3px}
+@media print{.county-view nav,.county-view button,.county-view pre{display:none}.county-view details::details-content{content-visibility:visible}.county-view section{break-inside:avoid}}

@@ -35,6 +35,7 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
    <nav className="landing-actions" aria-label="Start exploring">
     <a href="#choose-role">Choose a role</a><a href="#pw-all">Browse freely</a><a href="#example">Try an example</a>
    </nav>
+   <p><a style={{textDecoration:'underline',fontWeight:700}} href="/guide">User guide</a> · <a style={{textDecoration:'underline'}} href="/guide#resources">Resources</a> · <a href="/guide?lang=es" lang="es" style={{textDecoration:'underline'}}>Guía en español</a></p>
    <p>{userId?<a href="/planning">Open your private workspace</a>:"Explore without an account. Sign in to save your board or request team access."}</p>
   </div>
   <figure><img src="/panorama/community-planning.webp" width={1024} height={683} fetchPriority="high" alt="A group comparing routes and services on a community map"/></figure>

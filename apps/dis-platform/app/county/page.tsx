@@ -35,9 +35,9 @@ export default function County(){
  if(!id)return <main>Loading county directory…</main>;
  const state=directory[id].slice(0,2);
  return <main className="county-view">
-  <nav><a href="/city">← City intelligence</a> / Panorama</nav>
+  <nav><a href="/city">← City intelligence</a> · <a href="/guide">User guide</a> · <a lang="es" href="/guide?lang=es">Español</a></nav>
   <h1>{directory[id].slice(5)} · {state}</h1>
-  <p>Explore {entries.length.toLocaleString('en-US')} counties and equivalents in the 2020 Census. Boundaries and names reflect that year. Available local layers vary.</p>
+  <p>Select a tract, compare conditions or follow a referral. Explore {entries.length.toLocaleString('en-US')} counties and equivalents in the 2020 Census. Boundaries and names reflect that year. Available local layers vary.</p>
   <nav><a href="#peers">Compare cities</a> · <a href="#chain">Stakeholder perspectives</a> · <a href="#impact">Measure impact</a></nav>
   <div className="county-controls">
    <label>State or territory<select value={state} onChange={e=>change(entries.find(([,n])=>n.startsWith(e.target.value))![0])}>{states.map(s=><option key={s}>{s}</option>)}</select></label>
@@ -69,6 +69,10 @@ function Workspace({id}:{id:string}){
    id==='48453'&&read(url+'&layer=council').then(d=>{if(d.id===id){setDistricts(d.rows);toggle(true)}}).catch(()=>{})]);
   setPhase('Checked');
  }
+ useEffect(()=>{
+  const anchor=location.hash.slice(1);
+  if(rows.length&&['chain','peers','impact'].includes(anchor))document.getElementById(anchor)?.scrollIntoView();
+ },[rows]);
  const path=useMemo(()=>projection(rows),[rows]);
  const outlines=useMemo(()=>rows.map(path),[rows,path]);
  const council=useMemo(()=>districts.map(path),[districts,path]);

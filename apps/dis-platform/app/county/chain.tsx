@@ -1,3 +1,4 @@
+import JourneyVisual from '../journey-visual';
 import {useState} from 'react';
 const roles=[
  ['Resident','What would make the next step possible?','Choose an accessible time, language or contact method. Decide whether to accept a referral.','Confirm whether the service met the need and what remains unresolved.'],
@@ -25,6 +26,9 @@ export default function Chain({tract,condition,cities,suggestion}:{tract:string;
  <label>Stakeholder perspective<select value={role} onChange={e=>setRole(Number(e.target.value))}>{roles.map(([label],i)=><option value={i} key={label}>{label}</option>)}</select></label>
  <label>Last confirmed step in the scenario<select value={step} onChange={e=>setStep(Number(e.target.value))}>{steps.map((label,i)=><option value={i} key={label}>{label}</option>)}</select></label></div>
  <div aria-live="polite"><h3>{r[1]}</h3><p>{r[2]}</p><p>{r[3]}</p><h3>Next handoff</h3><p>{fixes[step]}</p></div>
+ <details><summary>Explore this handoff · Mermaid and printable journey</summary>
+ <JourneyVisual goal={r[0]+' perspective · tract '+tract} steps={[steps[step],fixes[step],programs[program][0],r[3]]}/>
+ </details>
  <details><summary>See what every partner owns</summary>{roles.map(([who,,action])=><p key={who}><b>{who}</b> · {action}</p>)}</details>
  <h3>Adapt an intervention</h3>
  <label>Intervention to review<select value={program} onChange={e=>setProgram(Number(e.target.value))}>{programs.map(([label],i)=><option value={i} key={label}>{label}</option>)}</select></label>
