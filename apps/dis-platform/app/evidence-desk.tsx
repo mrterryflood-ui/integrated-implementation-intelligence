@@ -52,6 +52,7 @@ export default function EvidenceDesk({
     [message, announce] = useState(""),
     [check, setCheck] = useState("");
   const [selected, select] = useState<string[]>([]);
+  const [advanced, openAdvanced] = useState(false);
   const [timingEdited, setTimingEdited] = useState(false);
   function setTopic(next: string) {
     setTimingEdited(false);
@@ -207,7 +208,7 @@ export default function EvidenceDesk({
       <GuidanceReader key={topic} es={false}/>
     </dialog>
   }
-  if(pickup){
+  if(pickup&&!advanced){
     const words=(en:string,es:string)=>pickup.es?es:en;
     return <dialog lang={pickup.es?'es':'en'} className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
       <div className="edesk-top"><strong>Panorama</strong><button type="button" onClick={()=>{ref.current?.close();close();}}>{words('Close','Cerrar')}</button></div>
@@ -221,6 +222,7 @@ export default function EvidenceDesk({
           <p><a href="https://www.capmetro.org/ride/plan/plan" rel="noreferrer">{words('Plan a ride in Austin','Planifica un viaje en Austin')}</a> · <a href="/county?fips=choose&goal=shift">{words('Choose another area','Elige otra zona')}</a></p>
           <LocalOfficeHelp question={topic} spanish={!!pickup.es}/>
         </details>
+        <button type="button" onClick={()=>openAdvanced(true)}>{words('Open research notes with original times','Abrir notas con el horario original')}</button>
       </div>
     </dialog>
   }

@@ -311,6 +311,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     await guide.getByText(/15 minutes late/).first().waitFor();
     await guide.getByRole('button',{name:'That did not work'}).click();
     assert((await guide.innerText()).includes('program coordinator'));
+    await guide.getByRole('button',{name:'Open research notes with original times'}).click();
     await guide.getByLabel(/I reviewed this text/).check();
     await guide.getByLabel('Work ends').fill('17:10');
     await guide.getByLabel('Travel minutes').fill('25');
