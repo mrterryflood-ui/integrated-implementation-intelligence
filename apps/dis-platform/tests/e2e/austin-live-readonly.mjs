@@ -59,7 +59,7 @@ for(const [engine,label,profile] of profiles){
   await page.screenshot({path:join(out,label+'-journey.png')});
   const bar=page.locator('#persistent-dis-question');
   await bar.fill('I get off at 5. It takes 45 minutes. My daughter has to be picked up by 5:30.');
-  await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
+  await page.getByRole('button',{name:/^Ask( DIS)?$/}).click();
   const guide=page.locator('dialog.edesk');
   // This job targets production. During PR review the new build is exercised separately in panorama-home-journey.
   const pickupHeading=guide.getByRole('heading',{name:'Can I get there on time?',exact:true});

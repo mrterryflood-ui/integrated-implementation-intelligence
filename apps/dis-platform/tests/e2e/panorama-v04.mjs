@@ -184,7 +184,7 @@ for(const [label,engine,profile] of profiles){
      ['Tengo recogida después del turno','Revisar la hora de recogida','¿Qué tipo de recogida es?'],
    ]){
     await field.fill(question);
-    await form.getByRole('button',{name:'Ask DIS',exact:true}).click();
+    await form.getByRole('button',{name:/^Ask( DIS)?$/}).click();
     await desk.getByRole('heading',{name:'What do you remember?'}).waitFor();
     const guide=desk.getByRole('region',{name:title});
     await guide.getByText(summary,{exact:true}).waitFor();

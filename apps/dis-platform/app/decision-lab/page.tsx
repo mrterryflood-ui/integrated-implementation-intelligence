@@ -57,7 +57,7 @@ export default function DecisionAssuranceLab(){
   const updateGoal=(key:keyof NonNullable<DecisionPacket["objective"]>,value:boolean)=>edit(p=>({...p,objective:{...p.objective,[key]:value}}));
   return <main className="assurance-lab">
     <header className="assurance-header">
-      <a href="/" className="assurance-back">← Return to Dynamic Intelligence</a>
+      <a href="/" className="assurance-back">← Panorama home</a>
       <span className="assurance-kicker">DIS · DECISION ASSURANCE LAB</span>
       <h1>See the evidence. Challenge the inference. Revisit the mission.</h1>
       <p>Research-stage, multidimensional decision preflight. Select a synthetic vignette or examine your own source descriptions locally. This tool flags known incompatibilities; it does not validate a conclusion or authorize action.</p>

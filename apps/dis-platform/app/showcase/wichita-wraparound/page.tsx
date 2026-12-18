@@ -29,7 +29,7 @@ const panel: React.CSSProperties={background:"#fff",border:"1px solid #dce5ea",b
 const muted: React.CSSProperties={color:"#536575",fontSize:14,lineHeight:1.6};
 export default function WichitaWraparound() {
  return <main style={{minHeight:"100vh",background:"#f3f7f8",color:"#102b38",padding:"28px max(18px, calc((100vw - 1100px)/2)) 72px",fontFamily:"system-ui, sans-serif"}}>
-   <nav aria-label="Breadcrumb" style={{marginBottom:22,fontSize:14}}><Link href="/" style={{color:"#086b75"}}>DIS home</Link> / Implementation demonstrations</nav>
+   <nav aria-label="Breadcrumb" style={{marginBottom:22,fontSize:14}}><Link href="/" style={{color:"#086b75"}}>Panorama home</Link> / Implementation demonstrations</nav>
    <header style={{maxWidth:900,marginBottom:28}}>
      <p style={{fontSize:12,letterSpacing:2,textTransform:"uppercase",fontWeight:800,color:"#086b75"}}>Differences-in-Systems · MAP–GAP · RPLICE</p>
      <h1 style={{fontSize:"clamp(30px, 5vw, 51px)",lineHeight:1.12,letterSpacing:-1.2,margin:"12px 0"}}>One person. Connected needs. Accountable services.</h1>
@@ -77,7 +77,7 @@ export default function WichitaWraparound() {
    <section aria-labelledby="measurement" style={{marginBottom:30}}>
     <h2 id="measurement">An outcome-first measurement guide</h2>
     <p style={muted}>These definitions are proposed instrumentation, not reported program performance. Define numerator, denominator, cohort, follow-up clock, provenance and missingness before producing a rate.</p>
-    <div style={{overflowX:"auto",background:"#fff",borderRadius:16,border:"1px solid #dce5ea"}}>
+    <div tabIndex={0} role="region" aria-label="Measurement guide table" style={{overflowX:"auto",background:"#fff",borderRadius:16,border:"1px solid #dce5ea"}}>
       <table style={{width:"100%",borderCollapse:"collapse",minWidth:640,textAlign:"left"}}>
         <thead style={{background:"#e8f1f3"}}><tr><th style={{padding:13}}>Domain</th><th style={{padding:13}}>Measure</th><th style={{padding:13}}>Assurance question</th></tr></thead>
         <tbody>{indicators.map(([domain,measure,caution])=><tr key={domain} style={{borderTop:"1px solid #dce5ea"}}><th scope="row" style={{padding:13,verticalAlign:"top"}}>{domain}</th><td style={{padding:13,verticalAlign:"top"}}>{measure}</td><td style={{padding:13,verticalAlign:"top",color:"#536575"}}>{caution}</td></tr>)}</tbody>

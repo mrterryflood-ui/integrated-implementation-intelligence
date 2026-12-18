@@ -123,7 +123,7 @@ export default function ResearchProgramStudio(){
   };
   return <main className="rp-root">
     <header className="rp-head">
-      <Link prefetch={false} className="rp-back" href="/">← Dynamic Intelligence</Link>
+      <Link prefetch={false} className="rp-back" href="/">← Panorama home</Link>
       <div className="rp-kicker">DIS · RESEARCH TO IMPLEMENTATION</div>
       <h1>Understand the population. Investigate the causes. Test what works.</h1>
       <p>An evidence-first workflow for turning a public-health question into a structured, testable research and implementation program. Not a clinical decision system or an automatic causal diagnosis.</p>
@@ -183,7 +183,7 @@ export default function ResearchProgramStudio(){
           <details><summary>Measure meaning and limitation</summary><p><b>Numerator:</b> {m.numeratorDefinition}</p><p><b>Denominator:</b> {m.denominatorDefinition}</p><p>{m.sourceLimit}</p><a href={m.sourceUrl} target="_blank" rel="noreferrer">Original NCI source</a></details>
         </article>)}</div>:<p className="rp-no-data">No verified observed population values have been supplied for this custom case. Define the source, period, geography, numerator and denominator first.</p>}
         <h3>Population stratification and unavailable cells</h3>
-        <div className="rp-table-wrap"><table><thead><tr><th>Dimension</th><th>Grouping to assess</th><th>Evidence status</th><th>Why investigate</th></tr></thead>
+        <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Dimension</th><th>Grouping to assess</th><th>Evidence status</th><th>Why investigate</th></tr></thead>
           <tbody>{program.strata.map(x=><tr key={x.id}><td><strong>{x.dimension}</strong></td><td>{x.comparison}</td><td>{access[x.availability]}</td><td>{x.neededFor}</td></tr>)}</tbody></table></div>
         <p className="rp-subtle">Subgroups are *analytical questions*, not assumed causes. Small-cell suppression and source population definitions must be respected.</p>
       </section>}
@@ -312,7 +312,7 @@ export default function ResearchProgramStudio(){
           <p><b>Owner role:</b> {x.ownerRole}</p><p><b>Safety/balance:</b> {x.balancingMeasure}</p>
         </article>)}</div>
         <h3>Participation, collaboration and communications</h3>
-        <div className="rp-table-wrap"><table><thead><tr><th>Role</th><th>Accountability</th><th>Participation</th></tr></thead><tbody>{journey.collaborationRoles.map(x=><tr key={x.role}><td>{x.role}</td><td>{x.responsibility}</td><td>{x.participationState.replaceAll("_"," ").toLowerCase()}</td></tr>)}</tbody></table></div>
+        <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Role</th><th>Accountability</th><th>Participation</th></tr></thead><tbody>{journey.collaborationRoles.map(x=><tr key={x.role}><td>{x.role}</td><td>{x.responsibility}</td><td>{x.participationState.replaceAll("_"," ").toLowerCase()}</td></tr>)}</tbody></table></div>
         <div className="rp-card-grid">{journey.communicationTracks.map(x=><article className="rp-card" key={x.audience}><h4>{x.audience}</h4><p>{x.purpose}</p><p><b>Feedback:</b> {x.feedback}</p><p><b>Authorization:</b> Not obtained; no messages sent</p></article>)}</div>
         <h3>Plan for what happens when the intervention fails, works partially, succeeds, or creates harm</h3>
         <p>These are <strong>scenario rehearsals only</strong>, not predictions, observed results, or authorizations. A successful process milestone cannot automatically move the program to SCALE; an actual benefit requires independently reviewed outcomes and a renewed sustainment contract.</p>
@@ -362,7 +362,7 @@ export default function ResearchProgramStudio(){
         <p><strong>Candidate:</strong> {journey.crossSiteTransport.candidateEbi}</p>
         <p><strong>Core function under test:</strong> {journey.crossSiteTransport.originalCoreFunction}</p>
         <h4>Context checks before a local pilot</h4>
-        <div className="rp-table-wrap"><table><thead><tr><th>Dimension</th><th>Source-site knowledge</th><th>Destination validation needed</th><th>Status</th></tr></thead><tbody>
+        <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Dimension</th><th>Source-site knowledge</th><th>Destination validation needed</th><th>Status</th></tr></thead><tbody>
           {journey.crossSiteTransport.tests.map(t=><tr key={t.dimension}><td><strong>{t.dimension}</strong></td><td>{t.jacksonEvidence}</td><td>{t.requiredComparison}</td><td>{t.state.replaceAll("_"," ").toLowerCase()}</td></tr>)}
         </tbody></table></div>
         <h4>Adapt form, protect mechanism, independently evaluate results</h4>

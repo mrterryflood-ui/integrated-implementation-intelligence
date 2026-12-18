@@ -6,6 +6,8 @@ import PersistentSearch from "./persistent-search";
 import AccessDock from "./access-dock";
 import "./journey.css";
 import "./panorama.css";
+import "./shell.css";
+import NavigationProgress from "./navigation-progress";
 import PanoramaEvidenceFooter from "./panorama-evidence-footer";
 import {PanoramaSession} from "./panorama-session";
 import {auth} from "@clerk/nextjs/server";
@@ -34,6 +36,6 @@ export default async function Layout({children}:{children:ReactNode}){
  // is restored without disabling the private-route/tenant authorization gates.
  const identityBlocked=productionIdentityBlocked(process.env);
  const signedIn=identityBlocked?false:Boolean((await auth()).userId);
- const content=<PanoramaSession><EmergencyLinks/><PersistentSearch signedIn={signedIn} identityBlocked={identityBlocked}/>{children}<PanoramaEvidenceFooter/></PanoramaSession>;
+ const content=<PanoramaSession><NavigationProgress/><EmergencyLinks/><PersistentSearch signedIn={signedIn} identityBlocked={identityBlocked}/>{children}<PanoramaEvidenceFooter/></PanoramaSession>;
  return <html lang="en"><body data-dis-identity={identityBlocked?"public-only":"clerk-enabled"} style={{fontFamily:"system-ui",margin:0,background:"#f6f8fc",color:"#1b3048"}}>{identityBlocked?content:<ClerkProvider localization={CLERK_LOCALIZATION}>{content}</ClerkProvider>}<AccessDock/></body></html>;
 }

@@ -39,6 +39,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   stage='implementation purpose and contextual meanings';
   const purpose=page.getByTestId('implementation-purpose');
   await purpose.getByRole('heading',{name:'Change the conditions. Change what may happen next.',exact:true}).waitFor();
+  await purpose.locator('.pw-implementation-more > summary').click();
   const reasons=purpose.locator('[data-reason]');
   assert.equal(await reasons.count(),8);
   assert.deepEqual(await reasons.evaluateAll(items=>items.map(i=>i.getAttribute('data-reason'))),['institutional-fragmentation','wrong-pocket-economics','static-implementation','short-funding-horizons','measurement-fragmentation','unresolved-barriers','limited-individual-adaptation','weak-research-to-action-continuity']);
@@ -186,19 +187,19 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await page.locator('a[href*="fips=28049"][href$="#coordinate"]').first().waitFor();
   const localAsk=page.locator('#persistent-dis-question');
   await localAsk.fill('How can shelters notify staff when they are full?');
-  await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
+  await page.getByRole('button',{name:/^Ask( DIS)?$/}).click();
   await page.getByRole('dialog').getByText('When a shelter is full',{exact:true}).waitFor();
   await page.keyboard.press('Escape');
   await page.locator('dialog.edesk').waitFor({state:'detached'});
   stage='access guidance without generation';
   await localAsk.fill('How are Panorama stakeholders selected and given permission?');
-  await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
+  await page.getByRole('button',{name:/^Ask( DIS)?$/}).click();
   await page.getByRole('dialog').getByText('Who can see or change my work?',{exact:true}).waitFor();
   await page.keyboard.press('Escape');
   await page.locator('dialog.edesk').waitFor({state:'detached'});
   stage='resident pickup before research tools';
   await localAsk.fill('My shift ends at 5 and I have to pick up my child by 5:30 but the bus takes 45 minutes.');
-  await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
+  await page.getByRole('button',{name:/^Ask( DIS)?$/}).click();
   const pickupDialog=page.getByRole('dialog',{name:'Can I get there on time?'});
   await pickupDialog.getByText(/You would arrive 15 minutes late/).waitFor();
   await pickupDialog.getByRole('button',{name:'That did not work'}).click();
@@ -208,7 +209,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   for(const [question,title] of [['I am 17 and will age out in six months','Start my plan for leaving care today'],['A student in foster care has nowhere to sleep.','A safe place for a student tonight'],['Compare North Austin crime trends between 3 and 5 am','Check a neighborhood pattern'],['I am pregnant and facing eviction. We have no food. My partner is abusive.','Keep the next steps together'],['I am a homeless veteran off my medication and thinking about suicide.','My plan after the crisis']]){
     await page.locator('dialog.edesk').waitFor({state:'detached'});
     await localAsk.fill(question);
-    await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
+    await page.getByRole('button',{name:/^Ask( DIS)?$/}).click();
     await page.getByRole('dialog').getByText(title,{exact:true}).waitFor();
     if(title==='Start my plan for leaving care today'){
       const dialog=page.getByRole('dialog');

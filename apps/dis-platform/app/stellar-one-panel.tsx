@@ -93,7 +93,7 @@ export default function StellarOnePanel({review,overrides,onChange}:P){
      </fieldset>
    </div>
    <p role="status">{notice}</p>
-   <div className="rp-table-wrap"><table><thead><tr><th>Element</th><th>Declared distance from center</th><th>Relationship</th><th>Evidence state</th></tr></thead>
+   <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Element</th><th>Declared distance from center</th><th>Relationship</th><th>Evidence state</th></tr></thead>
      <tbody>{review.environment.nodes.map(x=><tr key={x.id}><td>{x.name}</td><td>{x.distanceFromCenter??"Unmapped"}</td>
        <td>{x.relationToCenter.replaceAll("_"," ").toLowerCase()}</td><td>{x.relationshipValidation.replaceAll("_"," ").toLowerCase()}</td></tr>)}</tbody></table></div>
    <h3>What remains unresolved?</h3>
