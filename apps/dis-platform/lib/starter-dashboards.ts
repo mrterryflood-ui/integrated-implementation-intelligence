@@ -1,0 +1,12 @@
+import type {RoleId} from './panorama-channels';
+/** One household, seen by each person who can help. Fictional, and the same Maya as the pickup example.
+ * `tracks` is an editable starting dashboard, not a permission: every track stays open to everyone. */
+export type Starter={id:string;role:RoleId;who:string;sees:string;does:string;next:string;tracks:readonly string[];tool:readonly [href:string,label:string]};
+export const STARTERS:readonly Starter[]=[
+ {id:'family',role:'family',who:'Maya, a parent',sees:'Her shift, the bus and childcare pickup do not fit together.',does:'Says what matters first and chooses who may help.',next:'a navigator she picks',tracks:['find-help','housing-search','workforce-help','education-help','finance-help'],tool:['/get-help','Make a support plan']},
+ {id:'navigator',role:'community',who:'Community navigator',sees:'Three needs with one cause: the trip takes 45 minutes.',does:'Lines up a closer childcare place and a ride, and checks back.',next:'the childcare program and employer',tracks:['find-help','community','housing-search','education-help','civic-requests'],tool:['/get-help#navigator-heading','Help someone plan']},
+ {id:'care',role:'care',who:'Care team',sees:'Missed visits that are about travel, not motivation.',does:'Moves the visit time and asks about rides and food.',next:'the navigator, with her permission',tracks:['her','his','mind','clinical-followup','find-help'],tool:['/coverage','Check coverage']},
+ {id:'employer',role:'employer',who:'Employer',sees:'A good worker who may have to quit.',does:'Offers a 30-minute shift change.',next:'other staff with the same problem',tracks:['workforce-help','education-help','mobility-index','ask'],tool:['/marketplace','Find workforce resources']},
+ {id:'city',role:'government',who:'City team',sees:'Many families in the same area with the same gap.',does:'Compares neighborhoods and requests, then tries a change.',next:'community partners and a funder',tracks:['mobility-index','civic-requests','housing-search','place','community-safety'],tool:['/city','Open the city dashboard']},
+ {id:'research',role:'research',who:'Researcher or funder',sees:'Whether the change worked, for whom and at what cost.',does:'Sets a fair comparison and shares what was learned.',next:'the city and families, so the plan improves',tracks:['research','evidence','ask','mobility-index','clinical-followup'],tool:['/research-program','Plan the study']},
+];

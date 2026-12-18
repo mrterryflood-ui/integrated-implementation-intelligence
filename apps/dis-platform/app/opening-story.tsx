@@ -1,7 +1,7 @@
 /** The first ten seconds: who we are, what we do, how we do it. Every claim opens the tool that does it.
  * tests/site-shell.test.ts keeps the copy short and the four steps tied to real pages. */
 const HOW=[
- ['/council','Ask','Say what is happening in your own words.'],
+ ['/search','Ask','Say what is happening in your own words.'],
  ['/get-help','Connect','See the needs that affect each other.'],
  ['/planning','Act','Agree who does what, and by when.'],
  ['/dashboard','Follow through','Check back until it helped.'],
@@ -10,7 +10,7 @@ export default function OpeningStory({signedIn}:{signedIn:boolean}){
  return <section className="panorama-intro opening" aria-labelledby="nationwide-title">
   <div className="opening-lead">
    <div>
-    <p className="opening-name">Panorama Wraparound</p>
+    <p className="opening-name"><span className="opening-logo"><img src="/panorama-wraparound.png" width={512} height={512} alt="Panorama Wraparound"/></span></p>
     <h1 id="nationwide-title"><span>Life’s needs are connected.</span> <span>Help should be too.</span></h1>
     <p className="opening-line">One place where people, organizations and communities turn scattered help into one shared plan.</p>
     <nav className="landing-actions" aria-label="Start exploring">

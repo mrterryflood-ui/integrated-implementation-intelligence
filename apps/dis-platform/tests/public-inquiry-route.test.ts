@@ -345,6 +345,34 @@ test('registered public inference separates callers, preserves depth and refuses
     await db.query('UPDATE dis_public_inquiry_control SET hold_reason=NULL');
    }
   });
+  await t.test('live search turns a dead end into government pages, and deep research reads and writes more',async()=>{
+   afterCooldown();mode='answer';
+   const savedFetch=globalThis.fetch,url='https://www.ed.gov/education',limits:number[]=[];
+   process.env.DIS_TINYSEARCH_ENABLED='true';process.env.TINYFISH_API_KEY='fake-key';
+   globalThis.fetch=async(target,init)=>{
+    const host=new URL(String(target)).hostname;
+    if(host==='api.search.tinyfish.ai')return Response.json({results:[{url,title:'Dental clinic community education programs',snippet:'x'}]});
+    if(host==='api.fetch.tinyfish.ai')return Response.json({results:[{url,text:'Community education programs can help families find a dental clinic that needs fewer documents.'}]});
+    if(host==='openrouter.ai'&&String(target).endsWith('/chat/completions')){
+     const body=JSON.parse(String(init?.body));limits.push(body.max_tokens);
+     const passage=String(body.messages[1].content).match(/\[(S\d+)\][^\n]*\n([^\n]+)/)!;
+     return Response.json({id:'live-'+limits.length,model:body.model,usage:{cost:0},choices:[{finish_reason:'stop',message:{content:JSON.stringify({blocks:[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:passage[1],quote:passage[2]}]}]})}}]});
+    }
+    if(host==='openrouter.ai'||host==='api.openalex.org')return savedFetch(target,init);
+    throw Error('synthetic outage '+host);
+   };
+   const consent={routeAroundOutages:true,allowVerifiedModelFallbacks:true};
+   try{
+    const prompt='Where can I find a dental clinic near me?',before=gets;
+    assert.equal((await post({...consent,prompt})).status,422,'the standard form still stops');
+    const live=await (await post({...consent,prompt,liveSearch:true})).json();
+    assert.equal(live.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',live.notice);assert.equal(live.sources[0].url,url);assert.equal(gets,before,'abstracts are not offered as clinics');
+    assert.ok(live.sourceAudit.limitations.some((x:string)=>x.includes('do not confirm local availability')));
+    const deep=await (await post({...consent,deepResearch:true})).json();
+    assert.equal(deep.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',deep.notice);assert.equal(deep.capacity.depth,'Deep');assert.ok(deep.sources.length>6);assert.ok(limits.at(-1)!>limits[0]);
+    assert.equal((await post({...consent,deepResearch:'yes'})).status,400);assert.equal((await post({prompt,liveSearch:true,allowExternalResearch:false})).status,403);
+   }finally{globalThis.fetch=savedFetch;delete process.env.DIS_TINYSEARCH_ENABLED;delete process.env.TINYFISH_API_KEY;afterCooldown();}
+  });
   await t.test('direct pilot needs fresh consent, bypasses gateway, audits answers and stops at 500 reservations',async()=>{
    const patch={openaiPilot:true};
    assert.equal((await post(patch)).status,403);
