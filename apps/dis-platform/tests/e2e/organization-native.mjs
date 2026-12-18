@@ -100,6 +100,11 @@ const server=createServer(async(req,res)=>{
     if(url.pathname==='/fixture.js')return send(bundle,200,'text/javascript');
     if(url.pathname==='/fixture.css')return send(css,200,'text/css');
     if(url.pathname==='/favicon.ico'){res.writeHead(204);return res.end();}
+    if(req.method==='GET'&&!url.search&&(url.pathname==='/iss-brand.svg'||url.pathname==='/panorama-wraparound.png')){
+      const svg=url.pathname==='/iss-brand.svg';
+      res.writeHead(200,{'Content-Type':svg?'image/svg+xml':'image/png'});
+      return res.end(readFileSync(join(appRoot,'public',svg?'iss-brand.svg':'panorama-wraparound.png')));
+    }
     let input;
     if(req.method==='POST'){let body='';for await(const chunk of req){body+=chunk;if(body.length>1048576)throw new OrganizationError('Fixture request too large',413);}input=JSON.parse(body);}
     const org=url.searchParams.get('organizationId');
