@@ -199,7 +199,7 @@ const permissions = [
   ],
   [
     "Check identity and duties",
-    "In Governance & access, open Authenticated membership requests. An administrator matches the verified account to a work or roster email, checks a trusted roster, callback or delegation letter, records a reference and confirms the role. An administrator may also preapprove an email for verified sign-in. The request itself sends no email."
+    "In Governance & access, open Authenticated membership requests. An administrator matches the verified account to a work or roster email, checks a trusted roster, callback or delegation letter, records a reference and confirms the role. The request sends no email. Email alone cannot approve it."
   ],
   [
     "Limit responsibility",
@@ -207,7 +207,7 @@ const permissions = [
   ],
   [
     "Authorize each handoff",
-    "A resident chooses an enabled navigation organization. Eligible staff must claim the request. The resident separately names each provider and need, can withdraw access and separately opts into measurement. Staff and partner scopes must match. Membership alone is insufficient."
+    "Residents choose an enabled navigation team and needs. Eligible staff claim the request. Residents authorize each provider for one need. Sharing lasts 30 days unless withdrawn sooner. Safety needs and measurement require separate consent."
   ],
   [
     "Verify the result",

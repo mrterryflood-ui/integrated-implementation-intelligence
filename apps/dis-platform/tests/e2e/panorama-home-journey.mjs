@@ -187,6 +187,11 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await localAsk.press('Enter');
   await page.getByRole('dialog').getByText('When a shelter is full',{exact:true}).waitFor();
   await page.keyboard.press('Escape');
+  stage='access guidance without generation';
+  await localAsk.fill('How are Panorama stakeholders selected and given permission?');
+  await localAsk.press('Enter');
+  await page.getByRole('dialog').getByText('Who can see or change my work?',{exact:true}).waitFor();
+  await page.keyboard.press('Escape');
   stage='no-dispatch and page-error checks';
   assert.deepEqual(posts,[],'discovery, reload and question preparation never dispatch research or inference');
   assert.deepEqual(errors,[]);

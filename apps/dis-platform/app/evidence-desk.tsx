@@ -1,4 +1,5 @@
 "use client";
+import {panoramaAccessHelp} from '../lib/panorama-access-help';
 import {coordinationQuestion} from '../lib/coordination-question';
 import PublicResourceSearch from './public-resource-search';
 import {GuidanceReader} from './access-dock';
@@ -194,13 +195,16 @@ export default function EvidenceDesk({
   const urgent=urgentHelp(topic);
   const spanish=urgent?spanishHelp(topic):housing?.es||services?.es||spanishHelp(topic);
   const t=(en:string,es:string)=>spanish?es:en;
-  if(urgent||((housing||shelter||services)&&(!blocked||safe?.safety==="social-crisis"))){
+  const access=!blocked&&!urgent&&!housing&&!shelter&&!services?panoramaAccessHelp(topic):null;
+  if(access||urgent||((housing||shelter||services)&&(!blocked||safe?.safety==="social-crisis"))){
     const dismiss=()=>{ref.current?.close();close()};
     return <dialog lang={spanish?"es":"en"} className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
       <div className="edesk-top"><strong>Panorama · {spanish?"Ayuda":"Help"}</strong><button type="button" onClick={dismiss}>{spanish?"Cerrar":"Close"}</button></div>
       <GuidanceReader key={topic} es={!!spanish}/>
       <div data-readable-guidance>
-      {urgent?<><h2 id="edesk-heading">{spanish?"Seguridad":"Safety first"}</h2><SafetyHelp question={topic}/></>:<>
+      {access?<><h2 id="edesk-heading">Who can see or change my work?</h2>
+      <p>{access.answer}</p><ol>{access.steps.map(step=><li key={step.title}><strong>{step.title}</strong><p>{step.description} {step.measure}</p><a href={access.sources[step.source].url}>{access.sources[step.source].title}</a></li>)}</ol>
+      <p>{access.limits} No AI or external search was used.</p></>:urgent?<><h2 id="edesk-heading">{spanish?"Seguridad":"Safety first"}</h2><SafetyHelp question={topic}/></>:<>
       {shelter?<>
       <h2 id="edesk-heading">{t("Need shelter tonight?","¿Necesitas refugio esta noche?")}</h2>
       <p>{t("Immediate danger","Peligro inmediato")} · <a href="tel:911">911</a></p>
