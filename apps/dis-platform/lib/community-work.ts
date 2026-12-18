@@ -45,11 +45,17 @@ export function publicPlan(id:string,city:string,goal:string){
  const path=validPath(goal);
  if(!isCounty(id)||!path||(city&&serviceArea(id,city)!==city))return null;
  const label=(city==='austin'?'Austin pilot · ':city==='sa'?'San Antonio · ':'')+directory[id]+' ('+id+')';
- return {title:path.title,setting:label,method:path.steps.map(([role,action])=>role+' — '+action).join('\n'),baseline:'UNKNOWN',successMeasure:path.measure,validationPlan:'Compare with usual service and resident feedback. Review unknowns and access gaps. Assign a correction, retest and share aggregate lessons.',resources:'Confirm local capacity, responsible staff, language access and backup channels before starting.'};
+ return {title:path.title,loe:'Service area '+id+(city?' · '+city:''),loo:'Pathway '+path.id,setting:label,method:path.steps.map(([role,action])=>role+' — '+action).join('\n'),baseline:'UNKNOWN',successMeasure:path.measure,validationPlan:'Compare with usual service and resident feedback. Review unknowns and access gaps. Assign a correction, retest and share aggregate lessons.',resources:'Confirm local capacity, responsible staff, language access and backup channels before starting.'};
 }
 export function workParams(id:string,city:string,goal:string){
  if(!publicPlan(id,city,goal))return '';
  const params=new URLSearchParams({fips:id,goal});
  if(city)params.set('city',city);
  return params.toString();
+}
+
+/** Restrict matching to already-authorized summaries. Case or resident fields are never read here. */
+export function localWorkMatches(records:unknown,plan:{loe:string;loo:string}){
+ if(!Array.isArray(records))return [];
+ return records.filter(row=>row?.kind==='task'&&row.loe===plan.loe&&row.loo===plan.loo);
 }

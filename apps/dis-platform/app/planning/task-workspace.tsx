@@ -1,5 +1,5 @@
 'use client';
-import {publicPlan,workParams} from '../../lib/community-work';
+import {publicPlan,workParams,localWorkMatches} from '../../lib/community-work';
 import {useEffect,useState} from 'react';
 type Props={organizationId:string;subject:string;task:any;setTask:(task:any)=>void;snapshot:any;busy:boolean;onSave:()=>Promise<void>;onInspect:(id:string)=>void;onEvent:(action:string,details:any)=>Promise<void>};
 const FIELDS=[['title','Work item'],['setting','Where the work happens and who it serves'],['method','Method, sequence and measurement plan'],['resources','People, time, capacity and funded resources'],['successMeasure','Success measure, data source and denominator'],['baseline','Measured baseline or UNKNOWN'],['target','Proposed target and observation period'],['dueDate','Review / due date'],['loe','Line of effort'],['loo','Line of operation'],['rootCause','Root cause or competing explanations'],['correctiveAction','Corrective action, if applicable'],['validationPlan','How delivery and outcomes will be checked'],['progress','Progress and barriers']] as const;
@@ -10,6 +10,7 @@ export default function TaskWorkspace({organizationId,subject,task,setTask,snaps
  useEffect(()=>{const q=new URLSearchParams(location.search);setRoute(workParams(q.get('fips')||'',q.get('city')||'',q.get('goal')||''))},[organizationId]);
  const params=new URLSearchParams(route);
  const plan=publicPlan(params.get('fips')||'',params.get('city')||'',params.get('goal')||'');
+ const related=plan?localWorkMatches(snapshot?.records,plan):[];
  const members=(snapshot?.members||[]).filter((m:any)=>m.active&&m.role!=='viewer'),a=task.accountability||{};
  const change=(key:string,value:unknown)=>{setTask({...task,[key]:value});setDirty(true);};
  async function loadSources(){try{setError('');const r=await fetch('/api/organizations?'+new URLSearchParams({organizationId,kind:'submission,baseline,evidence'}),{cache:'no-store'}),data=await r.json();if(!r.ok)throw Error(data.error||'Evidence could not be loaded');setSources(data.records.filter((r:any)=>r.visibility==='organization'));}catch(e){setError(e instanceof Error?e.message:'Evidence unavailable');}}
@@ -19,7 +20,9 @@ export default function TaskWorkspace({organizationId,subject,task,setTask,snaps
  <p>Record who is responsible, the method and resources, the measurement baseline, and the review date. Acceptance, delivery and outcome review have separate receipts.</p>
  {plan&&!task.id&&<section><h4>From local planning · {plan.setting}</h4>
  <p>{plan.title} · {plan.successMeasure}</p><p>Review the setting and organization before saving. No resident information or practice status is imported.</p>
- <button type="button" disabled={busy||dirty||!!task.title||!!task.setting||!!task.method||!!task.assignee||!!task.sourceIds?.length} onClick={()=>{setTask({...task,...plan});setDirty(true)}}>Use this plan in an empty work item</button>
+ <p>Check for work already in progress. Matching uses the service area and pathway tags on the permitted records loaded here. Clear search filters and check further pages before creating work.</p>
+ {related.length?<ul>{related.map(r=><li key={r.id}><button type="button" disabled={busy} onClick={()=>onInspect(r.id)}>Inspect {r.title} · {r.task_status||'status unknown'} · v{r.version}</button></li>)}</ul>:<p>No matching item shown on this page. Older untagged work may exist.</p>}
+ <button type="button" disabled={busy||dirty||!!task.loe||!!task.loo||!!task.title||!!task.setting||!!task.method||!!task.assignee||!!task.sourceIds?.length} onClick={()=>{setTask({...task,...plan});setDirty(true)}}>Use this plan in an empty work item</button>
  <p><a href={'/county?'+route+'#coordinate'} target="_blank" rel="noreferrer">Review public plan in a new tab</a></p></section>}
  {error&&<p role="alert">{error}</p>}
  <div className="org-form-grid">{FIELDS.map(([key,label])=><label key={key}>{label}<input type={key==='dueDate'?'date':'text'} value={task[key]||''} maxLength={key==='title'?180:key==='progress'?5000:2000} onChange={e=>change(key,e.target.value)}/></label>)}

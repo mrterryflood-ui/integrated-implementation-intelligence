@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {directory} from '../lib/county-shapes';
-import {pathways,publicPlan,workParams,serviceArea} from '../lib/community-work';
+import {localWorkMatches,pathways,publicPlan,workParams,serviceArea} from '../lib/community-work';
 import {planningReturnPath} from '../lib/planning-navigation';
 import {coordinationQuestion} from '../lib/coordination-question';
 import tools from '../lib/community-tools.json';
@@ -27,6 +27,9 @@ test('area, role and privacy boundaries across ordinary and emergency work',()=>
   assert.match(plan.setting,/Bexar/);assert.doesNotMatch(JSON.stringify(plan),/Austin/);
   assert.ok(path.steps.every(([role,action,fallback])=>role&&action&&fallback));
  }
+ const austin=publicPlan('48453','austin','shelter')!;
+ const current={kind:'task',...austin};
+ assert.deepEqual(localWorkMatches([current,{...current,kind:'proposal'},{...current,...publicPlan('48029','sa','shelter')},{...current,...publicPlan('48453','austin','care')},null],austin),[current]);
  const route=planningReturnPath({view:'work',goal:'shelter',city:'austin',fips:'48453',guest:'private',tract:'48453000101',step:'admitted'});
  assert.equal(route,'/planning?view=work&fips=48453&goal=shelter&city=austin');
  assert.equal(planningReturnPath({view:'work',goal:'shift',fips:'00000'}),'/planning?view=work');

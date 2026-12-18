@@ -53,7 +53,7 @@ export default function County(){
  return <main className="county-view">
   <nav id="place"><a href="/">Home</a> <a href="/city">City examples</a> <a href={'/guide?'+workParams(id,city,goal)}>User guide</a> <a lang="es" href={'/guide?lang=es&'+workParams(id,city,goal)}>Español</a></nav>
   <h1>{directory[id].slice(5)} · {state}</h1>
-  <p>Choose a tract or follow a referral. The 2020 Census lists {entries.length.toLocaleString('en-US')} counties and equivalents. Local measures vary.</p>
+  <p>Choose a tract or practice a referral. The 2020 Census lists {entries.length.toLocaleString('en-US')} counties and equivalents. Local measures vary.</p>
   <nav><a href="#map-data">Tract map</a> <a href="#coordinate">Coordinate work</a> <a href="#tools">Platform manual</a> <a href="#peers">Compare cities</a> <a href="#chain">Stakeholder perspectives</a> <a href="#impact">Measure impact</a></nav>
   <div className="county-controls">
    <label>State or territory<select value={state} onChange={e=>change(entries.find(([,n])=>n.startsWith(e.target.value))![0])}>{states.map(s=><option key={s}>{s}</option>)}</select></label>
@@ -64,7 +64,7 @@ export default function County(){
  </main>
 }
 function Workspace({id,city,goal,onPath}:{id:string;city:string;goal:string;onPath:(g:string)=>void}){
- const local=['48453','48209','48491'].includes(id);
+ const local=austinArea(id);
  const [rows,setRows]=useState<Shape[]>([]),[failed,fail]=useState(false),[tracts,setTracts]=useState<Tract[]|null>(null);
  const [selected,select]=useState(''),[metric,setMetric]=useState('people');
  const [cities,setCities]=useState('');
@@ -150,7 +150,7 @@ function Workspace({id,city,goal,onPath}:{id:string;city:string;goal:string;onPa
  <p>{context?.regional.length?context.regional.join(' '):context?.warning??'Regional information unavailable.'}</p>
  <h2><a href="https://www.bettersciencelab.com/">Better Science Lab · RPLICE</a></h2>
  <p>{context?.methods.length?'Reported framework catalog · '+context.methods.join(', '):'Framework catalog unavailable. No research method has been validated for this selection.'}</p></section>}
- <Peers onPair={setCities} stateCode={directory[id].slice(0,2)} initialPlace={city==='sa'?'4865000':city==='austin'||id==='48453'?'4805000':''}/>
+ <Peers onPair={setCities} stateCode={directory[id].slice(0,2)} initialPlace={city==='sa'?'4865000':city==='austin'?'4805000':''}/>
  <div id="chain-start">{current?<Chain key={selected+goal} tract={selected} condition={label+' · '+display(current)} cities={cities} suggestion={item>=0?barriers[item][1]+'.':'Ask residents to select a convenient time, channel or location.'}/>:<p id="chain">Select a county with available tracts to explore handoffs.</p>}</div>
  <section id="impact"><h2>Test a service change</h2>
  <p>Use {label.toLowerCase()} as context. Ask residents in tract {selected||'areas under review'} which barrier delays service.  {item>=0?barriers[item][1]:'Offer a warm handoff'} if residents confirm the need. Compare with the current referral process over the same period.</p>
