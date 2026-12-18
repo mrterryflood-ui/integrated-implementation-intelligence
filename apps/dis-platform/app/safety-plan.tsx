@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import ShareTotals from './share-totals';
 import {clearSafetyPlan,startSafetyPlan,PRIVACY_PROMISE} from '../lib/safe-context';
 type Item=readonly [id:string,en:string,es:string,askEn:string,askEs:string];
 const NEEDS:readonly Item[]=[
@@ -36,6 +37,7 @@ export default function SafetyPlan({es=false,place}:{es?:boolean;place?:string})
   <label className="safety-other">{t('Something else','Algo más')}<input value={other} maxLength={160} onChange={event=>{setCopied('');if(event.target.value.trim())startSafetyPlan();setOther(event.target.value);}}/></label>
   {asks.length>0&&<div className="safety-list"><h4>{t('My plan','Mi plan')}</h4><ol aria-live="polite">{steps.map(step=><li key={step}>{step}</li>)}</ol>
    <p><a href="tel:211">{t('Call 211 now','Llamar al 211')}</a> <button type="button" onClick={()=>{navigator.clipboard.writeText(steps.map((step,index)=>(index+1)+'. '+step).join('\n')).then(()=>setCopied(t('Copied.','Copiado.')),()=>setCopied(t('Could not copy. Take a screenshot instead.','No se pudo copiar. Haz una captura de pantalla.')));}}>{t('Copy my plan','Copiar mi plan')}</button> <button type="button" onClick={()=>{setChosen([]);setOther('');setCopied('');clearSafetyPlan();}}>{t('Clear it','Borrar')}</button></p><p role="status">{copied}</p></div>}
-  <p><small>{t('This list stays on this page. It is not saved or sent. ','Esta lista se queda en esta página. No se guarda ni se envía. ')}{t(PRIVACY_PROMISE,'Nunca vendemos tu información personal. Solo la compartimos con una organización si aceptas una derivación.')}</small></p>
+  <ShareTotals es={es} place={place} items={chosen.map(id=>(NEEDS.some(item=>item[0]===id)?'need.':'about.')+id)}/>
+  <p><small>{t('This list stays on this page unless you choose to add your checked boxes to the totals. ','Esta lista se queda en esta página, a menos que elijas sumar tus casillas a los totales. ')}{t(PRIVACY_PROMISE,'Nunca vendemos tu información personal. Solo la compartimos con una organización si aceptas una derivación.')}</small></p>
  </section>;
 }
