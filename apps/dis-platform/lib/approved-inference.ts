@@ -10,6 +10,8 @@ export class ApprovedInferenceError extends Error {
   constructor(readonly code:string, readonly disposition:"NOT_SENT"|"REJECTED"|"UNCONFIRMED", message:string,readonly reportedCostUsd:number|null=null) {super(message);this.name="ApprovedInferenceError";}
 }
 const modelPattern=/^[a-z][a-z0-9_-]{0,49}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}(?::free)?$/;
+// Explicit dedicated credential takes priority. Never fall through on a malformed override.
+const gatewayKey=(env:Environment)=>env.WRAPAROUND_OPENROUTER_API_KEY??env.OPENROUTER_API_KEY;
 const configuredModelKeys=["AI_GATEWAY_MODEL","AI_GATEWAY_PRIMARY_A_MODEL","AI_GATEWAY_PRIMARY_B_MODEL","AI_GATEWAY_RED_MODEL","AI_GATEWAY_SYNTHESIS_MODEL","AI_GATEWAY_PLAN_MODEL"] as const;
 const normalizedModel=(value:string|undefined)=>(value||"").trim();
 const validModel=(model:string)=>modelPattern.test(model)&&!model.startsWith("openrouter/");
@@ -26,7 +28,7 @@ export function approvedInferenceConfigurationIssues(env:Environment=process.env
   const model=normalizedModel(override??base);
   const allowed=configuredModelKeys.map(key=>normalizedModel(env[key])).filter(Boolean);
   if(validModel(base)&&(!validModel(model)||!allowed.includes(model)))issues.push("SELECTED_MODEL_NOT_APPROVED");
-  if(!/^[A-Za-z0-9._-]{20,4096}$/.test(env.OPENROUTER_API_KEY||""))issues.push("APPROVED_CREDENTIAL_NOT_CONFIGURED");
+  if(!/^[A-Za-z0-9._-]{20,4096}$/.test(gatewayKey(env)||""))issues.push("APPROVED_CREDENTIAL_NOT_CONFIGURED");
   return issues;
 }
 /** Configuration is explicit. Retired transport credentials never activate a fallback. */
@@ -34,7 +36,7 @@ export function approvedModel(env:Environment=process.env, override?:string):App
   // The metadata/consent projection is rooted in a valid default. A leftover
   // role-specific selection cannot activate inference behind a disabled preview.
   if(approvedInferenceConfigurationIssues(env,override).length)return null;
-  return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:env.OPENROUTER_API_KEY!};
+  return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:gatewayKey(env)!};
 }
 /** Only a server-configured alternative. Catalog and pricing checks still apply at dispatch. */
 export function availablePublicModel(env:Environment){
@@ -61,7 +63,7 @@ function zero(value:unknown):boolean {
     (typeof value==="string"&&/^0(?:\.0+)?$/.test(value));
 }
 /** Metadata GET only. Unknown, negative/dynamic or paid pricing is ineligible. */
-export async function preflightApprovedModel(env:Environment=process.env, override?:string, fetcher:typeof fetch=fetch):Promise<ModelPreflight> {
+export async function preflightApprovedModel(env:Environment=process.env, override?:string, fetcher:typeof fetch=fetch,adaptivePublic=false):Promise<ModelPreflight> {
   const configuration=approvedModel(env,override);
   if(!configuration)return {ok:false,reason:"NOT_CONFIGURED"};
   if(providerHealth.remaining(configuration.model))return {ok:false,reason:"PROVIDER_COOLDOWN"};
@@ -70,12 +72,24 @@ export async function preflightApprovedModel(env:Environment=process.env, overri
     if(wire.status!==200)return {ok:false,reason:wire.status===429?"rate_limited":"catalog_unavailable"};
     const rows=(wire.data as {data?:unknown})?.data;
     if(!Array.isArray(rows))return {ok:false,reason:"catalog_unavailable"};
-    const matches=rows.filter(row=>row&&typeof row==="object"&&row.id===configuration.model);
-    if(matches.length!==1)return {ok:false,reason:"model_unavailable"};
-    const record=matches[0],pricing=record.pricing;
-    if(!pricing||typeof pricing!=="object"||Array.isArray(pricing)||!zero(pricing.prompt)||!zero(pricing.completion)||!Object.values(pricing).every(zero))return {ok:false,reason:"ZERO_PRICE_NOT_VERIFIED"};
-    if(!Number.isInteger(record.context_length)||record.context_length<4096)return {ok:false,reason:"CONTEXT_LIMIT_UNVERIFIED"};
-    return {ok:true,configuration,contextLength:record.context_length,catalogSha256:wire.sha256,checkedAt:Date.now()};
+    // Pick only an explicitly configured free model, before any prompt is sent.
+    const options=new Set([configuration.model]);
+    if(adaptivePublic)for(const key of configuredModelKeys){
+      const id=approvedModel(env,env[key])?.model;
+      if(id&&!providerHealth.remaining(id))options.add(id);
+    }
+    let reason="model_unavailable";
+    for(const model of options){
+      const matches=rows.filter(row=>row&&typeof row==="object"&&row.id===model);
+      if(matches.length!==1)continue;
+      const record=matches[0],pricing=record.pricing;
+      if(!pricing||typeof pricing!=="object"||Array.isArray(pricing)||!zero(pricing.prompt)||!zero(pricing.completion)||!Object.values(pricing).every(zero)){
+        reason="ZERO_PRICE_NOT_VERIFIED";continue;
+      }
+      if(!Number.isInteger(record.context_length)||record.context_length<4096){reason="CONTEXT_LIMIT_UNVERIFIED";continue}
+      return {ok:true,configuration:{...configuration,model},contextLength:record.context_length,catalogSha256:wire.sha256,checkedAt:Date.now()};
+    }
+    return {ok:false,reason};
   }catch{return {ok:false,reason:"catalog_unavailable"};}
 }
 type Message={role:"system"|"user"|"assistant";content:string};
@@ -83,7 +97,7 @@ type Message={role:"system"|"user"|"assistant";content:string};
  * Catalog zero pricing and the provider-side price ceiling are separate controls.
  * A missing usage cost is UNKNOWN, never a fabricated zero-dollar receipt.
  */
-export async function requestApprovedInference(preflight:Extract<ModelPreflight,{ok:true}>, messages:Message[],maxTokens:number,fetcher:typeof fetch=fetch,privacy:{dataCollection?:"allow"|"deny"}={}) {
+export async function requestApprovedInference(preflight:Extract<ModelPreflight,{ok:true}>, messages:Message[],maxTokens:number,fetcher:typeof fetch=fetch,privacy:{dataCollection?:"allow"|"deny";publicProviderFallback?:boolean}={}) {
   if(Date.now()-preflight.checkedAt>60000)throw new ApprovedInferenceError("PREFLIGHT_EXPIRED","NOT_SENT","Provider eligibility must be checked again.");
   const inputBytes=Buffer.byteLength(JSON.stringify(messages),"utf8");
   if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>8192||inputBytes>131072||inputBytes+maxTokens>preflight.contextLength)
@@ -95,7 +109,7 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
       method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Authorization:"Bearer "+preflight.configuration.token},
       cache:"no-store",redirect:"error",credentials:"omit",signal:AbortSignal.timeout(45000),
       body:JSON.stringify({model:preflight.configuration.model,max_tokens:maxTokens,stream:false,messages,
-        provider:{allow_fallbacks:false,require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:0,completion:0,request:0,image:0}},
+        provider:{allow_fallbacks:privacy.publicProviderFallback===true&&privacy.dataCollection==="deny",require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:0,completion:0,request:0,image:0}},
         plugins:[{id:"web",enabled:false}],usage:{include:true}}),
     });
   }catch{providerHealth.failed(preflight.configuration.model,503);throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
