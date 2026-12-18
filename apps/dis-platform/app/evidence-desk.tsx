@@ -200,7 +200,7 @@ export default function EvidenceDesk({
   const access=!blocked&&!urgent&&!housing&&!shelter&&!services?panoramaAccessHelp(topic):null;
   const pickup=!blocked&&!urgent&&!housing&&!shelter&&!services&&!clue&&safe?.need?.kind==='pickup'&&safe.need.href==='/marketplace?category=childcare'?safe.need:null;
   if(supportPaths(topic).show){
-    return <dialog className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
+    return <dialog lang={spanish?"es":"en"} className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
       <div className="edesk-top"><strong>Panorama</strong><button type="button" onClick={()=>{ref.current?.close();close();}}>Close</button></div>
       <h2 id="edesk-heading">Help now and after today</h2>
       {urgent&&<SafetyHelp question={topic}/>}

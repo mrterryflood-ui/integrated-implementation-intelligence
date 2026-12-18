@@ -205,7 +205,7 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
   await pickupDialog.getByText(/Ask the program coordinator/).waitFor();
   assert.equal(await pickupDialog.getByText('Question or clues').count(),0);
   await page.keyboard.press('Escape');
-  for(const [question,title] of [['I am pregnant and facing eviction. We have no food. My partner is abusive.','Keep the next steps together'],['I am a homeless veteran off my medication and thinking about suicide.','My plan after the crisis']]){
+  for(const [question,title] of [['A student in foster care has nowhere to sleep.','A safe place for a student tonight'],['Compare North Austin crime trends between 3 and 5 am','Check a neighborhood pattern'],['I am pregnant and facing eviction. We have no food. My partner is abusive.','Keep the next steps together'],['I am a homeless veteran off my medication and thinking about suicide.','My plan after the crisis']]){
     await page.locator('dialog.edesk').waitFor({state:'detached'});
     await localAsk.fill(question);
     await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
