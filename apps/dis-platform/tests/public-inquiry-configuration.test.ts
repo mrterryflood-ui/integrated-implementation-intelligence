@@ -81,7 +81,7 @@ test("public configuration readback rejects invented availability and unauthoriz
 test("rendered configured/default, alternate-only, unknown and private states retain distinct consent and authority",()=>{
  const configured=render(publicInquiryConfiguration({...routerFixture,...peerFixture}));
  assert.equal(providerSelectCount(configured),2);
- assert.ok(configured.includes("OpenRouter is configured as the default AI route. Provider availability and zero pricing have not been checked."));
+ assert.ok(configured.includes("OpenRouter is configured as the default AI route. Provider availability and pricing have not been checked."));
  assert.ok(configured.includes('value="" selected="">OpenRouter (configured default)</option>'));
  assert.ok(configured.includes("Your daily allowance, shared server limits and provider availability can limit AI requests"));
  assert.ok(configured.includes("If OpenRouter is unavailable"));

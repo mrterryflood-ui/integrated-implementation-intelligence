@@ -1,6 +1,7 @@
 import {createHmac,randomUUID,timingSafeEqual} from "node:crypto";
 import {inOrganizationTransaction,type Queryable} from "./organizations/database";
 import {productionRelease} from "./release-gates";
+import {PAID_SPEND_BUCKET} from "./paid-public-routes";
 
 export const PUBLIC_QUOTA_ACTOR="dis:public:quota:v1";
 export const PUBLIC_QUOTA_COOKIE="dis_public_quota";
@@ -49,8 +50,8 @@ export function publicCaller(req:Request,secret:string,verifiedSubject:string|nu
     cookie=PUBLIC_QUOTA_COOKIE+"="+unsigned+"."+sign(unsigned)+"; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"+(new URL(req.url).protocol==="https:"||productionRelease(process.env)?"; Secure":"");}
   return {hash:createHmac("sha256",secret).update("anonymous\0"+identity).digest("hex"),authenticated:false,cookie};
 }
-export type QuotaRequest={pilot?:boolean;requestId:string;requestHash:string;caller:PublicCaller;lane:"direct"|"peer";maxOutputTokens:number};
-export type QuotaReservation={ok:true;requestId:string;day:string;callerRemaining:number;globalRemaining:number}|{ok:false;code:string;state?:string};
+export type QuotaRequest={pilot?:boolean;requestId:string;requestHash:string;caller:PublicCaller;lane:"direct"|"peer";maxOutputTokens:number;paid?:{reserveMicroUsd:number;dailyMicroUsd:number}};
+export type QuotaReservation={ok:true;requestId:string;day:string;callerRemaining:number;globalRemaining:number;paidReserved?:boolean}|{ok:false;code:string;state?:string};
 export async function inPublicQuotaTransaction<T>(work:(db:Queryable)=>Promise<T>):Promise<T>{
   // Reuse the restricted-role, transaction-local subject and rollback boundary.
   return inOrganizationTransaction(PUBLIC_QUOTA_ACTOR,work);
@@ -61,6 +62,7 @@ export async function inPublicQuotaTransaction<T>(work:(db:Queryable)=>Promise<T
 export async function reservePublicInquiry(db:Queryable,request:QuotaRequest,policy:PublicQuotaPolicy):Promise<QuotaReservation>{
   if(!publicRequestId(request.requestId)||!HASH.test(request.requestHash)||!HASH.test(request.caller.hash)||
     !Number.isInteger(request.maxOutputTokens)||request.maxOutputTokens<1||request.maxOutputTokens>8192)throw Error("Invalid quota request");
+  if(request.paid&&(request.lane!=="direct"||request.pilot||![request.paid.reserveMicroUsd,request.paid.dailyMicroUsd].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=25_000_000)))throw Error("Invalid paid reservation");
   const control=await db.query("SELECT hold_reason FROM dis_public_inquiry_control WHERE singleton=true FOR UPDATE");
   if(control.rows.length!==1)throw Error("Quota schema is not ready");
   if(control.rows[0].hold_reason)return {ok:false,code:"PUBLIC_COST_HOLD"};
@@ -94,14 +96,23 @@ export async function reservePublicInquiry(db:Queryable,request:QuotaRequest,pol
   }
   const buckets=["global",bucket,...(request.lane==="peer"?["peer"]:[])];
   for(const key of buckets)await db.query("UPDATE dis_public_inquiry_budgets SET calls=calls+1,output_tokens=output_tokens+$3,updated_at=now() WHERE usage_day=$1 AND bucket=$2",[day,key,request.maxOutputTokens]);
+  // Reserve the most this question could cost before anything is sent. At the limit, the question may
+  // still use free models. The control row above serializes every instance.
+  let paidReserved:boolean|undefined;
+  if(request.paid){
+    await db.query("INSERT INTO dis_public_inquiry_budgets(usage_day,bucket) VALUES($1,$2) ON CONFLICT DO NOTHING",[day,PAID_SPEND_BUCKET]);
+    const spent=(await db.query("SELECT output_tokens FROM dis_public_inquiry_budgets WHERE usage_day=$1 AND bucket=$2 FOR UPDATE",[day,PAID_SPEND_BUCKET])).rows[0];
+    paidReserved=request.paid.reserveMicroUsd>0&&Number(spent.output_tokens)+request.paid.reserveMicroUsd<=request.paid.dailyMicroUsd;
+    if(paidReserved)await db.query("UPDATE dis_public_inquiry_budgets SET calls=calls+1,output_tokens=output_tokens+$3,updated_at=now() WHERE usage_day=$1 AND bucket=$2",[day,PAID_SPEND_BUCKET,request.paid.reserveMicroUsd]);
+  }
   await db.query("INSERT INTO dis_public_inquiry_requests(request_id,caller_hash,request_hash,usage_day,lane,output_tokens,state) VALUES($1,$2,$3,$4,$5,$6,'RESERVED')",[request.requestId,request.caller.hash,request.requestHash,day,request.lane,request.maxOutputTokens]);
-  return {ok:true,requestId:request.requestId,day,callerRemaining:callerLimit-caller.calls-1,globalRemaining:policy.globalDaily-global.calls-1};
+  return {ok:true,requestId:request.requestId,day,callerRemaining:callerLimit-caller.calls-1,globalRemaining:policy.globalDaily-global.calls-1,...(paidReserved===undefined?{}:{paidReserved})};
 }
 export async function markPublicInquiryDispatched(db:Queryable,requestId:string,callerHash:string):Promise<boolean>{
   const rows=await db.query("UPDATE dis_public_inquiry_requests SET state='DISPATCHED',updated_at=now() WHERE request_id=$1 AND caller_hash=$2 AND state='RESERVED' RETURNING request_id",[requestId,callerHash]);
   return rows.rows.length===1;
 }
-export type QuotaOutcome={state:"COMPLETED"|"RELEASED"|"UNCONFIRMED";code?:string;reportedCostUsd?:number|null;confirmedRejection?:boolean};
+export type QuotaOutcome={state:"COMPLETED"|"RELEASED"|"UNCONFIRMED";code?:string;reportedCostUsd?:number|null;confirmedRejection?:boolean;paid?:{reservedMicroUsd:number;spentMicroUsd:number}};
 export async function settlePublicInquiry(db:Queryable,requestId:string,callerHash:string,outcome:QuotaOutcome):Promise<void>{
   // Same lock order as reserve avoids deadlocks and makes release idempotent.
   await db.query("SELECT singleton FROM dis_public_inquiry_control WHERE singleton=true FOR UPDATE");
@@ -111,7 +122,13 @@ export async function settlePublicInquiry(db:Queryable,requestId:string,callerHa
   if(outcome.state==="COMPLETED"&&row.state!=="DISPATCHED")throw Error("Unsent work cannot be completed");
   const cost=outcome.reportedCostUsd??null;
   if(cost!==null&&(!Number.isFinite(cost)||cost<0))throw Error("Invalid cost receipt");
-  if(outcome.code==="ZERO_PRICE_VIOLATION")await db.query("UPDATE dis_public_inquiry_control SET hold_reason='ZERO_PRICE_VIOLATION',updated_at=now() WHERE singleton=true");
+  if(outcome.code==="ZERO_PRICE_VIOLATION"||outcome.code==="PRICE_CEILING_VIOLATION")await db.query("UPDATE dis_public_inquiry_control SET hold_reason=$1,updated_at=now() WHERE singleton=true",[outcome.code]);
+  if(outcome.paid){
+    const {reservedMicroUsd,spentMicroUsd}=outcome.paid;
+    if(![reservedMicroUsd,spentMicroUsd].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("Invalid paid receipt");
+    // Runs once: a settled request returned above. A lost settlement leaves the full reservation counted.
+    await db.query("UPDATE dis_public_inquiry_budgets SET output_tokens=output_tokens-$3::integer+$4::integer,updated_at=now() WHERE usage_day=$1 AND bucket=$2",[row.usage_day,PAID_SPEND_BUCKET,reservedMicroUsd,spentMicroUsd]);
+  }
   if(outcome.state==="RELEASED")for(const key of ["global","caller:"+callerHash,...(row.lane==="peer"?["peer"]:[])]){
     await db.query("UPDATE dis_public_inquiry_budgets SET calls=calls-1,output_tokens=output_tokens-$3,updated_at=now() WHERE usage_day=$1 AND bucket=$2",[row.usage_day,key,row.output_tokens]);
   }
