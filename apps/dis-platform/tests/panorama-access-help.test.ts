@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {panoramaAccessHelp} from '../lib/panorama-access-help.ts';
+import {panoramaAccessHelp} from '../lib/panorama-access-help';
 
 test('local access instructions explain authority, expiry and consent without deciding eligibility',()=>{
  for(const question of ['How are Panorama stakeholders selected and given permission?', 'How can I join a workspace?', 'who grants stakeholder permissions?']){
