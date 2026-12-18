@@ -35,10 +35,10 @@ export default function County(){
  if(!id)return <main>Loading county directory…</main>;
  const state=directory[id].slice(0,2);
  return <main className="county-view">
-  <nav><a href="/city">← City intelligence</a> · <a href="/guide">User guide</a> · <a lang="es" href="/guide?lang=es">Español</a></nav>
+  <nav><a href="/city">← City</a> <a href="/guide">User guide</a> <a lang="es" href="/guide?lang=es">Español</a></nav>
   <h1>{directory[id].slice(5)} · {state}</h1>
-  <p>Select a tract, compare conditions or follow a referral. Explore {entries.length.toLocaleString('en-US')} counties and equivalents in the 2020 Census. Boundaries and names reflect that year. Available local layers vary.</p>
-  <nav><a href="#peers">Compare cities</a> · <a href="#chain">Stakeholder perspectives</a> · <a href="#impact">Measure impact</a></nav>
+  <p>Choose a tract or follow a referral. The 2020 Census lists {entries.length.toLocaleString('en-US')} counties and equivalents. Local measures vary.</p>
+  <nav><a href="#peers">Compare cities</a> <a href="#chain">Stakeholder perspectives</a> <a href="#impact">Measure impact</a></nav>
   <div className="county-controls">
    <label>State or territory<select value={state} onChange={e=>change(entries.find(([,n])=>n.startsWith(e.target.value))![0])}>{states.map(s=><option key={s}>{s}</option>)}</select></label>
    <label>County or equivalent<select value={id} onChange={e=>change(e.target.value)}>{entries.filter(([,n])=>n.startsWith(state)).map(([f,n])=><option key={f} value={f}>{n.slice(5)} · {f}</option>)}</select></label>

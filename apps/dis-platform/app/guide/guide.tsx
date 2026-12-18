@@ -15,7 +15,7 @@ export default function Guide({spanish}:{spanish:boolean}){
  return <main className="county-view" lang={spanish?'es':'en'}>
  <nav><a href="/">{t('Home','Inicio')}</a> · <a href={spanish?'/guide':'/guide?lang=es'} lang={spanish?'en':'es'}>{spanish?'English':'Español'}</a></nav>
  <h1>{t('User guide & resources','Guía y recursos')}</h1>
- <div className="county-controls"><a href="/get-help">{t('I need help now','Necesito ayuda')}</a><a href="/county?fips=48453">{t('I work with communities','Trabajo con comunidades')}</a></div>
+ <div className="guide-paths"><a href="/get-help">{t('I need help now','Necesito ayuda')}</a><a href="/county?fips=48453">{t('I work with communities','Trabajo con comunidades')}</a></div>
  <p>{t('Choose a step to see what to do. Public exploration needs no account.','Elige un paso. Puedes explorar sin una cuenta. Algunas herramientas se abren en inglés.')}</p>
  <div className="county-grid"><section aria-label={t('Journey','Recorrido')}>
  {steps.map(([label],i)=><button aria-pressed={step===i} key={label} onClick={()=>pick(i)}>{i+1} · {label} {i<4?'↓':'✓'}</button>)}
