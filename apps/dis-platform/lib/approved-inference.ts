@@ -39,6 +39,8 @@ export function approvedModel(env:Environment=process.env, override?:string):App
   return {provider:"OpenRouter",transport:"openrouter",model:normalizedModel(override??env.AI_GATEWAY_MODEL),token:gatewayKey(env)!};
 }
 /** Only a server-configured alternative. Catalog and pricing checks still apply at dispatch. */
+// Additional public-only routes. Never extend pinned, private or peer-review choices.
+const publicFreeRoutes=['liquid/lfm-3-1.7b:free','recursive/flint-v1.1:free','nvidia/nemotron-3.5-lightning:free','google/gemma-4-26b-a4b-it:free'];
 export function availablePublicModel(env:Environment){
  const primary=approvedModel(env);
  if(!primary)return;
@@ -46,7 +48,7 @@ export function availablePublicModel(env:Environment){
   const model=approvedModel(env,env[key])?.model;
   return model&&model!==primary.model?[model]:[];
  });
- return providerHealth.choose(primary.model,others);
+ return providerHealth.choose(primary.model,env.WRAPAROUND_OPENROUTER_API_KEY?[...publicFreeRoutes,...others]:others);
 }
 export function alternatePublicModel(env:Environment=process.env,index=0):string|undefined {
   const primary=approvedModel(env);
@@ -64,7 +66,10 @@ function zero(value:unknown):boolean {
 }
 /** Metadata GET only. Unknown, negative/dynamic or paid pricing is ineligible. */
 export async function preflightApprovedModel(env:Environment=process.env, override?:string, fetcher:typeof fetch=fetch,adaptivePublic=false):Promise<ModelPreflight> {
-  const configuration=approvedModel(env,override);
+  const expanded=adaptivePublic&&!!env.WRAPAROUND_OPENROUTER_API_KEY;
+  const selected=expanded&&override&&publicFreeRoutes.includes(override)?override:undefined;
+  const base=approvedModel(env,selected?undefined:override);
+  const configuration=base&&selected?{...base,model:selected}:base;
   if(!configuration)return {ok:false,reason:"NOT_CONFIGURED"};
   if(providerHealth.remaining(configuration.model))return {ok:false,reason:"PROVIDER_COOLDOWN"};
   try {
@@ -74,6 +79,7 @@ export async function preflightApprovedModel(env:Environment=process.env, overri
     if(!Array.isArray(rows))return {ok:false,reason:"catalog_unavailable"};
     // Pick only an explicitly configured free model, before any prompt is sent.
     const options=new Set([configuration.model]);
+    if(expanded)for(const id of publicFreeRoutes)if(!providerHealth.remaining(id))options.add(id);
     if(adaptivePublic)for(const key of configuredModelKeys){
       const id=approvedModel(env,env[key])?.model;
       if(id&&!providerHealth.remaining(id))options.add(id);

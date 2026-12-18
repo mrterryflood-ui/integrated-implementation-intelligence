@@ -16,6 +16,6 @@ export async function gatewayReadiness(env:Record<string,string|undefined>,send:
   const result=await readBoundedJsonRequest(response,32768) as {data?:{label?:unknown}};
   const label=result?.data?.label;
   if(typeof label!=='string'||!label.includes('...'))return 'AUTH_OK_UNKNOWN_LABEL';
-  return label.endsWith('a42')?'AUTH_OK_WRAPAROUND_HINT':'AUTH_OK_OTHER_HINT';
+  return label.endsWith(env.WRAPAROUND_OPENROUTER_API_KEY?'489':'a42')?'AUTH_OK_WRAPAROUND_HINT':'AUTH_OK_OTHER_HINT';
  }catch{return 'CHECK_UNAVAILABLE'}
 }

@@ -1,0 +1,108 @@
+'use client';
+import {useEffect,useMemo,useState} from 'react';
+import {directory,isCounty,censusRoot,councilUrl,type Shape} from '../../lib/county-shapes';
+import {MAP_METRICS,metricValue,formatMetric} from '../../lib/city-map-context';
+import {AUSTIN_DATASET,AUSTIN_RELEASE,type Tract} from '../../lib/austin-community';
+import './county.css';
+
+const entries=Object.entries(directory).sort((a,b)=>a[1].localeCompare(b[1]));
+const states=Array.from(new Set(Object.values(directory).map(v=>v.slice(0,2)))).sort();
+type Context={history:string[];regional:string[];warning:string;methods:string[]};
+function projection(rows:Shape[]){
+ let west=Infinity,east=-Infinity,north=-Infinity,south=Infinity;
+ const wrap=rows.some(t=>t.rings.some(r=>r.some(([x])=>x>160)))&&rows.some(t=>t.rings.some(r=>r.some(([x])=>x< -160)));
+ const lon=(x:number)=>wrap&&x<0?x+360:x;
+ for(const t of rows)for(const r of t.rings)for(const [x,y] of r){
+  west=Math.min(west,lon(x));east=Math.max(east,lon(x));north=Math.max(north,y);south=Math.min(south,y);
+ }
+ const k=Math.cos((north+south)*Math.PI/360),w=k*(east-west),h=north-south,scale=980/Math.max(w,h,0.00001);
+ const path=(t:Shape)=>t.rings.map(r=>'M'+r.map(([x,y])=>[(500+scale*((lon(x)-west)*k-w/2)).toFixed(2),(500+scale*(north-y-h/2)).toFixed(2)].join(',')).join('L')+'Z').join('');
+ return path;
+}
+async function read(url:string,signal?:AbortSignal){
+ const res=await fetch(url,{signal});
+ if(!res.ok)throw Error('Source unavailable');
+ return res.json();
+}
+export default function County(){
+ const [id,setId]=useState('');
+ useEffect(()=>{const f=new URLSearchParams(location.search).get('fips')??'';setId(isCounty(f)?f:'48453')},[]);
+ function change(f:string){history.replaceState(null,'','?fips='+f);setId(f)}
+ if(!id)return <main>Loading county directory…</main>;
+ const state=directory[id].slice(0,2);
+ return <main className="county-view">
+  <nav><a href="/city">← City intelligence</a> / Panorama</nav>
+  <h1>{directory[id].slice(5)} · {state}</h1>
+  <p>Explore {entries.length.toLocaleString('en-US')} counties and equivalents in the 2020 Census. Boundaries and names reflect that year. Available local layers vary.</p>
+  <div className="county-controls">
+   <label>State or territory<select value={state} onChange={e=>change(entries.find(([,n])=>n.startsWith(e.target.value))![0])}>{states.map(s=><option key={s}>{s}</option>)}</select></label>
+   <label>County or equivalent<select value={id} onChange={e=>change(e.target.value)}>{entries.filter(([,n])=>n.startsWith(state)).map(([f,n])=><option key={f} value={f}>{n.slice(5)} · {f}</option>)}</select></label>
+  </div>
+  <Workspace key={id} id={id}/>
+ </main>
+}
+function Workspace({id}:{id:string}){
+ const local=['48453','48209','48491'].includes(id);
+ const [rows,setRows]=useState<Shape[]>([]),[failed,fail]=useState(false),[tracts,setTracts]=useState<Tract[]|null>(null);
+ const [selected,select]=useState(''),[metric,setMetric]=useState(local?'composite':'people');
+ const [context,setContext]=useState<Context>(),[districts,setDistricts]=useState<Shape[]>([]),[show,toggle]=useState(false);
+ const [phase,setPhase]=useState(''),[district,setDistrict]=useState('');
+ const url='/api/county?fips='+id;
+ useEffect(()=>{
+  const controller=new AbortController(),signal=controller.signal;
+  read(url,signal).then(d=>{if(d.id!==id||!d.rows.length)throw Error();setRows(d.rows);select(d.rows[0].id)}).catch(()=>fail(true));
+  if(local)read('/api/community/austin',signal).then(d=>setTracts(d.tracts.filter((t:Tract)=>t.geoid.startsWith(id)))).catch(()=>setTracts([]));
+  return ()=>controller.abort();
+ },[id,local,url]);
+ async function connect(){
+  setPhase('Loading');setContext(undefined);setDistricts([]);toggle(false);
+  await Promise.all([read(url+'&layer=context').then(d=>{if(d.id===id)setContext(d)}).catch(()=>{}),
+   id==='48453'&&read(url+'&layer=council').then(d=>{if(d.id===id){setDistricts(d.rows);toggle(true)}}).catch(()=>{})]);
+  setPhase('Checked');
+ }
+ const path=useMemo(()=>projection(rows),[rows]);
+ const outlines=useMemo(()=>rows.map(path),[rows,path]);
+ const council=useMemo(()=>districts.map(path),[districts,path]);
+ const index=new Map(tracts?.map(t=>[t.geoid,t]));
+ const current=rows.find(t=>t.id===selected),measure=MAP_METRICS.find(m=>m.id===metric);
+ const value=(t:Shape)=>metric==='people'?t.people:metric==='housing'?t.housing:metricValue(index.get(t.id),metric);
+ const values=rows.map(value).filter((v):v is number=>v!==null);
+ const low=Math.min(...values),high=Math.max(...values);
+ const color=(n:number|null)=>n===null?'#d7dfe5':'hsl(179 65% '+(80-57*(n-low)/(high-low||1))+'%)';
+ const unit=measure?.unit??(metric==='people'?'people':'housing units');
+ const label=measure?.name??(metric==='people'?'2020 population':'2020 housing units');
+ return <>
+ <p role="status">{failed?'Tract geometry unavailable. Retry or check the Census source.':!rows.length?'Loading Census geography…':rows.length+' census tracts · '+values.length+' with a reported value.'} {local&&(tracts===null?'Checking City coverage…':!tracts.length?'City measures unavailable.':tracts.length+' Austin LEMI records in this county.')}</p>
+ <div className="county-grid">
+ <section>
+ <label>Map measure<select value={metric} onChange={e=>setMetric(e.target.value)}><option value="people">2020 population</option><option value="housing">2020 housing units</option>{local&&MAP_METRICS.map(m=><option key={m.id} value={m.id}>Austin · {m.name}</option>)}</select></label>
+ {current&&<svg viewBox="0 0 1000 1000" role="img" aria-label={label+' by tract. Use the tract selector to inspect each value.'}>
+ {rows.map((t,i)=><path key={t.id} d={outlines[i]} fillRule="evenodd" fill={color(value(t))} stroke="#fff" strokeWidth="1.3" onClick={()=>select(t.id)}><title>{t.id+' · '+formatMetric(value(t),unit)}</title></path>)}
+ {show&&districts.map((d,i)=>(!district||district===d.id)&&<path key={d.id} d={council[i]} pointerEvents="none" stroke="#6b21a8" fill="none" strokeWidth="3"/>)}
+ <path d={outlines[rows.indexOf(current)]} fill="none" stroke="#122b40" strokeWidth="6" pointerEvents="none"/>
+ </svg>}
+ <p>{values.length>0&&<>Light to dark teal · {formatMetric(low,unit)} to {formatMetric(high,unit)}. </>}Gray indicates missing data. Outlines are simplified.</p>
+ </section>
+ <section>
+ <label>Census tract<select value={selected} onChange={e=>select(e.target.value)}>{rows.map(t=><option key={t.id} value={t.id}>{t.id} · {formatMetric(value(t),unit)}</option>)}</select></label>
+ {current&&<div aria-live="polite"><h2>{label}</h2><strong>{formatMetric(value(current),unit)}</strong>
+ <p>{measure?.definition}</p><p>2020 Census · {formatMetric(current.people,'people')} and {formatMetric(current.housing,'housing units')}</p>
+ {local&&(index.has(selected)?<a href={'/austin#lemi='+selected}>Open this tract in Austin →</a>:<p>No matched City estimate loaded for this tract.</p>)}</div>}
+ <h2>Compare public sources</h2>
+ <p>Check Thriving Communities for county estimates and regional plans, Better Science Lab for methods{id==='48453'?' and Civic Signal for Austin council districts':''}. Only public place codes or catalog requests leave Panorama.</p>
+ <button disabled={phase==='Loading'} onClick={connect}>{phase==='Loading'?'Checking…':phase?'Refresh connections':'Connect sources'}</button>
+ {phase==='Checked'&&id==='48453'&&<div role="status">{districts.length?<><label><input type="checkbox" checked={show} onChange={e=>toggle(e.target.checked)}/> Civic Signal · 10 Austin districts in purple</label>
+ <select aria-label="Austin council district" value={district} onChange={e=>setDistrict(e.target.value)}><option value="">All districts</option>{districts.map(d=><option key={d.id} value={d.id}>District {d.id}</option>)}</select>
+ <p>City districts can cross county and tract lines. Confirm jurisdiction separately. <a href={councilUrl}>Source geometry</a></p></>:'Civic Signal district outlines unavailable.'}</div>}
+ </section></div>
+ {phase==='Checked'&&<section aria-live="polite"><h2>Thriving Communities · county context</h2>
+ {context?.history.length?context.history.map(s=><p key={s}>{s}</p>):<p>County estimates unavailable.</p>}
+ <p>{context?.regional.length?context.regional.join(' '):context?.warning??'Regional information unavailable.'}</p>
+ <h2><a href="https://www.bettersciencelab.com/">Better Science Lab · RPLICE</a></h2>
+ <p>{context?.methods.length?'Reported framework catalog · '+context.methods.join(', '):'Framework catalog unavailable. No research method has been validated for this selection.'}</p></section>}
+ <section><h2>Test a service change</h2>
+ <p>Use {label.toLowerCase()} as context. Ask residents in tract {selected||'areas under review'} which barrier delays service. Compare a warm handoff with the current referral process over the same period.</p>
+ <p>Track completed connections within 30 days per eligible referral, missing follow-ups and staff minutes per completion. Compare changes against a similar area, review differences with residents and report costs per additional completion. Area estimates alone cannot establish impact.</p>
+ <a href={censusRoot}>Census TIGERweb · 2020</a>{local&&<> · <a href={AUSTIN_DATASET}>Austin LEMI · {AUSTIN_RELEASE}</a></>}</section>
+ </>
+}

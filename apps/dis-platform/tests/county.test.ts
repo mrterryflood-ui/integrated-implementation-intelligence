@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {isCounty,shapes,directory,countyUrl} from '../lib/county-shapes';
+import travis from '../lib/travis-2020.json';
+import {GET} from '../app/api/county/route';
+
+test('2020 directory includes equivalents and preserves leading zeros',()=>{
+ assert.equal(Object.keys(directory).length,3234);
+ assert.equal(new Set(Object.values(directory).map(n=>n.slice(0,2))).size,56);
+ assert.equal(directory['48453'],'TX · Travis County');
+ assert.equal(isCounty('02020'),true);
+ assert.equal(isCounty('constructor'),false);
+ assert.throws(()=>countyUrl('48453 OR 1=1'));
+});
+test('Travis base layer operates offline and rejects partial or conflicting geometry',async()=>{
+ const res=await GET(new Request('https://example.test/api/county?fips=48453'));
+ assert.equal(res.status,200);
+ const {rows}=await res.json();
+ assert.equal(rows.length,290);
+ assert.equal(new Set(rows.map((r:{id:string})=>r.id)).size,290);
+ assert.equal(rows.reduce((n:number,r:{people:number})=>n+r.people,0),1290188);
+ assert.throws(()=>shapes({...travis,exceededTransferLimit:true},'48453'));
+ assert.throws(()=>shapes(travis,'48491'));
+ assert.throws(()=>shapes({...travis,features:travis.features.slice(1)},'48453'));
+ const copy=structuredClone(travis);
+ copy.features[0]=copy.features[1];
+ assert.throws(()=>shapes(copy,'48453'));
+ assert.equal((await GET(new Request('https://example.test/api/county?fips=48491&layer=council'))).status,400);
+});
