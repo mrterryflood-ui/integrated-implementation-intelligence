@@ -210,6 +210,15 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
     await localAsk.fill(question);
     await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
     await page.getByRole('dialog').getByText(title,{exact:true}).waitFor();
+    if(title==='Start my plan for leaving care today'){
+      const dialog=page.getByRole('dialog');
+      await dialog.getByRole('checkbox').first().check();
+      await dialog.getByLabel('What changed?').selectOption('home');
+      await dialog.getByText(/Verify a safe placement/).waitFor();
+      assert.equal(await dialog.locator('input:checked').count(),0);
+      await dialog.getByLabel('What changed?').selectOption('reply');
+      await dialog.getByText(/A message is not a handoff/).waitFor();
+    }
     await page.keyboard.press('Escape');
   }
   stage='no-dispatch and page-error checks';

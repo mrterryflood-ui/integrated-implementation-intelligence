@@ -8,13 +8,15 @@ export function supportPaths(q:string){
  const pregnancy=/\b(pregnan\w*|embarazada)\b/i.test(q);
  const veteran=/\b(veterans?|veteran[oa]s?)\b/i.test(q)&&(housing||/\b(suicid\w*|medication|crisis|arrest\w*|hostile|want to die|kill myself)\b/i.test(q));
  const youth=/\b(ag(?:e|ing) out|ageing out|foster care|foster youth|foster child|mckinney[ -]?vento|unaccompanied (minor|youth|student)|school counselor|student|teenager)\b/i.test(q)&&(/ag(?:e|ing) out|ageing out|foster|mckinney|nowhere|no (safe )?(place|home)|sleep|shelter|placement|unaccompanied/i.test(q)||housing);
+ const change=/\b(placement fell through|nobody called|no one called|no reply from my|ride.{0,45}(cancel\w*|fell through)|shift changed|turn (18|eighteen).{0,50}no place)\b/i.test(q);
  const community=!youth&&!veteran&&!abuse&&!pregnancy&&!food&&!housing&&/\b(crime|crimes|policing|arrests|thefts|police reports)\b/i.test(q)&&/pattern|trend|correlat|compare|analy[sz]|north austin|overlay/i.test(q);
- return {youth,community,abuse,food,housing,pregnancy,veteran,show:community||youth||veteran||abuse&&(food||housing||pregnancy)||food&&housing||pregnancy&&(food||housing)};
+ return {youth,community,abuse,food,housing,pregnancy,veteran,show:change||community||youth||veteran||abuse&&(food||housing||pregnancy)||food&&housing||pregnancy&&(food||housing)};
 }
 
 export default function TransitionHelp({question}:{question:string}){
  const {youth,community,abuse,food,housing,pregnancy,veteran,show}=supportPaths(question);
  const [checked,mark]=useState<string[]>([]);
+ const [barrier,setBarrier]=useState('');
  if(!show)return null;
  if(community)return <section lang="en"><h3>Check a neighborhood pattern</h3>
  <p>For immediate danger, call <a href="tel:911">911</a>. For a study, start with a question. This guide has not queried police or school records.</p>
@@ -35,6 +37,10 @@ export default function TransitionHelp({question}:{question:string}){
  ['Start today, even six months before leaving care','Choose a trusted adult. Ask the caseworker about the actual exit date, extended care, documents, benefits and a safe home with a backup. Pick a school, training or paid work goal.'],
  ['90, 60 and 30 days before leaving','Build the plan with the young person. Meet the next team. Check ID, insurance, care, rent, food, a phone, rides and income. Test the backup before exit.'],
  ['After leaving','Agree who will check in at 24 hours, 7, 30, 90, 180 and 365 days. Review permissions, safe housing, school, pay after costs and a way back if help fails.']
+ ]:!abuse&&!food&&!housing&&!pregnancy?[
+ ['What changed?','Is there a safe place tonight? Is a ride, a deadline or a call the next problem? Tell your helper which one cannot wait.'],
+ ['Who can help today?','Try the person who agreed to help and the backup. If you are a student without a safe home, stay with school staff and ask for the duty supervisor now.'],
+ ['What depends on this?','Review the next appointment, shift, food and safe sleep. If leaving foster care, ask for a transition meeting today and follow-up for 365 days.']
  ]:[
  ['Before you hang up','Ask for one helper to stay with you until another person agrees to help. Agree on a safe time and way to check back.'],
  ['Today','Ask about a ride, a phone visit or a new appointment. Ask work about changing your shift. Check care and pickup together.'],
@@ -55,6 +61,8 @@ export default function TransitionHelp({question}:{question:string}){
  {housing&&!veteran&&!youth&&<p><strong>Rent or eviction.</strong> Ask for legal help today. Tell them the exact date on any notice. <a href="https://www.austintexas.gov/housing/rental-assistance" rel="noreferrer">Austin legal help</a> · <a href="/shelter">A place to stay tonight</a>.</p>}
  <h3>{veteran?'My plan after the crisis':'Keep the next steps together'}</h3>
  <p>Proposed check-ins. No one has been contacted. Check a step for yourself only. These marks clear when you leave this view.</p>
+ <label>What changed? <select style={{maxWidth:'100%'}} value={barrier} onChange={e=>{setBarrier(e.target.value);mark([])}}><option value="">Review the plan</option><option value="home">No safe place</option><option value="reply">Nobody answered</option><option value="time">Ride or time changed</option><option value="money">Money changed</option></select></label>
+ {barrier&&<p role="status"><strong>Review the plan again.</strong> {barrier==='home'?(youth?'Stay with school staff or a safe adult. Contact the caseworker and duty supervisor now. Verify a safe placement and transport before leaving.':'Ask a safe helper about shelter now. Check access, transport, food and the next visit.'):barrier==='reply'?'A message is not a handoff. Ask the first helper and their backup to reach another team today. Agree on the next safe contact time.':barrier==='time'?'Check arrival against each deadline again. Ask for a backup ride or remote visit. Confirm care and work before changing either.':'Check what remains after rent, food, care and travel. Ask about benefits and alternatives before dropping a service.'} No message was sent.</p>}
  {plan.map(([when,what])=><p key={when}><label><input type="checkbox" checked={checked.includes(when)} onChange={e=>mark(e.target.checked?[...checked,when]:checked.filter(x=>x!==when))}/> <strong>{when}</strong> · {what}</label></p>)}
  <p role="status">{plan.length-checked.length} steps left to review. A check mark does not confirm service.</p>
  {veteran&&<p><a href="https://department.va.gov/homeless/employment/" rel="noreferrer">Ask VA about a community employment coordinator</a>. If you have a pending case, ask your lawyer about <a href="https://www.traviscountytx.gov/courts/criminal/specialty/vets" rel="noreferrer">Travis County Veterans Treatment Court</a>. You can seek help without an arrest.</p>}
