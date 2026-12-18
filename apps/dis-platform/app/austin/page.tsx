@@ -1,4 +1,5 @@
 'use client';
+import LemiDesk from './lemi-desk';
 import HousingHelp from './housing-help';
 import CommunityJourney from '../community-journey';
 import PanoramaImpact from '../panorama-impact';
@@ -39,6 +40,7 @@ export default function Austin(){
  function ownPlan(){setPlanEpoch(v=>v+1);setRole('family');setPriorities([]);document.getElementById('austin-role')?.focus({preventScroll:true});document.getElementById('austin-choices')?.scrollIntoView({behavior:'auto',block:'start'});}
  return <><header className="austin-topnav"><Link href="/" className="austin-brand" prefetch={false}><span aria-hidden="true">P</span><strong>Panorama <small>Austin</small></strong></Link><nav aria-label="Austin navigation"><a href="#austin-story">Follow the story</a><a href="#austin-choices">Find support</a><a href="#city-guide">City services</a><a href="#austin-neighborhoods" onClick={()=>document.getElementById('austin-neighborhoods')?.setAttribute('open','')}>Community data</a><Link href="/city" prefetch={false}>City Atlas</Link><Link href="/planning" prefetch={false}>Organizations</Link></nav></header><main tabIndex={-1} id="journey-main" className="austin-main">
  <a style={{display:"inline-block",paddingBlock:10,fontWeight:800,textDecoration:"underline",color:"#00594f"}} href="#housing-help">Need shelter tonight? · ¿Necesitas refugio hoy?</a>
+ <LemiDesk es={es}/>
  <AustinStoryExperience role={role} priorities={priorities} onRole={setRole} onPriorities={setPriorities} onOwnPlan={ownPlan} onStoryPlan={storyPlan}/>
  <HousingHelp es={es} onLanguage={()=>setSpanish(!es)}/>
  <CommunityJourney place="austin"/>

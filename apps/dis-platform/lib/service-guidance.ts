@@ -1,3 +1,4 @@
+import {matchedTopics,topics,officeLines} from "./resource-topics";
 import { safetyRoute } from "./panorama-first-contact";
 import { livedNeed } from "./lived-needs";
 import type { ReviewedGuidance } from "./public-grant-guidance";
@@ -68,6 +69,13 @@ export function serviceGuidance(input:string):{es:boolean;guidance:ReviewedGuida
   if(transit&&!access) add(t("Transportation","Transporte"),t("Ask 211 for local ride options. Check both trips, pickup times and accessibility.","Pregunta al 211 por transporte local. Verifica la ida y vuelta, horarios y accesibilidad."),confirm,"211","https://www.211.org/");
   if(conflict||stalled||(!steps.length&&/\b(referrals?|agency|services?|help finding help|servicios|agencia|derivacion|application|solicitud)\b/.test(q))){
     add(t("Another way to get help","Otra forma de obtener ayuda"),conflict?t("Ask the responsible office for the current written rule, a supervisor and the applicable deadline. Keep both messages.","Pide a la oficina responsable la regla vigente por escrito, un supervisor y el plazo aplicable. Guarda ambos mensajes."):t("Ask the referring office to confirm receipt with the provider, name a follow-up contact and offer an alternative. Ask 211 for a different provider if needed.","Pide a la oficina que confirme la recepción con el proveedor, identifique a un responsable y ofrezca otra opción. Si hace falta, pide otro proveedor al 211."),t("Agree on a callback date. Check whether the service actually happened.","Acuerda una fecha de llamada. Comprueba si recibiste el servicio."),"211","https://www.211.org/");
+  }
+  if(request||navigation||denial){
+    for(const k of matchedTopics(q)){
+      if(!["veterans","aging","immigration","disaster","behavioral"].includes(k))continue;
+      const match=topics[k],line=officeLines[k];
+      add(es?match.es:match.en,(line?line[0]+" · "+line[1]+". ":"")+t("Use the national directory to find the office for your area. Ask about intake and what to bring.","Busca la oficina de tu zona en el directorio nacional. Pregunta cómo solicitar ayuda y qué llevar."),confirm,new URL(match.url).hostname,match.url);
+    }
   }
   if(!steps.length&&navigation)
     add(t("Local assistance","Asistencia local"),t("For social services, ask 211 for the office that handles your need. For city services, check the municipality below.","Para servicios sociales, pide al 211 la oficina que corresponde. Para servicios municipales, consulta la ciudad abajo."),confirm,"211","https://www.211.org/");

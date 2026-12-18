@@ -1,3 +1,4 @@
+import {researchLookup} from '../../../lib/tinyfish-public';
 import {pilotReady,requestPublicPilot} from '../../../lib/public-openai-pilot';
 import {urgentHelp} from "../../../lib/resident-safety";
 
@@ -19,7 +20,7 @@ import {singleResearchDoi} from "../../../lib/research-doi";
 import {publicBiomedicalEvidence,publicBiomedicalTopic} from "../../../lib/public-biomedical-evidence";
 import {allowedPublicReviews} from "../../../lib/public-review-providers";
 import {peerReviewPermitted,publicRpliceReview} from "../../../lib/public-rplice-review";
-import {publicSourcePlan,scholarlyCandidates,admitPublicSources,retrievePublicSources,type PublicSourceCandidate,type PublicSourceAudit} from "../../../lib/public-inquiry-sources";
+import {publicSourceTopicTerms,publicSourcePlan,scholarlyCandidates,admitPublicSources,retrievePublicSources,type PublicSourceCandidate,type PublicSourceAudit} from "../../../lib/public-inquiry-sources";
 import {PUBLIC_CLAIM_INSTRUCTIONS,PUBLIC_CLAIM_CHECK_LABEL,auditPublicAnswer} from "../../../lib/public-inquiry-claim-audit";
 export const runtime="nodejs";
 export const maxDuration=90;
@@ -57,6 +58,9 @@ export async function POST(req:Request){
  const alternate=Number.isSafeInteger(modelIndex)&&modelIndex>=0?alternatePublicModel(process.env,modelIndex):undefined;
  // Selection is made before a single dispatch. Explicit choices and separate reviews stay pinned.
  const pilot=data.openaiPilot===true;
+ if(data.sourcesOnly!==undefined&&typeof data.sourcesOnly!=='boolean')return reply({error:"Invalid source selection."},400);
+ if(data.sourcesOnly&&(pilot||data.tryAlternate!==undefined||data.reviewProvider||data.backupProvider||data.fallbackProvider||data.allowRpliceReview))
+  return reply({error:"Source-only requests cannot select an AI provider."},400);
  const unpinned=data.tryAlternate===undefined&&data.reviewProvider===undefined&&data.backupProvider===undefined&&data.fallbackProvider===undefined&&data.allowRpliceReview!==true;
  if(pilot&&(!unpinned||data.allowExternalResearch!==true||data.routeAroundOutages===true||!pilotReady()))
   return reply({error:"Direct OpenAI research requires separate permission and an active pilot."},403);
@@ -106,6 +110,9 @@ export async function POST(req:Request){
  const attempted:string[]=[],providerErrors:string[]=[];
  if(plan.route==='SCHOLARLY'){
   const namedBiomedicalWork=singleResearchDoi(question)&&publicBiomedicalTopic(question);
+  const webQuery=publicSourceTopicTerms(question).slice(0,8).join(' ').slice(0,140);
+  const web=data.freeWeb===true&&unpinned&&!pilot&&!namedBiomedicalWork&&webQuery&&process.env.DIS_TINYSEARCH_ENABLED==='true'
+    ?researchLookup(webQuery).catch(()=>({state:'UNAVAILABLE' as const,records:[]})):null;
   const queries=namedBiomedicalWork?[]:publicResearchQueries(question),rawCandidates:PublicSourceCandidate[]=[];
   for(const query of queries){
    const findings=await research(query);attempted.push(query);retrieval=findings.status;
@@ -124,16 +131,29 @@ export async function POST(req:Request){
    if(sources.length){retrieval=other.status;sourceProvider="Europe PMC / PubMed";}
    else if(retrieval!=="UNAVAILABLE")retrieval=other.status==="UNAVAILABLE"?"UNAVAILABLE":retrieval;
   }
+  if(web){
+   const {state,records}=await web;
+   sourceAudit.searchedScopes.push({provider:'TinySearch / TinyFetch',query:webQuery,scope:'U.S. federal web passages only. Search snippets are excluded.',status:records.length?'RETURNED':['LIMITED','UNAVAILABLE'].includes(state)?'UNAVAILABLE':'NO_RESULTS'});
+   if(records.length){
+    const admitted=admitPublicSources(question,[...records,...rawCandidates],capacity.depth,sourceAudit);
+    sources=admitted.sources;candidates=admitted.candidates;sourceAudit=admitted.sourceAudit;
+    if(candidates.some(c=>c.kind==='FEDERAL_WEB_EXCERPT')){
+     sourceProvider=(candidates.some(c=>c.kind==='SCHOLARLY_ABSTRACT')?sourceProvider+' + ':'')+'TinySearch / TinyFetch';
+     retrieval='PUBLIC_PASSAGES';sourceAudit.limitations.push('Federal page excerpts are public guidance or information. They are not peer review or proof of local service.');
+    }
+   }
+  }
  }else{
   const found=await retrievePublicSources(question,plan,capacity.depth);sources=found.sources;candidates=found.candidates;sourceAudit=found.sourceAudit;
   retrieval=found.retrieval;sourceProvider=found.sourceProvider;attempted.push(...found.queries);providerErrors.push(...found.providerErrors);
  }
  const shared={...base,sourcePassages:supportingPassages(question,sources),requestId:data.requestId,sources,sourceAudit,retrieval,sourceProvider,scholarlyQueries:plan.route==='SCHOLARLY'?attempted:[],sourceQueries:attempted,providerErrors,
-  capacity:{...capacity,sourceCount:sources.length,evidenceScope:plan.route==='SCHOLARLY'?"RETRIEVED_ABSTRACTS_ONLY":"RETRIEVED_PUBLIC_RECORD_EXCERPTS_ONLY",truncatedAbstracts:sources.filter(source=>source.abstractTruncated).map(source=>source.id)},
+  capacity:{...capacity,sourceCount:sources.length,evidenceScope:retrieval==="PUBLIC_PASSAGES"?"PUBLIC_WEB_AND_SOURCE_EXCERPTS":plan.route==='SCHOLARLY'?"RETRIEVED_ABSTRACTS_ONLY":"RETRIEVED_PUBLIC_RECORD_EXCERPTS_ONLY",truncatedAbstracts:sources.filter(source=>source.abstractTruncated).map(source=>source.id)},
   citations:{citedIds:[],unknownIds:[],checked:"NOT_RUN",claimSupport:"NOT_INDEPENDENTLY_VERIFIED"},
   modelProvenance:{models:[],verifiedProviderCount:0,independentSystemsVerified:false}};
  if(!sources.length){const down=retrieval==="UNAVAILABLE"||providerErrors.length>0;
   return reply({...shared,state:down?"RESEARCH_PROVIDER_UNAVAILABLE":"EVIDENCE_INSUFFICIENT",notice:down?"The selected source retrieval did not complete. This does not establish absence of evidence, funding or services. No AI call was made.":"No retrieved passages passed the bounded source screen for this question. Review the searched scope and excluded candidates; no model call or unsupported answer was generated."});}
+ if(data.sourcesOnly===true)return reply({...shared,state:'PUBLIC_SOURCES_ONLY',notice:'Review the linked sources and their scope. No question was sent to an AI model.'});
  let eligibility:ModelPreflight={ok:false,reason:"NOT_CONFIGURED"};
  let usePeer=Boolean(selected),primaryBlock:string|null=null;
  if(!usePeer&&!pilot){

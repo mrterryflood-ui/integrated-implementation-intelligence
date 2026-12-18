@@ -13,7 +13,7 @@ import type {Queryable} from '../lib/organizations/database';
 import {PUBLIC_CLAIM_CHECK_LABEL} from '../lib/public-inquiry-claim-audit';
 
 test('registered public inference separates callers, preserves depth and refuses unsafe/repeated dispatch',async t=>{
- const env:Record<string,string|undefined>={DIS_PILOT_OPENAI_KEY:undefined,DIS_PILOT_START_UTC:undefined,NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_PRIMARY_B_MODEL:'fixture/alternative:free',AI_GATEWAY_PRIMARY_A_MODEL:'fixture/alternative:free',AI_GATEWAY_RED_MODEL:'fixture/other:free',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
+ const env:Record<string,string|undefined>={DIS_TINYSEARCH_ENABLED:undefined,TINYFISH_API_KEY:undefined,DIS_PILOT_OPENAI_KEY:undefined,DIS_PILOT_START_UTC:undefined,NODE_ENV:'test',DIS_HOST_PRODUCTION:undefined,VERCEL_ENV:undefined,DIS_PUBLIC_ORIGIN:undefined,DIS_AI_TRANSPORT:'openrouter',AI_GATEWAY_PRIMARY_B_MODEL:'fixture/alternative:free',AI_GATEWAY_PRIMARY_A_MODEL:'fixture/alternative:free',AI_GATEWAY_RED_MODEL:'fixture/other:free',AI_GATEWAY_MODEL:'openai/synthetic:free',OPENROUTER_API_KEY:'synthetic-provider-key-not-real',DIS_PUBLIC_QUOTA_SECRET:'s'.repeat(43),DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT:'2',DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'200',DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT:'256000',DIS_PUBLIC_PEER_DAILY_LIMIT:'1',DIS_PUBLIC_RESEARCH_TOKEN:undefined,DIS_PUBLIC_RESEARCH_PROVIDERS:undefined,CLERK_SECRET_KEY:undefined,NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:undefined};
  const saved=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]])),originalFetch=globalThis.fetch;
  const globals=globalThis as any;let db=new PGlite();await db.waitReady;
  mkdirSync('test-results',{recursive:true});const directory=mkdtempSync(join(process.cwd(),'test-results/public-route-'));
@@ -244,6 +244,34 @@ test('registered public inference separates callers, preserves depth and refuses
   await t.test('unknown usage cost is not zero and ledger records no public question or answer',async()=>{
    mode='unknown-cost';const body=await (await post()).json();assert.equal(body.cost.reportedUsd,null);assert.equal(body.cost.state,'USAGE_COST_UNKNOWN');mode='answer';
    const serialized=JSON.stringify((await db.query('SELECT * FROM dis_public_inquiry_requests')).rows);assert.ok(!serialized.includes('community education'));assert.ok(!serialized.includes('preliminary fixture conclusion'));
+  });
+  await t.test('public TinyFish retrieval survives model refusal and source-only mode never dispatches a model',async()=>{
+   const before={posts,catalogs},savedFetch=globalThis.fetch;
+   process.env.DIS_TINYSEARCH_ENABLED='true';process.env.TINYFISH_API_KEY='fake-key';
+   let reads=0;
+   const url='https://www.ed.gov/education';
+   globalThis.fetch=async(target,init)=>{
+    const host=new URL(String(target)).hostname;
+    if(host==='api.search.tinyfish.ai'){reads++;return Response.json({results:[{url,title:'Community education implementation strategies',snippet:'Do not use this snippet.'}]});}
+    if(host==='api.fetch.tinyfish.ai'){reads++;return Response.json({results:[{url,text:'Community education outcomes can help identify implementation strategies that need additional support.'}]});}
+    return savedFetch(target,init);
+   };
+   try{
+    const options={freeWeb:true,sourcesOnly:true};
+    assert.equal((await post({...options,allowExternalResearch:false})).status,403);
+    assert.equal((await post({...options,openaiPilot:true})).status,400);
+    assert.equal(reads,0);
+    const answer=await (await post(options)).json();
+    assert.equal(answer.state,'PUBLIC_SOURCES_ONLY');
+    assert.equal(answer.sources[0].url,url);
+    assert.ok(answer.sources[0].abstract.includes('implementation strategies'));
+    assert.equal(JSON.stringify(answer).includes('Do not use this snippet.'),false);
+    assert.deepEqual({posts,catalogs},before);
+    mode='paid';
+    const failure=await (await post({freeWeb:true})).json();
+    assert.equal(failure.state,'MODEL_UNAVAILABLE');assert.equal(failure.sources[0].url,url);
+    assert.equal(posts,before.posts);assert.equal(reads,4);
+   }finally{globalThis.fetch=savedFetch;mode='answer';delete process.env.DIS_TINYSEARCH_ENABLED;delete process.env.TINYFISH_API_KEY}
   });
   await t.test('direct pilot needs fresh consent, bypasses gateway, audits answers and stops at 500 reservations',async()=>{
    const patch={openaiPilot:true};

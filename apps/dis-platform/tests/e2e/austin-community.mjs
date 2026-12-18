@@ -16,7 +16,18 @@ for(const [engine,label,profile] of [[chromium,'chromium-desktop',{viewport:{wid
  page.setDefaultTimeout(12000);
  let fail=false;
  try{
-  await page.route('**/api/community/austin',route=>route.fulfill({status:fail?503:200,json:fail?{status:'SOURCE_UNAVAILABLE'}:{status:'SOURCE_RETURNED',retrievedAt:'2026-12-14T12:00:00Z',tracts:rows}}));
+  await page.route('**/api/community/austin',route=>route.fulfill({status:fail?503:200,json:fail?{status:'SOURCE_UNAVAILABLE'}:{status:'SOURCE_RETURNED',release:'2026-08-03',retrievedAt:'2026-12-14T12:00:00Z',tracts:rows}}));
+  await page.goto(base+'/austin#lemi=48453000101');
+  const brief=page.locator('#lemi');
+  await brief.getByText(/Fictional tract A · LEMI 50/).waitFor();
+  const fields=brief.locator('select');
+  for(const [i,value] of ['Childcare and education','Hours','Navigator','Tomorrow'].entries())await fields.nth(i).selectOption(value);
+  await brief.getByRole('button',{name:'Copy proposed plan'}).waitFor();
+  assert.doesNotMatch(await brief.locator('p').filter({hasText:/Proposed only/}).innerText(),/48453000101|Fictional tract|LEMI/);
+  await brief.getByRole('button',{name:'Clear before next resident'}).click();
+  await brief.getByText('No tract needed.').waitFor();
+  assert.equal(await fields.first().inputValue(),'');
+  await page.goto('about:blank');
   assert.equal((await page.goto(base+'/austin'))?.status(),200);
   assert.match(await page.title(),/Austin/i);
   await page.getByRole('heading',{name:'One Austin. Connected support.'}).waitFor();

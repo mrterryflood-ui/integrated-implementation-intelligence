@@ -12,12 +12,18 @@ export function isAustinPriority(value:unknown):value is AustinPriority{return t
 export type AustinLead={title:string;url:string;snippet:string};
 export function admitAustinLeads(raw:unknown,priority:AustinPriority):AustinLead[]{
  if(!raw||typeof raw!=='object'||!Array.isArray((raw as {results?:unknown}).results))throw new Error('Unexpected TinySearch response');
+ const relevant:Record<AustinPriority,RegExp>={
+  'Housing stability':/hous|rent|evict|tenant|shelter/i,'Childcare and education':/child|daycare|school|education/i,
+  'Health and accessibility':/health|clinic|accessib|medical|coverage/i,'Income and employment':/workforce|job|employ|training/i,
+  'Transportation':/capmetro|bus|transit|trip|transport/i,'Financial security':/food|benefit|bill|assistance|financ|utilit/i,
+  'Community belonging':/community|neighborhood|recreation|food/i};
  const seen=new Set<string>(),out:AustinLead[]=[];
  for(const value of (raw as {results:unknown[]}).results.slice(0,30)){
   if(!value||typeof value!=='object')continue;
   const row=value as Record<string,unknown>;
   if(typeof row.url!=='string'||row.url.length>1000||typeof row.title!=='string'||!row.title.trim())continue;
   try{const u=new URL(row.url);if(u.protocol!=='https:'||u.username||u.password||u.port||!AUSTIN_RESOURCE_PATHWAYS[priority].domains.some(d=>u.hostname===d||u.hostname.endsWith('.'+d)))continue;
+   if(u.search||/legislation text|meeting minutes|agenda|budget report|investment budget/i.test(row.title)||!relevant[priority].test(row.title+' '+u.pathname))continue;
    u.hash='';if(seen.has(u.href))continue;seen.add(u.href);out.push({url:u.href,title:row.title.slice(0,240),snippet:typeof row.snippet==='string'?row.snippet.slice(0,600):''});
   }catch{continue;}
   if(out.length===6)break;
