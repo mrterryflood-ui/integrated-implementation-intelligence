@@ -1,4 +1,5 @@
 "use client";
+import TransitionHelp,{supportPaths} from './transition-help';
 import {panoramaAccessHelp} from '../lib/panorama-access-help';
 import {coordinationQuestion} from '../lib/coordination-question';
 import PublicResourceSearch from './public-resource-search';
@@ -196,6 +197,33 @@ export default function EvidenceDesk({
   const spanish=urgent?spanishHelp(topic):housing?.es||services?.es||spanishHelp(topic);
   const t=(en:string,es:string)=>spanish?es:en;
   const access=!blocked&&!urgent&&!housing&&!shelter&&!services?panoramaAccessHelp(topic):null;
+  const pickup=!blocked&&!urgent&&!housing&&!shelter&&!services&&!clue&&safe?.need?.kind==='pickup'&&safe.need.href==='/marketplace?category=childcare'?safe.need:null;
+  if(supportPaths(topic).show){
+    return <dialog className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
+      <div className="edesk-top"><strong>Panorama</strong><button type="button" onClick={()=>{ref.current?.close();close();}}>Close</button></div>
+      <h2 id="edesk-heading">Help now and after today</h2>
+      {urgent&&<SafetyHelp question={topic}/>}
+      <div data-readable-guidance><TransitionHelp key={topic} question={topic}/></div>
+      <GuidanceReader key={topic} es={false}/>
+    </dialog>
+  }
+  if(pickup){
+    const words=(en:string,es:string)=>pickup.es?es:en;
+    return <dialog lang={pickup.es?'es':'en'} className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>
+      <div className="edesk-top"><strong>Panorama</strong><button type="button" onClick={()=>{ref.current?.close();close();}}>{words('Close','Cerrar')}</button></div>
+      <h2 id="edesk-heading">{words('Can I get there on time?','¿Puedo llegar a tiempo?')}</h2>
+      <GuidanceReader key={topic} es={!!pickup.es}/>
+      <div data-readable-guidance>
+        <NextStep key={topic} need={pickup}/>
+        <p><a href="/get-help#navigator-heading">{words('Get help making a plan','Pide ayuda para hacer un plan')}</a></p>
+        <p>{words('Ask who will call you back and when. Check that the ride and child care both work before your next shift.','Pregunta quién te llamará y cuándo. Confirma el viaje y el cuidado antes del próximo turno.')}</p>
+        <details><summary>{words('Check local options','Consulta opciones locales')}</summary>
+          <p><a href="https://www.capmetro.org/ride/plan/plan" rel="noreferrer">{words('Plan a ride in Austin','Planifica un viaje en Austin')}</a> · <a href="/county?fips=choose&goal=shift">{words('Choose another area','Elige otra zona')}</a></p>
+          <LocalOfficeHelp question={topic} spanish={!!pickup.es}/>
+        </details>
+      </div>
+    </dialog>
+  }
   if(access||urgent||((housing||shelter||services)&&(!blocked||safe?.safety==="social-crisis"))){
     const dismiss=()=>{ref.current?.close();close()};
     return <dialog lang={spanish?"es":"en"} className="edesk" aria-labelledby="edesk-heading" ref={e=>{ref.current=e;if(e?.isConnected&&!e.open)e.showModal()}} onClose={close}>

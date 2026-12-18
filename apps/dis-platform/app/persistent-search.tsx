@@ -1,4 +1,5 @@
 'use client';
+import {supportPaths} from './transition-help';
 import {panoramaAccessHelp} from '../lib/panorama-access-help';
 import {coordinationQuestion} from '../lib/coordination-question';
 import BrandPair from "./brand-pair";
@@ -6,7 +7,7 @@ import {serviceGuidance} from '../lib/service-guidance';
 import {fairHousing} from '../lib/fair-housing';
 import {shelterQuestion} from '../lib/shelter-question';
 import {routeFirstContact} from '../lib/panorama-first-contact';
-function localAnswer(q:string){const route=routeFirstContact(q);return !!panoramaAccessHelp(q)||coordinationQuestion(q)||!!serviceGuidance(q)||!!fairHousing(q)||shelterQuestion(q)||route.safety!=='routine'||!!route.need||!!communityClues(q);}
+function localAnswer(q:string){const route=routeFirstContact(q);return supportPaths(q).show||!!panoramaAccessHelp(q)||coordinationQuestion(q)||!!serviceGuidance(q)||!!fairHousing(q)||shelterQuestion(q)||route.safety!=='routine'||!!route.need||!!communityClues(q);}
 import EvidenceDesk from './evidence-desk';
 import {communityClues} from '../lib/community-clues';
 import Link from 'next/link';
