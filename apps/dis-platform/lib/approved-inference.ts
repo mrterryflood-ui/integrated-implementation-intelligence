@@ -1,6 +1,6 @@
 import {providerHealth} from './provider-health';
 import {NetworkBudget} from "./ecosystem/transport";
-import {readBoundedJsonRequest} from "./bounded-json-request";
+import {BoundedJsonRequestError,readBoundedJsonRequest} from "./bounded-json-request";
 
 type Environment = Record<string, string | undefined>;
 export const APPROVED_AI_ORIGIN = "https://openrouter.ai";
@@ -123,7 +123,7 @@ type Message={role:"system"|"user"|"assistant";content:string};
  * Catalog zero pricing and the provider-side price ceiling are separate controls.
  * A missing usage cost is UNKNOWN, never a fabricated zero-dollar receipt.
  */
-export async function requestApprovedInference(preflight:Extract<ModelPreflight,{ok:true}>, messages:Message[],maxTokens:number,fetcher:typeof fetch=fetch,privacy:{dataCollection?:"allow"|"deny";publicProviderFallback?:boolean;modelFallbackConsent?:boolean}={}) {
+export async function requestApprovedInference(preflight:Extract<ModelPreflight,{ok:true}>, messages:Message[],maxTokens:number,fetcher:typeof fetch=fetch,privacy:{dataCollection?:"allow"|"deny";publicProviderFallback?:boolean;modelFallbackConsent?:boolean;deadlineAt?:number}={}) {
   if(Date.now()-preflight.checkedAt>60000)throw new ApprovedInferenceError("PREFLIGHT_EXPIRED","NOT_SENT","Provider eligibility must be checked again.");
   const inputBytes=Buffer.byteLength(JSON.stringify(messages),"utf8");
   if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>8192||inputBytes>131072||inputBytes+maxTokens>preflight.contextLength)
@@ -135,16 +135,23 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
     : [];
   const permitted = pool.length > 1 ? pool.map(route => route.model) : [preflight.configuration.model];
   const selection = permitted.length > 1 ? {models:permitted} : {model:permitted[0]};
+  const adaptivePublic=privacy.publicProviderFallback===true&&privacy.dataCollection==="deny";
+  const timeoutMs=adaptivePublic&&Number.isFinite(privacy.deadlineAt)
+    ? Math.min(75000, Math.floor(privacy.deadlineAt!-Date.now())) : 45000;
+  if(timeoutMs<1000)throw new ApprovedInferenceError("REQUEST_DEADLINE","NOT_SENT","The source search used the time available for this request.");
+  const deadline=AbortSignal.timeout(timeoutMs);
   let response:Response;
   try {
     response=await fetcher(APPROVED_AI_ORIGIN+"/api/v1/chat/completions",{
       method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json",Authorization:"Bearer "+preflight.configuration.token},
-      cache:"no-store",redirect:"error",credentials:"omit",signal:AbortSignal.timeout(45000),
+      cache:"no-store",redirect:"error",credentials:"omit",signal:deadline,
       body:JSON.stringify({...selection,max_tokens:maxTokens,stream:false,messages,
-        provider:{allow_fallbacks:privacy.publicProviderFallback===true&&privacy.dataCollection==="deny",require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:0,completion:0,request:0,image:0}},
+        provider:{...(adaptivePublic?{sort:"latency"}:{}),allow_fallbacks:privacy.publicProviderFallback===true&&privacy.dataCollection==="deny",require_parameters:true,data_collection:privacy.dataCollection||"deny",max_price:{prompt:0,completion:0,request:0,image:0}},
         plugins:[{id:"web",enabled:false}],usage:{include:true}}),
     });
-  }catch{providerHealth.failed(preflight.configuration.model,503);throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
+  }catch{providerHealth.failed(preflight.configuration.model,503);
+    if(deadline.aborted)throw new ApprovedInferenceError("PROVIDER_HEADER_TIMEOUT","UNCONFIRMED","The provider did not begin its response before the request deadline.");
+    throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed. This request will not be retried automatically.");}
   if(!response.ok){
     const status=response.status;
     const retry=response.headers.get('retry-after');
@@ -155,9 +162,20 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
   }
   let data:any;
   try{
-    if(response.redirected||(response.url&&new URL(response.url).origin!==APPROVED_AI_ORIGIN)||!response.headers.get("content-type")?.includes("application/json"))throw Error("Invalid response origin or type");
+    if(response.redirected||(response.url&&new URL(response.url).origin!==APPROVED_AI_ORIGIN))
+      throw new ApprovedInferenceError("PROVIDER_ORIGIN_INVALID","UNCONFIRMED","The response origin could not be verified.");
+    if(response.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json")
+      throw new ApprovedInferenceError("PROVIDER_CONTENT_TYPE_INVALID","UNCONFIRMED","The provider did not return the requested JSON content type.");
     data=await readBoundedJsonRequest(response,524288);
-  }catch{await response.body?.cancel().catch(()=>{});throw new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The complete provider response could not be validated. No automatic retry is allowed.");}
+  }catch(error){
+    await response.body?.cancel().catch(()=>{});
+    if(error instanceof ApprovedInferenceError)throw error;
+    if(deadline.aborted)throw new ApprovedInferenceError("PROVIDER_BODY_TIMEOUT","UNCONFIRMED","The provider began responding but did not finish before the request deadline.");
+    if(error instanceof BoundedJsonRequestError&&error.status===413)
+      throw new ApprovedInferenceError("PROVIDER_BODY_TOO_LARGE","UNCONFIRMED","The provider response exceeded the accepted size.");
+    throw new ApprovedInferenceError("PROVIDER_BODY_INVALID","UNCONFIRMED","The provider response was interrupted or did not contain a complete JSON document.");
+  }
+  if(data?.error)throw new ApprovedInferenceError("PROVIDER_COMPLETION_ERROR","UNCONFIRMED","The provider returned an error in the completion response.");
   // A free variant may report the underlying canonical model without :free.
   const matchesPermittedModel = permitted.some(model => data?.model === model || data?.model === model.replace(/:free$/,""));
   if(typeof data?.id!=="string"||!/^[A-Za-z0-9_./:-]{1,200}$/.test(data.id)||typeof data.model!=="string"||!matchesPermittedModel)
@@ -168,3 +186,4 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
     transport:"openrouter",recipient:"OpenRouter",endpoint:APPROVED_AI_ORIGIN+"/api/v1/chat/completions",responseId:data.id as string,
     cost:{catalogZeroPriceVerified:true,providerMaximumUsd:0,reportedUsd:observedCost,state:observedCost===0?"PROVIDER_REPORTED_ZERO":"USAGE_COST_UNKNOWN",catalogSha256:preflight.catalogSha256}};
 }
+

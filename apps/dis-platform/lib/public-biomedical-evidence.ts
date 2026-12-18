@@ -8,7 +8,7 @@ export type BiomedicalResult={status:"PUBMED_ABSTRACTS"|"NO_RESULTS"|"NOT_APPLIC
 // Keep general-domain research on OpenAlex. Europe PMC is a complementary,
 // publicly accessible source of biomedical literature, never a replacement
 // for nonmedical evidence or proof of peer review/clinical validity.
-const BIOMEDICAL=/\b(?:patient|patients|clinical|medicine|medical|health|disease|colonoscopy|fecal|cancer|screening|nursing|surgery|diagnos\w*|therapy|treatment|hospital|public health|immunochemical|vaccine|covid)\b/i;
+const BIOMEDICAL=/\b(?:patient|patients|clinics?|clinical|medicine|medical|health|disease|colonoscopy|fecal|cancer|screening|nursing|surgery|diagnos\w*|therapy|treatment|hospital|public health|immunochemical|vaccine|covid)\b/i;
 const safeDoi=(x:unknown)=>typeof x==="string"&&/^10\.\d{4,9}\/[A-Za-z0-9._;()/:-]{3,180}$/.test(x)?x:null;
 export function publicBiomedicalTopic(question:string):string|null{
  if(!BIOMEDICAL.test(question))return null;

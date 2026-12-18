@@ -208,3 +208,31 @@ test('limit diagnostics expose only reviewed categories',async()=>{
  assert.equal(await publicErrorCategory(wire({error:{metadata:{raw:'private provider payload temporarily rate-limited upstream'}}},429)),'OpenRouter reported a temporarily rate-limited model provider.');
  assert.equal(await publicErrorCategory(wire({error:{message:'secret opaque body'}},429)),'The provider did not identify a recognized limiting condition.');
 });
+
+test('adaptive dispatch respects remaining route time and separates transport, response type and body failures',async()=>{
+ const ready=await preflightApprovedModel(env,undefined,async()=>wire(catalog()));assert.ok(ready.ok);
+ const opts={dataCollection:'deny' as const,publicProviderFallback:true,deadlineAt:Date.now()+70000};
+ let calls=0;
+ const run=(response:Response)=>requestApprovedInference(ready,[],100,async(_,init)=>{
+  calls++;assert.equal(JSON.parse(String(init?.body)).provider.sort,'latency');return response;
+ },opts);
+ for(const [response,code] of [
+  [new Response('text',{headers:{'Content-Type':'text/plain'}}),'PROVIDER_CONTENT_TYPE_INVALID'],
+  [new Response('{',{headers:{'Content-Type':'application/json'}}),'PROVIDER_BODY_INVALID'],
+  [wire({error:{message:'sensitive provider text'}}),'PROVIDER_COMPLETION_ERROR']
+ ] as const)await assert.rejects(run(response),error=>error instanceof ApprovedInferenceError&&error.code===code&&!error.message.includes('sensitive'));
+ await assert.rejects(requestApprovedInference(ready,[],100,async()=>{calls++;return wire(completion())},{...opts,deadlineAt:Date.now()-1}),error=>error instanceof ApprovedInferenceError&&error.disposition==='NOT_SENT');
+ assert.equal(calls,3);
+});
+test('clinical reminder research excludes supervision appointments and retains studies in a care setting',async()=>{
+ const {admitPublicSources,publicSourcePlan,scholarlyCandidates}=await import('../lib/public-inquiry-sources');
+ const {publicBiomedicalTopic}=await import('../lib/public-biomedical-evidence');
+ const q='How can a clinic measure whether appointment reminders reduce missed visits?';
+ const records=scholarlyCandidates([
+  {id:'x',title:'SMS appointment reminders for parole supervision',url:'https://example.org/parole',abstract:'Text reminders before parole officer appointments were evaluated.',year:2024},
+  {id:'y',title:'Outpatient appointment reminders',url:'https://example.org/clinic',abstract:'Text reminders and attendance were compared at outpatient visits.',year:2024}
+ ]);
+ const found=admitPublicSources(q,records,'Standard',publicSourcePlan(q).audit);
+ assert.ok(publicBiomedicalTopic(q));assert.deepEqual(found.sources.map(x=>x.url),['https://example.org/clinic']);
+ assert.ok(found.sourceAudit.candidates[0].reasons.includes('REQUESTED_CARE_SETTING_ABSENT'));
+});

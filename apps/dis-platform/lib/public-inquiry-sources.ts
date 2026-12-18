@@ -48,6 +48,10 @@ export function appointmentReminderInquiry(question:string):boolean{
  return /\breminders?\b/i.test(question) && /\b(?:appointment|visit)s?\b/i.test(question);
 }
 
+const careSetting=/\b(clinics?|clinical|healthcare|health care|outpatients?|patients?|medical|hospitals?|practices?|primary care|dental|pediatrics?|mental health)\b/i;
+export function clinicReminderInquiry(question:string):boolean{
+ return appointmentReminderInquiry(question)&&careSetting.test(question);
+}
 export function admitPublicSources(question:string,candidates:readonly PublicSourceCandidate[],depth:unknown,audit:PublicSourceAudit,allowDirectoryBrowse=false){
  const maximum=publicInquiryCapacity(depth).maxSources,terms=publicSourceTopicTerms(question),seen=new Set<string>();
  const selected:PublicSourceCandidate[]=[],rows:PublicSourceAudit['candidates']=[];
@@ -66,6 +70,7 @@ export function admitPublicSources(question:string,candidates:readonly PublicSou
   if(seen.has(key))reasons.push('DUPLICATE_SOURCE');else seen.add(key);
   if(!matchedTerms.length&&!(allowDirectoryBrowse&&source.kind==='DIRECTORY_LEAD'))reasons.push('NO_TOPIC_OVERLAP');
   if(appointmentReminderInquiry(question)&&!/\b(remind\w*|notification\w*|telephone outreach|text messag\w*|sms)\b/i.test(source.title+' '+body))reasons.push('REQUESTED_REMINDER_INTERVENTION_ABSENT');
+  if(clinicReminderInquiry(question)&&source.kind==='SCHOLARLY_ABSTRACT'&&!careSetting.test(source.title+' '+body))reasons.push('REQUESTED_CARE_SETTING_ABSENT');
   if(selected.length>=maximum)reasons.push('DEPTH_SOURCE_LIMIT');
   const admitted=reasons.length===0;
   rows.push({id:source.id,title:source.title,url:source.url,decision:admitted?'ADMITTED':'EXCLUDED',reasons:admitted?[allowDirectoryBrowse&&source.kind==='DIRECTORY_LEAD'?'BOUNDED_DIRECTORY_LEAD_NOT_LOCAL_MATCH':'LEXICAL_OVERLAP_NOT_SEMANTIC_VERIFICATION']:reasons,matchedTerms});
@@ -147,3 +152,4 @@ export async function retrievePublicSources(question:string,plan:PublicSourcePla
  if(candidates.length)retrieval='SOURCE_RECORDS_RETRIEVED';else if(providerErrors.length)retrieval='UNAVAILABLE';
  return {...admitPublicSources(question,candidates,depth,audit,plan.route==='DIRECTORY'),sourceProvider,retrieval,providerErrors,queries:audit.searchedScopes.map(scope=>scope.query)};
 }
+
