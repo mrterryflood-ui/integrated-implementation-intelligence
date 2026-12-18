@@ -174,3 +174,16 @@ test('operator readiness uses metadata only and discloses no token, label or ups
   assert.ok(safe);assert.equal(state,want);
  }
 });
+
+test('dedicated key identifies the updated hint and expands only adaptive free public requests',async()=>{
+ const {gatewayReadiness}=await import('../lib/gateway-readiness');
+ const specific={...env,WRAPAROUND_OPENROUTER_API_KEY:'synthetic-dedicated-test-key'};
+ assert.equal(await gatewayReadiness(specific,async()=>wire({data:{label:'test...489'}})),'AUTH_OK_WRAPAROUND_HINT');
+ const id='liquid/lfm-3-1.7b:free';
+ const get=async()=>wire(catalog(undefined,{id}));
+ assert.equal(approvedModel(specific,id),null);
+ assert.equal((await preflightApprovedModel(specific,id,get)).ok,false);
+ assert.equal((await preflightApprovedModel(env,id,get,true)).ok,false);
+ assert.equal((await preflightApprovedModel(specific,id,get,true)).ok,true);
+ assert.equal((await preflightApprovedModel(specific,id,async()=>wire(catalog({prompt:0,completion:1},{id})),true)).ok,false);
+});
