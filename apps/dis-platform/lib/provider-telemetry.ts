@@ -2,7 +2,7 @@
  * raw provider text: the fixed shape is the control. Search production logs for "PanoramaProvider". */
 export type ProviderEvent={
  provider:'OpenRouter'|'TinySearch'|'TinyFetch';outcome:string;ms:number;
- model?:string;attempt?:number;status?:number;requested?:number;returned?:number;
+ model?:string;attempt?:number;status?:number;requested?:number;returned?:number;finish?:string;
 };
 const word=(value:string)=>value.replace(/[^A-Za-z0-9_./:-]/g,'').slice(0,120);
 const count=(value:number|undefined)=>value===undefined||!Number.isFinite(value)?undefined:Math.max(0,Math.round(value));
@@ -10,6 +10,6 @@ export function providerEvent(event:ProviderEvent,log:(label:string,line:string)
  try{
   log('PanoramaProvider',JSON.stringify({provider:event.provider,outcome:word(event.outcome),ms:count(event.ms),
    model:event.model===undefined?undefined:word(event.model),attempt:count(event.attempt),status:count(event.status),
-   requested:count(event.requested),returned:count(event.returned)}));
+   requested:count(event.requested),returned:count(event.returned),finish:event.finish===undefined?undefined:word(event.finish).slice(0,20)}));
  }catch{/* Logging can never fail a visitor's request. */}
 }

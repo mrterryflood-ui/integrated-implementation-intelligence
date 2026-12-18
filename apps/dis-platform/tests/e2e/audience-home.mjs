@@ -23,7 +23,7 @@ try{
   await page.locator('.dis-persistent-search [role=alert]').waitFor();
   assert.match(await page.locator('.panorama-intro').innerText(),/people, organizations and communities/);
   assert.equal(await page.locator('.panorama-intro').getByText(/Maya|Austin/).count(),0);
-  await page.locator('.panorama-intro img').evaluate(img=>img.decode());
+  await page.locator('.panorama-intro img').first().evaluate(img=>img.decode());
   await page.locator('.landing-actions a[href="#example"]').click();
   await page.locator('.visitor-story button').filter({hasText:'25 min'}).click();
   assert.match(await page.locator('.visitor-story [role=status]').innerText(),/5:25.*5 minutes to spare/);

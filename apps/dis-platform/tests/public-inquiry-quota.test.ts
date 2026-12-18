@@ -12,7 +12,7 @@ const secret='s'.repeat(43);
 const request=(caller='alice',patch:Partial<QuotaRequest>={}):QuotaRequest=>({requestId:randomUUID(),requestHash:publicRequestHash(secret,{question:'Synthetic public research question'}),caller:publicCaller(new Request('https://synthetic.test'),secret,caller),lane:'direct',maxOutputTokens:1000,...patch});
 
 test('quota configuration is bounded, zero can disable, invalid values cannot reopen capacity',()=>{
- assert.deepEqual(publicQuotaPolicy({}),{anonymousDaily:5,authenticatedDaily:20,globalDaily:200,globalOutputTokens:256000,peerDaily:1});
+ assert.deepEqual(publicQuotaPolicy({}),{anonymousDaily:5,authenticatedDaily:20,globalDaily:200,globalOutputTokens:512000,peerDaily:1});
  for(const value of ['-1','NaN','Infinity','1.2','10001',''])assert.equal(publicQuotaPolicy({DIS_PUBLIC_GLOBAL_DAILY_LIMIT:value}),null);
  assert.equal(publicQuotaPolicy({DIS_PUBLIC_GLOBAL_DAILY_LIMIT:'0'})?.globalDaily,0);
  assert.equal(publicQuotaPolicy({DIS_PUBLIC_PEER_DAILY_LIMIT:'2'}),null,'unverified paid peer capacity cannot increase');

@@ -100,3 +100,6 @@ body{padding-bottom:84px}
 .opening-panels .opening-family{object-position:78% 40%}
 .dis-home .opening .landing-actions a{white-space:nowrap}
 @media(min-width:741px) and (max-width:1300px){.dis-home .opening .landing-actions{gap:8px}.dis-home .opening .landing-actions a{padding:0 15px}}
+/* Height of the fixed bars above a scrolled-to answer. Only the emergency bar stays fixed on a phone. */
+:root{--shell-top:9rem}
+@media(max-width:740px){:root{--shell-top:56px}}

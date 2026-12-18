@@ -97,7 +97,7 @@ test('account, price and identity problems stop at once; a daily limit pauses ev
 });
 test('attempts are capped at three and any uncertain dispatch keeps the visitor allowance reserved',async()=>{
  const {ids,env}=setup('cap'),preflight=await ready(env,ids.map(id=>row(id)));let calls=0;
- await assert.rejects(requestPublicInference(preflight,messages,200,()=>true,(async()=>{calls++;if(calls===1)throw Error('socket lost');return Response.json({},{status:404});}) as typeof fetch,3000),
+ await assert.rejects(requestPublicInference(preflight,messages,200,()=>true,(async()=>{calls++;if(calls===1)throw Error('socket lost');return Response.json({},{status:503});}) as typeof fetch,3000),
   error=>error instanceof PublicInferenceError&&error.disposition==='UNCONFIRMED'&&error.attempts.length===3);
  assert.equal(calls,3);
 });
@@ -158,4 +158,25 @@ test('TinyFish waits follow the provider: daily reset, Retry-After, then a bound
  assert.equal(tinyfishPause(429,null,new Headers({'retry-after':'17'}),now),now+17000);
  assert.equal(tinyfishPause(429,null,none,now),now+60000);
  assert.equal(tinyfishPause(402,null,none,now),now+900000);
+});
+
+test('instant refusals do not use up the tries, and a thinking model gets room to answer',async()=>{
+ const base=setup('refuse').env,env={...base,WRAPAROUND_OPENROUTER_API_KEY:'synthetic-dedicated-test-key'};
+ const ids=['nvidia/r1:free','nvidia/r2:free','google/r3:free','google/r4:free','liquid/r5:free'];
+ const preflight=await ready(env,ids.map(id=>row(id,id.includes('r5')?{reasoning:{mandatory:true}}:{})));
+ const sent:any[]=[];
+ const result=await requestPublicInference(preflight,messages,200,()=>true,(async(_url,init)=>{
+  const body=JSON.parse(String(init?.body));sent.push(body);
+  return sent.length<5?Response.json({},{status:sent.length%2?429:404}):sse(answer('liquid/r5'));
+ }) as typeof fetch,3000);
+ assert.equal(sent.length,5);assert.equal(result.modelIdentity,'liquid/r5');
+ assert.equal(sent[0].max_tokens,200);assert.equal(sent[4].max_tokens,2200);assert.equal(sent[4].reasoning,undefined);
+});
+test('a code fence around valid claims is removed; the evidence check itself is unchanged',async()=>{
+ const {auditPublicAnswer}=await import('../lib/public-inquiry-claim-audit');
+ const quote='Community health workers supported blood pressure control in two trials.';
+ const source=[{id:'S1',url:'https://example.gov/x',passages:[quote]}];
+ const claims=(text:string)=>JSON.stringify({blocks:[{kind:'answer',text:quote,citations:[{sourceId:'S1',quote:text}]}]});
+ assert.equal(auditPublicAnswer('```json\n'+claims(quote)+'\n```',source).state,auditPublicAnswer(claims(quote),source).state);
+ assert.equal(auditPublicAnswer('```json\n'+claims('Words that are not in the source passage.')+'\n```',source).state,'CLAIM_SUPPORT_REVIEW_REQUIRED');
 });

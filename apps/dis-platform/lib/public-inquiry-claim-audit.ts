@@ -73,7 +73,7 @@ export function auditPublicAnswer(body:string,sources:readonly PublicClaimSource
  }
  let blocks:unknown[];
  if(format==='structured'){
-  let parsed:unknown;try{parsed=JSON.parse(body.trim());}catch{return failure(format,'FORMAT_REVIEW_REQUIRED','The model did not return the required claim and passage structure.');}
+  let parsed:unknown;try{parsed=JSON.parse(body.trim().replace(/^```(?:json)?\s*\n([\s\S]*)\n```$/,'$1'));}catch{return failure(format,'FORMAT_REVIEW_REQUIRED','The model did not return the required claim and passage structure.');}
   if(!record(parsed)||!same(Object.keys(parsed),['blocks'])||!Array.isArray(parsed.blocks))return failure(format,'FORMAT_REVIEW_REQUIRED','The claim envelope was missing or had unrecognized fields.');
   blocks=parsed.blocks;
  }else{
