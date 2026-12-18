@@ -2,7 +2,7 @@
 
 **Before.** Every public question depended on free OpenRouter models. In the live test at 04:57 UTC all eight failed: five were refused by the no-data-collection rule, two were busy and one stalled.
 
-**Changed.** On the owner's instruction, consented public questions now go first to `openai/gpt-6-luna`, then `google/gemini-3.8-flash`, then the free models. At most three models read a question.
+**Changed.** On the owner's instruction, consented public questions now go first to `openai/gpt-6-luna`, then `google/gemini-3.1-flash-lite`, then `google/gemini-3.8-flash`, then the free models. At most three models read a question.
 
 - **Grounding (RAG).** A paid request is built from retrieved passages (OpenAlex, Europe PMC, TinySearch/TinyFetch, Grants.gov, Federal Register). No admitted passage means no paid request. The unchanged evidence check withholds any answer whose quotations are not in those passages.
 - **Spending.** The most a question could cost is reserved in the existing ledger before anything is sent, then replaced by the cost OpenRouter reports. An uncertain request keeps its full reservation. The shared limit is $2 per UTC day. At the limit, free models are still tried.

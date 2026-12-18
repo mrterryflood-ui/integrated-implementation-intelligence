@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 export type PriceCeiling={prompt:number;completion:number};
 export const PAID_PUBLIC_ROUTES:Readonly<Record<string,PriceCeiling>>=Object.freeze({
  'openai/gpt-6-luna':{prompt:0.15,completion:0.75},
+ 'google/gemini-3.1-flash-lite':{prompt:0.32,completion:1.9},
  'google/gemini-3.8-flash':{prompt:0.95,completion:4.75},
 });
 /** One shared daily total in the existing ledger, held as millionths of a dollar. Caller keys are
