@@ -187,3 +187,24 @@ test('dedicated key identifies the updated hint and expands only adaptive free p
  assert.equal((await preflightApprovedModel(specific,id,get,true)).ok,true);
  assert.equal((await preflightApprovedModel(specific,id,async()=>wire(catalog({prompt:0,completion:1},{id})),true)).ok,false);
 });
+
+test('public model fallback is explicitly enabled, single-request and restricted to verified zero-price routes',async()=>{
+ const first='test/primary:free',second='test/alternate:free';
+ const config={...env,AI_GATEWAY_MODEL:first,AI_GATEWAY_PRIMARY_B_MODEL:second,AI_GATEWAY_RED_MODEL:'test/charged'};
+ const rows=[...catalog(undefined,{id:first}).data,...catalog(undefined,{id:second}).data,...catalog({prompt:0,completion:1},{id:'test/charged'}).data];
+ const ready=await preflightApprovedModel(config,undefined,async()=>wire({data:rows}),true);
+ assert.ok(ready.ok);let calls=0;
+ const result=await requestApprovedInference(ready,[{role:'user',content:'Synthetic public question'}],300,async(_,init)=>{
+   calls++;const body=JSON.parse(String(init?.body));
+   assert.deepEqual(body.models,[first,second]);assert.equal(body.model,undefined);assert.equal(body.provider.data_collection,'deny');
+   return wire(completion({model:'test/alternate'}));
+ },{dataCollection:'deny',publicProviderFallback:true,modelFallbackConsent:true});
+ assert.equal(calls,1);assert.equal(result.modelIdentity,'test/alternate');
+ await assert.rejects(requestApprovedInference(ready,[],300,async()=>wire(completion({model:'test/charged'})),{dataCollection:'deny',publicProviderFallback:true,modelFallbackConsent:true}),/exact selected model/);
+});
+test('limit diagnostics expose only reviewed categories',async()=>{
+ const {publicErrorCategory}=await import('../lib/approved-inference');
+ assert.equal(await publicErrorCategory(wire({error:{message:'Rate limit exceeded: free-models-per-day.'}},429)),'OpenRouter reported a daily request limit.');
+ assert.equal(await publicErrorCategory(wire({error:{metadata:{raw:'private provider payload temporarily rate-limited upstream'}}},429)),'OpenRouter reported a temporarily rate-limited model provider.');
+ assert.equal(await publicErrorCategory(wire({error:{message:'secret opaque body'}},429)),'The provider did not identify a recognized limiting condition.');
+});

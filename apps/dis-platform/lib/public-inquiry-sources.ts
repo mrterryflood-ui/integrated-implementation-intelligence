@@ -44,6 +44,10 @@ export function publicSourcePlan(question:string):PublicSourcePlan{
 export function scholarlyCandidates(records:Parameters<typeof publicSourceLeads>[0]):PublicSourceCandidate[]{
  return records.map(source=>({id:source.id,title:source.title,url:source.url,passages:source.abstract?[source.abstract]:[],kind:'SCHOLARLY_ABSTRACT',population:null,geography:null,referencePeriod:source.year===null?null:String(source.year),outcome:null,retrievedAt:null,year:source.year,truncated:source.abstractTruncated}));
 }
+export function appointmentReminderInquiry(question:string):boolean{
+ return /\breminders?\b/i.test(question) && /\b(?:appointment|visit)s?\b/i.test(question);
+}
+
 export function admitPublicSources(question:string,candidates:readonly PublicSourceCandidate[],depth:unknown,audit:PublicSourceAudit,allowDirectoryBrowse=false){
  const maximum=publicInquiryCapacity(depth).maxSources,terms=publicSourceTopicTerms(question),seen=new Set<string>();
  const selected:PublicSourceCandidate[]=[],rows:PublicSourceAudit['candidates']=[];
@@ -61,6 +65,7 @@ export function admitPublicSources(question:string,candidates:readonly PublicSou
   if(source.exclusionReason)reasons.push(source.exclusionReason);
   if(seen.has(key))reasons.push('DUPLICATE_SOURCE');else seen.add(key);
   if(!matchedTerms.length&&!(allowDirectoryBrowse&&source.kind==='DIRECTORY_LEAD'))reasons.push('NO_TOPIC_OVERLAP');
+  if(appointmentReminderInquiry(question)&&!/\b(remind\w*|notification\w*|telephone outreach|text messag\w*|sms)\b/i.test(source.title+' '+body))reasons.push('REQUESTED_REMINDER_INTERVENTION_ABSENT');
   if(selected.length>=maximum)reasons.push('DEPTH_SOURCE_LIMIT');
   const admitted=reasons.length===0;
   rows.push({id:source.id,title:source.title,url:source.url,decision:admitted?'ADMITTED':'EXCLUDED',reasons:admitted?[allowDirectoryBrowse&&source.kind==='DIRECTORY_LEAD'?'BOUNDED_DIRECTORY_LEAD_NOT_LOCAL_MATCH':'LEXICAL_OVERLAP_NOT_SEMANTIC_VERIFICATION']:reasons,matchedTerms});
