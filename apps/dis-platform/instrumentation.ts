@@ -4,4 +4,6 @@ export async function register(){
      process.env.DIS_AI_TRANSPORT!=='openrouter')return;
   const {gatewayReadiness}=await import('./lib/gateway-readiness');
   void gatewayReadiness(process.env,fetch,allowance=>console.info('PanoramaFreeModelAllowance',JSON.stringify(allowance))).then(state=>console.info('PanoramaGatewayReadiness',state));
+  // Paid answers use the main key, which has its own limit. Report it separately.
+  if(process.env.OPENROUTER_API_KEY)void gatewayReadiness({...process.env,WRAPAROUND_OPENROUTER_API_KEY:undefined},fetch,allowance=>console.info('PanoramaPaidKeyAllowance',JSON.stringify(allowance))).then(state=>console.info('PanoramaPaidKeyReadiness',state));
 }

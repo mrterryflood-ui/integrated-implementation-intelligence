@@ -6,6 +6,7 @@ import {PUBLIC_QUESTION_KEY} from '../persistent-search';
 import {supportingPassages} from '../../lib/research-fallback';
 import {isPublicClaimAudit,type PublicClaim,type PublicClaimAudit} from '../../lib/public-inquiry-claim-audit';
 import {PRIVACY_PROMISE,safetyPlanOpen} from '../../lib/safe-context';
+import SearchFeedback from './search-feedback';
 import {readSearch,safeScopes,safeSources,SEARCH_CONSENT,SEARCH_EVENT,SEARCH_KEY,type SearchRequest,type SearchScope,type SearchSource} from '../../lib/search-handoff';
 type Guidance={answer:string;scope:string;steps:{title:string;description:string}[];sources:{title:string;url:string}[]};
 type Result={kind:'answer'|'guidance'|'sources'|'none'|'urgent';notice:string;audit?:PublicClaimAudit;guidance?:Guidance;sources:SearchSource[];scopes:SearchScope[];model?:string;limited?:boolean};
@@ -92,6 +93,7 @@ export default function SearchResults(){
    {result.kind!=='urgent'&&<section aria-labelledby="search-next"><h2 id="search-next">Next</h2><div className="search-next">
     {!request.deep&&<button type="button" onClick={()=>void run({...request,deep:true})}>Research this deeper</button>}
     <Link href="/council" onClick={council}>Ask several perspectives</Link><Link href="/get-help">Find local help</Link><Link href="/planning">Make a plan</Link>{/\b(?:311|3-1-1|crime|reported|requests?)\b/i.test(request.question)&&/\baustin\b/i.test(request.question)&&<Link href="/city?community=austin#city-requests">See Austin 3-1-1 reports</Link>}{/\baustin\b/i.test(request.question)&&<Link href="/austin">Austin resources</Link>}</div></section>}
+   {result.kind!=='urgent'&&<SearchFeedback key={request.question+String(request.deep)} austin={/\baustin\b/i.test(request.question)}/>}
    {result.scopes.length>0&&<details className="search-scopes"><summary>Where Panorama looked ({result.scopes.length})</summary><ul>{result.scopes.map(scope=><li key={scope.provider}><strong>{scope.provider}</strong> {STATUS[scope.status]??scope.status}</li>)}</ul></details>}
   </>}
  </div>;

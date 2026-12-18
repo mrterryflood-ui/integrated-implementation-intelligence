@@ -7,7 +7,7 @@ import {PAID_PUBLIC_ROUTES,paidDailyMicroUsd,withinCeiling,worstCaseMicroUsd,typ
 
 type Environment = Record<string, string | undefined>;
 export const APPROVED_AI_ORIGIN = "https://openrouter.ai";
-export type ApprovedModel = {provider:"OpenRouter";transport:"openrouter";model:string;token:string};
+export type ApprovedModel = {provider:"OpenRouter";transport:"openrouter";model:string;token:string;paidToken?:string};
 /** reasoning: the least the catalog says this model accepts. Hidden reasoning spends the answer's token limit. */
 export type VerifiedRoute={model:string;contextLength:number;reasoning?:"none"|"minimal"|"low";thinks?:true;paid?:PriceCeiling;canonical?:string};
 export type ModelPreflight = {ok:true;configuration:ApprovedModel;contextLength:number;verifiedRoutes?:VerifiedRoute[];catalogSha256:string;checkedAt:number} | {ok:false;reason:string};
@@ -17,6 +17,9 @@ export class ApprovedInferenceError extends Error {
 const modelPattern=/^[a-z][a-z0-9_-]{0,49}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}(?::free)?$/;
 // Explicit dedicated credential takes priority. Never fall through on a malformed override.
 const gatewayKey=(env:Environment)=>env.WRAPAROUND_OPENROUTER_API_KEY??env.OPENROUTER_API_KEY;
+/** Paid answers use the main OpenRouter key, as the owner directed. The dedicated key carries a $0 limit, so it
+ * serves free models only. One key is chosen by kind of model; a refusal never moves a request to the other key. */
+export const paidGatewayKey=(env:Environment)=>/^[A-Za-z0-9._-]{20,4096}$/.test(env.OPENROUTER_API_KEY||"")?env.OPENROUTER_API_KEY:gatewayKey(env);
 const configuredModelKeys=["AI_GATEWAY_MODEL","AI_GATEWAY_PRIMARY_A_MODEL","AI_GATEWAY_PRIMARY_B_MODEL","AI_GATEWAY_RED_MODEL","AI_GATEWAY_SYNTHESIS_MODEL","AI_GATEWAY_PLAN_MODEL"] as const;
 const normalizedModel=(value:string|undefined)=>(value||"").trim();
 const validModel=(model:string)=>modelPattern.test(model)&&!model.startsWith("openrouter/");
@@ -143,7 +146,7 @@ export async function preflightApprovedModel(env:Environment=process.env, overri
       verifiedRoutes.splice(0,verifiedRoutes.length,...verifiedRoutes.filter(route=>order.includes(route.model)));
     }
     const first=verifiedRoutes[0];
-    if(first)return {ok:true,configuration:{...configuration,model:first.model},contextLength:first.contextLength,
+    if(first)return {ok:true,configuration:{...configuration,model:first.model,...(Object.keys(paid).length?{paidToken:paidGatewayKey(env)}:{})},contextLength:first.contextLength,
       ...(adaptivePublic?{verifiedRoutes}:{}),catalogSha256:wire.sha256,checkedAt:Date.now()};
     return {ok:false,reason};
   }catch{return {ok:false,reason:"catalog_unavailable"};}
@@ -266,7 +269,7 @@ export function paidReserveMicroUsd(preflight:Extract<ModelPreflight,{ok:true}>,
   return (preflight.verifiedRoutes??[]).reduce((sum,route)=>sum+paidMaximum(route,inputBytes,maxTokens),0);
 }
 // No credit, or a paid setting refused this model. Free routes may still answer.
-const PAID_REFUSED=/^PROVIDER_HTTP_(400|402|403)$/;
+const PAID_REFUSED=/^PROVIDER_HTTP_(400|401|402|403)$/;
 type ApprovedInference=Awaited<ReturnType<typeof requestApprovedInference>>;
 export class PublicInferenceError extends ApprovedInferenceError{
   constructor(cause:ApprovedInferenceError,disposition:ApprovedInferenceError["disposition"],readonly attempts:InferenceAttempt[]){
@@ -299,7 +302,7 @@ export async function requestPublicInference(preflight:Extract<ModelPreflight,{o
       providerEvent({provider:"OpenRouter",...attempt,attempt:index+1,status,finish,reason});
     };
     try{
-      const result=await requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:route.model},contextLength:route.contextLength},messages,Math.min(8192,maxTokens+(route.thinks?REASONING_TOKENS:0)),fetcher,
+      const result=await requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:route.model,...(route.paid&&preflight.configuration.paidToken?{token:preflight.configuration.paidToken}:{})},contextLength:route.contextLength},messages,Math.min(8192,maxTokens+(route.thinks?REASONING_TOKENS:0)),fetcher,
         {dataCollection:"deny",publicProviderFallback:true,timing,reasoning:route.reasoning,paid:route.paid,canonical:route.canonical});
       dispatched++;
       finish=String((result.data as any)?.choices?.[0]?.finish_reason??'none');
