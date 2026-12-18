@@ -5,9 +5,9 @@ export type WireResponse={status:number;contentType:string;headers:Headers;text:
 export class NetworkBudget{
  requests=0;
  readonly deadline:number;
- constructor(readonly maxRequests=12,readonly maxMilliseconds=30000,readonly maxBytes=262144,readonly fetcher:typeof fetch=fetch,readonly startedAt=Date.now()){this.deadline=startedAt+maxMilliseconds;}
+ constructor(readonly maxRequests=12,readonly maxMilliseconds=30000,readonly maxBytes=262144,readonly fetcher:typeof fetch=fetch,readonly startedAt=Date.now(),readonly maxRequestMilliseconds=10000){this.deadline=startedAt+maxMilliseconds;}
  scope():NetworkBudget{
-  const parent=this,local=new NetworkBudget(parent.maxRequests,Math.max(1,parent.deadline-Date.now()),parent.maxBytes,parent.fetcher);
+  const parent=this,local=new NetworkBudget(parent.maxRequests,Math.max(1,parent.deadline-Date.now()),parent.maxBytes,parent.fetcher,Date.now(),parent.maxRequestMilliseconds);
   local.request=async(url,init={},origin)=>{const before=parent.requests;const pending=parent.request(url,init,origin);local.requests+=parent.requests-before;return pending;};
   return local;
  }
@@ -16,7 +16,7 @@ export class NetworkBudget{
   if(target.protocol!=='https:'||target.origin!==allowedOrigin||target.username||target.password||target.hash||target.port)throw new ContractError('ENDPOINT_DENIED','The endpoint does not match its reviewed origin.');
   if(this.requests>=this.maxRequests||Date.now()>=this.deadline)throw new ContractError('BUDGET_EXHAUSTED','The bounded engagement budget is exhausted.');
   this.requests++;
-  const controller=new AbortController();const remaining=Math.min(10000,this.deadline-Date.now());
+  const controller=new AbortController();const remaining=Math.min(this.maxRequestMilliseconds,this.deadline-Date.now());
   const timeout=setTimeout(()=>controller.abort(),Math.max(1,remaining));
   let reader:ReadableStreamDefaultReader<Uint8Array>|undefined;
   try{

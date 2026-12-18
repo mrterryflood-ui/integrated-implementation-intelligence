@@ -2,7 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {approvedModel,approvedInferenceConfigurationIssues,preflightApprovedModel,requestApprovedInference,ApprovedInferenceError} from '../lib/approved-inference';
+import {providerHealth} from '../lib/provider-health';
 import {research,infer} from '../lib/council-runtime';
+// Route health is shared per process by design; each case starts with no remembered outage.
+test.beforeEach(()=>(providerHealth as unknown as {pauses:Map<string,number>}).pauses.clear());
 const env={DIS_AI_TRANSPORT:'openrouter',OPENROUTER_API_KEY:'synthetic-openrouter-key-only',AI_GATEWAY_MODEL:'openai/synthetic:free'};
 const wire=(data:unknown,status=200)=>Response.json(data,{status});
 const catalog=(pricing:unknown={prompt:'0',completion:'0',request:'0'},patch:Record<string,unknown>={})=>({data:[{id:env.AI_GATEWAY_MODEL,context_length:131072,pricing,...patch}]});
@@ -188,20 +191,6 @@ test('dedicated key identifies the updated hint and expands only adaptive free p
  assert.equal((await preflightApprovedModel(specific,id,async()=>wire(catalog({prompt:0,completion:1},{id})),true)).ok,false);
 });
 
-test('public model fallback is explicitly enabled, single-request and restricted to verified zero-price routes',async()=>{
- const first='test/primary:free',second='test/alternate:free';
- const config={...env,AI_GATEWAY_MODEL:first,AI_GATEWAY_PRIMARY_B_MODEL:second,AI_GATEWAY_RED_MODEL:'test/charged'};
- const rows=[...catalog(undefined,{id:first}).data,...catalog(undefined,{id:second}).data,...catalog({prompt:0,completion:1},{id:'test/charged'}).data];
- const ready=await preflightApprovedModel(config,undefined,async()=>wire({data:rows}),true);
- assert.ok(ready.ok);let calls=0;
- const result=await requestApprovedInference(ready,[{role:'user',content:'Synthetic public question'}],300,async(_,init)=>{
-   calls++;const body=JSON.parse(String(init?.body));
-   assert.deepEqual(body.models,[first,second]);assert.equal(body.model,undefined);assert.equal(body.provider.data_collection,'deny');
-   return wire(completion({model:'test/alternate'}));
- },{dataCollection:'deny',publicProviderFallback:true,modelFallbackConsent:true});
- assert.equal(calls,1);assert.equal(result.modelIdentity,'test/alternate');
- await assert.rejects(requestApprovedInference(ready,[],300,async()=>wire(completion({model:'test/charged'})),{dataCollection:'deny',publicProviderFallback:true,modelFallbackConsent:true}),/exact selected model/);
-});
 test('limit diagnostics expose only reviewed categories',async()=>{
  const {publicErrorCategory}=await import('../lib/approved-inference');
  assert.equal(await publicErrorCategory(wire({error:{message:'Rate limit exceeded: free-models-per-day.'}},429)),'OpenRouter reported a daily request limit.');

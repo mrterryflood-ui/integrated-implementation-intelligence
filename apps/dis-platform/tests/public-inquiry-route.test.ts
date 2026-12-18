@@ -274,6 +274,31 @@ test('registered public inference separates callers, preserves depth and refuses
     assert.equal(posts,before.posts);assert.equal(reads,4);
    }finally{globalThis.fetch=savedFetch;mode='answer';delete process.env.DIS_TINYSEARCH_ENABLED;delete process.env.TINYFISH_API_KEY}
   });
+  await t.test('a consented request recovers on another model, lists both attempts and uses one allowance',async()=>{
+   afterCooldown();mode='answer';
+   const savedFetch=globalThis.fetch,models:string[]=[],cookie=newCookie();
+   globalThis.fetch=async(target,init)=>{
+    if(!String(target).endsWith('/chat/completions'))return savedFetch(target,init);
+    const body=JSON.parse(String(init?.body));models.push(body.model);
+    if(models.length===1)return Response.json({},{status:503});
+    const passage=String(body.messages[1].content).match(/\[(S\d+)\][^\n]*\n([^\n]+)/)!;
+    const content=models.length===2?'An answer without evidence.':JSON.stringify({blocks:[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:passage[1],quote:passage[2]}]}]});
+    return Response.json({id:'recovered-'+models.length,model:body.model,usage:{cost:0},choices:[{finish_reason:'stop',message:{content}}]});
+   };
+   try{
+    const consent={routeAroundOutages:true,allowVerifiedModelFallbacks:true};
+    const body=await (await post(consent,cookie)).json();
+    assert.equal(body.state,'PUBLIC_AI_DRAFT_REVIEW_REQUIRED',body.notice);
+    assert.deepEqual(body.modelAttempts.map((x:any)=>x.outcome),['PROVIDER_HTTP_503','ANSWER_NOT_USABLE','ANSWERED']);
+    assert.equal(new Set(models).size,3);assert.deepEqual(body.modelProvenance.models,[models[2]]);
+    assert.match(body.notice,/2 earlier attempts did not produce a usable answer/);
+    assert.ok(!JSON.stringify(body).includes('An answer without evidence.'));
+    assert.equal(body.quota.callerRemainingAtReservation,1,'three attempts, one visitor allowance');
+    models.length=0;afterCooldown();
+    const single=await (await post({routeAroundOutages:true},cookie)).json();
+    assert.equal(single.state,'MODEL_UNAVAILABLE');assert.equal(models.length,1,'no failover without its own consent');
+   }finally{globalThis.fetch=savedFetch;afterCooldown();}
+  });
   await t.test('direct pilot needs fresh consent, bypasses gateway, audits answers and stops at 500 reservations',async()=>{
    const patch={openaiPilot:true};
    assert.equal((await post(patch)).status,403);
