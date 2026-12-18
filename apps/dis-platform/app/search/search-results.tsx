@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {usePanoramaSession} from '../panorama-session';
 import {PUBLIC_QUESTION_KEY} from '../persistent-search';
+import {supportingPassages} from '../../lib/research-fallback';
 import {isPublicClaimAudit,type PublicClaim,type PublicClaimAudit} from '../../lib/public-inquiry-claim-audit';
 import {readSearch,safeScopes,safeSources,SEARCH_CONSENT,SEARCH_EVENT,SEARCH_KEY,type SearchRequest,type SearchScope,type SearchSource} from '../../lib/search-handoff';
 type Guidance={answer:string;scope:string;steps:{title:string;description:string}[];sources:{title:string;url:string}[]};
@@ -19,6 +20,7 @@ function read(data:any):Result{
 }
 export default function SearchResults(){
  const session=usePanoramaSession();
+ const [reply,setReply]=useState('');
  const [request,setRequest]=useState<SearchRequest|null>(null),[ready,setReady]=useState(false),[asking,setAsking]=useState(false);
  const [result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[seconds,setSeconds]=useState<number|null>(null);
  const active=useRef<AbortController|null>(null),heading=useRef<HTMLHeadingElement>(null);
@@ -53,6 +55,9 @@ export default function SearchResults(){
   <p><Link href="/get-help">Get help with a need</Link> · <Link href="/tools">Browse tools and sites</Link></p></div>;
  const byId=new Map(result?.sources.map(source=>[source.id,source]));
  const claims=result?.audit?.claims.filter(claim=>claim.disposition!=='WITHHELD')??[],cited=new Set(claims.flatMap(claim=>claim.citations.map(citation=>citation.sourceId)));
+ const quotes=result?.kind==='sources'?supportingPassages(request.question,result.sources.map(source=>({...source,abstract:source.abstract??null}))):[];
+ // The model is asked to finish with one question. Show it as a question to the person, not as advice.
+ const last=claims.at(-1),asks=last?.kind==='proposal'&&last.text.trim().endsWith('?')?last:null,shown=asks?claims.slice(0,-1):claims;
  const council=()=>{try{sessionStorage.setItem(PUBLIC_QUESTION_KEY,request.question);}catch{/* The Council opens empty. */}};
  return <div data-search-ready={ready}>
   <p className="search-mode">{request.deep?'Deep research':'Quick answer'}</p>
@@ -66,13 +71,22 @@ export default function SearchResults(){
   {result&&<>
    {result.kind==='urgent'&&<div role="alert" className="search-error"><p><strong>{result.notice}</strong></p><p><a href="tel:911">Call 911</a> · <a href="tel:988">Call or text 988</a> · <Link href="/get-help">Get help</Link></p></div>}
    {result.kind==='answer'&&<section aria-label="Answer" className="search-answer">
-    {claims.map(claim=><div key={claim.id} className={'search-claim is-'+claim.kind}>{LABEL[claim.kind]&&<h2>{LABEL[claim.kind]}</h2>}
+    {shown.map(claim=><div key={claim.id} className={'search-claim is-'+claim.kind}>{LABEL[claim.kind]&&<h2>{LABEL[claim.kind]}</h2>}
      <p>{claim.text} {[...new Set(claim.citations.map(citation=>citation.sourceId))].map(id=>byId.has(id)&&<a key={id} className="search-cite" href={'#source-'+id} aria-label={'Source: '+byId.get(id)!.title}>{id.slice(1)}</a>)}</p></div>)}
     <p className="search-note">Written by AI{result.model?' ('+result.model+')':''} from the numbered sources only. The quotes were matched to those sources, but the conclusions were not checked by a person.{(result.audit?.omittedCount??0)>0&&' '+result.audit!.omittedCount+' unsupported statement'+(result.audit!.omittedCount>1?'s were':' was')+' removed.'}</p></section>}
    {result.kind==='guidance'&&<section aria-label="Answer" className="search-answer"><p>{result.guidance!.answer}</p><ol>{result.guidance!.steps.map(step=><li key={step.title}><strong>{step.title}</strong> {step.description}</li>)}</ol><p className="search-note">{result.guidance!.scope} Reviewed guidance. No AI was used.</p><ul>{safeSources(result.guidance!.sources.map((source,index)=>({...source,id:'G'+index}))).map(source=><li key={source.id}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a></li>)}</ul></section>}
-   {result.kind==='sources'&&<div className="search-error" role="status"><p><strong>No AI answer this time.</strong> {result.limited?'The free daily limit for AI answers has been reached.':'The AI did not return an answer that its sources support.'} These sources match your question.</p>{!result.limited&&<button type="button" className="search-primary" onClick={()=>void run(request)}>Try again</button>}</div>}
+   {result.kind==='sources'&&(quotes.length?<section aria-label="What the sources say" className="search-answer"><div className="search-claim is-answer"><h2>What the sources say</h2></div>
+     {quotes.map(quote=><blockquote key={quote.id}>“{quote.sentence}” <a className="search-cite" href={'#source-'+quote.id} aria-label={'Source: '+quote.title}>{quote.id.slice(1)}</a></blockquote>)}
+     <p className="search-note">These are exact quotes, not a summary. {result.limited?'Today’s limit for AI summaries has been reached.':'The AI summary is not available right now.'} Open a source to read it in full.</p></section>
+    :<div className="search-error" role="status"><p><strong>These sources match your question.</strong> None states a short answer, and the AI summary is not available right now.</p></div>)}
+   {result.kind==='sources'&&!result.limited&&<button type="button" className="search-primary" onClick={()=>void run(request)}>Try the AI summary again</button>}
    {result.kind==='none'&&<div className="search-error" role="status"><p><strong>Nothing found that answers this.</strong> That does not mean no help or evidence exists. Try fewer or different words.</p>{result.notice&&<p>{result.notice}</p>}</div>}
    {result.sources.length>0&&<section aria-labelledby="search-sources"><h2 id="search-sources">Sources</h2><ol className="search-sources">{[...result.sources].sort((a,b)=>Number(cited.has(b.id))-Number(cited.has(a.id))).map(source=><li key={source.id} id={'source-'+source.id}><span aria-hidden="true">{source.id.slice(1)}</span><div><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a><small>{new URL(source.url).hostname.replace(/^www\./,'')}{source.year?' · '+source.year:''}{result.kind==='answer'&&!cited.has(source.id)?' · read, not used':''}</small></div></li>)}</ol></section>}
+   {result.kind==='answer'&&<form className="search-reply" onSubmit={event=>{event.preventDefault();const detail=reply.trim();if(!detail)return;
+     const question=(request.question+' — '+detail);if(question.length>1200){setError('Shorten your reply a little, then send it again.');return;}setReply('');void run({...request,question});}}>
+     <label htmlFor="search-reply"><strong>{asks?asks.text:'What would make this fit your situation better?'}</strong></label>
+     <input id="search-reply" value={reply} maxLength={400} onChange={event=>setReply(event.target.value)} placeholder="Add what matters, without names"/>
+     <button type="submit" className="search-primary">Update the answer</button><small>You choose what to add. Sending starts a new search with it.</small></form>}
    {result.kind!=='urgent'&&<section aria-labelledby="search-next"><h2 id="search-next">Next</h2><div className="search-next">
     {!request.deep&&<button type="button" onClick={()=>void run({...request,deep:true})}>Research this deeper</button>}
     <Link href="/council" onClick={council}>Ask several perspectives</Link><Link href="/get-help">Find local help</Link><Link href="/planning">Make a plan</Link>{/\baustin\b/i.test(request.question)&&<Link href="/austin">Austin resources</Link>}</div></section>}

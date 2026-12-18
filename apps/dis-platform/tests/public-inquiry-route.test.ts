@@ -354,7 +354,7 @@ test('registered public inference separates callers, preserves depth and refuses
     if(host==='api.search.tinyfish.ai')return Response.json({results:[{url,title:'Dental clinic community education programs',snippet:'x'}]});
     if(host==='api.fetch.tinyfish.ai')return Response.json({results:[{url,text:'Community education programs can help families find a dental clinic that needs fewer documents.'}]});
     if(host==='openrouter.ai'&&String(target).endsWith('/chat/completions')){
-     const body=JSON.parse(String(init?.body));limits.push(body.max_tokens);
+     const body=JSON.parse(String(init?.body));limits.push(body.max_tokens);assert.match(body.messages[0].content,/exactly one short clarifying question/);assert.match(body.messages[0].content,/the person decides/);
      const passage=String(body.messages[1].content).match(/\[(S\d+)\][^\n]*\n([^\n]+)/)!;
      return Response.json({id:'live-'+limits.length,model:body.model,usage:{cost:0},choices:[{finish_reason:'stop',message:{content:JSON.stringify({blocks:[{kind:'answer',text:'A preliminary fixture conclusion needs local verification.',citations:[{sourceId:passage[1],quote:passage[2]}]}]})}}]});
     }

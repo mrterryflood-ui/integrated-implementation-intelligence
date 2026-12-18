@@ -4,6 +4,8 @@ const ignored=new Set('what when where which about from with that among were thi
 function terms(s:string){
  return new Set((s.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[]).filter(x=>!ignored.has(x)).map(x=>x.replace(/s$/,'')));
 }
+// A sentence that reports a result is more use than one that describes the study. The words stay the source's own.
+const finding=/\b(?:conclu\w*|found|findings|results?|reduc\w*|improv\w*|increas\w*|lower\w*|higher|decreas\w*|significant\w*|effective\w*|no (?:difference|evidence|effect))\b/i;
 export function supportingPassages(question:string,sources:readonly Source[]){
  const keys=terms(question);
  if(keys.size<2)return [];
@@ -17,6 +19,6 @@ export function supportingPassages(question:string,sources:readonly Source[]){
    const words=terms(sentence);
    const hits=[...keys].filter(k=>words.has(k)).length;
    return hits>=Math.max(2,Math.ceil(keys.size*.5))?[{id:src.id,title:src.title,url:src.url,sentence,hits}]:[];
-  }).sort((a,b)=>b.hits-a.hits).slice(0,1);
- }).sort((a,b)=>b.hits-a.hits).slice(0,3);
+  }).sort((a,b)=>(b.hits+(finding.test(b.sentence)?1.5:0))-(a.hits+(finding.test(a.sentence)?1.5:0))).slice(0,1);
+ }).sort((a,b)=>b.hits-a.hits).slice(0,5);
 }

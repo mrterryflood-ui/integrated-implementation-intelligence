@@ -5,6 +5,7 @@ import {STARTERS} from '../lib/starter-dashboards';
 import {DASHBOARD_TRACKS} from '../lib/dashboard-tracks';
 import {readSearch,safeScopes,safeSources} from '../lib/search-handoff';
 import {researchFirst} from '../lib/search-intent';
+import {supportingPassages} from '../lib/research-fallback';
 import {OWNED_SITES} from '../lib/owned-sites';
 import {servedPlace,widerSources} from '../lib/deep-sources';
 
@@ -31,14 +32,14 @@ test('only a served city becomes a place, and another Austin does not',()=>{
  for(const question of ['Transit in Austin, Minnesota','Housing for seniors'])assert.equal(servedPlace(question).kind,'unspecified');
 });
 test('deep research reads several sources, sends no question to a connected site, and survives one failing',async()=>{
- const saved=globalThis.fetch,seen:string[]=[];
- globalThis.fetch=(async(input,init)=>{const url=new URL(String(input instanceof Request?input.url:input));seen.push(url.href+String(init?.body??''));
-  if(url.hostname.endsWith('europepmc.org')||url.hostname==='www.ebi.ac.uk')return Response.json({resultList:{result:[]}});
+ const saved=globalThis.fetch,seen:{host:string;sent:string}[]=[],research=new Set(['www.ebi.ac.uk','www.federalregister.gov','api.grants.gov']);
+ globalThis.fetch=(async(input,init)=>{const url=new URL(String(input instanceof Request?input.url:input));seen.push({host:url.hostname,sent:url.href+String(init?.body??'')});
+  if(url.hostname==='www.ebi.ac.uk')return Response.json({resultList:{result:[]}});
   throw Error('synthetic outage');}) as typeof fetch;
  try{
   const found=await widerSources('Do veterans with depression in Austin benefit from peer health support PRIVATEWORD?',3000);
-  const connected=seen.filter(url=>!/europepmc|ebi\.ac\.uk|federalregister|grants\.gov/.test(url));
-  assert.ok(connected.length>0);assert.ok(connected.every(url=>!/PRIVATEWORD|depression/i.test(url)),connected.join('\n'));
+  const connected=seen.filter(call=>!research.has(call.host)).map(call=>call.sent);
+  assert.ok(connected.length>0);assert.ok(connected.every(sent=>!/PRIVATEWORD|depression/i.test(sent)),connected.join('\n'));
   assert.deepEqual(found.candidates,[]);assert.ok(found.scopes.some(scope=>scope.status==='UNAVAILABLE'));
  }finally{globalThis.fetch=saved;}
 });
@@ -48,4 +49,9 @@ test('each starting dashboard uses real tracks and opens a real page',()=>{
 test('the home page offers the Austin demo near the top and says it is independent',()=>{
  const page=readFileSync('app/page.tsx','utf8');assert.ok(page.indexOf('<AustinDemo/>')<page.indexOf('<VisitorStory/>'));
  assert.match(readFileSync('app/austin-demo.tsx','utf8'),/Not a City of Austin service or partnership/);
+});
+test('without AI, the strongest exact sentences lead and nothing is written for the source',()=>{
+ const abstract='This randomized trial enrolled adults with high blood pressure and community health workers at four clinics. Community health workers improved blood pressure control compared with usual care in the trial. Funding is listed elsewhere.';
+ const [found]=supportingPassages('What does research say about community health workers improving blood pressure control?',[{id:'S1',title:'T',url:'https://example.org/a',abstract}]);
+ assert.match(found.sentence,/^Community health workers improved blood pressure control/);assert.ok(abstract.includes(found.sentence));
 });
