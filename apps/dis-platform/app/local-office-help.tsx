@@ -1,4 +1,5 @@
 'use client';
+import PublicResourceSearch from './public-resource-search';
 import {useState} from 'react';
 import {localOffices} from '../lib/local-offices';
 import {namedOffice,housingTopic} from '../lib/local-routing';
@@ -60,5 +61,6 @@ function OfficePicker({q,shelter,fair,es}:{q:string;shelter:boolean;fair:boolean
    <div aria-live="polite">{matches.map(([office,name,id,phone,ext])=><p key={id}>{name} · {office}, {state} ({id}) · <Call number={phone}/>{ext?' ext. '+ext:''}</p>)}</div>
    <a href="https://www.hud.gov/contactus/public-housing-contacts" rel="noreferrer">{t('Check HUD’s full directory','Consulta el directorio completo de HUD')}</a> · {t('Selected listings checked Dec 17, 2026','Selección revisada el 17 dic 2026')}
   </details>}
+  <PublicResourceSearch question={q} es={es} region={place?.state??(choice===null?undefined:'')} city={place?.city} priority={shelter?'shelter':fair?'fair':undefined}/>
  </section>
 }

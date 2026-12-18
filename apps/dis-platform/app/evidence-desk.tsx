@@ -1,4 +1,5 @@
 "use client";
+import PublicResourceSearch from './public-resource-search';
 import {GuidanceReader} from './access-dock';
 import LocalOfficeHelp from './local-office-help';
 import ResidentHelp,{SafetyHelp,spanishHelp} from './resident-help';
@@ -270,6 +271,7 @@ export default function EvidenceDesk({
         <p role="alert">{safe?.message}</p>
       ) : (
         <>
+          {query&&<PublicResourceSearch question={query} es={!!spanish}/>}
           {clue && (
             <section
               aria-label="Connections to verify"
