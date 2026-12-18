@@ -184,7 +184,7 @@ for(const [label,engine,profile] of profiles){
      ['Tengo recogida después del turno','Revisar la hora de recogida','¿Qué tipo de recogida es?'],
    ]){
     await field.fill(question);
-    await form.getByRole('button',{name:'Ask DIS',exact:true}).click();
+    await form.getByRole('button',{name:/^Ask( DIS)?$/}).click();
     await desk.getByRole('heading',{name:'What do you remember?'}).waitFor();
     const guide=desk.getByRole('region',{name:title});
     await guide.getByText(summary,{exact:true}).waitFor();
@@ -322,7 +322,7 @@ for(const [label,engine,profile] of profiles){
    assert.match(await page.locator('.panorama-privacy').getByRole('status').innerText(),/did not delete account records or browser history/);
    assert.equal(receipt.directoryRequests.length,before);
    await verifyEvidence(page);await noOverflow(page);
-   await page.locator('.journey-brand').click();await page.waitForURL(base+'/');
+   await page.locator('.persistent-brand').click();await page.waitForURL(base+'/');
    assert.equal(await page.locator('#first-question').inputValue(),'','reset clears the in-memory question across navigation');
   });
 
@@ -335,7 +335,7 @@ for(const [label,engine,profile] of profiles){
    assert.equal(await page.getByRole('link',{name:/Open Funding Path Pro/}).getAttribute('href'),'https://fundingpathpro.net/');
    assert.equal(await page.locator('.panorama-resource-card').getByRole('heading',{name:'Grants.gov: organizational funding discovery',exact:true}).count(),1);
    assert.equal(await page.locator('.panorama-resource-card').getByRole('heading',{name:'USA.gov benefits finder',exact:true}).count(),0);
-   await page.locator('.journey-brand').click();await page.waitForURL(base+'/');
+   await page.locator('.persistent-brand').click();await page.waitForURL(base+'/');
    await ask(page,'I work for a nonprofit and need a personal grant to pay my rent.');
    start=page.locator('.panorama-primary-path').getByRole('link');
    assert.equal(await start.getAttribute('href'),'/marketplace?category=funding&track=individual');

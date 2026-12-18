@@ -26,10 +26,10 @@
 .assurance-source{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:15px;background:#fbfcfd}
 .assurance-source-heading{display:flex;gap:12px;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-size:14px}
 .assurance-source-heading strong{min-width:0;overflow-wrap:anywhere}
-.assurance-source-heading span{color:#647b89;font-size:11px;font-weight:700;flex-shrink:0}
+.assurance-source-heading span{color:#526876;font-size:11px;font-weight:700;flex-shrink:0}
 .assurance-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
 .assurance-facts div{min-width:0}
-.assurance-facts dt{font-size:11px;font-weight:700;text-transform:uppercase;color:#728291;letter-spacing:.03em}
+.assurance-facts dt{font-size:11px;font-weight:700;text-transform:uppercase;color:#526876;letter-spacing:.03em}
 .assurance-facts dd{font-size:12px;margin:4px 0 0;color:#223b4c;overflow-wrap:anywhere}
 .assurance-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .assurance-source-grid .assurance-field{font-size:12px;margin-bottom:12px}
@@ -56,10 +56,10 @@
 .assurance-finding-head small{font-size:10px;color:#985235;font-weight:800;letter-spacing:.06em}
 .assurance-finding p{font-size:13px;color:#4a6071;margin:8px 0}
 .assurance-finding p.assurance-next{color:#244f52}
-.assurance-finding-code{font-size:10px;letter-spacing:.05em;color:#7c8c96}
+.assurance-finding-code{font-size:10px;letter-spacing:.05em;color:#526876}
 .assurance-age-list{display:grid;gap:7px}
 .assurance-age-list>div{display:grid;grid-template-columns:1fr 1.7fr 1.5fr;gap:6px;align-items:center;border-bottom:1px solid #e8edef;padding:8px 0;font-size:12px}
-.assurance-age-list span{color:#697a88;overflow-wrap:anywhere}
+.assurance-age-list span{color:#526876;overflow-wrap:anywhere}
 .assurance-age-list strong{font-size:12px;font-weight:650;overflow-wrap:anywhere}
 .assurance-age-list small{font-size:11px;color:#647987;overflow-wrap:anywhere}
 .assurance-lenses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
@@ -69,7 +69,7 @@
 .assurance-temporal{margin:0 0 18px;padding-left:22px;color:#40596b;font-size:13px}
 .assurance-temporal li{margin:8px 0;padding-left:2px}
 .assurance-limitations{margin-top:12px;background:#f8f9fa;border-left:3px solid #b4c5cb;padding:10px}
-.assurance-footer{font-size:12px;text-align:center;color:#637b88;margin-top:36px;border-top:1px solid var(--line);padding-top:20px}
+.assurance-footer{font-size:12px;text-align:center;color:#526876;margin-top:36px;border-top:1px solid var(--line);padding-top:20px}
 @media (max-width:900px){.assurance-columns{grid-template-columns:1fr}.assurance-lab{padding-top:18px}.assurance-panel{padding:18px}.assurance-header h1{font-size:clamp(28px,8vw,42px)}}
 @media (max-width:520px){.assurance-source-grid,.assurance-facts,.assurance-lenses{grid-template-columns:1fr}.assurance-three-inputs{grid-template-columns:1fr}.assurance-age-list>div{grid-template-columns:1fr 1.3fr}.assurance-age-list small{grid-column:2}.assurance-section-head{flex-wrap:wrap}.assurance-source-actions{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.assurance-lab *{scroll-behavior:auto!important;transition:none!important}}

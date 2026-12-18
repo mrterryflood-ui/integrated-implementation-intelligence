@@ -8,7 +8,7 @@ type Environment = Record<string, string | undefined>;
 export const APPROVED_AI_ORIGIN = "https://openrouter.ai";
 export type ApprovedModel = {provider:"OpenRouter";transport:"openrouter";model:string;token:string};
 /** reasoning: the least the catalog says this model accepts. Hidden reasoning spends the answer's token limit. */
-export type VerifiedRoute={model:string;contextLength:number;reasoning?:"none"|"minimal"|"low"};
+export type VerifiedRoute={model:string;contextLength:number;reasoning?:"none"|"minimal"|"low";thinks?:true};
 export type ModelPreflight = {ok:true;configuration:ApprovedModel;contextLength:number;verifiedRoutes?:VerifiedRoute[];catalogSha256:string;checkedAt:number} | {ok:false;reason:string};
 export class ApprovedInferenceError extends Error {
   constructor(readonly code:string, readonly disposition:"NOT_SENT"|"REJECTED"|"UNCONFIRMED", message:string,readonly reportedCostUsd:number|null=null) {super(message);this.name="ApprovedInferenceError";}
@@ -124,7 +124,8 @@ export async function preflightApprovedModel(env:Environment=process.env, overri
       }
       if(!Number.isInteger(record.context_length)||record.context_length<4096){reason="CONTEXT_LIMIT_UNVERIFIED";continue}
       const reasoning=leastReasoning(record);
-      verifiedRoutes.push({model,contextLength:record.context_length,...(reasoning?{reasoning}:{})});
+      const thinks=Boolean(record.reasoning)&&reasoning!=='none';
+      verifiedRoutes.push({model,contextLength:record.context_length,...(reasoning?{reasoning}:{}),...(thinks?{thinks}:{})});
       if(!adaptivePublic)break;
     }
     if(adaptivePublic){
@@ -225,6 +226,10 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
 
 export const PUBLIC_ANSWER_BUDGET_MS=70000;
 export const PUBLIC_MAX_ATTEMPTS=3;
+/** Added for models that must reason first, so thinking cannot use up the answer. Reserved in the ledger. */
+export const REASONING_TOKENS=2000;
+// Refused before any model read the question: busy, withdrawn, or outside the no-data-collection rule.
+const REFUSED=/^(PROVIDER_HTTP_(404|429)|PROVIDER_COOLDOWN)$/;
 export type InferenceAttempt={model:string;outcome:string;ms:number};
 type ApprovedInference=Awaited<ReturnType<typeof requestApprovedInference>>;
 export class PublicInferenceError extends ApprovedInferenceError{
@@ -234,34 +239,39 @@ export class PublicInferenceError extends ApprovedInferenceError{
 }
 // The account, price or request itself is the problem. Another model cannot help.
 const STOP=/^(PROVIDER_DAILY_LIMIT|PROVIDER_HTTP_(400|401|402|403|413|422)|ZERO_PRICE_VIOLATION|MODEL_RECEIPT_INVALID|PREFLIGHT_EXPIRED|CONTEXT_BUDGET)$/;
-/** Public, consented questions only. One visitor request tries up to three named zero-price models in
+/** Public, consented questions only. One visitor request lets up to three zero-price models read it, in
  * turn, each in a separate dispatch to the same recipient, inside one time budget. Every attempt is
  * returned for disclosure and logged without content. Private workflows never call this.
  */
 export async function requestPublicInference(preflight:Extract<ModelPreflight,{ok:true}>,messages:Message[],maxTokens:number,accept:(data:unknown)=>boolean,fetcher:typeof fetch=fetch,budgetMs=PUBLIC_ANSWER_BUDGET_MS):Promise<ApprovedInference&{attempts:InferenceAttempt[]}>{
   const inputBytes=Buffer.byteLength(JSON.stringify(messages),"utf8");
-  const routes=(preflight.verifiedRoutes??[]).filter(route=>route.contextLength>=inputBytes+maxTokens).slice(0,PUBLIC_MAX_ATTEMPTS);
+  const routes=(preflight.verifiedRoutes??[]).filter(route=>route.contextLength>=inputBytes+maxTokens+(route.thinks?REASONING_TOKENS:0));
   if(!routes.length)throw new PublicInferenceError(new ApprovedInferenceError("CONTEXT_BUDGET","NOT_SENT","No verified model can hold the complete question and sources. No text was silently omitted."),"NOT_SENT",[]);
   const attempts:InferenceAttempt[]=[],started=Date.now();
-  let unusable:ApprovedInference|undefined,failure:ApprovedInferenceError|undefined,unconfirmed=false;
+  let unusable:ApprovedInference|undefined,failure:ApprovedInferenceError|undefined,unconfirmed=false,dispatched=0;
   for(const [index,route] of routes.entries()){
+    if(dispatched>=PUBLIC_MAX_ATTEMPTS)break;
     const left=budgetMs-(Date.now()-started);
     if(index&&left<Math.min(8000,budgetMs/4))break;
-    const last=index===routes.length-1,at=Date.now();
+    const last=index===routes.length-1||dispatched===PUBLIC_MAX_ATTEMPTS-1,at=Date.now();
     // Move on quickly while there is somewhere to go; give the last route the remaining time.
     const timing:CompletionTiming={firstMs:last?left:Math.min(12000,left/2),contentMs:last?left:Math.min(25000,left*0.6),idleMs:12000,totalMs:left};
+    let finish:string|undefined;
     const record=(outcome:string,status?:number)=>{
       const attempt={model:route.model,outcome,ms:Date.now()-at};attempts.push(attempt);
-      providerEvent({provider:"OpenRouter",...attempt,attempt:index+1,status});
+      providerEvent({provider:"OpenRouter",...attempt,attempt:index+1,status,finish});
     };
     try{
-      const result=await requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:route.model},contextLength:route.contextLength},messages,maxTokens,fetcher,
+      const result=await requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:route.model},contextLength:route.contextLength},messages,Math.min(8192,maxTokens+(route.thinks?REASONING_TOKENS:0)),fetcher,
         {dataCollection:"deny",publicProviderFallback:true,timing,reasoning:route.reasoning});
+      dispatched++;
+      finish=String((result.data as any)?.choices?.[0]?.finish_reason??'none');
       if(accept(result.data)){providerHealth.succeeded(route.model);record("ANSWERED");return {...result,attempts};}
       // The evidence check decides, not the model. Keep the receipt; never show the text.
       record("ANSWER_NOT_USABLE");unusable??=result;
     }catch(error){
       const known=error instanceof ApprovedInferenceError?error:new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed.");
+      if(!REFUSED.test(known.code))dispatched++;
       record(known.code,Number(known.code.match(/^PROVIDER_HTTP_(\d+)$/)?.[1])||undefined);
       failure=known;unconfirmed||=known.disposition==="UNCONFIRMED";
       if(known.code==="ZERO_PRICE_VIOLATION")throw new PublicInferenceError(known,"UNCONFIRMED",attempts);

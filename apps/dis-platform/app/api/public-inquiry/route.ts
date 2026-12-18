@@ -12,7 +12,7 @@ import {research} from "../../../lib/council-runtime";
 import {publicCouncilSelection} from "../../../lib/public-council-selection";
 import {providerHealth} from '../../../lib/provider-health';
 import {supportingPassages} from '../../../lib/research-fallback';
-import {availablePublicModel,alternatePublicModel,preflightApprovedModel,requestApprovedInference,requestPublicInference,ApprovedInferenceError,PublicInferenceError,type InferenceAttempt,type ModelPreflight} from "../../../lib/approved-inference";
+import {availablePublicModel,alternatePublicModel,preflightApprovedModel,requestApprovedInference,requestPublicInference,REASONING_TOKENS,ApprovedInferenceError,PublicInferenceError,type InferenceAttempt,type ModelPreflight} from "../../../lib/approved-inference";
 import {publicQuestion,publicSourceLeads,publicResearchQueries,publicInquiryCapacity} from "../../../lib/public-inquiry";
 import {publicGrantGuidance} from "../../../lib/public-grant-guidance";
 import {publicQuotaSecret,publicQuotaPolicy,publicCaller,publicRequestId,publicRequestHash,inPublicQuotaTransaction,reservePublicInquiry,markPublicInquiryDispatched,settlePublicInquiry,type QuotaOutcome,type QuotaReservation} from "../../../lib/public-inquiry-quota";
@@ -173,7 +173,9 @@ export async function POST(req:Request){
  const policy=publicQuotaPolicy();
  if(!secret||!caller||!policy)return reply({...shared,state:"QUOTA_NOT_CONFIGURED",notice:"The public allowance ledger is not configured. No model call occurred; the retrieved references remain available."},503);
  const digest=publicRequestHash(secret,{question,framing,...(alternate?{alternate}:{}),selected:selected||null,backup:backup||null,fallback:fallback||null});
- const quotaRequest={pilot,requestId:data.requestId,requestHash:pilot?'dec026aa'+digest.slice(8):digest,caller,lane:usePeer?"peer" as const:"direct" as const,maxOutputTokens:capacity.maxOutputTokens};
+ const failover=!usePeer&&adaptive&&data.allowVerifiedModelFallbacks===true;
+ const maxOutputTokens=Math.min(8192,capacity.maxOutputTokens+(failover&&eligibility.ok&&eligibility.verifiedRoutes?.some(route=>route.thinks)?REASONING_TOKENS:0));
+ const quotaRequest={pilot,requestId:data.requestId,requestHash:pilot?'dec026aa'+digest.slice(8):digest,caller,lane:usePeer?"peer" as const:"direct" as const,maxOutputTokens};
  let reservation:QuotaReservation;
  try{reservation=await inPublicQuotaTransaction(db=>reservePublicInquiry(db,quotaRequest,policy));}catch{return reply({...shared,state:"QUOTA_UNAVAILABLE",notice:"Public inference cannot start because its durable allowance ledger is unavailable. No model call occurred."},503);}
  if(!reservation.ok){
@@ -181,7 +183,7 @@ export async function POST(req:Request){
   return reply({...shared,state:reservation.code,quota:{requestId:data.requestId,state:reservation.state||"NOT_RESERVED"},notice:replay?"This request ID is already recorded. No duplicate model call was made. If an earlier response was interrupted, its outcome may be unconfirmed; a new deliberate request uses a new ID.":"The applicable public allowance or cost hold prevents another AI request. Retrieved references remain available."},replay?409:429);
  }
  const quota={requestId:data.requestId,day:reservation.day,callerRemainingAtReservation:reservation.callerRemaining,globalRemainingAtReservation:reservation.globalRemaining,
-  reservedOutputTokens:capacity.maxOutputTokens,costPolicy:pilot?"LIMITED_OPENAI_PILOT":usePeer?"PEER_CALL_CEILING_COST_UNVERIFIED":"ZERO_PRICE_REQUIRED"};
+  reservedOutputTokens:maxOutputTokens,costPolicy:pilot?"LIMITED_OPENAI_PILOT":usePeer?"PEER_CALL_CEILING_COST_UNVERIFIED":"ZERO_PRICE_REQUIRED"};
  const settle=async(outcome:QuotaOutcome)=>{try{await inPublicQuotaTransaction(db=>settlePublicInquiry(db,data.requestId,caller.hash,outcome));return "RECORDED";}catch{return "LEDGER_UPDATE_UNCONFIRMED";}};
  try{if(!await inPublicQuotaTransaction(db=>markPublicInquiryDispatched(db,data.requestId,caller.hash)))throw Error("Reservation not dispatchable");}
  catch{const accounting=await settle({state:"RELEASED",code:"DISPATCH_NOT_STARTED",confirmedRejection:true});return reply({...shared,state:"QUOTA_UNAVAILABLE",quota:{...quota,accounting},notice:"The dispatch reservation could not be confirmed. No model call occurred."},503);}
@@ -209,9 +211,9 @@ export async function POST(req:Request){
   const choice=(value as any)?.choices?.[0],text=typeof choice?.message?.content==="string"?choice.message.content.trim():"";
   return choice?.finish_reason==="stop"&&text.length>=20&&['PASSAGE_CHECKED_DRAFT','QUALIFIED_DRAFT'].includes(auditPublicAnswer(text,candidates).state);
  };
- try{const messages=[{role:"system",content:withOperatingContract(system)+"\n\n"+PUBLIC_CLAIM_INSTRUCTIONS},{role:"user",content:"Requested framing: "+JSON.stringify(framing)+"\nOriginal public question: "+question+"\nSource scope: "+JSON.stringify({intent:sourceAudit.intent,requestedScope:sourceAudit.requestedScope,searchedScopes:sourceAudit.searchedScopes,limitations:sourceAudit.limitations})+"\n\nOnly these retained source passages are available:\n"+excerpts}] as const;
+ try{const messages=[{role:"system",content:withOperatingContract(system)+"\n\n"+PUBLIC_CLAIM_INSTRUCTIONS+(failover?"\n\nBe brief. Return at most six blocks of one or two sentences each, with short quotations. Keep any reasoning short.":"")},{role:"user",content:"Requested framing: "+JSON.stringify(framing)+"\nOriginal public question: "+question+"\nSource scope: "+JSON.stringify({intent:sourceAudit.intent,requestedScope:sourceAudit.requestedScope,searchedScopes:sourceAudit.searchedScopes,limitations:sourceAudit.limitations})+"\n\nOnly these retained source passages are available:\n"+excerpts}] as const;
   if(pilot)result=await requestPublicPilot([...messages],capacity.maxOutputTokens);
-  else if(eligibility.ok&&adaptive&&data.allowVerifiedModelFallbacks===true){const answered=await requestPublicInference(eligibility,[...messages],capacity.maxOutputTokens,usable);attempts=answered.attempts;result=answered;}
+  else if(eligibility.ok&&failover){const answered=await requestPublicInference(eligibility,[...messages],capacity.maxOutputTokens,usable);attempts=answered.attempts;result=answered;}
   else if(eligibility.ok)result=await requestApprovedInference(eligibility,[...messages],capacity.maxOutputTokens,fetch,{dataCollection:"deny",publicProviderFallback:adaptive});
   else throw Error("No verified route");}
  catch(error){

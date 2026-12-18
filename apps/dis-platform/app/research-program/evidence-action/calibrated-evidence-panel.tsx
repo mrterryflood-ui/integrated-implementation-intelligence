@@ -17,7 +17,7 @@ export default function CalibratedEvidencePanel({snapshot:s,marginals:m}:{snapsh
   {study==="county"&&<>
    <p><strong>Decision:</strong> investigate why population burden differs before choosing a correction. Observed late-stage rate contrast: {fmt(s.county.contrasts.late_stage_rate_difference)} per100,000 annually. Published case-share contrast: {fmt(s.county.contrasts.share_difference_pp)} percentage points. These answer different questions.</p>
    <p>{s.county.period} · {s.county.scope}. {s.county.meaning}.</p>
-   <div className="rp-table-wrap"><table><thead><tr><th>County</th><th>All-stage rate /100,000 (95%CI)</th><th>Late-stage rate /100,000 (95%CI)</th><th>{referenceMatched?"Published":"Declared"} late-stage case share</th><th>Average annual late cases</th></tr></thead>
+   <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>County</th><th>All-stage rate /100,000 (95%CI)</th><th>Late-stage rate /100,000 (95%CI)</th><th>{referenceMatched?"Published":"Declared"} late-stage case share</th><th>Average annual late cases</th></tr></thead>
     <tbody>{s.county.rows.map(r=><tr key={r.fips}><th scope="row">{r.name}, {r.fips==="28049"?"MS":"TX"}<div className="rp-small-code">FIPS {r.fips}</div></th><td>{fmt(r.all.rate_per_100k)} ({r.all.ci95.map(x=>fmt(x)).join("–")})</td><td>{fmt(r.late.rate_per_100k)} ({r.late.ci95.map(x=>fmt(x)).join("–")})</td><td>{fmt(r.late.late_share_percent)}%</td><td>{r.late.annual_count}</td></tr>)}</tbody>
    </table></div>
    <p><strong>Next evidence:</strong> {s.county.nextTest}.</p><p>{s.county.stageShareDefinition}.</p>
@@ -26,7 +26,7 @@ export default function CalibratedEvidencePanel({snapshot:s,marginals:m}:{snapsh
   {study==="marginals"&&m&&<>
    <p><strong>Decision:</strong> test whether the countywide picture holds within relevant groups before choosing a correction. Separate age and race marginal estimates reveal questions the aggregate cannot resolve; they do not select a cause.</p>
    <p>{m.period} · both sexes. Age panels use all races including Hispanic; race panels use all ages. Rates are per100,000 residents within the published scope; intervals belong to each source estimate.</p>
-   <div className="rp-table-wrap"><table><thead><tr><th>Marginal group</th><th>County</th><th>All-stage rate (95%CI)</th><th>Late-stage rate (95%CI)</th><th>Published late-stage case share</th></tr></thead>
+   <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Marginal group</th><th>County</th><th>All-stage rate (95%CI)</th><th>Late-stage rate (95%CI)</th><th>Published late-stage case share</th></tr></thead>
     <tbody>{m.strata.flatMap(row=>row.counties.map(c=><tr key={row.dimension+row.code+c.fips}><th scope="row">{row.label}</th><td>{c.name}</td><td>{c.all.ratePer100k===null?"Suppressed / missing":fmt(c.all.ratePer100k)+" ("+c.all.ci95?.map(x=>fmt(x)).join("–")+")"}</td><td>{c.late.ratePer100k===null?"Suppressed / missing":fmt(c.late.ratePer100k)+" ("+c.late.ci95?.map(x=>fmt(x)).join("–")+")"}</td><td>{c.late.lateCaseSharePercent===null?"Unavailable":fmt(c.late.lateCaseSharePercent)+"%"}</td></tr>))}</tbody>
    </table></div>
    <p><strong>Next evidence:</strong> {m.nextTest}</p><ul>{m.limits.map(x=><li key={x}>{x}</li>)}</ul>
@@ -35,7 +35,7 @@ export default function CalibratedEvidencePanel({snapshot:s,marginals:m}:{snapsh
   {study==="national"&&<>
    <p><strong>Decision:</strong> choose the measure that fits the planning question before ranking places or transferring a disease explanation.</p>
    <p>{s.national.states} states, {s.national.period}. {s.national.scope}. Excludes US aggregate, DC and Puerto Rico.</p>
-   <div className="rp-table-wrap"><table><thead><tr><th>Cancer pair</th><th>Construct</th><th>Pearson r</th><th>Conditional IID Fisher95% interval</th><th>Conditional permutation p</th></tr></thead>
+   <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Cancer pair</th><th>Construct</th><th>Pearson r</th><th>Conditional IID Fisher95% interval</th><th>Conditional permutation p</th></tr></thead>
     <tbody>{s.national.correlations.map(r=><tr key={r.construct+r.pair.join()}><th scope="row">{r.pair.join(" / ")}</th><td>{r.construct==="rate"?"Late-stage population rate":"Published late-stage case share"}</td><td>{fmt(r.pearson,3)}</td><td>{r.conditionalIidFisher95.map(x=>fmt(x,3)).join("–")}</td><td>{r.conditionalExchangeablePermutationP.toPrecision(3)}</td></tr>)}</tbody>
    </table></div>
    <p><strong>Limits:</strong> {s.national.uncertaintyLimit}</p><p><strong>Next evidence:</strong> {s.national.nextTest}.</p>
@@ -43,13 +43,13 @@ export default function CalibratedEvidencePanel({snapshot:s,marginals:m}:{snapsh
   {study==="survey"&&<>
    <p><strong>Decision:</strong> distinguish occurrence, recognition, access, recall and selection before claiming underdiagnosis or selecting a tool.</p>
    <p>{s.survey.period} · {s.survey.population}. {s.survey.domainNote}. Literal interview20–49 n={s.survey.literalInterview20to49N}; age-50 eligibility sensitivity n={s.survey.eligibilityAge50SensitivityN}.</p>
-   <div className="rp-table-wrap"><table><thead><tr><th>Condition</th><th>{referenceMatched?"NCHS published%":"Declared published%"}</th><th>{referenceMatched?"Reproduced":"Declared"} eligibility sensitivity%</th><th>Taylor SE (pp)</th><th>Item valid / excluded n</th></tr></thead>
+   <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Condition</th><th>{referenceMatched?"NCHS published%":"Declared published%"}</th><th>{referenceMatched?"Reproduced":"Declared"} eligibility sensitivity%</th><th>Taylor SE (pp)</th><th>Item valid / excluded n</th></tr></thead>
     <tbody>{s.survey.conditions.map(c=><tr key={c.code}><th scope="row">{c.label}</th><td>{fmt(c.publishedPercent)}</td><td>{fmt(c.eligibilitySensitivity.percent,3)}</td><td>{fmt(c.eligibilitySensitivity.taylor_se_pp,3)}</td><td>{c.eligibilitySensitivity.n_valid} / {c.eligibilitySensitivity.n_excluded}</td></tr>)}</tbody>
    </table></div>
    <p><strong>Next evidence:</strong> {s.survey.nextTest}.</p>
    <details><summary>Public groups and separate standardized contrasts</summary>
     <p>{s.survey.standardization.interpretation}. Bands20–29,30–39,40–50; weights1/3 each. Group crude percentages use the eligibility sensitivity domain. The contrast intervals below are for standardized group-minus-overall differences; they are not intervals around crude percentages. Code4 combines other/multiple races and does not identify an Asian-specific estimate.</p>
-    {s.survey.conditions.map(c=><div key={c.code}><h3>{c.label}</h3><div className="rp-table-wrap"><table><thead><tr><th>Public group</th><th>Crude reported diagnosis%</th><th>Standardized group−overall (pp)</th><th>Unadjusted95% contrast interval (pp)</th></tr></thead>
+    {s.survey.conditions.map(c=><div key={c.code}><h3>{c.label}</h3><div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table><thead><tr><th>Public group</th><th>Crude reported diagnosis%</th><th>Standardized group−overall (pp)</th><th>Unadjusted95% contrast interval (pp)</th></tr></thead>
       <tbody>{c.publicGroups.map(g=><tr key={g.code}><th scope="row">{g.label.replaceAll("_"," ")}</th><td>{fmt(g.crudePercent,2)}</td><td>{fmt(g.standardizedGroupMinusOverall.estimatePp,2)}</td><td>{g.standardizedGroupMinusOverall.unadjusted95CiPp.map(x=>fmt(x,2)).join("–")}</td></tr>)}</tbody></table></div></div>)}
    </details>
   </>}

@@ -16,7 +16,7 @@ export function publicQuotaPolicy(env:Environment=process.env):PublicQuotaPolicy
     const value=Number(raw);if(!Number.isSafeInteger(value)||value>maximum)throw Error("Invalid quota policy");return value;
   };
   try{return {anonymousDaily:read("DIS_PUBLIC_ANONYMOUS_DAILY_LIMIT",5,100),authenticatedDaily:read("DIS_PUBLIC_AUTHENTICATED_DAILY_LIMIT",20,1000),
-    globalDaily:read("DIS_PUBLIC_GLOBAL_DAILY_LIMIT",200,10000),globalOutputTokens:read("DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT",256000,10000000),
+    globalDaily:read("DIS_PUBLIC_GLOBAL_DAILY_LIMIT",200,10000),globalOutputTokens:read("DIS_PUBLIC_GLOBAL_OUTPUT_TOKEN_LIMIT",512000,10000000),
     // Existing peer routes have no verified dollar-cost receipt. Do not expand their prior ceiling.
     peerDaily:read("DIS_PUBLIC_PEER_DAILY_LIMIT",1,1)};}catch{return null;}
 }

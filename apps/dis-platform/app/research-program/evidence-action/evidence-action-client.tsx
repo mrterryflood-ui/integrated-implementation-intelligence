@@ -111,7 +111,7 @@ function EvidenceActionEditor({caseId}:{caseId:string}){
   }
   if(caseId&&!savedCase)return <main className="rp-root"><Link prefetch={false} href="/workspace">My workspaces</Link><h1>Resume research investigation</h1><p role="status">{loadError||"Loading your saved evidence and working inputs…"}</p></main>;
   return <main className="rp-root">
-    <nav aria-label="Research navigation" className="rp-back"><Link prefetch={false} href="/research-program">Research Studio</Link> · <Link prefetch={false} href="/research-program/method-validation">Methods validation</Link> · <Link prefetch={false} href="/">DIS home</Link></nav>
+    <nav aria-label="Research navigation" className="rp-back"><Link prefetch={false} href="/research-program">Research Studio</Link> · <Link prefetch={false} href="/research-program/method-validation">Methods validation</Link> · <Link prefetch={false} href="/">Panorama home</Link></nav>
     <header className="rp-head">
       <p className="rp-kicker">DIS × RPLICE · Research-to-action connection</p>
       <h1>What is being missed, and what would improve the outcome?</h1>
@@ -170,7 +170,7 @@ function EvidenceActionEditor({caseId}:{caseId:string}){
     <section className="rp-program" aria-labelledby="evidence-heading">
       <h2 id="evidence-heading">1. Preserve the measurement, not just the number</h2>
       <p>This retained legacy section supplies2018–2022 Hinds observations. Its historical gaps concern that accepted baseline; the newer supplement above adds source-matched all-stage rates and county contrasts in a separate period. Neither layer establishes clinical pathway performance. The crosswalk is explicit and colorectal-specific.</p>
-      <div className="rp-table-wrap"><table>
+      <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table>
         <thead><tr><th>Construct</th><th>Historical value</th><th>Numerator</th><th>Denominator</th><th>Source</th></tr></thead>
         <tbody>{bridge.measures.map(m=><tr key={m.id}>
           <th scope="row">{m.construct.replaceAll("_"," ").toLowerCase()}</th>
@@ -273,7 +273,7 @@ function EvidenceActionEditor({caseId}:{caseId:string}){
     <section className="rp-program" aria-labelledby="gap-heading">
       <h2 id="gap-heading">Open MAP–GAP obligations and handoffs</h2>
       <p>The issue register is generated from the existing research case plus bridge-specific unmet measurement, causal and implementation requirements. A named role is proposed; no institution or person is involuntarily assigned a duty.</p>
-      <div className="rp-table-wrap"><table>
+      <div className="rp-table-wrap" tabIndex={0} role="region" aria-label="Table, scroll sideways for more"><table>
         <thead><tr><th>Gap</th><th>Evidence needed</th><th>Proposed owner role</th></tr></thead>
         <tbody>{bridge.gaps.map(g=><tr key={g.id}>
           <th scope="row">{g.problem}<div className="rp-small-code">{g.severity}</div></th>

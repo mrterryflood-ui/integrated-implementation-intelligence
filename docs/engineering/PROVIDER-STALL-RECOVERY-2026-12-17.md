@@ -26,3 +26,12 @@ Tests use synthetic providers. A live answer after deployment is still required.
 
 ## Rollback
 Revert the commit. There is no migration, variable or data change.
+
+## Live evidence after release `44e3476`
+- TinySearch returned in 1.5 s and TinyFetch read 3 of 3 pages in 0.6 s.
+- The OpenRouter account reported 5 of 1,000 free daily requests used, so the allowance was not the cause.
+- Gemma was busy (429). NVIDIA's free route was refused (404); its published terms log use to improve its products, which the `data_collection: deny` rule excludes. Flint wrote for 62 s and was cut off by the token limit because it must reason first.
+
+Follow-up change: refusals before dispatch no longer use a try, models that must reason receive 2,000 extra tokens that are reserved in the ledger, the answer is asked to be brief, and a surrounding code fence is removed before the unchanged evidence check. The default global token allowance moves from 256,000 to 512,000 to keep the same number of daily questions.
+
+Remaining limit: few free models both refuse data collection and answer quickly. Dependable speed needs an owner decision on either a small paid allowance or the data-collection rule.

@@ -56,13 +56,13 @@ const records: CofFollowupRecord[] = [
 
 export default function CofFollowupPage() {
   return (
-    <main>
+    <main className="cof-page">
       <h1>Colorectal follow-up completion</h1>
       <p>
         AI-authored view, unreviewed by a human. This page organizes operator-supplied records only. It does not
         estimate, adjudicate, verify a source or claim any patient benefit.
       </p>
-      <table>
+      <div className="wide-table" tabIndex={0} role="region" aria-label="Record state by geography"><table>
         <thead>
           <tr>
             <th scope="col">Geography</th>
@@ -84,7 +84,7 @@ export default function CofFollowupPage() {
             );
           })}
         </tbody>
-      </table>
+      </table></div>
       <p>
         A share is printed only for a record that carries a whole-number completed count, its own eligible
         denominator, an explicit exclusion count, a period, the anchor test, a 180-day window, a completion
