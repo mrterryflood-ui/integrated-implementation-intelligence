@@ -287,8 +287,11 @@ export async function requestPublicInference(preflight:Extract<ModelPreflight,{o
   const routes=(preflight.verifiedRoutes??[]).filter(route=>route.contextLength>=inputBytes+maxTokens+(route.thinks?REASONING_TOKENS:0));
   if(!routes.length)throw new PublicInferenceError(new ApprovedInferenceError("CONTEXT_BUDGET","NOT_SENT","No verified model can hold the complete question and sources. No text was silently omitted."),"NOT_SENT",[]);
   const attempts:InferenceAttempt[]=[],started=Date.now();
+  let paidCreditRefused=false;
   let unusable:ApprovedInference|undefined,failure:ApprovedInferenceError|undefined,unconfirmed=false,dispatched=0;
   for(const [index,route] of routes.entries()){
+    // Paid routes share a credential. A 402 cannot be cured by changing models.
+    if(paidCreditRefused&&route.paid)continue;
     if(dispatched>=PUBLIC_MAX_ATTEMPTS)break;
     const left=budgetMs-(Date.now()-started);
     if(index&&left<Math.min(8000,budgetMs/4))break;
@@ -299,7 +302,7 @@ export async function requestPublicInference(preflight:Extract<ModelPreflight,{o
     const record=(outcome:string,status?:number,costUsd:number|null=null,sent=true,reason?:RefusalReason)=>{
       const costMicroUsd=!route.paid?undefined:!sent?0:costUsd===null?paidMaximum(route,inputBytes,maxTokens):Math.ceil(costUsd*1e6);
       const attempt={model:route.model,outcome,ms:Date.now()-at,...(costMicroUsd===undefined?{}:{costMicroUsd})};attempts.push(attempt);
-      providerEvent({provider:"OpenRouter",...attempt,attempt:index+1,status,finish,reason});
+      providerEvent({provider:"OpenRouter",...attempt,attempt:attempts.length,status,finish,reason});
     };
     try{
       const result=await requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:route.model,...(route.paid&&preflight.configuration.paidToken?{token:preflight.configuration.paidToken}:{})},contextLength:route.contextLength},messages,Math.min(8192,maxTokens+(route.thinks?REASONING_TOKENS:0)),fetcher,
@@ -312,7 +315,10 @@ export async function requestPublicInference(preflight:Extract<ModelPreflight,{o
     }catch(error){
       const known=error instanceof ApprovedInferenceError?error:new ApprovedInferenceError("RESPONSE_UNCONFIRMED","UNCONFIRMED","The provider response was not confirmed.");
       const paidRefusal=Boolean(route.paid)&&PAID_REFUSED.test(known.code);
-      if(paidRefusal)providerHealth.pause(route.model,600);
+      if(paidRefusal&&known.code==='PROVIDER_HTTP_402'){
+        paidCreditRefused=true;
+        for(const candidate of routes)if(candidate.paid)providerHealth.pause(candidate.model,600);
+      }else if(paidRefusal)providerHealth.pause(route.model,600);
       if(!paidRefusal&&!REFUSED.test(known.code))dispatched++;
       record(known.code,Number(known.code.match(/^PROVIDER_HTTP_(\d+)$/)?.[1])||undefined,known.reportedCostUsd,known.disposition==="UNCONFIRMED",known.reason);
       failure=known;unconfirmed||=known.disposition==="UNCONFIRMED";
