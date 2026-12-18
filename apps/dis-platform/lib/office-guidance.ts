@@ -1,3 +1,4 @@
+import {coordinationQuestion} from './coordination-question';
 import {fairHousing} from './fair-housing';
 import {serviceGuidance} from './service-guidance';
 import {shelterQuestion} from './shelter-question';
@@ -8,7 +9,7 @@ import type {ReviewedGuidance} from './public-grant-guidance';
 // API equivalent of the local contact selector. Never transmit a resident query to look up a phone.
 export function officeGuidance(q:string):ReviewedGuidance|null{
  if(!['routine','social-crisis'].includes(safetyRoute(q)))return null;
- const fair=fairHousing(q),service=serviceGuidance(q),shelter=shelterQuestion(q);
+ const fair=fairHousing(q),service=serviceGuidance(q),shelter=coordinationQuestion(q)||shelterQuestion(q);
  if(!fair&&!service&&!shelter)return null;
  const es=fair?.es||service?.es||/d[oó]nde dormir|sin techo|sin hogar|refugio|albergue/i.test(q);
  const t=(a:string,b:string)=>es?b:a;
@@ -21,6 +22,7 @@ export function officeGuidance(q:string):ReviewedGuidance|null{
  }
  if(shelter){
   add(t('Emergency shelter','Refugio de emergencia'),t('Call 211. Confirm space for your household before traveling.','Llama al 211. Confirma el cupo para tu familia antes de salir.'),'https://www.hud.gov/findshelter');
+  if(coordinationQuestion(q))add(t('Shelter coordination exercise','Ejercicio de coordinación de refugios'),t('Use the authorized local procedure. Have the duty lead acknowledge the full site and check affected rides. Confirm a suitable alternative before changing a trip. Verify each admission. No status update or dispatch has been sent.','Usa el procedimiento local autorizado. Confirma que el responsable recibió el aviso y revisó los viajes afectados. Verifica otra opción antes de cambiar el viaje y confirma cada ingreso. No se ha enviado ningún aviso.'),'https://www.dynamicintel.io/county?fips=choose&goal=shelter');
   if(office?.shelterUrl)add(office.city,[es?office.shelterEs:office.shelterLabel,office.shelterPhone].filter(Boolean).join(' · '),office.shelterUrl);
  }
  for(const guide of [fair?.guidance,service?.guidance]){

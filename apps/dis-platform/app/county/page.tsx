@@ -4,6 +4,8 @@ import {directory,isCounty,censusRoot,councilUrl,type Shape} from '../../lib/cou
 import {MAP_METRICS,metricValue,formatMetric} from '../../lib/city-map-context';
 import {AUSTIN_DATASET,AUSTIN_RELEASE,type Tract} from '../../lib/austin-community';
 import './county.css';
+import CommunityWork from './community-work';
+import {austinArea,serviceArea,validPath,workParams,pathways} from '../../lib/community-work';
 import Peers from './peers';
 import Chain from './chain';
 import Impact from './impact';
@@ -11,7 +13,7 @@ import {barriers} from '../../lib/tract-comparison';
 
 const entries=Object.entries(directory).sort((a,b)=>a[1].localeCompare(b[1]));
 const states=Array.from(new Set(Object.values(directory).map(v=>v.slice(0,2)))).sort();
-type Context={history:string[];regional:string[];warning:string;methods:string[]};
+type Context={history:string[];regional:string[];warning:string;methods:string[];hazards?:{summary:string;retrievedAt:string;url:string}[]};
 function projection(rows:Shape[]){
  let west=Infinity,east=-Infinity,north=-Infinity,south=Infinity;
  const wrap=rows.some(t=>t.rings.some(r=>r.some(([x])=>x>160)))&&rows.some(t=>t.rings.some(r=>r.some(([x])=>x< -160)));
@@ -30,24 +32,39 @@ async function read(url:string,signal?:AbortSignal){
 }
 export default function County(){
  const [id,setId]=useState('');
- useEffect(()=>{const f=new URLSearchParams(location.search).get('fips')??'';setId(isCounty(f)?f:'48453')},[]);
- function change(f:string){history.replaceState(null,'','?fips='+f);setId(f)}
+ const [city,setCity]=useState(''),[goal,setGoal]=useState('shift');
+ const [invalid,warn]=useState(false),[region,pickRegion]=useState('');
+ useEffect(()=>{
+  const q=new URLSearchParams(location.search),f=q.get('fips')??'48453',c=q.get('city')||'';
+  if(!isCounty(f)){setGoal(validPath(q.get('goal')||'')?.id||'shift');warn(true);return}
+  setId(f);setCity(serviceArea(f,c));setGoal(validPath(q.get('goal')||'')?.id||'shift');
+ },[]);
+ function change(f:string,c='',g=goal){
+  if(!isCounty(f))return;
+  const area=serviceArea(f,c);
+  history.replaceState(history.state,'','?'+workParams(f,area,g));
+  setId(f);setCity(area);setGoal(g);warn(false);
+ }
+ if(invalid)return <main className="county-view"><h1>Choose a county or equivalent</h1><p>Choose a local service area or start with a city example.</p><div className="county-controls"><button onClick={()=>change('48453','austin')}>Austin · Travis County</button><button onClick={()=>change('48029','sa')}>San Antonio · Bexar County</button></div>
+ <label>State or territory<select value={region} onChange={e=>pickRegion(e.target.value)}><option value="">Choose a state or territory</option>{states.map(s=><option key={s}>{s}</option>)}</select></label>
+ <label>County or equivalent<select disabled={!region} value="" onChange={e=>change(e.target.value)}><option value="">Select an area</option>{entries.filter(([,n])=>n.startsWith(region)).map(([f,n])=><option key={f} value={f}>{n}</option>)}</select></label></main>;
  if(!id)return <main>Loading county directory…</main>;
  const state=directory[id].slice(0,2);
  return <main className="county-view">
-  <nav><a href="/city">← City</a> <a href="/guide">User guide</a> <a lang="es" href="/guide?lang=es">Español</a></nav>
+  <nav id="place"><a href="/">Home</a> <a href="/city">City examples</a> <a href={'/guide?'+workParams(id,city,goal)}>User guide</a> <a lang="es" href={'/guide?lang=es&'+workParams(id,city,goal)}>Español</a></nav>
   <h1>{directory[id].slice(5)} · {state}</h1>
-  <p>Choose a tract or follow a referral. The 2020 Census lists {entries.length.toLocaleString('en-US')} counties and equivalents. Local measures vary.</p>
-  <nav><a href="#peers">Compare cities</a> <a href="#chain">Stakeholder perspectives</a> <a href="#impact">Measure impact</a></nav>
+  <p>Choose a tract or practice a referral. The 2020 Census lists {entries.length.toLocaleString('en-US')} counties and equivalents. Local measures vary.</p>
+  <nav><a href="#map-data">Tract map</a> <a href="#coordinate">Coordinate work</a> <a href="#tools">Platform manual</a> <a href="#peers">Compare cities</a> <a href="#chain">Stakeholder perspectives</a> <a href="#impact">Measure impact</a></nav>
   <div className="county-controls">
    <label>State or territory<select value={state} onChange={e=>change(entries.find(([,n])=>n.startsWith(e.target.value))![0])}>{states.map(s=><option key={s}>{s}</option>)}</select></label>
    <label>County or equivalent<select value={id} onChange={e=>change(e.target.value)}>{entries.filter(([,n])=>n.startsWith(state)).map(([f,n])=><option key={f} value={f}>{n.slice(5)} · {f}</option>)}</select></label>
   </div>
-  <Workspace key={id} id={id}/>
+  {(austinArea(id)||id==='48029')&&<label>Service area<select value={city} onChange={e=>change(id,e.target.value)}><option value="">County only</option>{austinArea(id)?<option value="austin">Austin pilot · check City limits</option>:<option value="sa">San Antonio · check City limits</option>}</select></label>}
+  <Workspace key={id+city} id={id} city={city} goal={goal} onPath={g=>change(id,city,g)}/>
  </main>
 }
-function Workspace({id}:{id:string}){
- const local=['48453','48209','48491'].includes(id);
+function Workspace({id,city,goal,onPath}:{id:string;city:string;goal:string;onPath:(g:string)=>void}){
+ const local=austinArea(id);
  const [rows,setRows]=useState<Shape[]>([]),[failed,fail]=useState(false),[tracts,setTracts]=useState<Tract[]|null>(null);
  const [selected,select]=useState(''),[metric,setMetric]=useState('people');
  const [cities,setCities]=useState('');
@@ -59,7 +76,9 @@ function Workspace({id}:{id:string}){
   const controller=new AbortController(),signal=controller.signal;
   read(url,signal).then(d=>{if(d.id!==id||!d.rows.length)throw Error();setRows(d.rows);setStats(d.estimates);
    if(Object.keys(d.estimates).length)setMetric('acs0');
-   select(d.rows[0].id);compare(d.rows[1]?.id??'')}).catch(()=>{if(!signal.aborted)fail(true)});
+   const requested=new URLSearchParams(location.search).get('tract');
+   const first=d.rows.find((t:Shape)=>t.id===requested)?.id??d.rows[0].id;
+   select(first);compare(d.rows.find((t:Shape)=>t.id!==first)?.id??'')}).catch(()=>{if(!signal.aborted)fail(true)});
   if(local)read('/api/community/austin',signal).then(d=>setTracts(d.tracts.filter((t:Tract)=>t.geoid.startsWith(id)))).catch(()=>{if(!signal.aborted)setTracts([])});
   return ()=>controller.abort();
  },[id,local,url]);
@@ -71,7 +90,7 @@ function Workspace({id}:{id:string}){
  }
  useEffect(()=>{
   const anchor=location.hash.slice(1);
-  if(rows.length&&['chain','peers','impact'].includes(anchor))document.getElementById(anchor)?.scrollIntoView();
+  if((rows.length&&['chain','peers','impact','map-data'].includes(anchor))||(!rows.length&&['coordinate','tools','sources'].includes(anchor)))document.getElementById(anchor)?.scrollIntoView();
  },[rows]);
  const path=useMemo(()=>projection(rows),[rows]);
  const outlines=useMemo(()=>rows.map(path),[rows,path]);
@@ -94,7 +113,8 @@ function Workspace({id}:{id:string}){
  };
  function choose(next:string){if(next===peer)compare(selected);select(next)}
  return <>
- <p role="status">{failed?'Tract geometry unavailable. Retry or check the Census source.':!rows.length?'Loading Census geography…':rows.length+' census tracts · '+values.length+' with a reported value.'} {local&&(tracts===null?'Checking City coverage…':!tracts.length?'City measures unavailable.':tracts.length+' Austin LEMI records in this county.')}</p>
+ <CommunityWork id={id} city={city} path={validPath(goal)||pathways[0]} onPath={onPath} connect={connect} phase={phase}/>
+ <p id="map-data" role="status">{failed?'Tract geometry unavailable. Retry or check the Census source.':!rows.length?'Loading Census geography…':rows.length+' census tracts · '+values.length+' with a reported value.'} {local&&(tracts===null?'Checking City coverage…':!tracts.length?'City measures unavailable.':tracts.length+' Austin LEMI records in this county.')}</p>
  <div className="county-grid">
  <section>
  <label>Map measure<select value={metric} onChange={e=>setMetric(e.target.value)}>{Object.keys(stats).length>0&&<option value="svi">Social vulnerability · 2022 national rank</option>}{Object.keys(stats).length>0&&barriers.map(([name],i)=><option key={i} value={'acs'+i}>ACS · {name}</option>)}<option value="people">2020 population</option><option value="housing">2020 housing units</option>{local&&MAP_METRICS.map(m=><option key={m.id} value={m.id}>Austin · {m.name}</option>)}</select></label>
@@ -115,20 +135,23 @@ function Workspace({id}:{id:string}){
  <p><b>CDC/ATSDR social vulnerability</b> · {rank(current)===null?'Not reported':(rank(current)!*100).toFixed(1)+' national percentile (2022)'}. Higher values indicate greater relative vulnerability to disruptions. This is an area measure, never an individual risk or eligibility score.</p>
  <p>{measure?.definition}</p><p>2020 Census · {formatMetric(current.people,'people')} and {formatMetric(current.housing,'housing units')}</p>
  {local&&(index.has(selected)?<a href={'/austin#lemi='+selected}>Open this tract in Austin →</a>:<p>No matched City estimate loaded for this tract.</p>)}</div>}
- <h2>Compare public sources</h2>
- <p>Check Thriving Communities for county estimates and regional plans, Better Science Lab for methods{id==='48453'?' and Civic Signal for Austin council districts':''}. Only public place codes or catalog requests leave Panorama.</p>
+ <h2 id="sources">Compare public sources</h2>
+ <p>Check Thriving Communities for county estimates and regional plans, HazardAware for historical county evidence, Better Science Lab for methods{id==='48453'?' and Civic Signal for Austin council districts':''}. Only public place codes or catalog requests leave Panorama.</p>
  <button disabled={phase==='Loading'} onClick={connect}>{phase==='Loading'?'Checking…':phase?'Refresh connections':'Connect sources'}</button>
  {phase==='Checked'&&id==='48453'&&<div role="status">{districts.length?<><label><input type="checkbox" checked={show} onChange={e=>toggle(e.target.checked)}/> Civic Signal · 10 Austin districts in purple</label>
  <select aria-label="Austin council district" value={district} onChange={e=>setDistrict(e.target.value)}><option value="">All districts</option>{districts.map(d=><option key={d.id} value={d.id}>District {d.id}</option>)}</select>
  <p>City districts can cross county and tract lines. Confirm jurisdiction separately. <a href={councilUrl}>Source geometry</a></p></>:'Civic Signal district outlines unavailable.'}</div>}
  </section></div>
- {phase==='Checked'&&<section aria-live="polite"><h2>Thriving Communities · county context</h2>
+ {phase==='Checked'&&<section id="source-results" aria-live="polite"><h2>HazardAware · county history</h2>
+ <p>Historical or modeled FEMA context only. Check current warnings with local officials.</p>
+ {context?.hazards?.length?context.hazards.map((h,i)=><p key={i}>{h.summary} <a href={h.url} rel="noreferrer">Source</a> · retrieved {h.retrievedAt}</p>):<p>County hazard history unavailable. Current safety is unknown.</p>}
+ <h2>Thriving Communities · county context</h2>
  {context?.history.length?context.history.map(s=><p key={s}>{s}</p>):<p>County estimates unavailable.</p>}
  <p>{context?.regional.length?context.regional.join(' '):context?.warning??'Regional information unavailable.'}</p>
  <h2><a href="https://www.bettersciencelab.com/">Better Science Lab · RPLICE</a></h2>
  <p>{context?.methods.length?'Reported framework catalog · '+context.methods.join(', '):'Framework catalog unavailable. No research method has been validated for this selection.'}</p></section>}
- <Peers onPair={setCities}/>
- <div id="chain-start">{current?<Chain tract={selected} condition={label+' · '+display(current)} cities={cities} suggestion={item>=0?barriers[item][1]+'.':'Ask residents to select a convenient time, channel or location.'}/>:<p id="chain">Select a county with available tracts to explore handoffs.</p>}</div>
+ <Peers onPair={setCities} stateCode={directory[id].slice(0,2)} initialPlace={city==='sa'?'4865000':city==='austin'?'4805000':''}/>
+ <div id="chain-start">{current?<Chain key={selected+goal} tract={selected} condition={label+' · '+display(current)} cities={cities} suggestion={item>=0?barriers[item][1]+'.':'Ask residents to select a convenient time, channel or location.'}/>:<p id="chain">Select a county with available tracts to explore handoffs.</p>}</div>
  <section id="impact"><h2>Test a service change</h2>
  <p>Use {label.toLowerCase()} as context. Ask residents in tract {selected||'areas under review'} which barrier delays service.  {item>=0?barriers[item][1]:'Offer a warm handoff'} if residents confirm the need. Compare with the current referral process over the same period.</p>
  <p>Track completed connections within 30 days per eligible referral, missing follow-ups and staff minutes per completion. Compare changes against a similar area, review differences with residents and report costs per additional completion. Area estimates alone cannot establish impact.</p>

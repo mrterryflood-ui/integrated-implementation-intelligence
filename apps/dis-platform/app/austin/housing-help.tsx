@@ -31,8 +31,9 @@ export default function HousingHelp({es,onLanguage}:{es:boolean;onLanguage:()=>v
   <details><summary>{t('What should I ask before I hang up?','¿Qué debo preguntar antes de colgar?')}</summary>
    <p>{t('Who will contact me, how and when? What if I have no phone? Can I get there after work with my children? What do I do if the plan falls through?','¿Quién me contactará, cómo y cuándo? ¿Y si no tengo teléfono? ¿Puedo llegar con mis hijos después del trabajo? ¿Qué hago si el plan falla?')}</p>
   </details>
+  <p><a href="https://www.austintexas.gov/emergency-management/active-emergency-information-hub" rel="noreferrer">{t('Check current City emergency instructions','Consulta los avisos de emergencia de la Ciudad')}</a></p>
   <p><a href="/shelter">{t('Outside Austin? Find U.S. shelter options','¿Fuera de Austin? Busca refugios en EE. UU.')}</a></p>
-  <small>{t('No account needed. This guide sends no referral and cannot confirm a bed. Check current hours with','Sin cuenta. Esta guía no envía derivaciones ni confirma camas. Verifica los horarios con')} <a href={city} rel="noreferrer">{t('the City','la Ciudad')}</a> · <a href={echo} rel="noreferrer">ECHO</a> · <a href="https://www.austintexas.gov/housing/renter-resources" rel="noreferrer">211 Texas</a>.</small>
+  <small>{t('No account needed. This guide sends no referral and cannot confirm a bed. Check current hours with','Sin cuenta. Esta guía no envía derivaciones ni confirma camas. Verifica los horarios con')} <a href={city} rel="noreferrer">{t('the City','la Ciudad')}</a> · <a href={echo} rel="noreferrer">ECHO</a> · <a href="https://www.211texas.org/" rel="noreferrer">211 Texas</a>.</small>
   <style>{'#housing-help summary{cursor:pointer;font-weight:700;padding:14px 0;border-top:1px solid #aac7c4}#housing-help a[href^="tel"]{white-space:nowrap}#housing-help a{color:#00594f;text-decoration:underline}#housing-help a:focus-visible,#housing-help summary:focus-visible{outline:3px solid #a74705}'}</style>
  </section>
 }

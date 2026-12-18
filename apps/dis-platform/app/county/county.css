@@ -40,3 +40,16 @@
 .county-view>nav.guide-languages a{padding:6px 3px;min-height:26px}
 .county-view>nav.guide-languages [aria-current]{background:#d3f6ee;color:#073b3f;border-radius:4px;padding-inline:8px}
 .county-view[dir=rtl] button{text-align:right}
+
+.place-work,.county-view [id]{scroll-margin-top:110px}
+.place-work h2{margin-top:0}
+.place-work h3{margin:18px 0 6px}
+.place-work .work-drill{background:#eef6f6;border-left:4px solid #03675f;padding:16px;border-radius:8px;min-width:0}
+.place-work details{margin:8px 0;padding:10px 0;border-top:1px solid #d6e2e7}
+.place-work input[type=search]{display:block;width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #7591a5;border-radius:8px}
+.work-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:0 20px;align-items:start}
+.work-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.work-buttons button{width:auto}
+.place-work button:disabled{background:#566772}
+.place-work :focus-visible{outline:3px solid #a34c14;outline-offset:3px}
+@media print{.work-tools{display:block}.place-work details{break-inside:avoid}}
