@@ -68,7 +68,7 @@ test('a search snippet cannot become evidence after a redirect, timeout or injec
 test('rate limits stop further attempts while offline directory remains',async()=>{
  let count=0;
  for(let i=0;i<2;i++)assert.equal((await lookup(query,place,true,env,async()=>{count++;return new Response(null,{status:429})})).state,'LIMITED');
- assert.equal(count,1);assert.ok(topics.fair.url.includes('hud.gov'));
+ assert.equal(count,1);assert.equal(topics.fair.url,'https://www.hud.gov/reporthousingdiscrimination');
 });
 test('state and city prefill require an unambiguous municipal match',()=>{
  assert.deepEqual(municipalScope('I need child care in Jackson, MS.'),{region:'MS',city:'Jackson'});
