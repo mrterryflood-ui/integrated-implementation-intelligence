@@ -1,11 +1,15 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ContractError} from './contracts';
+/** Owner direction, December 18, 2026: never use Vercel, Convex or Neon. Railway, GitHub and Replit only. */
+export const retiredProvider=(host:string)=>/(^|\.)(vercel\.(app|com|sh)|now\.sh|vercel-storage\.com|convex\.(cloud|site|dev)|neon\.(tech|build|com))$/i.test(host.replace(/\.+$/,''));
 export type WireResponse={status:number;contentType:string;headers:Headers;text:string;sha256:string;data:unknown};
 /** A budget is per engagement, shared across adapters, and cannot be reset by a model. */
 export class NetworkBudget{
  requests=0;
  readonly deadline:number;
- constructor(readonly maxRequests=12,readonly maxMilliseconds=30000,readonly maxBytes=262144,readonly fetcher:typeof fetch=fetch,readonly startedAt=Date.now(),readonly maxRequestMilliseconds=10000){this.deadline=startedAt+maxMilliseconds;}
+ /** True when requests reach the real network. Injected test readers do not. */
+ private readonly live:boolean;
+ constructor(readonly maxRequests=12,readonly maxMilliseconds=30000,readonly maxBytes=262144,readonly fetcher:typeof fetch=fetch,readonly startedAt=Date.now(),readonly maxRequestMilliseconds=10000){this.deadline=startedAt+maxMilliseconds;this.live=fetcher===globalThis.fetch;}
  scope():NetworkBudget{
   const parent=this,local=new NetworkBudget(parent.maxRequests,Math.max(1,parent.deadline-Date.now()),parent.maxBytes,parent.fetcher,Date.now(),parent.maxRequestMilliseconds);
   local.request=async(url,init={},origin)=>{const before=parent.requests;const pending=parent.request(url,init,origin);local.requests+=parent.requests-before;return pending;};
@@ -14,6 +18,7 @@ export class NetworkBudget{
  async request(url:string,init:RequestInit={},allowedOrigin:string):Promise<WireResponse>{
   const target=new URL(url);
   if(target.protocol!=='https:'||target.origin!==allowedOrigin||target.username||target.password||target.hash||target.port)throw new ContractError('ENDPOINT_DENIED','The endpoint does not match its reviewed origin.');
+  if(this.live&&retiredProvider(target.hostname))throw new ContractError('RETIRED_PROVIDER','This source still runs on a retired host. Nothing was sent. It returns when it moves.');
   if(this.requests>=this.maxRequests||Date.now()>=this.deadline)throw new ContractError('BUDGET_EXHAUSTED','The bounded engagement budget is exhausted.');
   this.requests++;
   const controller=new AbortController();const remaining=Math.min(this.maxRequestMilliseconds,this.deadline-Date.now());
