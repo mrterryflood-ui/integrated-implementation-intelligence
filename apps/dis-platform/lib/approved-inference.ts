@@ -12,7 +12,7 @@ export type ApprovedModel = {provider:"OpenRouter";transport:"openrouter";model:
 export type VerifiedRoute={model:string;contextLength:number;reasoning?:"none"|"minimal"|"low";thinks?:true;paid?:PriceCeiling;canonical?:string};
 export type ModelPreflight = {ok:true;configuration:ApprovedModel;contextLength:number;verifiedRoutes?:VerifiedRoute[];catalogSha256:string;checkedAt:number} | {ok:false;reason:string};
 export class ApprovedInferenceError extends Error {
-  constructor(readonly code:string, readonly disposition:"NOT_SENT"|"REJECTED"|"UNCONFIRMED", message:string,readonly reportedCostUsd:number|null=null) {super(message);this.name="ApprovedInferenceError";}
+  constructor(readonly code:string, readonly disposition:"NOT_SENT"|"REJECTED"|"UNCONFIRMED", message:string,readonly reportedCostUsd:number|null=null,readonly reason?:RefusalReason) {super(message);this.name="ApprovedInferenceError";}
 }
 const modelPattern=/^[a-z][a-z0-9_-]{0,49}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}(?::free)?$/;
 // Explicit dedicated credential takes priority. Never fall through on a malformed override.
@@ -149,6 +149,21 @@ export async function preflightApprovedModel(env:Environment=process.env, overri
   }catch{return {ok:false,reason:"catalog_unavailable"};}
 }
 const DAILY_LIMIT='OpenRouter reported a daily request limit.';
+/** Why OpenRouter refused, as a fixed word an operator can act on. Provider text is never kept. */
+export type RefusalReason='KEY_LIMIT'|'WORKSPACE_BUDGET'|'GUARDRAIL_BUDGET'|'NO_CREDIT'|'GUARDRAIL_OR_PERMISSION'|'CONTENT_FILTER'|'PRIVACY_RULE'|'NO_ENDPOINT'|'REGION'|'OTHER';
+export function refusalReason(status:number,data:any):RefusalReason|undefined{
+  if(![402,403,404].includes(status))return;
+  const error=data?.error,source=String(error?.metadata?.limit_source??''),text=String(error?.message??'').toLowerCase()+' '+String(error?.metadata?.error_type??'').toLowerCase();
+  if(source==='openrouter_key_limit'||/key limit|key.{0,20}limit exceeded/.test(text))return 'KEY_LIMIT';
+  if(source==='openrouter_workspace_budget')return 'WORKSPACE_BUDGET';
+  if(source==='openrouter_guardrail_budget')return 'GUARDRAIL_BUDGET';
+  if(status===402)return 'NO_CREDIT';
+  if(/privacy|data polic|data collection/.test(text))return 'PRIVACY_RULE';
+  if(/country|region|territory/.test(text))return 'REGION';
+  if(/moderation|content_policy|refusal|flagged/.test(text))return 'CONTENT_FILTER';
+  if(status===403||/guardrail|allowed|ignored/.test(text))return 'GUARDRAIL_OR_PERMISSION';
+  return /no endpoints|no available provider/.test(text)?'NO_ENDPOINT':'OTHER';
+}
 // Convert bounded vendor diagnostics to fixed messages. Never echo or log raw provider text.
 export async function publicErrorCategory(response:Response):Promise<string>{
   if(response.status!==429&&response.status!==404){await response.body?.cancel().catch(()=>{});return '';}
@@ -199,6 +214,7 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
     const status=response.status;
     const retry=response.headers.get('retry-after');
     providerHealth.failed(model,status,retry);
+    const reason=refusalReason(status,[402,403,404].includes(status)?await readBoundedJsonRequest(response.clone(),16384).catch(()=>null):null);
     const detail=await publicErrorCategory(response);
     if(detail===DAILY_LIMIT){
       // One account allowance covers every free model, so trying another only spends time.
@@ -206,7 +222,7 @@ export async function requestApprovedInference(preflight:Extract<ModelPreflight,
       throw new ApprovedInferenceError('PROVIDER_DAILY_LIMIT','REJECTED','The provider rejected this request. Provider status: HTTP 429. '+detail);
     }
     throw new ApprovedInferenceError('PROVIDER_HTTP_'+status,[400,401,402,403,404,413,422,429].includes(status)?'REJECTED':'UNCONFIRMED',
-      'The provider rejected or could not confirm this request. Provider status: HTTP '+status+'. '+detail);
+      'The provider rejected or could not confirm this request. Provider status: HTTP '+status+'. '+detail,null,reason);
   }
   let data:any;
   try{
@@ -277,10 +293,10 @@ export async function requestPublicInference(preflight:Extract<ModelPreflight,{o
     // Move on quickly while there is somewhere to go; give the last route the remaining time.
     const timing:CompletionTiming={firstMs:last?left:Math.min(12000,left/2),contentMs:last?left:Math.min(25000,left*0.6),idleMs:12000,totalMs:left};
     let finish:string|undefined;
-    const record=(outcome:string,status?:number,costUsd:number|null=null,sent=true)=>{
+    const record=(outcome:string,status?:number,costUsd:number|null=null,sent=true,reason?:RefusalReason)=>{
       const costMicroUsd=!route.paid?undefined:!sent?0:costUsd===null?paidMaximum(route,inputBytes,maxTokens):Math.ceil(costUsd*1e6);
       const attempt={model:route.model,outcome,ms:Date.now()-at,...(costMicroUsd===undefined?{}:{costMicroUsd})};attempts.push(attempt);
-      providerEvent({provider:"OpenRouter",...attempt,attempt:index+1,status,finish});
+      providerEvent({provider:"OpenRouter",...attempt,attempt:index+1,status,finish,reason});
     };
     try{
       const result=await requestApprovedInference({...preflight,configuration:{...preflight.configuration,model:route.model},contextLength:route.contextLength},messages,Math.min(8192,maxTokens+(route.thinks?REASONING_TOKENS:0)),fetcher,
@@ -295,7 +311,7 @@ export async function requestPublicInference(preflight:Extract<ModelPreflight,{o
       const paidRefusal=Boolean(route.paid)&&PAID_REFUSED.test(known.code);
       if(paidRefusal)providerHealth.pause(route.model,600);
       if(!paidRefusal&&!REFUSED.test(known.code))dispatched++;
-      record(known.code,Number(known.code.match(/^PROVIDER_HTTP_(\d+)$/)?.[1])||undefined,known.reportedCostUsd,known.disposition==="UNCONFIRMED");
+      record(known.code,Number(known.code.match(/^PROVIDER_HTTP_(\d+)$/)?.[1])||undefined,known.reportedCostUsd,known.disposition==="UNCONFIRMED",known.reason);
       failure=known;unconfirmed||=known.disposition==="UNCONFIRMED";
       if(known.code==="ZERO_PRICE_VIOLATION"||known.code==="PRICE_CEILING_VIOLATION")throw new PublicInferenceError(known,"UNCONFIRMED",attempts);
       if(!paidRefusal&&STOP.test(known.code))break;

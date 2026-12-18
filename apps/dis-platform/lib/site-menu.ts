@@ -15,11 +15,13 @@ export const SITE_MENU:readonly {title:string;links:readonly (readonly [href:str
   ['/san-antonio','San Antonio, Texas','Getting settled and finding care'],
  ]},
  {title:'Work through a question',links:[
+  ['/search','Search','Live answers with sources'],
   ['/council','Ask the Council','Sources and several perspectives'],
   ['/research-program','Research','Plan a study'],
   ['/decision-lab','Check the evidence','Test whether a claim holds up'],
   ['/rosetta','Explain it to others','Reframe for another audience'],
   ['/realty-atlas','Property map','Aerial map and parcel check'],
+  ['/tools','Tools and sites','Everything we run, in one list'],
   ['/collaborate','Contribute','Share knowledge or a tool'],
  ]},
  {title:'My Panorama',links:[

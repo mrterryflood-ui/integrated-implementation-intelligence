@@ -15,6 +15,7 @@ export default function Integrations(){
    <h1>Keep the next step within reach.</h1>
    <p>Guidance, private planning, evidence review and approval belong in one journey. Each connection below explains what is available and what still needs to be verified.</p>
   </header>
+  <p><Link className="journey-button" href="/tools#sites">See our websites and what Panorama reads from each</Link></p>
   <section aria-labelledby="connection-paths"><h2 id="connection-paths">Start with the work you need to do</h2><div className="journey-grid">
    <article className="journey-card"><p className="journey-eyebrow">FAMILY COVERAGE</p><h3>Explore benefits and keep follow-up together</h3>
     <p>Official state and coverage-year routes, comparison questions and a private follow-up checklist are available. A live plan preview needs the CMS connection.</p>

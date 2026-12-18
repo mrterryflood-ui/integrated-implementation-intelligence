@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import {PAID_PUBLIC_ROUTES,PAID_SPEND_BUCKET,paidDailyMicroUsd,withinCeiling,worstCaseMicroUsd} from '../lib/paid-public-routes';
-import {preflightApprovedModel,paidReserveMicroUsd,OPENROUTER_ACCOUNT} from '../lib/approved-inference';
+import {preflightApprovedModel,paidReserveMicroUsd,refusalReason,OPENROUTER_ACCOUNT} from '../lib/approved-inference';
 import {providerHealth} from '../lib/provider-health';
 import {PUBLIC_QUOTA_ACTOR,publicCaller,publicRequestHash,reservePublicInquiry,settlePublicInquiry} from '../lib/public-inquiry-quota';
 import type {Queryable} from '../lib/organizations/database';
@@ -48,4 +48,11 @@ test('simultaneous questions cannot reserve past the daily total, and settling t
   for(let i=0;i<2;i++)await tx(q=>settlePublicInquiry(q,first.requestId,first.caller.hash,outcome));
   assert.equal(await total(),1_501_500);
  }finally{await db.close();}
+});
+test('a refusal is logged as one fixed word and never as provider text',()=>{
+ const why=(status:number,message:string,metadata?:unknown)=>refusalReason(status,{error:{message,metadata}});
+ assert.equal(why(403,'Budget limit exceeded',{limit_source:'openrouter_key_limit'}),'KEY_LIMIT');assert.equal(why(403,'Key limit exceeded (total limit).'),'KEY_LIMIT');
+ assert.equal(why(403,'x',{limit_source:'openrouter_workspace_budget'}),'WORKSPACE_BUDGET');assert.equal(why(402,'Insufficient credits'),'NO_CREDIT');
+ assert.equal(why(404,'No endpoints found matching your data policy'),'PRIVACY_RULE');assert.equal(why(404,'No endpoints found'),'NO_ENDPOINT');assert.equal(why(403,'secret text'),'GUARDRAIL_OR_PERMISSION');
+ assert.equal(refusalReason(500,null),undefined);assert.equal(refusalReason(404,null),'OTHER');
 });
