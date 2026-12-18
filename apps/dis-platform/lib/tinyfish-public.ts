@@ -47,6 +47,7 @@ function scopeOf(u:URL,place:NonNullable<ReturnType<typeof scopeFor>>){
 function passage(text:string,query:string,service:boolean){
  return text.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim())
  .filter(s=>s.length>=40&&s.length<=400&&!/[<>\[\]{}]|https?:|www\.|@|\d[ .()-]*\d[ .()-]*\d[ .()-]*\d[ .()-]*\d[ .()-]*\d[ .()-]*\d/i.test(s))
+ .filter(s=>!/^(?:#|[-*] |[|])/.test(s)&&s.split(/\s+/).length>=8&&/[.!?]$/.test(s))
  .filter(s=>relevance(s,query)&&(!service||contact.test(s)))
  .sort((a,b)=>relevance(b,query)-relevance(a,query))[0];
 }
@@ -80,6 +81,7 @@ export async function lookup(query:string,place:NonNullable<ReturnType<typeof sc
    if(!hits||!tokens(query).some(k=>tokens(label).includes(k))||bad.test(body)||/[<>]/.test(title))continue;
    if(service&&(!contact.test(body)&&!relevance(label,query)))continue;
    if(service&&/^(housing discrimination|employment discrimination)/.test(query)&&!/discriminat|fair housing/i.test(label))continue;
+   if(service&&/\/(?:news|press|newsroom|press-releases|20\d\d\/\d\d)(?:\/|$)/i.test(u.pathname))continue;
    const score=hits+relevance(label,query)+(contact.test(label)?3:0)+(scope==='city'?6:scope==='state'?3:0);
    ranked.set(u.href,{title,url:u.href,scope,score});
   }
@@ -87,15 +89,18 @@ export async function lookup(query:string,place:NonNullable<ReturnType<typeof sc
   if(!leads.length)return empty('EMPTY');
   // Only fetch URLs admitted above. Discard redirects outside the original host.
   try{
-   const top=leads[0];
+   const targets=service?leads.slice(0,1):leads;
    const read=await budget.request(fetchOrigin+'/',{method:'POST',credentials:'omit',headers:{...headers,'Content-Type':'application/json'},
-    body:JSON.stringify({urls:[top.url],format:'markdown'})},fetchOrigin);
-   const row=(read.data as {results?:{url:string;final_url?:string;text:string}[]})?.results?.[0];
+    body:JSON.stringify({urls:targets.map(lead=>lead.url),format:'markdown'})},fetchOrigin);
+   const pages=(read.data as {results?:{url:string;final_url?:string;text:string}[]})?.results;
    if([402,429].includes(read.status))pausedUntil=now+60000;
+   if(read.status===200&&Array.isArray(pages))for(const top of targets){
+   const row=pages.find(page=>page?.url===top.url);
    const final=safeUrl(row?.final_url||row?.url);
-   if(read.status===200&&row?.url===top.url&&final?.href===top.url&&typeof row.text==='string'){
+   if(final?.href===top.url&&typeof row?.text==='string'&&!/ignore (all |previous |prior )*instructions|system prompt|developer message|<script|javascript:/i.test(row.text.slice(0,120000))){
     const excerpt=passage(row.text.slice(0,120000),query,service);
     if(excerpt)top.passage=excerpt;
+   }
    }
   }catch{/* A failed read leaves labeled discovery links only. */}
   return {state:'MATCHES',leads};

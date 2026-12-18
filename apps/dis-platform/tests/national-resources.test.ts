@@ -65,6 +65,16 @@ test('a search snippet cannot become evidence after a redirect, timeout or injec
   assert.equal(result.leads[0]?.url,url);assert.equal(result.leads[0].passage,undefined);
  }
 });
+test('federal reads match URLs even out of order and reject headings and changed destinations',async()=>{
+ const urls=['https://www.cdc.gov/lead','https://www.epa.gov/lead','https://www.hud.gov/lead'];
+ const title='How to prevent childhood lead poisoning in the home';
+ const text='Learn how to prevent childhood lead poisoning by addressing potential sources of lead in the home.';
+ const result=await lookup('childhood lead poisoning',scopeFor('','')!,false,env,async url=>{
+  if(String(url).startsWith('https://api.search.'))return Response.json({results:urls.map(url=>({url,title}))});
+  return Response.json({results:[{url:urls[2],final_url:urls[1],text},{url:urls[1],text:'# '+title+'\n'+text},{url:urls[0],text:'# '+title+'.'}]});
+ });
+ assert.deepEqual(result.leads.map(l=>l.passage),[undefined,text,undefined]);
+});
 test('rate limits stop further attempts while offline directory remains',async()=>{
  let count=0;
  for(let i=0;i<2;i++)assert.equal((await lookup(query,place,true,env,async()=>{count++;return new Response(null,{status:429})})).state,'LIMITED');
