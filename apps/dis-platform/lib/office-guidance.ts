@@ -1,3 +1,4 @@
+import {panoramaAccessHelp} from './panorama-access-help';
 import {coordinationQuestion} from './coordination-question';
 import {fairHousing} from './fair-housing';
 import {serviceGuidance} from './service-guidance';
@@ -10,7 +11,7 @@ import type {ReviewedGuidance} from './public-grant-guidance';
 export function officeGuidance(q:string):ReviewedGuidance|null{
  if(!['routine','social-crisis'].includes(safetyRoute(q)))return null;
  const fair=fairHousing(q),service=serviceGuidance(q),shelter=coordinationQuestion(q)||shelterQuestion(q);
- if(!fair&&!service&&!shelter)return null;
+ if(!fair&&!service&&!shelter)return safetyRoute(q)==='routine'?panoramaAccessHelp(q):null;
  const es=fair?.es||service?.es||/d[oó]nde dormir|sin techo|sin hogar|refugio|albergue/i.test(q);
  const t=(a:string,b:string)=>es?b:a;
  const office=namedOffice(q);

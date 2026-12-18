@@ -47,7 +47,7 @@ function ConsentEditor({ episode, partners, act, navigator }: {
         <label>Need this provider may see <select value={domain} onChange={e => {setDomain(e.target.value as NavigationDomain | '');resetConsent();}}>
           <option value="">Choose one need</option>{allowed.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</select></label>}
         {sensitive && <label><input type="checkbox" checked={safetyConfirmed} onChange={e => setSafetyConfirmed(e.target.checked)}/> I separately agree to tell {partner.name} about personal safety.</label>}
-        {available && <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> I agree to share {selection.map(label).join(', ')} with {partner.name} for this request.</label>}
+        {available && <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> I agree to share {selection.map(label).join(', ')} with {partner.name} for this request. Access lasts 30 days unless I withdraw it sooner.</label>}
         <button type="button" disabled={!available || !confirmed || (sensitive && !safetyConfirmed)} onClick={() => {
           if (!available || !confirmed || !partner || episode.version === null || (sensitive && !safetyConfirmed)) return;
           const base = {episodeId: episode.id, expectedVersion: episode.version, organizationId: partner.id, confirmed: true, ...(sensitive ? {safetyConfirmed: true} : {})};

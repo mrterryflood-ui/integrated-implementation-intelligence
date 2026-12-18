@@ -573,10 +573,19 @@ export default function AccessDock() {
             className="pw-dock-ai"
             ref={askButton}
             disabled={!ready}
-            aria-expanded={panel === "ask"}
-            onClick={() => setPanel(panel === "ask" ? "none" : "ask")}
+            aria-expanded={pathname === "/council" ? undefined : panel === "ask"}
+            onClick={() => {
+              const field = pathname === "/council" && document.getElementById("mission");
+              if (field) {
+                setPanel("none");
+                field.focus();
+                field.scrollIntoView({block:"center"});
+                return;
+              }
+              setPanel(panel === "ask" ? "none" : "ask");
+            }}
           >
-            ✦ {t.ask}
+            ✦ {pathname === "/council" ? "Review my question" : t.ask}
           </button>
           <button
             type="button"
