@@ -36,3 +36,7 @@
  .county-view h1{margin-top:18px}
  .county-view .county-grid section{padding:13px}
 }
+.county-view>nav.guide-languages{gap:3px 9px;font-size:14px}
+.county-view>nav.guide-languages a{padding:6px 3px;min-height:26px}
+.county-view>nav.guide-languages [aria-current]{background:#d3f6ee;color:#073b3f;border-radius:4px;padding-inline:8px}
+.county-view[dir=rtl] button{text-align:right}

@@ -1,3 +1,4 @@
+import {guideResource} from './guide-retrieval';
 // Only these public categories travel to TinySearch from the resident flow.
 // The patterns help choose a starting point. The resident can always change it.
 type Topic={en:string;es:string;match:RegExp;query:string;url:string};
@@ -33,7 +34,7 @@ export const topics:Record<string,Topic>={
 };
 export function matchedTopics(text:string){
  const q=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- return Object.keys(topics).filter(k=>topics[k].match.test(q));
+ return Object.keys(topics).filter(k=>topics[k].match.test(q)||((k==='fair'||k==='shelter')&&Boolean(guideResource(text,k))));
 }
 
 // Reviewed national lines, separate from live discovery. Never auto-link a number scraped from a snippet.

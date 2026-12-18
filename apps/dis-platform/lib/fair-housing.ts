@@ -1,3 +1,4 @@
+import {guideResource} from './guide-retrieval';
 import {routeFirstContact} from './panorama-first-contact';
 import type {ReviewedGuidance} from './public-grant-guidance';
 
@@ -7,6 +8,12 @@ const sources=[
  {title:"Austin • Civil Rights",url:"https://www.austintexas.gov/housing/tenant-stabilization-and-renters-rights",checkedOn:"2026-12-17"}
 ];
 export function fairHousing(q:string){
+ const local=guideResource(q,'fair');
+ if(local&&local[0]!=='en'&&local[0]!=='es'&&['routine','social-crisis'].includes(routeFirstContact(q).safety)){
+  const guidance:ReviewedGuidance={kind:'REVIEWED_GENERAL_GUIDANCE',sources:sources.slice(0,2),scope:local[18],answer:local[7],
+   steps:[{title:'HUD',description:'1-800-669-9777',source:0,measure:local[18]}],limits:local[5]};
+  return {es:false,guidance,language:local[0]};
+ }
  const s=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'");
  if(!/\b(hud|housing|section\s*8|housing voucher|leasing agent|landlord|rental|apartment|vivienda|alquiler|seccion 8|apartamento|arrendador)\b/.test(s))return null;
  if(!/\b(discrimin\w*|unfair\w*|treated (?:(?:me|us|them) )?differently|bias(?:ed)?|fair housing complaint|because (?:of )?(?:my |our )?(?:race|color|religion|disability|national origin|children|kids|family|sex|pregnancy)|because (?:i(?:'m| am)|we(?:'re| are)|i have|we have) (?:mexican|latina|muslim|immigrants?|a family|black|hispanic|latino|asian|disabled|pregnant|kids|children|a disability)|porque (?:tengo|tenemos|soy|somos) (?:ninos|hijos|mexican\w*|latin\w*|una discapacidad)|no me quieren alquilar|por mi (?:raza|discapacidad)|trato desigual|injust\w*)\b/.test(s)
