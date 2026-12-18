@@ -1,3 +1,4 @@
+import SafetyPlan from '../safety-plan';
 import LocalOfficeHelp from '../local-office-help';
 import type { Metadata } from 'next';
 import './shelter.css';
@@ -27,6 +28,7 @@ function Guide({es=false}:{es?:boolean}){
   <p>{t('Before traveling, confirm space, arrival time, transportation, accessibility and whether your family can stay together. If full, ask for overflow shelter, weather services and a backup contact.','Antes de salir, confirma el cupo, la hora de llegada, el transporte, la accesibilidad y si todos pueden quedarse juntos. Si no hay espacio, pregunta por refugios adicionales, ayuda por clima extremo y otro contacto.')}</p>
   <p>{t('Leaving violence? Use a safe device to call ','¿Huyes de la violencia? Usa un dispositivo seguro para llamar al ')}<a href="tel:+18007997233">800-799-7233</a> {t('or visit','o visita')} <a href="https://www.thehotline.org/" rel="noreferrer">The Hotline</a>.</p>
   <LocalOfficeHelp question={t('I need shelter tonight','Necesito refugio esta noche')} spanish={es}/>
+  <SafetyPlan es={es}/>
   <h3>{t('Local shelter entry points','Acceso a refugios locales')}</h3>
   <p>{t('Anywhere in the U.S., start with 211 or HUD above. These cities also have specific instructions.','En cualquier lugar de EE. UU., empieza con el 211 o HUD. Estas ciudades también tienen instrucciones específicas.')}</p>
   <p><a href="/austin#housing-help">{t('Austin and Travis County · shelter, waitlists and ECHO','Austin y el condado de Travis · refugios, listas de espera y ECHO')}</a></p>

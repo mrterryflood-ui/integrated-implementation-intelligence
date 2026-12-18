@@ -84,3 +84,22 @@ export async function readCitySummary(days:WindowDays,budget=new NetworkBudget(1
  const stamp=typeof row.latest_update==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(row.latest_update)?row.latest_update:null;
  return {total,closed,since,until,sourceLatestRecordAt:stamp,retrievedAt:new Date().toISOString(),source:AUSTIN_311_DATASET};
 }
+
+export type TrendRow={key:string;now:number;before:number;change:number};
+export type CityTrend={since:string;middle:string;until:string;now:number;before:number;up:TrendRow[];down:TrendRow[];source:string};
+/** Request types reported at least 25 times in either period, so a few reports cannot look like a pattern. */
+export function compareTypes(now:Bucket[],before:Bucket[]):{up:TrendRow[];down:TrendRow[]}{
+ const earlier=new Map(before.map(row=>[row.key,row.count])),later=new Map(now.map(row=>[row.key,row.count]));
+ const rows=[...new Set([...later.keys(),...earlier.keys()])].filter(key=>key!=='Not recorded').map(key=>{const a=later.get(key)??0,b=earlier.get(key)??0;return {key,now:a,before:b,change:a-b};}).filter(row=>Math.max(row.now,row.before)>=25&&row.change!==0);
+ return {up:rows.filter(row=>row.change>0).sort((a,b)=>b.change-a.change).slice(0,5),down:rows.filter(row=>row.change<0).sort((a,b)=>a.change-b.change).slice(0,5)};
+}
+/** The last 30 complete days beside the 30 before them. Counts only: it does not say why anything moved. */
+export async function readCityTrend(budget=new NetworkBudget(4,15000,400000),now=new Date()):Promise<CityTrend>{
+ const until=austinDate(now)+'T00:00:00',middle=windowStart(30,now),since=new Date(Date.parse(middle.slice(0,10)+'T00:00:00Z')-30*86400000).toISOString().slice(0,10)+'T00:00:00';
+ const read=async(query:string)=>{const wire=await budget.request(query,{headers:{accept:'application/json'}},AUSTIN_311_ORIGIN);if(wire.status!==200)throw new ContractError('UPSTREAM_HTTP_'+wire.status,'3-1-1 API returned HTTP '+wire.status);return wire.data;};
+ // Every type in both periods: a type cut off in one list would look like a fall to zero.
+ const types=(from:string,to:string)=>{const url=new URL(facetQuery('type',from,to));url.searchParams.set('$limit','1000');return read(url.href);};
+ const [nowTypes,beforeTypes,nowTotal,beforeTotal]=await Promise.all([types(middle,until),types(since,middle),read(facetQuery('total',middle,until)),read(facetQuery('total',since,middle))]);
+ const all=(raw:unknown)=>{if(!Array.isArray(raw)||raw.length>=1000)throw new ContractError('INVALID_SCHEMA','The full list of request types was not returned.');const out:Bucket[]=[];for(let i=0;i<raw.length;i+=100)out.push(...normalizeBuckets(raw.slice(i,i+100)));return out;};
+ return {since,middle,until,now:normalizeTotal(nowTotal),before:normalizeTotal(beforeTotal),...compareTypes(all(nowTypes),all(beforeTypes)),source:AUSTIN_311_DATASET};
+}

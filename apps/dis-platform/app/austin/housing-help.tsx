@@ -1,3 +1,4 @@
+import SafetyPlan from '../safety-plan';
 
 const city='https://www.austintexas.gov/homeless-strategies';
 const echo='https://www.austinecho.org/gethelp/';
@@ -15,6 +16,7 @@ export default function HousingHelp({es,onLanguage}:{es:boolean;onLanguage:()=>v
   <p>{t('Before traveling, confirm space, intake time, access needs and whether everyone can stay together. Some shelters require a referral.','Antes de viajar, confirma el cupo, el horario de ingreso, la accesibilidad y si todos pueden quedarse juntos. Algunos refugios requieren una derivación.')}</p>
   <p><a href={city+'/shelters'} rel="noreferrer">{t('City shelter options and entry rules','Refugios y requisitos de la Ciudad')}</a> · <a href={library} rel="noreferrer">{t('Families, youth and other shelter contacts','Contactos para familias, jóvenes y otras personas')}</a></p>
   <p><strong>{t('Leaving violence?','¿Huyes de la violencia?')}</strong> {t('Use a safe device to reach SAFE for confidential help.','Usa un dispositivo seguro para contactar a SAFE y recibir ayuda confidencial.')} <a href="tel:+15122677233">512-267-7233</a>.</p>
+  <SafetyPlan es={es} place="Austin"/>
   <details><summary>{t('I need a shelter waitlist or another option','Necesito una lista de espera u otra opción')}</summary>
    <p>{t('For the ARCH or Eighth Street shelter waitlists, call Sunrise Monday through Friday, 8 a.m. to 8 p.m. Austin time.','Para las listas de espera de ARCH o Eighth Street, llama a Sunrise de lunes a viernes de 8 a. m. a 8 p. m., hora de Austin.')} <a href="tel:+15125221097">512-522-1097</a>.</p>
    <p>{t('If closed or full, call 211. Ask about another provider, accessible transport and when to check again.','Si está cerrado o lleno, llama al 211. Pregunta por otra opción, transporte accesible y cuándo volver a llamar.')}</p>
