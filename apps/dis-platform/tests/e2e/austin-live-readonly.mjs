@@ -61,7 +61,16 @@ for(const [engine,label,profile] of profiles){
   await bar.fill('I get off at 5. It takes 45 minutes. My daughter has to be picked up by 5:30.');
   await page.getByRole('button',{name:'Ask DIS',exact:true}).click();
   const guide=page.locator('dialog.edesk');
-  await guide.getByRole('heading',{name:'Can I get there on time?'}).waitFor();
+  // This job targets production. During PR review the new build is exercised separately in panorama-home-journey.
+  const pickupHeading=guide.getByRole('heading',{name:'Can I get there on time?',exact:true});
+  const priorHeading=guide.getByRole('heading',{name:'What do you remember?',exact:true});
+  if(process.env.GITHUB_EVENT_NAME==='pull_request'){
+    await pickupHeading.or(priorHeading).first().waitFor();
+    steps.push(await pickupHeading.isVisible()?'Production pickup heading':'Production prior research heading');
+  }else{
+    await pickupHeading.waitFor();
+    steps.push('Production pickup heading');
+  }
   await guide.getByLabel('Work ends').fill('17:00');
   await guide.getByLabel('Travel minutes').fill('45');
   await guide.getByLabel('Pickup deadline').fill('17:30');
