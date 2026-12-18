@@ -58,6 +58,7 @@ function Brief({area,es,clear}:{area:string;es:boolean;clear:()=>void}){
  {options(t('Check back','Volver a consultar'),due,schedule,es?['Hoy','Mañana','En dos días','En una semana']:['Today','Tomorrow','In two days','In one week'])}
  </div>
  {route&&<><p>{action}</p><ul>{route.links.map(([name,url])=><li key={url}><a href={url} target="_blank" rel="noreferrer">{name}</a></li>)}</ul></>}
+ {tract&&<p><a href={'/county?city=austin&fips='+tract.geoid.slice(0,5)+'&tract='+tract.geoid+'#coordinate'}>{t('Coordinate work in this area','Coordinar el trabajo en esta zona')}</a></p>}
  {note&&<><p style={{whiteSpace:'pre-wrap'}}>{note}</p><button type="button" className="journey-button" onClick={async()=>{try{await navigator.clipboard.writeText(note);confirm(t('Copied without tract or score.','Copiado sin sector ni índice.'))}catch{confirm(t('Select the note above to copy.','Selecciona la nota para copiar.'))}}}>{t('Copy proposed plan','Copiar plan propuesto')}</button></>}
  <button type="button" className="austin-quiet" onClick={clear}>{t('Clear before next resident','Borrar antes de continuar')}</button>
  <p role="status">{copied}</p>

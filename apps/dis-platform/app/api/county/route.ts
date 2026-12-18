@@ -14,11 +14,11 @@ export async function GET(request:Request){
   if(layer==='context'){
    const read=async(name:string)=>{
     const cap=ECOSYSTEM_CAPABILITIES.find(c=>c.id===name)!;
-    return runPublicAdapter(cap,{problem:'County baseline',audience:'Public',geography:{kind:'county',countyFips:id},domains:['community'],externalConsent:true},new NetworkBudget(1,12000,524288)).catch(()=>null);
+    return runPublicAdapter(cap,{problem:'County baseline',audience:'Public',geography:{kind:'county',countyFips:id},domains:[name==='location-hazard-intelligence'?'hazards':'community'],externalConsent:true},new NetworkBudget(1,12000,524288)).catch(()=>null);
    };
-   const [history,regional,methods]=await Promise.all([read('community-county-history'),read('ceds-regional-context'),readRpliceMethodology(process.env.DIS_RPLICE_METHODS_READ_KEY)]);
+   const [history,regional,methods,hazard]=await Promise.all([read('community-county-history'),read('ceds-regional-context'),readRpliceMethodology(process.env.DIS_RPLICE_METHODS_READ_KEY),read('location-hazard-intelligence')]);
    const summaries=(r:typeof history)=>r?.state==='RETURNED'?r.items.slice(0,5).map(i=>i.summary):[];
-   return Response.json({id,history:summaries(history),regional:summaries(regional),warning:regional?.reason??'Regional source unavailable.',methods:methods.ok?(methods.data as {frameworks:{name:string}[]}).frameworks.map(x=>x.name):[]},{headers:{'Cache-Control':'no-store'}});
+   return Response.json({id,hazards:hazard?.state==='RETURNED'?hazard.items.filter(i=>i.url.startsWith('https://')).slice(0,5).map(({summary,url,retrievedAt})=>({summary,url,retrievedAt})):[],history:summaries(history),regional:summaries(regional),warning:regional?.reason??'Regional source unavailable.',methods:methods.ok?(methods.data as {frameworks:{name:string}[]}).frameworks.map(x=>x.name):[]},{headers:{'Cache-Control':'no-store'}});
   }
   const civic=layer==='council';
   let raw:unknown=travis;

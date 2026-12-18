@@ -1,0 +1,371 @@
+[
+  {
+    "id": 1,
+    "name": "Locality Ready",
+    "paths": [
+      "shelter",
+      "care"
+    ],
+    "mode": "Local readiness",
+    "action": "Review preparedness, backup contacts and local support with a planner. Verify the operating site before use. A listing cannot reserve space."
+  },
+  {
+    "id": 2,
+    "name": "Emergency Management",
+    "paths": [
+      "shelter",
+      "health"
+    ],
+    "mode": "Local procedure",
+    "action": "Confirm the activation, authority and escalation deadline with the local duty lead. No municipal command connection is assumed."
+  },
+  {
+    "id": 3,
+    "name": "Incident Response",
+    "paths": [
+      "shelter",
+      "health"
+    ],
+    "mode": "Local procedure",
+    "action": "Identify the affected trips, owner and response timeline in the authorized incident system. Product endpoint unverified."
+  },
+  {
+    "id": 4,
+    "name": "Emergency Planning & Continuity",
+    "paths": [
+      "shelter",
+      "improve"
+    ],
+    "mode": "Companion pathway",
+    "action": "Identify dependencies and accessibility needs. Rehearse fallback and recovery with partner agencies."
+  },
+  {
+    "id": 5,
+    "name": "AMBER HazardAware",
+    "paths": [
+      "shelter",
+      "health"
+    ],
+    "mode": "County source",
+    "action": "Check FEMA declaration history and risk context. Current warnings, closures and site conditions require fresh official confirmation."
+  },
+  {
+    "id": 6,
+    "name": "Everlink",
+    "paths": [
+      "shelter"
+    ],
+    "mode": "Optional continuity",
+    "action": "Plan for loss of service. Use authorized communications and reconcile changes on return. Message receipt alone cannot authorize dispatch."
+  },
+  {
+    "id": 7,
+    "name": "LifeBridge Emergency Preparedness",
+    "paths": [
+      "shelter",
+      "care"
+    ],
+    "mode": "Companion pathway",
+    "action": "Review meeting places, family plans and evacuation needs. Confirm current instructions with the locality."
+  },
+  {
+    "id": 10,
+    "name": "Better Science Lab",
+    "paths": [
+      "health",
+      "care",
+      "improve"
+    ],
+    "mode": "Research",
+    "action": "Review outbreak maps, evidence and lessons. Ask public health to verify geography and guidance before changing services."
+  },
+  {
+    "id": 11,
+    "name": "Community Violence Register",
+    "paths": [
+      "health",
+      "improve"
+    ],
+    "mode": "Aggregate evidence",
+    "action": "Compare prevention patterns with residents. Check period and denominator. Avoid publishing incident identities."
+  },
+  {
+    "id": 12,
+    "name": "Panorama Wraparound",
+    "paths": [
+      "shift",
+      "shelter",
+      "care",
+      "health",
+      "improve"
+    ],
+    "mode": "Workspace",
+    "action": "Carry the local goal across roles. Prepare work for an authorized team and check what actually happened."
+  },
+  {
+    "id": 13,
+    "name": "Thriving Communities / ThriveUp",
+    "paths": [
+      "shift",
+      "health",
+      "improve"
+    ],
+    "mode": "County source",
+    "action": "Check county trends and regional plans. Verify each organization’s hours and capacity before a referral."
+  },
+  {
+    "id": 14,
+    "name": "Civic Signal",
+    "paths": [
+      "shift",
+      "shelter",
+      "improve"
+    ],
+    "mode": "Geography",
+    "action": "Check responsible jurisdictions and boundary dates. The Austin overlay covers council districts. A tract can cross a district line."
+  },
+  {
+    "id": 15,
+    "name": "LifeBridge",
+    "paths": [
+      "shift",
+      "care",
+      "shelter"
+    ],
+    "mode": "Navigation",
+    "action": "Connect housing, income and transportation goals. Ask the resident which step to take first."
+  },
+  {
+    "id": 16,
+    "name": "Virtual 311",
+    "paths": [
+      "shift",
+      "shelter",
+      "improve"
+    ],
+    "mode": "Municipal service",
+    "action": "Check the official service-request disposition. Verify separately whether the underlying barrier was removed."
+  },
+  {
+    "id": 17,
+    "name": "Virtual Community Health Worker",
+    "paths": [
+      "shift",
+      "care",
+      "health"
+    ],
+    "mode": "Navigation",
+    "action": "Explain options and arrange a human follow-up with permission. Confirm the resident understood the plan."
+  },
+  {
+    "id": 18,
+    "name": "LifeReady",
+    "paths": [
+      "shift",
+      "care"
+    ],
+    "mode": "Navigation",
+    "action": "Identify practical supports and a backup plan for daily living. Review barriers at the next contact."
+  },
+  {
+    "id": 19,
+    "name": "ChildCORE",
+    "paths": [
+      "shift"
+    ],
+    "mode": "Directory",
+    "action": "Compare provider hours with actual travel time. Confirm availability, age range and cost directly."
+  },
+  {
+    "id": 20,
+    "name": "Mission Transition / Veterans Transition",
+    "paths": [
+      "care",
+      "shift"
+    ],
+    "mode": "Directory",
+    "action": "Find a veteran resource and verify eligibility with the receiving provider. No agency participation is assumed."
+  },
+  {
+    "id": 21,
+    "name": "Benefits Intelligence",
+    "paths": [
+      "shift",
+      "care"
+    ],
+    "mode": "Navigation",
+    "action": "Review program requirements and application barriers. Ask the responsible agency to confirm eligibility."
+  },
+  {
+    "id": 22,
+    "name": "YourRecords",
+    "paths": [
+      "care"
+    ],
+    "mode": "Separate access",
+    "action": "Agree which records the person wants shared, with whom and why. Use an authorized record system."
+  },
+  {
+    "id": 23,
+    "name": "RPLICE",
+    "paths": [
+      "health",
+      "improve",
+      "care"
+    ],
+    "mode": "Research",
+    "action": "Compare study quality and local fit. Document essential elements, adaptations and the comparison strategy."
+  },
+  {
+    "id": 24,
+    "name": "ISS Evaluation Engine",
+    "paths": [
+      "improve",
+      "health",
+      "shift"
+    ],
+    "mode": "Evaluation",
+    "action": "Define denominators, reach, costs and missing outcomes before launch. Return findings to residents and the sponsor."
+  },
+  {
+    "id": 25,
+    "name": "GrantPath Pro",
+    "paths": [
+      "improve"
+    ],
+    "mode": "Funding",
+    "action": "Match a measured gap to public opportunities. Verify eligibility, cost share and sustainability with the issuer."
+  },
+  {
+    "id": 26,
+    "name": "Business Orchestrator",
+    "paths": [
+      "shift",
+      "improve"
+    ],
+    "mode": "Planning",
+    "action": "Review staffing, resources and provider readiness. Confirm what a partner can deliver."
+  },
+  {
+    "id": 27,
+    "name": "FinLitSpark",
+    "paths": [
+      "shift",
+      "care"
+    ],
+    "mode": "Learning",
+    "action": "Offer relevant financial learning when requested. Check whether it helps with the household goal."
+  },
+  {
+    "id": 28,
+    "name": "TATTLETALE",
+    "paths": [
+      "improve",
+      "shelter"
+    ],
+    "mode": "Assurance",
+    "action": "Inspect permissions, action records and unresolved exceptions. Verify enforcement separately."
+  },
+  {
+    "id": 29,
+    "name": "AGOS",
+    "paths": [
+      "improve"
+    ],
+    "mode": "Governance",
+    "action": "Map decision authority and change approval. Verify local adoption before depending on this process."
+  },
+  {
+    "id": 30,
+    "name": "DIS / ChainWeb",
+    "paths": [
+      "shift",
+      "shelter",
+      "health",
+      "care",
+      "improve"
+    ],
+    "mode": "Workspace",
+    "action": "Trace dependencies across seven perspectives. Identify the last confirmed step, owner and corrective action."
+  },
+  {
+    "id": 31,
+    "name": "Her Health Matters",
+    "paths": [
+      "care",
+      "health"
+    ],
+    "mode": "Separate service",
+    "action": "Explore women’s health and care transitions. Confirm local coverage and follow-up with the care team."
+  },
+  {
+    "id": 32,
+    "name": "Men’s Health Matters",
+    "paths": [
+      "care",
+      "health"
+    ],
+    "mode": "Separate service",
+    "action": "Review preventive care access and patient priorities. Verify the next appointment with the provider."
+  },
+  {
+    "id": 33,
+    "name": "Whole-Person Health",
+    "paths": [
+      "care",
+      "health"
+    ],
+    "mode": "Separate service",
+    "action": "Connect practical barriers and care goals. Confirm consent before coordinating across organizations."
+  },
+  {
+    "id": 34,
+    "name": "Mental Health Platform",
+    "paths": [
+      "care",
+      "health"
+    ],
+    "mode": "Directory",
+    "action": "Locate appropriate support and confirm access. Immediate safety needs use established crisis channels."
+  },
+  {
+    "id": 35,
+    "name": "SafeCogniCare",
+    "paths": [
+      "care",
+      "shelter"
+    ],
+    "mode": "Separate service",
+    "action": "Include a chosen supporter when authorized. Check that instructions work for the person and caregiver."
+  },
+  {
+    "id": 36,
+    "name": "Perfectly Different",
+    "paths": [
+      "care",
+      "shift"
+    ],
+    "mode": "Separate service",
+    "action": "Ask about sensory and communication preferences. Confirm accommodations with the receiving team."
+  },
+  {
+    "id": 37,
+    "name": "Speech Bridge / LexiBridge",
+    "paths": [
+      "care",
+      "shelter"
+    ],
+    "mode": "Separate service",
+    "action": "Agree on a communication method and verify understanding. Arrange qualified language support as needed."
+  },
+  {
+    "id": 38,
+    "name": "LineReady",
+    "paths": [
+      "shelter",
+      "improve"
+    ],
+    "mode": "Workforce",
+    "action": "Route infrastructure readiness questions to qualified utility leadership. Confirm restoration through the utility."
+  }
+]

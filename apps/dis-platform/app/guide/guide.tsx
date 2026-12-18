@@ -2,18 +2,19 @@
 import {useState} from 'react';
 import {journeySource} from '../journey-visual';
 import languages from '../../lib/guide-languages.json';
-const paths=['/get-help','/county?fips=48453','/county?fips=48453#peers','/county?fips=48453#chain','/county?fips=48453#impact'];
-export default function Guide({lang}:{lang:string}){
+export default function Guide({lang,context}:{lang:string;context:string}){
+ const county='/county?'+(context||'fips=invalid');
+ const paths=['/get-help',county+'#map-data',county+'#peers',county+'#chain',county+'#impact'];
  const [step,pick]=useState(0);
  const t=languages.find(row=>row[0]===lang)??languages[0];
  const steps=paths.map((path,i)=>[t[6+i*2],t[7+i*2],path]);
  const source=journeySource(t[2],steps.map(s=>s[0]));
  return <main className="county-view" lang={t[0]} dir={['ar','ps'].includes(t[0])?'rtl':'ltr'}>
- <nav aria-label="Languages" dir="ltr" className="guide-languages">{languages.map(([code,label])=><a key={code} href={'/guide?lang='+code} lang={code} aria-current={code===t[0]?'page':undefined}>{label}</a>)}
+ <nav aria-label="Languages" dir="ltr" className="guide-languages">{languages.map(([code,label])=><a key={code} href={'/guide?lang='+code+'&'+context} lang={code} aria-current={code===t[0]?'page':undefined}>{label}</a>)}
  <a lang="en" href="https://austintexas.gov/sites/default/files/files/iSpeak/iSpeak_WalletCard-2021-ASL-Print.pdf">ASL · iSpeak</a></nav>
  <h1>{t[2]}</h1>
- <div className="guide-paths"><a href="/get-help">{t[3]}</a><a href="/county?fips=48453">{t[4]}</a></div>
- <p>{t[5]}</p>
+ <div className="guide-paths"><a href="/get-help">{t[3]}</a><a href={county+'#coordinate'}>{t[4]}</a></div>
+ <p>{t[5]}</p><p><a lang={t[0]==='es'?'es':'en'} href={county+'#tools'}>{t[0]==='es'?'Manual de plataformas (en inglés)':'Platform manual · English'}</a></p>
  <div className="county-grid"><section aria-label={t[22]}>
  {steps.map(([label],i)=><button aria-pressed={step===i} key={label} onClick={()=>pick(i)}>{i+1} · {label} {i<4?'↓':'✓'}</button>)}
  </section><section aria-live="polite"><h2>{steps[step][0]}</h2><p>{steps[step][1]}</p><a href={steps[step][2]}>{t[16]} →</a></section></div>

@@ -1,10 +1,15 @@
 'use client';
+import {publicPlan,workParams} from '../../lib/community-work';
 import {useEffect,useState} from 'react';
 type Props={organizationId:string;subject:string;task:any;setTask:(task:any)=>void;snapshot:any;busy:boolean;onSave:()=>Promise<void>;onInspect:(id:string)=>void;onEvent:(action:string,details:any)=>Promise<void>};
 const FIELDS=[['title','Work item'],['setting','Where the work happens and who it serves'],['method','Method, sequence and measurement plan'],['resources','People, time, capacity and funded resources'],['successMeasure','Success measure, data source and denominator'],['baseline','Measured baseline or UNKNOWN'],['target','Proposed target and observation period'],['dueDate','Review / due date'],['loe','Line of effort'],['loo','Line of operation'],['rootCause','Root cause or competing explanations'],['correctiveAction','Corrective action, if applicable'],['validationPlan','How delivery and outcomes will be checked'],['progress','Progress and barriers']] as const;
 export default function TaskWorkspace({organizationId,subject,task,setTask,snapshot,busy,onSave,onInspect,onEvent}:Props){
  const [dirty,setDirty]=useState(false),[sources,setSources]=useState<any[]>([]),[evidence,setEvidence]=useState<string[]>([]),[statement,setStatement]=useState(''),[classification,setClassification]=useState('INCONCLUSIVE'),[error,setError]=useState('');
  useEffect(()=>{setDirty(false);setEvidence([]);setStatement('');setError('');},[task.id,task.version,organizationId]);
+ const [route,setRoute]=useState('');
+ useEffect(()=>{const q=new URLSearchParams(location.search);setRoute(workParams(q.get('fips')||'',q.get('city')||'',q.get('goal')||''))},[organizationId]);
+ const params=new URLSearchParams(route);
+ const plan=publicPlan(params.get('fips')||'',params.get('city')||'',params.get('goal')||'');
  const members=(snapshot?.members||[]).filter((m:any)=>m.active&&m.role!=='viewer'),a=task.accountability||{};
  const change=(key:string,value:unknown)=>{setTask({...task,[key]:value});setDirty(true);};
  async function loadSources(){try{setError('');const r=await fetch('/api/organizations?'+new URLSearchParams({organizationId,kind:'submission,baseline,evidence'}),{cache:'no-store'}),data=await r.json();if(!r.ok)throw Error(data.error||'Evidence could not be loaded');setSources(data.records.filter((r:any)=>r.visibility==='organization'));}catch(e){setError(e instanceof Error?e.message:'Evidence unavailable');}}
@@ -12,6 +17,10 @@ export default function TaskWorkspace({organizationId,subject,task,setTask,snaps
  const canReview=(snapshot?.authority||[]).some((r:any)=>r.subject_id===subject&&r.scope==='verify_outcome')&&subject!==task.assignee;
  return <section className="org-card" aria-labelledby="task-work-title"><h3 id="task-work-title">{task.id?'Work agreement and receipts':'Create a work item'}</h3>
  <p>Record who is responsible, the method and resources, the measurement baseline, and the review date. Acceptance, delivery and outcome review have separate receipts.</p>
+ {plan&&!task.id&&<section><h4>From local planning · {plan.setting}</h4>
+ <p>{plan.title} · {plan.successMeasure}</p><p>Review the setting and organization before saving. No resident information or practice status is imported.</p>
+ <button type="button" disabled={busy||dirty||!!task.title||!!task.setting||!!task.method||!!task.assignee||!!task.sourceIds?.length} onClick={()=>{setTask({...task,...plan});setDirty(true)}}>Use this plan in an empty work item</button>
+ <p><a href={'/county?'+route+'#coordinate'} target="_blank" rel="noreferrer">Review public plan in a new tab</a></p></section>}
  {error&&<p role="alert">{error}</p>}
  <div className="org-form-grid">{FIELDS.map(([key,label])=><label key={key}>{label}<input type={key==='dueDate'?'date':'text'} value={task[key]||''} maxLength={key==='title'?180:key==='progress'?5000:2000} onChange={e=>change(key,e.target.value)}/></label>)}
  {([['assignee','Responsible member'],['maintenanceOwner','Owner after delivery']] as const).map(([key,label])=><label key={key}>{label}<select value={task[key]||''} onChange={e=>change(key,e.target.value)}><option value="">Unassigned</option>{members.map((m:any)=><option key={m.subject_id} value={m.subject_id}>{m.display_name}</option>)}</select></label>)}

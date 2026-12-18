@@ -1,4 +1,5 @@
 "use client";
+import {coordinationQuestion} from '../lib/coordination-question';
 import PublicResourceSearch from './public-resource-search';
 import {GuidanceReader} from './access-dock';
 import LocalOfficeHelp from './local-office-help';
@@ -187,7 +188,8 @@ export default function EvidenceDesk({
     }
   }
   const housing=fairHousing(topic);
-  const shelter=shelterQuestion(topic);
+  const staff=coordinationQuestion(topic);
+  const shelter=staff||shelterQuestion(topic);
   const services=serviceGuidance(topic);
   const urgent=urgentHelp(topic);
   const spanish=urgent?spanishHelp(topic):housing?.es||services?.es||spanishHelp(topic);
@@ -206,6 +208,10 @@ export default function EvidenceDesk({
       <p>{t("Ask if everyone can stay together and confirm space before traveling.","Pregunta si todos pueden quedarse juntos y confirma el cupo antes de salir.")}</p>
       </>:<h2 id="edesk-heading">{housing?(spanish?"Vivienda justa":"Fair housing help"):(spanish?"Próximos pasos":"Your next steps")}</h2>}
       {safe?.safety==='social-crisis'&&!shelter&&<p><a href="tel:211">{spanish?'Ayuda inmediata · 211':'Immediate support · 211'}</a></p>}
+      {staff&&<section><h3>{t('When a shelter is full','Cuando un refugio está lleno')}</h3>
+      <p>{t('Staff should use the local incident procedure. Stop new assignments to the full site, confirm who is handling rides already underway, and verify a suitable alternative with the receiving team before changing a trip. Confirm admission separately for each guest.','El personal debe seguir el protocolo local. Suspenda nuevas asignaciones, confirme quién atiende los viajes en curso y verifique una alternativa adecuada con el equipo receptor antes de cambiar el destino. Confirme el ingreso de cada persona.')}</p>
+      <p>{t('Planning guidance only. No live bed check, alert or dispatch.','Solo orientación. No se consultaron plazas ni se enviaron alertas o transporte.')}</p>
+      <a href="/county?fips=48453&city=austin&goal=shelter#coordinate" onClick={dismiss}>{t('Practice the Austin example','Practicar el ejemplo de Austin en inglés')}</a> · <a href="/county?fips=48029&city=sa&goal=shelter#coordinate" onClick={dismiss}>San Antonio</a> · <a href="/county?fips=choose&goal=shelter" onClick={dismiss}>{t('Choose another county','Elegir otro condado')}</a></section>}
       <FairHousingHelp question={topic}/>
       {safe?.need&&<NextStep key={topic} need={safe.need}/>}
       <ResidentHelp question={topic}/>

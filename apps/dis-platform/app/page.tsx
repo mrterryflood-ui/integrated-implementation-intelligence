@@ -33,9 +33,9 @@ export default async function Home({searchParams}:{searchParams?:Promise<Record<
    <p>Panorama is a digital planning and coordination platform for people, organizations and communities.</p>
    <p>A family may need housing and a job. A city may need to know why services miss people. Compare options, decide who can help and check what changes.</p>
    <nav className="landing-actions" aria-label="Start exploring">
-    <a href="#choose-role">Choose a role</a><a href="#pw-all">Browse freely</a><a href="#example">Try an example</a>
+    <a href="/county?fips=choose#coordinate">Coordinate local work</a><a href="#choose-role">Choose a role</a><a href="#pw-all">Browse freely</a><a href="#example">Try an example</a>
    </nav>
-   <p><a style={{textDecoration:'underline',fontWeight:700}} href="/guide">User guide</a> · <a style={{textDecoration:'underline'}} href="/guide#resources">Resources</a> · <a href="/guide?lang=es" lang="es" style={{textDecoration:'underline'}}>Español</a> · <a href="/guide" style={{textDecoration:"underline"}}>13 languages</a></p>
+   <p><a style={{textDecoration:'underline',fontWeight:700}} href="/guide">User guide</a> · <a style={{textDecoration:'underline'}} href="/guide#resources">Resources</a> · <a href="/county?fips=48453&city=austin#tools">Platform manual</a> · <a href="/guide?lang=es" lang="es" style={{textDecoration:'underline'}}>Español</a> · <a href="/guide" style={{textDecoration:"underline"}}>13 languages</a></p>
    <p>{userId?<a href="/planning">Open your private workspace</a>:"Explore without an account. Sign in to save your board or request team access."}</p>
   </div>
   <figure><img src="/panorama/community-planning.webp" width={1024} height={683} fetchPriority="high" alt="A group comparing routes and services on a community map"/></figure>
